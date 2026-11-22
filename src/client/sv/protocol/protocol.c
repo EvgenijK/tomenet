@@ -17,6 +17,11 @@
 #include "protocol/resource-report.h"
 #include "protocol/character-identity.h"
 #include "protocol/status-update.h"
+#include "protocol/rendering.h"
+#include "protocol/startup-prefix.h"
+#include "protocol/temporary-passive.h"
+#include "protocol/temporary-collections.h"
+#include "protocol/server-request.h"
 static int identity_compare(const int version[6], const int threshold[6])
 {
     for (unsigned i = 0; i < 6; ++i)
@@ -77,7 +82,11 @@ SvResult sv_character_identity_decode(const int version[6], const void *bytes,
 }
 
 static void queue_bytes(SvProtocol *protocol, const unsigned char *bytes, size_t size);
+static SvResult inventory_revision_ack(SvProtocol *,int32_t revision);
 struct SvProtocol {
+    SvMapDecodeConfig map_config;
+    bool map_configured;
+    SvTemporaryCollections collections;
     version_type version;
     sockbuf_t input, output;
     int previous_type;
@@ -152,6 +161,17 @@ void sv_protocol_destroy(SvProtocol *p)
     if (!p) return;
     Sockbuf_cleanup(&p->input); Sockbuf_cleanup(&p->output); free(p);
 }
+SvResult sv_protocol_configure_map(SvProtocol *p,const SvMapDecodeConfig *config)
+{
+    if(!p || !sv_map_decode_config_valid(config))return SV_INVALID;
+    if(p->map_configured || p->input.len)return SV_BUSY;
+    p->map_config=*config;p->map_configured=true;return SV_OK;
+}
+static bool rendering_packet(unsigned char type)
+{ return type==SV_RENDER_PALETTE || type==SV_RENDER_WEATHER ||
+    type==SV_RENDER_WEATHER_COLOURING || type==SV_RENDER_SCREENFLASH; }
+void sv_protocol_version(const SvProtocol *p,int version[6])
+{ if(p&&version)memcpy(version,p->report_version,sizeof(p->report_version)); }
 size_t sv_protocol_pending(const SvProtocol *p) { return (size_t)p->input.len; }
 size_t sv_protocol_capacity(const SvProtocol *p) { return (size_t)(p->input.size - p->input.len); }
 size_t sv_protocol_output_capacity(const SvProtocol *p) { return (size_t)(p->output.size - p->output.len); }
@@ -159,6 +179,17 @@ static void queue_bytes(SvProtocol *p, const unsigned char *bytes, size_t size)
 {
     memcpy(p->output.buf + p->output.len, bytes, size);
     p->output.len += (int)size;
+}
+SvResult sv_protocol_request_reply(SvProtocol *p,const SvServerRequestReply *reply)
+{
+    if(!p || !reply)return SV_INVALID;
+    unsigned char bytes[128];size_t size=0;
+    SvResult result=sv_server_request_encode_reply(p->report_version,reply,
+        bytes,sizeof(bytes),&size);
+    if(result!=SV_OK)return result;
+    if(size>sv_protocol_output_capacity(p))return SV_BACKPRESSURE;
+    if(size)queue_bytes(p,bytes,size);
+    return SV_OK;
 }
 SvResult sv_protocol_receive(SvProtocol *p, const void *bytes, size_t size)
 {
@@ -169,17 +200,43 @@ SvResult sv_protocol_receive(SvProtocol *p, const void *bytes, size_t size)
     p->input.len += size;
     return SV_OK;
 }
+/* User-approved diagnostic receive-only slices, 2026-11-20. These exact
+ * frames are consumed without skills/items/auto-actions/audio/social effects;
+ * the owning C021/C023/C024/C030/C043/C055 stages replace these stubs. */
+static bool temporary_receive_stub(unsigned char type)
+{
+    switch(type) {
+    case PKT_PARTY: case PKT_GUILD: case PKT_GUILD_CFG:
+    case PKT_SKILL_MOD: case PKT_SKILL_INIT: case PKT_SKILL_PTS: case PKT_SKILLS:
+    case PKT_TECHNIQUE_INFO: case PKT_POWERS_INFO:
+    case PKT_BONI_COL: case PKT_UNIQUE_MONSTER: case PKT_HISTORY:
+    case PKT_SFX_VOLUME: case PKT_SFX_AMBIENT: case PKT_MUSIC:
+    case PKT_INVEN: case PKT_EQUIP: case PKT_SI_MOVE: case PKT_AUTOINSCRIBE:
+        return true;
+    default:return false;
+    }
+}
 bool sv_protocol_supports_packet(unsigned char type)
 {
-    if (sv_status_packet_supported(type)) return true;
+    if (sv_status_packet_supported(type) || temporary_receive_stub(type) ||
+        sv_temporary_passive_supports(type) || sv_temporary_collections_supports(type) ||
+        sv_server_request_supports(type)) return true;
     switch (type) {
     case PKT_VERSION: case PKT_HP: case PKT_MESSAGE: case PKT_REQUEST_KEY:
     case PKT_REQUEST_ABORT: case PKT_KEEPALIVE: case PKT_END: case PKT_KEYPRESS:
     case PKT_PAUSE: case PKT_FLUSH: case PKT_CONFIRM: case PKT_SFLAGS:
-    case PKT_PING: case PKT_CHAR_INFO: return true;
+    case PKT_PING: case PKT_CHAR_INFO: case PKT_TITLE: case PKT_STATE:
+    case PKT_INVENTORY_REV: return true;
     default: return false;
     }
 }
+bool sv_protocol_supports_configured_packet(const SvProtocol *p,unsigned char type)
+{
+    return sv_protocol_supports_packet(type) ||
+        (p && p->map_configured && (sv_map_packet_supported(type)||rendering_packet(type)));
+}
+bool sv_protocol_at_packet_boundary(const SvProtocol *p)
+{ return !p || sv_temporary_collections_at_boundary(&p->collections); }
 SvResult sv_protocol_redraw(SvProtocol *p)
 {
     if (!p) return SV_INVALID;
@@ -188,11 +245,186 @@ SvResult sv_protocol_redraw(SvProtocol *p)
     queue_bytes(p, bytes, sizeof(bytes));
     return SV_OK;
 }
+static bool known_baseline_packet(unsigned char type)
+{
+    switch(type) {
+    case PKT_QUIT:
+    case PKT_RELOGIN:
+    case PKT_END:
+    case PKT_FILE:
+    case PKT_STAT:
+    case PKT_HP:
+    case PKT_AC:
+    case PKT_INVEN:
+    case PKT_EQUIP:
+    case PKT_CHAR_INFO:
+    case PKT_VARIOUS:
+    case PKT_PLUSSES:
+    case PKT_EXPERIENCE:
+    case PKT_GOLD:
+    case PKT_MP:
+    case PKT_HISTORY:
+    case PKT_CHAR:
+    case PKT_MESSAGE:
+    case PKT_STATE:
+    case PKT_TITLE:
+    case PKT_DEPTH:
+    case PKT_CONFUSED:
+    case PKT_POISON:
+    case PKT_STUDY:
+    case PKT_BPR:
+    case PKT_FOOD:
+    case PKT_FEAR:
+    case PKT_SPEED:
+    case PKT_CUT:
+    case PKT_BLIND:
+    case PKT_STUN:
+    case PKT_ITEM:
+    case PKT_SPELL:
+    case PKT_SPELL_INFO:
+    case PKT_DIRECTION:
+    case PKT_FLUSH:
+    case PKT_LINE_INFO:
+    case PKT_SPECIAL_OTHER:
+    case PKT_STORE:
+    case PKT_STORE_INFO:
+    case PKT_SELL:
+    case PKT_TARGET_INFO:
+    case PKT_SOUND:
+    case PKT_MINI_MAP:
+    case PKT_SPECIAL_LINE:
+    case PKT_FLOOR:
+    case PKT_PICKUP_CHECK:
+    case PKT_PARTY:
+    case PKT_GUILD:
+    case PKT_GUILD_CFG:
+    case PKT_PARTY_STATS:
+    case PKT_SKILLS:
+    case PKT_PAUSE:
+    case PKT_MONSTER_HEALTH:
+    case PKT_SANITY:
+    case PKT_SKILL_INIT:
+    case PKT_SKILL_MOD:
+    case PKT_SKILL_PTS:
+    case PKT_STORE_LEAVE:
+    case PKT_CHARDUMP:
+    case PKT_BACT:
+    case PKT_BEEP:
+    case PKT_WARNING_BEEP:
+    case PKT_AFK:
+    case PKT_ENCUMBERMENT:
+    case PKT_KEEPALIVE:
+    case PKT_PING:
+    case PKT_STAMINA:
+    case PKT_TECHNIQUE_INFO:
+    case PKT_EXTRA_STATUS:
+    case PKT_INVEN_WIDE:
+    case PKT_UNIQUE_MONSTER:
+    case PKT_WEATHER:
+    case PKT_INVENTORY_REV:
+    case PKT_ACCOUNT_INFO:
+    case PKT_STORE_WIDE:
+    case PKT_MUSIC:
+    case PKT_BONI_COL:
+    case PKT_AUTOINSCRIBE:
+    case PKT_ITEM_NEWEST:
+    case PKT_ITEM_NEWEST_2ND:
+    case PKT_CONFIRM:
+    case PKT_KEYPRESS:
+    case PKT_SFX_VOLUME:
+    case PKT_SFX_AMBIENT:
+    case PKT_MINI_MAP_POS:
+    case PKT_REQUEST_KEY:
+    case PKT_REQUEST_AMT:
+    case PKT_REQUEST_NUM:
+    case PKT_REQUEST_STR:
+    case PKT_REQUEST_CFR:
+    case PKT_REQUEST_ABORT:
+    case PKT_STORE_SPECIAL_STR:
+    case PKT_STORE_SPECIAL_CHAR:
+    case PKT_STORE_SPECIAL_CLR:
+    case PKT_STORE_SPECIAL_ANIM:
+    case PKT_MARTYR:
+    case PKT_PALETTE:
+    case PKT_IDLE:
+    case PKT_POWERS_INFO:
+    case PKT_GUIDE:
+    case PKT_INDICATORS:
+    case PKT_PLAYERLIST:
+    case PKT_WEATHERCOL:
+    case PKT_MUSIC_VOL:
+    case PKT_WHATS_UNDER_YOUR_FEET:
+    case PKT_SCREENFLASH:
+    case PKT_SI_MOVE:
+    case PKT_SPECIAL_LINE_POS:
+    case PKT_VERSION:
+    case PKT_EQUIP_WIDE:
+    case PKT_SFLAGS:
+    case PKT_CHAR_DIRECT:
+    case PKT_MACRO_FAILURE:
+        return true;
+    default:return false;
+    }
+}
 SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
 {
     sockbuf_t *in = &p->input;
     if (!in->len) return SV_WAITING;
     unsigned char type = (unsigned char)*in->ptr;
+    size_t available=(size_t)(in->len-(in->ptr-in->buf));
+    bool collection_active=!sv_protocol_at_packet_boundary(p);
+    if(collection_active || sv_temporary_collections_supports(type)) {
+        SvStartupPrefixConfig config={0};
+        memcpy(config.version,p->report_version,sizeof(config.version));
+        config.graphics=p->map_config.graphics;
+        config.char_transfer_bytes=p->map_config.char_transfer_bytes;
+        SvTemporaryUpdate update={0};size_t consumed=0;
+        SvResult result=sv_temporary_collections_decode(&p->collections,&config,
+            in->ptr,available,&update,&consumed);
+        if(result==SV_WAITING && available==SV_PROTOCOL_CAPACITY)return SV_INPUT_OVERFLOW;
+        if(result!=SV_OK)return result;
+        if(!consumed || consumed>available)return SV_DECODE_ERROR;
+        change->kind=SV_CHANGE_TEMPORARY;change->temporary=update;
+        p->previous_type=collection_active?PKT_PLAYERLIST:type;
+        Sockbuf_advance(in,(int)consumed);
+        return SV_OK;
+    }
+    if(sv_temporary_passive_supports(type)) {
+        SvTemporaryUpdate update={0};size_t consumed=0;
+        SvResult result=sv_temporary_passive_decode(p->report_version,
+            in->ptr,available,&update,&consumed);
+        if(result==SV_WAITING && available==SV_PROTOCOL_CAPACITY)return SV_INPUT_OVERFLOW;
+        if(result!=SV_OK)return result;
+        if(!consumed || consumed>available)return SV_DECODE_ERROR;
+        change->kind=SV_CHANGE_TEMPORARY;change->temporary=update;
+        p->previous_type=type;Sockbuf_advance(in,(int)consumed);return SV_OK;
+    }
+    if(sv_server_request_supports(type)) {
+        SvServerRequest request={0};size_t consumed=0;
+        SvResult result=sv_server_request_decode(p->report_version,
+            in->ptr,available,&request,&consumed);
+        if(result==SV_WAITING && available==SV_PROTOCOL_CAPACITY)return SV_INPUT_OVERFLOW;
+        if(result!=SV_OK)return result;
+        if(!consumed || consumed>available)return SV_DECODE_ERROR;
+        change->kind=SV_CHANGE_KEY_REQUEST;change->request=request;
+        p->previous_type=type;Sockbuf_advance(in,(int)consumed);return SV_OK;
+    }
+    if(p->map_configured && (sv_map_packet_supported(type)||rendering_packet(type))) {
+        size_t consumed=0;
+        SvResult result;
+        if(sv_map_packet_supported(type)) {
+            result=sv_map_decode(p->report_version,&p->map_config,in->ptr,(size_t)in->len,
+                &change->map,&consumed);
+            if(result==SV_OK)change->kind=SV_CHANGE_MAP;
+        } else {
+            result=sv_rendering_decode(in->ptr,(size_t)in->len,p->report_version,
+                &change->rendering,&consumed);
+            if(result==SV_OK)change->kind=SV_CHANGE_RENDERING;
+        }
+        if(result==SV_WAITING && (size_t)in->len==SV_PROTOCOL_CAPACITY)return SV_INPUT_OVERFLOW;
+        if(result!=SV_OK)return result;
+        p->previous_type=type;Sockbuf_advance(in,(int)consumed);return SV_OK;
+    }
     if (sv_status_packet_supported(type)) {
         SvHudUpdate update;
         size_t consumed = 0;
@@ -205,7 +437,54 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         Sockbuf_advance(in, (int)consumed);
         return SV_OK;
     }
+    if(temporary_receive_stub(type)) {
+        /* Atomic framing is real; feature behavior is explicitly deferred. */
+        SvStartupPrefixConfig config={0};
+        memcpy(config.version,p->report_version,sizeof(config.version));
+        size_t consumed=0;
+        SvResult result=sv_startup_prefix_decode(&config,in->ptr,
+            (size_t)(in->len-(in->ptr-in->buf)),&consumed);
+        if(result==SV_WAITING && (size_t)in->len==SV_PROTOCOL_CAPACITY)return SV_INPUT_OVERFLOW;
+        if(result!=SV_OK)return result;
+        change->kind=SV_CHANGE_NOOP;
+        p->previous_type=type;
+        Sockbuf_advance(in,(int)consumed);
+        return SV_OK;
+    }
     switch (type) {
+    case PKT_TITLE: {
+        const unsigned char *bytes=(const unsigned char *)in->ptr;
+        size_t available=(size_t)(in->len-(in->ptr-in->buf));
+        size_t count=available-1;
+        if(count>MAX_CHARS)count=MAX_CHARS;
+        const unsigned char *end=memchr(bytes+1,0,count);
+        if(!end)return count==MAX_CHARS?SV_DECODE_ERROR:SV_WAITING;
+        SvTitleUpdate title={0};
+        memcpy(title.text,bytes+1,(size_t)(end-bytes-1));
+        change->kind=SV_CHANGE_TITLE;change->title=title;
+        p->previous_type=type;Sockbuf_advance(in,(int)(end-bytes+1));return SV_OK;
+    }
+    case PKT_STATE: {
+        size_t available=(size_t)(in->len-(in->ptr-in->buf));
+        if(available<7)return SV_WAITING;
+        const unsigned char *bytes=(const unsigned char *)in->ptr;
+        change->kind=SV_CHANGE_STATE;
+        change->movement=(SvMovementUpdate){(int16_t)identity_get16(bytes+1),
+            (int16_t)identity_get16(bytes+3),(int16_t)identity_get16(bytes+5)};
+        p->previous_type=type;Sockbuf_advance(in,7);return SV_OK;
+    }
+    case PKT_INVENTORY_REV: {
+        size_t available=(size_t)(in->len-(in->ptr-in->buf));
+        if(available<5)return SV_WAITING;
+        const unsigned char *bytes=(const unsigned char *)in->ptr;
+        int32_t revision=(int32_t)((uint32_t)bytes[1]<<24 | (uint32_t)bytes[2]<<16 |
+                                  (uint32_t)bytes[3]<<8 | bytes[4]);
+        /* ACK space is reserved before input consumption or model publication. */
+        SvResult ack=inventory_revision_ack(p,revision);
+        if(ack!=SV_OK)return ack;
+        change->kind=SV_CHANGE_INVENTORY_REV;change->inventory_revision=revision;
+        p->previous_type=type;Sockbuf_advance(in,5);return SV_OK;
+    }
     case PKT_CHAR_INFO: {
         size_t consumed = 0;
         SvCharacterIdentity identity;
@@ -343,6 +622,7 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         return SV_OK;
     }
     default:
+        if(p->map_configured && known_baseline_packet(type))return SV_UNSUPPORTED;
         /* Unknown + redraw is one recovery. Never partially enqueue it. */
         if (sv_protocol_output_capacity(p) < 11) return SV_BACKPRESSURE;
         const unsigned char reply[11] = {PKT_UNKNOWNPACKET,
@@ -381,6 +661,16 @@ SvResult sv_protocol_key_reply(SvProtocol *p, int id, unsigned char key)
         (unsigned char)(number >> 16), (unsigned char)(number >> 8), (unsigned char)number, key};
     queue_bytes(p, packet, sizeof(packet));
     return SV_OK;
+}
+
+static SvResult inventory_revision_ack(SvProtocol *p,int32_t revision)
+{
+    if(!p)return SV_INVALID;
+    if(sv_protocol_output_capacity(p)<5)return SV_BACKPRESSURE;
+    uint32_t value=(uint32_t)revision;
+    const unsigned char packet[5]={PKT_INVENTORY_REV,(unsigned char)(value>>24),
+        (unsigned char)(value>>16),(unsigned char)(value>>8),(unsigned char)value};
+    queue_bytes(p,packet,sizeof(packet));return SV_OK;
 }
 
 SvResult sv_protocol_raw_key(SvProtocol *p, unsigned char key)

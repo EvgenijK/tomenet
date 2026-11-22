@@ -1,10 +1,16 @@
 #include "login/native-run.h"
+#include "login/flow.h"
+#include "login/close.h"
 #include "settings/startup-ins.h"
 #include "login/preparation.h"
 #include "protocol/character-identity.h"
 #include "login/creation/birth.h"
 #include "ui/native-controls.h"
+#include "session/map.h"
+#include "status-fixture.h"
 #include "login/ui/endpoint-scene.h"
+#include "login/ui/login-layout.h"
+#include "login/ui/scale.h"
 #include "../../src/common/pack.h"
 #include "../../src/common/md5.h"
 #include <SDL3/SDL.h>
@@ -26,13 +32,14 @@
 typedef enum { PEER_SUCCESS, PEER_DISCONNECT, PEER_QUIT, PEER_RETRY, PEER_C010,
     PEER_C011, PEER_C011_REPAIR, PEER_C011_FILE_FAILURE, PEER_C011_QUIT, PEER_C011_CANCEL,
     PEER_C011_RETRY, PEER_C011_CONTROLS, PEER_C011_BIRTH, PEER_C011_AUDIO_ENABLED,
-    PEER_C011_AUDIO_MISSING, PEER_C011_AUDIO_NO_DEVICE } PeerMode;
+    PEER_C011_AUDIO_MISSING, PEER_C011_AUDIO_NO_DEVICE, PEER_C013 } PeerMode;
 typedef struct {
-    int listener;
+    int listener,portal_listener;
+    uint16_t portal_port;
     PeerMode mode;
     bool contact_exact, verify_exact, login_exact, ping_exact, choice_exact, options_exact, closed;
     const char *root, *library, *case_name;
-    bool audio_seen, font_seen;
+    bool audio_seen, font_seen, live_key_reply;
     unsigned audio_sfx, audio_music;
     char audio_metadata[4][80];
     FILE *transcript;
@@ -440,7 +447,97 @@ static struct {
     struct { uint64_t frame_ms,due_ms,deadline_ns,present_ns; } flush[16];
 } controls_probe;
 static SDL_AtomicInt controls_ack_count;
+static struct {
+    bool enabled;
+    SvApp *app;
+    SvNativeControls *controls;
+    FILE *trace;
+    unsigned acknowledgements, glyphs_seen;
+    uint64_t queued_pause,queued_epoch;
+} c013_probe;
+static unsigned c014_hud_captures;
+static Uint64 c014_hud_active_at;
 static const char *capture_pending;
+static uint64_t c014_live_generation;
+static const SvLuaReload *c014_application_lua;
+static SDL_Window *c014_application_window;
+static unsigned c014_live_frames;
+static char c014_capture_name[80];
+static FILE *c014_lifecycle_trace;
+
+/* Observe the actual native consumer and application handoff. No test scene or
+ * alternate lifecycle implementation participates in these captures. */
+bool __real_sv_native_map_draw(void *,SvAppView);
+bool __wrap_sv_native_map_draw(void *context,SvAppView view)
+{
+    bool drawn=__real_sv_native_map_draw(context,view);
+    if(drawn && getenv("SV_C014_LIFECYCLE") && getenv("SV_C011_CAPTURE_DIR")) {
+        if(!c014_lifecycle_trace) {
+            char path[4096];
+            assert(snprintf(path,sizeof(path),"%s/lifecycle-frames.log",getenv("SV_C011_CAPTURE_DIR"))<(int)sizeof(path));
+            c014_lifecycle_trace=fopen(path,"w");assert(c014_lifecycle_trace);
+        }
+        if(view.generation!=c014_live_generation) {
+            c014_live_generation=view.generation;c014_live_frames=0;
+        }
+        if(c014_live_frames==0 || c014_live_frames==3) {
+            assert(snprintf(c014_capture_name,sizeof(c014_capture_name),"live-%llu-%s",
+                (unsigned long long)view.generation,c014_live_frames?"later":"initial")<(int)sizeof(c014_capture_name));
+            capture_pending=c014_capture_name;
+            fprintf(c014_lifecycle_trace,"native frame generation=%llu identity=%s available=%d hud-known=%llu afk=%d extra-bytes=%zu request=%d paused=%d\n",
+                (unsigned long long)view.generation,view.identity.name,view.identity.available,
+                (unsigned long long)view.hud.available,view.hud.afk,strlen(view.hud.extra),view.request.pending,view.paused);
+            fflush(c014_lifecycle_trace);
+        }
+        ++c014_live_frames;
+    }
+    return drawn;
+}
+
+SvSessionPreparation *__real_sv_login_flow_take_preparation(SvLoginFlow *);
+SvSessionPreparation *__wrap_sv_login_flow_take_preparation(SvLoginFlow *flow)
+{
+    SvSessionPreparation *prepared=__real_sv_login_flow_take_preparation(flow);
+    if(prepared && getenv("SV_C014_LIFECYCLE")) {
+        const SvLuaReload *runtime=sv_session_preparation_lua(prepared);assert(runtime);
+        if(c014_application_lua) {
+            assert(runtime==c014_application_lua);
+            assert(!sv_session_preparation_pending(prepared,true,0));
+        } else {
+            /* Exercise the public acknowledgement boundary, without executing
+             * any absent C016/C053 recipient or consuming other occurrences. */
+            assert(sv_session_preparation_pending(prepared,true,0));
+            assert(sv_session_preparation_ack(prepared,true,0)==SV_OK);
+        }
+        c014_application_lua=runtime;
+        if(getenv("SV_C014_HISTORY_FAIL")) {
+            char original[4096],preserved[4096];const char *root=getenv("SV_C014_TEST_PROFILE");assert(root);
+            assert(snprintf(original,sizeof(original),"%s/sv/chathist-Test.tmp",root)<(int)sizeof(original));
+            assert(snprintf(preserved,sizeof(preserved),"%s/sv/chathist-Test.preserved",root)<(int)sizeof(preserved));
+            assert(!rename(original,preserved)&&!mkdir(original,0700));
+        }
+    }
+    return prepared;
+}
+static void c013_queue_pause(void)
+{
+    SvAppView view=sv_app_view(c013_probe.app);
+    uint64_t epoch=c013_probe.controls->input->since_ns;
+    if(!view.paused || (view.pause_sequence<=c013_probe.queued_pause && epoch==c013_probe.queued_epoch))return;
+    c013_probe.queued_pause=view.pause_sequence;
+    c013_probe.queued_epoch=epoch;
+    SDL_Event stale={.type=SDL_EVENT_KEY_DOWN};
+    stale.key.key=SDLK_SPACE;stale.key.scancode=SDL_SCANCODE_SPACE;stale.key.timestamp=epoch-1;
+    assert(SDL_PeepEvents(&stale,1,SDL_ADDEVENT,0,0)==1);
+    SDL_Event fresh=stale;fresh.key.timestamp=SDL_GetTicksNS();
+    if(fresh.key.timestamp<=epoch)fresh.key.timestamp=epoch+1;
+    assert(SDL_PeepEvents(&fresh,1,SDL_ADDEVENT,0,0)==1);
+    SDL_Event tail={.type=SDL_EVENT_TEXT_INPUT};tail.text.text=" ";tail.text.timestamp=fresh.key.timestamp;
+    assert(SDL_PeepEvents(&tail,1,SDL_ADDEVENT,0,0)==1);
+}
+static unsigned c014_backpressure_inputs;
+static uint64_t c014_backpressure_generation;
+static bool c014_reason_credentials,c014_portal_mouse_cancel;
 static unsigned capture_seen;
 static bool capture_identity_ready;
 static void capture_presented_frame(SDL_Renderer *renderer)
@@ -455,7 +552,46 @@ static void capture_presented_frame(SDL_Renderer *renderer)
 bool __real_SDL_RenderPresent(SDL_Renderer *);
 bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
 {
+    if(getenv("SV_C014_LIFECYCLE")) {
+        SDL_Window *window=SDL_GetRenderWindow(renderer);
+        if(c014_application_window)assert(c014_application_window==window);
+        c014_application_window=window;
+    }
     capture_presented_frame(renderer);
+    if(c013_probe.enabled && c013_probe.app) {
+        const SvMap *map=sv_app_map(c013_probe.app);
+        if(getenv("SV_C014_HUD")) {
+            SvAppView view=sv_app_view(c013_probe.app);const SvHud *hud=&view.hud;
+            unsigned state=!sv_hud_has(hud,SV_HUD_EXTRA)?0:!hud->extra[0]?3:strlen(hud->extra)>60?2:1;
+            if(state==1){if(!c014_hud_active_at)c014_hud_active_at=SDL_GetTicks();else if(SDL_GetTicks()-c014_hud_active_at>140)state=4;}
+            if(((state!=1&&state!=4) || hud->blows.value==254)&&!(c014_hud_captures&(1u<<state))){
+                c014_hud_captures|=1u<<state;
+                static const char *names[]={"hud-initial","hud-active","hud-long","hud-cleared","hud-active-later"};
+                const char *directory=getenv("SV_C011_CAPTURE_DIR");assert(directory);char path[4096];assert(snprintf(path,sizeof(path),"%s/%s.bmp",directory,names[state])<(int)sizeof(path));
+                SDL_Surface *pixels=SDL_RenderReadPixels(renderer,NULL);assert(pixels&&SDL_SaveBMP(pixels,path));SDL_DestroySurface(pixels);
+                fprintf(c013_probe.trace,"C014 HUD submit state=%s ticks=%llu generation=%llu revision=%llu known=%llu afk=%d bpr=%u extra-bytes=%zu confusion=%d fear=%d poison=%d\n",names[state],(unsigned long long)SDL_GetTicks(),(unsigned long long)view.generation,(unsigned long long)hud->revision,(unsigned long long)hud->available,hud->afk,hud->blows.value,strlen(hud->extra),hud->confusion,hud->fear,hud->poison);fflush(c013_probe.trace);
+            }
+        }
+        const SvMapCell *cell=sv_map_cell(map,0,0);
+        if(cell && cell->foreground.present) {
+            uint32_t glyph=cell->foreground.glyph;
+            unsigned bit=glyph=='A'?1:glyph=='B'?2:glyph=='C'?4:0;
+            SvAppView view=sv_app_view(c013_probe.app);
+            if(bit && !(c013_probe.glyphs_seen&bit)) {
+                c013_probe.glyphs_seen|=bit;
+                fprintf(c013_probe.trace,"C013 submit glyph=%u map_revision=%llu generation=%llu pause=%llu flush=%llu\n",
+                    glyph,(unsigned long long)sv_map_revision(map),(unsigned long long)view.generation,
+                    (unsigned long long)view.pause_sequence,(unsigned long long)view.flush_sequence);
+                fflush(c013_probe.trace);
+                const char *directory=getenv("SV_C011_CAPTURE_DIR");
+                if(directory) {
+                    char path[4096];assert(snprintf(path,sizeof(path),"%s/map-%c.bmp",directory,(char)glyph)<(int)sizeof(path));
+                    SDL_Surface *pixels=SDL_RenderReadPixels(renderer,NULL);assert(pixels);
+                    assert(SDL_SaveBMP(pixels,path));SDL_DestroySurface(pixels);
+                }
+            }
+        }
+    }
     bool result=__real_SDL_RenderPresent(renderer);
     if(result && controls_probe.enabled && controls_probe.active &&
        renderer==controls_probe.active->renderer) {
@@ -471,6 +607,12 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
 SvStep __real_sv_native_controls_step(SvNativeControls *,SvApp *,size_t);
 SvStep __wrap_sv_native_controls_step(SvNativeControls *controls,SvApp *app,size_t budget)
 {
+    if(c013_probe.enabled) {
+        c013_probe.app=app;c013_probe.controls=controls;
+        SvStep step=__real_sv_native_controls_step(controls,app,budget);
+        c013_queue_pause();
+        return step;
+    }
     if(!controls_probe.enabled) {
         SvStep step=__real_sv_native_controls_step(controls,app,budget);
         if(sv_app_view(app).identity.available)capture_identity_ready=true;
@@ -502,9 +644,38 @@ SvStep __wrap_sv_native_controls_step(SvNativeControls *controls,SvApp *app,size
 bool __real_sv_native_input(SvNativeInput *,SvApp *,const SDL_Event *);
 bool __wrap_sv_native_input(SvNativeInput *input,SvApp *app,const SDL_Event *event)
 {
-    bool paused=sv_app_view(app).paused;
+    SvAppView input_view=sv_app_view(app);
+    bool paused=input_view.paused;
+    bool force_pressure=getenv("SV_C014_BACKPRESSURE") && input_view.request.pending &&
+        event->type==SDL_EVENT_KEY_DOWN && event->key.key==SDLK_RETURN &&
+        (!c014_backpressure_generation||c014_backpressure_generation==input_view.generation);
+    if(force_pressure) {
+        c014_backpressure_generation=input_view.generation;
+        unsigned count=0;SvResult queued;
+        do {queued=sv_app_send_ping(app,input_view.generation);++count;assert(count<1000);}while(queued==SV_OK);
+        assert(queued==SV_BACKPRESSURE);
+        SvOutput pending=sv_app_take_output(app,input_view.generation,NULL,0);
+        assert(pending.result==SV_OUTPUT_TOO_SMALL&&SV_PROTOCOL_CAPACITY-pending.size<6);
+    }
     if(controls_probe.enabled) { controls_probe.active=controls_probe.latest;controls_probe.app=app; }
     bool handled=__real_sv_native_input(input,app,event);
+    if(force_pressure) {
+        assert(handled&&input->last_result==SV_BACKPRESSURE);
+        if(!c014_backpressure_inputs) {
+            SDL_Event quit={.type=SDL_EVENT_KEY_DOWN};quit.key.key=SDLK_Q;quit.key.scancode=SDL_SCANCODE_Q;quit.key.mod=SDL_KMOD_CTRL;
+            assert(SDL_PushEvent(&quit));
+            SDL_Event stale={.type=SDL_EVENT_TEXT_INPUT};stale.text.text="x";assert(SDL_PushEvent(&stale));
+        }
+        ++c014_backpressure_inputs;
+    }
+    if(c013_probe.enabled && paused && handled && input->last_result==SV_OK) {
+        c013_probe.acknowledgements++;c013_queue_pause();
+        if(c013_probe.acknowledgements==2) {
+            SDL_Event answer={.type=SDL_EVENT_TEXT_INPUT};answer.text.text="r";
+            answer.text.timestamp=SDL_GetTicksNS()+1;
+            assert(SDL_PeepEvents(&answer,1,SDL_ADDEVENT,0,0)==1);
+        }
+    }
     if(controls_probe.enabled) {
         controls_probe.active=NULL;
         if(paused && handled && input->last_result==SV_STALE)controls_probe.stale_inputs++;
@@ -558,6 +729,8 @@ static void controls_native_gestures(void)
  * rendered-view driver; no mutation of production birth state. Include after
  * push_text declaration. Set native_birth_driver.enabled before endpoint run. */
 #include "login/ui/endpoint-scene.h"
+#include "login/ui/login-layout.h"
+#include "login/ui/scale.h"
 #include "login/login-view.h"
 #include "login/creation/birth-interaction.h"
 static struct {
@@ -581,6 +754,39 @@ bool __wrap_sv_endpoint_draw(SDL_Renderer *renderer,SvFont *font,const SvEndpoin
 {
     bool drawn=__real_sv_endpoint_draw(renderer,font,endpoint,view,metrics);
     controls_native_gestures();
+    if(drawn && getenv("SV_C014_LIFECYCLE") && getenv("SV_C011_CAPTURE_DIR") && c014_live_generation) {
+        unsigned flag=view->contact_failed?32:
+            getenv("SV_C014_PORTAL") && !view->login_view && !view->birth_view && !view->preparation_identity?16:0;
+        if(flag && !(capture_seen&flag)) {
+            capture_seen|=flag;
+            capture_pending=flag==32?"session-reason":"portal-endpoint";
+            if(flag==16&&getenv("SV_C014_PORTAL_CANCEL_MOUSE")) {
+                int w,h;assert(SDL_GetCurrentRenderOutputSize(renderer,&w,&h));SDL_Window *window=SDL_GetRenderWindow(renderer);
+                float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
+                SvLoginLayout layout=sv_login_layout(w/scale,h/scale,endpoint->server_count,endpoint->selected);
+                SvLoginFormLayout form=sv_login_form_layout(layout,h/scale);
+                SDL_Event click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};click.button.button=SDL_BUTTON_LEFT;
+                click.button.x=(form.back.x+form.back.w/2)*scale/density;click.button.y=(form.back.y+form.back.h/2)*scale/density;
+                assert(SDL_PushEvent(&click));c014_portal_mouse_cancel=true;
+            }
+            if(flag==32 && (getenv("SV_C014_REASON")||getenv("SV_C014_HISTORY_FAIL"))) {
+                assert(view->retry_available);
+                if(getenv("SV_C014_REASON_MOUSE")) {
+                    int w,h;assert(SDL_GetCurrentRenderOutputSize(renderer,&w,&h));SDL_Window *window=SDL_GetRenderWindow(renderer);
+                    float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
+                    SvLoginLayout layout=sv_login_layout(w/scale,h/scale,endpoint->server_count,endpoint->selected);
+                    SvLoginFormLayout form=sv_login_form_layout(layout,h/scale);
+                    SvLoginRect hit=!strcmp(getenv("SV_C014_REASON_MOUSE"),"retry")?form.submit:form.back;
+                    SDL_Event click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};click.button.button=SDL_BUTTON_LEFT;
+                    click.button.x=(hit.x+hit.w/2)*scale/density;click.button.y=(hit.y+hit.h/2)*scale/density;
+                    assert(SDL_PushEvent(&click));
+                } else push_event(SDL_EVENT_KEY_DOWN,SDLK_ESCAPE);
+            }
+        }
+    }
+    if(drawn && view->credentials && getenv("SV_C014_REASON_MOUSE") && (capture_seen&32)) {
+        c014_reason_credentials=true;push_event(SDL_EVENT_QUIT,0);
+    }
     if(drawn && getenv("SV_C011_CAPTURE_DIR")) {
         const SvBirthView *snapshot=view->birth_view;
         unsigned flag=snapshot && snapshot->owner==SV_BIRTH_SEX?1:
@@ -898,6 +1104,11 @@ static void peer_read_prepared_play(Peer *peer,int socket,unsigned attempt)
 {
     unsigned char play[17000]; first_packet_byte(socket,play); assert(play[0]==PKT_PLAY);
         assert(exact(socket,play+1,14)); /* sex/race/class/trait/audio/graphics */
+        if(peer->mode==PEER_C011_CONTROLS) {
+            /* Existing Draconian overview has no lineage. Match the baseline
+             * neutral PLAY identity; the server loads the saved character. */
+            for(size_t i=1;i<=8;i++)assert(play[i]==0);
+        }
         char tiles[80],font[80]; assert(field(socket,tiles,sizeof(tiles)) && field(socket,font,sizeof(font)));
         size_t prefix=15;
         memcpy(play+prefix,tiles,strlen(tiles)+1);prefix+=strlen(tiles)+1;
@@ -926,7 +1137,136 @@ static void peer_read_prepared_play(Peer *peer,int socket,unsigned attempt)
                 (uint32_t)play[i+3]<<8|play[i+4];
             if(glyph>max_glyph)max_glyph=glyph;
         }
+        peer->glyph_width=0;
         for(;max_glyph;max_glyph>>=8)peer->glyph_width++;
+}
+
+/* A bounded real socket peer supplies exact protocol bytes to the retained
+ * production host. It does not implement map behavior or a test renderer. */
+static void c013_map_character(Peer *peer,unsigned char **at,unsigned char glyph)
+{
+    *(*at)++=PKT_CHAR;*(*at)++=13;*(*at)++=1;*(*at)++=1;
+    unsigned width=peer->glyph_width?peer->glyph_width:1;
+    for(unsigned i=width;i>0;i--)*(*at)++=i==1?glyph:0;
+    if(peer->graphics==2) {
+        *(*at)++=1;
+        for(unsigned i=width;i>0;i--)*(*at)++=i==1?'.':0;
+    }
+}
+static void c013_map_stream(Peer *peer,int socket,unsigned char *packet,unsigned char *at)
+{
+    *at++=PKT_PALETTE;*at++=1;*at++=12;*at++=34;*at++=56;
+    *at++=PKT_CHAR_INFO;put16(&at,0);put16(&at,0);put16(&at,0);put16(&at,1);
+    put32(&at,0x101);put16(&at,3);memcpy(at,"Accepted",9);at+=9;
+    *at++=PKT_REQUEST_KEY;put32(&at,314);*at++='?';*at++=0;
+    *at++=PKT_LINE_INFO;put16(&at,1);
+    unsigned width=peer->glyph_width?peer->glyph_width:1;
+    const unsigned char glyphs[]={0,'.',0},repeats[]={13,66,1};
+    for(unsigned run=0;run<3;run++) {
+        for(unsigned i=width;i>0;i--)*at++=i==1?glyphs[run]:0;
+        *at++=255;
+        if(peer->graphics==2) {
+            for(unsigned i=width;i>0;i--)*at++=i==1?glyphs[run]:0;
+            *at++=1;
+        }
+        *at++=1;*at++=repeats[run];
+    }
+    c013_map_character(peer,&at,'A');*at++=PKT_PAUSE;
+    c013_map_character(peer,&at,'B');*at++=PKT_FLUSH;*at++=PKT_PAUSE;
+    c013_map_character(peer,&at,'C');*at++=PKT_FLUSH;
+    /* Split inside the final glyph/control suffix; the host retains framing. */
+    size_t size=(size_t)(at-packet);
+    file_send(peer,socket,packet,size-2);SDL_Delay(30);file_send(peer,socket,packet+size-2,2);
+    SDL_Delay(700);
+    if(getenv("SV_C014_HUD")) {
+        for(size_t i=0;i<SDL_arraysize(sv_status_fixtures);++i)file_send(peer,socket,sv_status_fixtures[i].bytes,sv_status_fixtures[i].size);
+        for(unsigned index=1;index<6;++index){unsigned char stat[sizeof(sv_status_bytes_stats)];memcpy(stat,sv_status_bytes_stats,sizeof(stat));stat[1]=(unsigned char)index;stat[4]=0;stat[5]=118;stat[10]=0;stat[11]=index==1?2:0;if(index==2)stat[9]=80;file_send(peer,socket,stat,sizeof(stat));}
+        static const unsigned char active[]={PKT_AFK,1,PKT_BPR,254,11,0,PKT_EXTRA_STATUS,255,'s','D','u','a','l',' ',255,'o','F','K',' ',255,'B','P','j',0};
+        file_send(peer,socket,active,sizeof(active));SDL_Delay(350);
+        unsigned char long_extra[256]={PKT_EXTRA_STATUS,255,'B'};memset(long_extra+3,'W',70);long_extra[73]=0;file_send(peer,socket,long_extra,74);SDL_Delay(220);
+        static const unsigned char cleared[]={PKT_AFK,0,PKT_BPR,3,13,'3',' ','B','p','R',0,PKT_CONFUSED,0,PKT_FEAR,0,PKT_POISON,0,PKT_CUT,0,0,PKT_STUN,0,0,PKT_BLIND,0,PKT_EXTRA_STATUS,0};
+        file_send(peer,socket,cleared,sizeof(cleared));SDL_Delay(180);
+    }
+    push_event(SDL_EVENT_WINDOW_RESIZED,0);
+    push_event(SDL_EVENT_WINDOW_FOCUS_LOST,0);
+    push_event(SDL_EVENT_WINDOW_FOCUS_GAINED,0);
+    SDL_Delay(100);push_event(SDL_EVENT_QUIT,0);
+    unsigned char bytes[512];ssize_t count;
+    while((count=recv(socket,bytes,1,0))>0) {
+        if(bytes[0]==PKT_KEEPALIVE||bytes[0]==PKT_QUIT)continue;
+        if(bytes[0]==PKT_REQUEST_KEY) {
+            const unsigned char expected[]={0,0,1,58,'r'};
+            assert(!peer->live_key_reply && exact(socket,bytes+1,5) && !memcmp(bytes+1,expected,5));
+            peer->live_key_reply=true;wire_log(peer,"live-key-reply",bytes,6);
+        } else {
+            assert(bytes[0]==PKT_AUDIO || bytes[0]==PKT_FONT);
+            size_t used=bytes[0]==PKT_AUDIO?5:3;assert(exact(socket,bytes+1,used-1));
+            unsigned fields=bytes[0]==PKT_AUDIO?4:2;
+            for(unsigned i=0;i<fields;i++){assert(field(socket,(char *)bytes+used,sizeof(bytes)-used));used+=strlen((char *)bytes+used)+1;}
+            wire_log(peer,"live-report",bytes,used);
+        }
+    }
+    peer->closed=count==0;assert(peer->live_key_reply);close(socket);
+}
+
+static void c014_cycle_stream(Peer *peer,int socket,unsigned char *packet,unsigned char *at,unsigned attempt)
+{
+    *at++=PKT_CHAR_INFO;put16(&at,0);put16(&at,0);put16(&at,0);put16(&at,1);
+    put32(&at,0x101);put16(&at,3);memcpy(at,"Accepted",9);at+=9;
+    c013_map_character(peer,&at,'A');
+    if(!attempt) {
+        const unsigned char active[]={PKT_AFK,1,PKT_BPR,254,11,0,PKT_EXTRA_STATUS,255,'s','D','u','a','l',0};
+        memcpy(at,active,sizeof(active));at+=sizeof(active);
+        static const unsigned char note[]={PKT_MESSAGE,255,'w',255,'w',255,'w','N','o','t','e',' ','f','r','o','m',' ','C','0','1','4',' ','l','i','v','e',' ','n','o','t','e',0};
+        memcpy(at,note,sizeof(note));at+=sizeof(note);
+    } else {
+        static const unsigned char not_note[]={PKT_MESSAGE,255,'w',' ','s','t','a','l','e',0};
+        memcpy(at,not_note,sizeof(not_note));at+=sizeof(not_note);
+    }
+    if(!attempt&&getenv("SV_C014_BACKPRESSURE")) {
+        *at++=PKT_REQUEST_KEY;put32(&at,997);*at++='?';*at++=0;
+    }
+    file_send(peer,socket,packet,(size_t)(at-packet));
+    SDL_Delay(180);
+    if(!attempt&&getenv("SV_C014_BACKPRESSURE")) {
+        SDL_Event answer={.type=SDL_EVENT_KEY_DOWN};answer.key.key=SDLK_RETURN;
+        answer.key.scancode=SDL_SCANCODE_RETURN;assert(SDL_PushEvent(&answer));
+    }
+    else if(!attempt && getenv("SV_C014_PORTAL")) {
+        unsigned char portal[256],*next=portal;*next++=PKT_RELOGIN;
+        memcpy(next,"127.0.0.1",10);next+=10;put32(&next,peer->portal_port);
+        memcpy(next,"Portal",7);next+=7;memcpy(next,"p2",3);next+=3;
+        memcpy(next,"Hero2",6);next+=6;memcpy(next,"Portal transfer",16);next+=16;*next++=getenv("SV_C014_PORTAL_CANCEL")?30:1;
+        size_t length=(size_t)(next-portal);
+        send_all(socket,portal,length-1);SDL_Delay(20);send_all(socket,portal+length-1,1);
+        fprintf(peer->transcript,"C014 portal split private control target port=%u account=Portal character=Hero2 delay=100ms\n",peer->portal_port);
+    } else if(!attempt && getenv("SV_C014_REASON")) {
+        static const unsigned char reason[]={PKT_QUIT,'S','e','r','v','e','r',' ','m','a','i','n','t','e','n','a','n','c','e',0};
+        file_send(peer,socket,reason,sizeof(reason));
+    } else if(!attempt) {
+        static const unsigned char quit[]={PKT_QUIT,'c','l','i','e','n','t',' ','q','u','i','t',0};
+        file_send(peer,socket,quit,sizeof(quit)-2);SDL_Delay(20);file_send(peer,socket,quit+sizeof(quit)-2,2);
+    } else push_event(SDL_EVENT_QUIT,0);
+    unsigned char bytes[512];ssize_t count;bool goodbye=false;
+    while((count=recv(socket,bytes,1,0))>0) {
+        if(bytes[0]==PKT_QUIT){goodbye=true;continue;}
+        if(bytes[0]==PKT_KEEPALIVE)continue;
+        if(bytes[0]==PKT_PING){assert(getenv("SV_C014_BACKPRESSURE")&&exact(socket,bytes+1,14));continue;}
+        assert(bytes[0]==PKT_AUDIO||bytes[0]==PKT_FONT);
+        size_t used=bytes[0]==PKT_AUDIO?5:3;assert(exact(socket,bytes+1,used-1));
+        unsigned fields=bytes[0]==PKT_AUDIO?4:2;
+        for(unsigned i=0;i<fields;++i){assert(field(socket,(char *)bytes+used,sizeof(bytes)-used));used+=strlen((char *)bytes+used)+1;}
+    }
+    assert(count==0);
+    if(attempt)assert(goodbye);
+    peer->closed=true;close(socket);
+    fprintf(peer->transcript,"C014 live cycle %u complete new transport=%u\n",attempt,attempt);fflush(peer->transcript);
+    if(!attempt&&getenv("SV_C014_PORTAL_CANCEL")) {
+        if(!getenv("SV_C014_PORTAL_CANCEL_MOUSE"))push_event(SDL_EVENT_QUIT,0);
+        struct pollfd target={.fd=peer->portal_listener,.events=POLLIN};
+        assert(poll(&target,1,300)==0);
+        fprintf(peer->transcript,"C014 portal wait cancelled; target connection absent\n");fflush(peer->transcript);
+    }
 }
 
 static int peer_run(void *opaque)
@@ -937,7 +1277,7 @@ retry:
     ;
     if(peer->mode==PEER_C010) { struct pollfd wait={.fd=peer->listener,.events=POLLIN};
         assert(poll(&wait,1,8000)==1); }
-    int socket = accept(peer->listener, NULL, NULL);
+    int socket = accept(attempt&&getenv("SV_C014_PORTAL")?peer->portal_listener:peer->listener, NULL, NULL);
     assert(socket >= 0);
     struct timeval timeout = {.tv_sec = 8};
     assert(!setsockopt(socket, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)));
@@ -947,7 +1287,7 @@ retry:
     assert(exact(socket, number, 4) && field(socket, real, sizeof(real)) &&
            exact(socket, number + 4, 3) && field(socket, account, sizeof(account)) &&
            field(socket, host, sizeof(host)) && exact(socket, number + 7, 26));
-    peer->contact_exact = !strcmp(real, "PLAYER") && !strcmp(account, "Test") &&
+    peer->contact_exact = !strcmp(real, "PLAYER") && !strcmp(account, attempt&&getenv("SV_C014_PORTAL")?"Portal":"Test") &&
                           !strcmp(host, "localhost") && number[0] == 0 && number[1] == 0 &&
                           number[2] == 0x30 && number[3] == 0x39;
 
@@ -961,7 +1301,9 @@ retry:
     assert(exact(socket, &verify_type, 1) && field(socket, real, sizeof(real)) &&
            field(socket, account, sizeof(account)) && field(socket, password, sizeof(password)));
     peer->verify_exact = verify_type == 1 && !strcmp(real, "PLAYER") &&
-                         !strcmp(account, "Test") && !strcmp(password, "Z]");
+                         !strcmp(account, attempt&&getenv("SV_C014_PORTAL")?"Portal":"Test") &&
+                         !strcmp(password, attempt&&getenv("SV_C014_PORTAL")?"Z\030":"Z]");
+    assert(peer->contact_exact&&peer->verify_exact);
     static const unsigned char verified[] = {2, 1, 122, 6, 0, 0, 0x30, 0x39};
     assert(send(socket, verified, sizeof(verified), 0) == (ssize_t)sizeof(verified));
 
@@ -1006,10 +1348,12 @@ retry:
         *out++ = PKT_PING; *out++ = 0;
         put32(&out, 7); put32(&out, 8); put32(&out, 9); *out++ = 0;
     }
-    *out++ = PKT_LOGIN; put16(&out, 1);
+    *out++ = PKT_LOGIN; put16(&out, peer->mode==PEER_C011_CONTROLS?68:1);
     *out++ = 0xff; *out++ = 'W'; *out++ = 0;
-    memcpy(out, "Hero", 5); out += 5;
-    put16(&out, 42); put16(&out, 0); put16(&out, 0);
+    if(attempt&&getenv("SV_C014_PORTAL")){memcpy(out,"Hero2",6);out+=6;}
+    else {memcpy(out, "Hero", 5); out += 5;}
+    put16(&out, 42); put16(&out, peer->mode==PEER_C011_CONTROLS?13:0);
+    put16(&out, peer->mode==PEER_C011_CONTROLS?1:0);
     memcpy(out, "at home", 8); out += 8;
     *out++ = PKT_LOGIN; put16(&out, 0); *out++ = 0; *out++ = 0;
     put16(&out, 0); put16(&out, 0); put16(&out, 0); *out++ = 0;
@@ -1023,6 +1367,7 @@ retry:
     if(peer->mode==PEER_C010) { first_packet_byte(socket,echo); assert(exact(socket,echo+1,sizeof(echo)-1)); }
     else assert(exact(socket, echo, sizeof(echo)));
     peer->ping_exact = !memcmp(echo, ping, sizeof(echo)) && echo[1] == 1;
+    if(getenv("SV_C014_LIFECYCLE") && attempt && !getenv("SV_C014_PORTAL")) {SDL_Delay(100);push_event(SDL_EVENT_KEY_DOWN,SDLK_A);}
     /* pong is the only changed byte. */
     peer->ping_exact = peer->ping_exact ||
         (echo[0] == ping[0] && echo[1] == 1 && !memcmp(echo + 2, ping + 2, 13));
@@ -1043,7 +1388,8 @@ retry:
     unsigned char choice_type;
     char choice[80];
     assert(exact(socket, &choice_type, 1) && field(socket, choice, sizeof(choice)));
-    peer->choice_exact = choice_type == PKT_LOGIN && !strcmp(choice,peer->mode==PEER_C011_BIRTH?"Born":"Hero");
+    peer->choice_exact = choice_type == PKT_LOGIN && !strcmp(choice,
+        attempt&&getenv("SV_C014_PORTAL")?"Hero2":peer->mode==PEER_C011_BIRTH?"Born":"Hero");
     if (peer->mode == PEER_DISCONNECT) {
         close(socket);
         peer->closed = true;
@@ -1066,6 +1412,29 @@ retry:
         peer_read_prepared_play(peer,socket,attempt);
         unsigned char packet[1024],*at=packet;
         *at++=PKT_REPLY;*at++=PKT_PLAY;*at++=PKT_SUCCESS;*at++=PKT_END;
+        if(getenv("SV_C014_CLOSE_BEFORE_READY")) {
+            file_send(peer,socket,packet,(size_t)(at-packet));SDL_Delay(100);
+            push_event(SDL_EVENT_WINDOW_CLOSE_REQUESTED,0);
+            unsigned char bytes[512];ssize_t count;
+            while((count=recv(socket,bytes,1,0))>0) {
+                if(bytes[0]==PKT_KEEPALIVE||bytes[0]==PKT_QUIT)continue;
+                assert(bytes[0]==PKT_AUDIO||bytes[0]==PKT_FONT);
+                size_t used=bytes[0]==PKT_AUDIO?5:3;assert(exact(socket,bytes+1,used-1));
+                unsigned fields=bytes[0]==PKT_AUDIO?4:2;
+                for(unsigned i=0;i<fields;++i){assert(field(socket,(char *)bytes+used,sizeof(bytes)-used));used+=strlen((char *)bytes+used)+1;}
+            }
+            assert(count==0);peer->closed=true;close(socket);return 0;
+        }
+        if(peer->mode==PEER_C011_BIRTH && getenv("SV_C014_LIFECYCLE")) {
+            c014_cycle_stream(peer,socket,packet,at,1);return 0;
+        }
+        if(peer->mode==PEER_C013) {
+            if(getenv("SV_C014_LIFECYCLE")) {
+                c014_cycle_stream(peer,socket,packet,at,(unsigned)attempt);
+                if(!attempt&&!getenv("SV_C014_REASON")&&!getenv("SV_C014_PORTAL_CANCEL")&&!getenv("SV_C014_HISTORY_FAIL")){++attempt;goto retry;}return 0;
+            }
+            c013_map_stream(peer,socket,packet,at);return 0;
+        }
         if(peer->mode==PEER_C011_QUIT || peer->mode==PEER_C011_CANCEL) {
             if(peer->mode==PEER_C011_CANCEL) {
                 file_send(peer,socket,packet,3); /* no END: preparation is cancelled */
@@ -1190,9 +1559,69 @@ retry:
     return 0;
 }
 
+static void c014_core_checks(void)
+{
+    SvLiveControl control={.end=SV_LIVE_RUNNING};size_t consumed=777;
+    const unsigned char quit[]={PKT_QUIT,'c','l','i','e','n','t',' ','q','u','i','t',0};
+    for(size_t i=0;i<sizeof(quit);++i) {
+        assert(sv_live_control_decode(quit,i,&control,&consumed)==SV_WAITING);
+        assert(control.end==SV_LIVE_RUNNING && consumed==777);
+    }
+    assert(sv_live_control_decode(quit,sizeof(quit),&control,&consumed)==SV_OK);
+    assert(consumed==sizeof(quit)&&!strcmp(control.reason,"client quit"));
+    assert(sv_live_quit_policy(control.reason,false)==SV_LIVE_RETRY);
+    assert(sv_live_quit_policy(control.reason,true)==SV_LIVE_EXIT);
+    assert(sv_live_quit_policy("Server maintenance",false)==SV_LIVE_EXIT);
+    assert(sv_live_quit_policy("Killed by a rat",false)==SV_LIVE_FINAL_REVIEW);
+    assert(sv_live_user_quit_policy(false)==SV_LIVE_RETRY);
+    assert(sv_live_user_quit_policy(true)==SV_LIVE_EXIT);
+    const unsigned char portal[]={PKT_RELOGIN,'1','2','7','.','0','.','0','.','1',0,
+        0,0,0x47,0xac,'T','e','s','t',0,'p','w',0,'H','e','r','o',0,'p','o','r','t','a','l',0,3};
+    sv_live_control_clear(&control);control.end=SV_LIVE_RUNNING;consumed=777;
+#ifdef TEST_SERVER
+    for(size_t i=1;i<sizeof(portal);++i) {
+        assert(sv_live_control_decode(portal,i,&control,&consumed)==SV_WAITING);
+        assert(control.end==SV_LIVE_RUNNING&&consumed==777);
+    }
+    assert(sv_live_control_decode(portal,sizeof(portal),&control,&consumed)==SV_OK);
+    assert(control.end==SV_LIVE_PORTAL&&control.port==18348&&control.delay_ms==300);
+    assert(!strcmp(control.host,"127.0.0.1")&&!strcmp(control.account,"Test")&&
+        !strcmp(control.password,"pw")&&!strcmp(control.character,"Hero"));
+    unsigned char invalid[sizeof(portal)];memcpy(invalid,portal,sizeof(portal));invalid[sizeof(invalid)-1]=255;
+    assert(sv_live_control_decode(invalid,sizeof(invalid),&control,&consumed)==SV_DECODE_ERROR);
+#else
+    assert(sv_live_control_decode(portal,sizeof(portal),&control,&consumed)==SV_UNSUPPORTED);
+#endif
+    sv_live_control_clear(&control);
+    for(size_t i=0;i<sizeof(control);++i)assert(!((unsigned char *)&control)[i]);
+    SvCloseParent parent={0};SvLiveEnd continuation=SV_LIVE_RUNNING;
+    SvSettingsInvocation invocation={.chat_log_mode=2,.quit_no_prompt=true};
+    for(int result=SV_CLOSE_EXPORT_SUCCESS;result<=SV_CLOSE_EXPORT_ERROR;++result) {
+        assert(sv_close_parent_begin(&parent,42,"Test",SV_LIVE_RETRY,&invocation,(SvMessages){0})==SV_OK);
+        assert(parent.child_requested&&parent.chat_log_mode==2&&parent.quit_no_prompt);
+        assert(sv_close_parent_complete(&parent,41,result,&continuation)==SV_STALE);
+        assert(parent.active&&continuation==SV_LIVE_RUNNING);
+        assert(sv_close_parent_complete(&parent,42,result,&continuation)==SV_OK&&continuation==SV_LIVE_RETRY);
+        assert(sv_close_parent_complete(&parent,42,result,&continuation)==SV_STALE);
+        continuation=SV_LIVE_RUNNING;
+    }
+    assert(sv_close_parent_begin(&parent,43,"Other",SV_LIVE_PORTAL,&invocation,(SvMessages){0})==SV_OK);
+    assert(sv_close_parent_defer(&parent,43,&continuation)==SV_OK&&parent.deferred&&continuation==SV_LIVE_PORTAL);
+    int version[]={4,9,2,0,0,0};
+    SvApp *old=sv_app_create((SvAlertSink){0});assert(old&&sv_app_open(old,version)==SV_OK);
+    uint64_t stale=sv_app_view(old).generation;assert(sv_app_close(old)==SV_OK&&sv_app_close(old)==SV_OK);
+    assert(sv_app_destroy(old)==SV_OK);
+    SvApp *fresh=sv_app_create((SvAlertSink){0});assert(fresh&&sv_app_open(fresh,version)==SV_OK);
+    assert(sv_app_view(fresh).generation>stale);
+    assert(sv_app_receive(fresh,stale,quit,sizeof(quit))==SV_STALE);
+    assert(sv_app_destroy(fresh)==SV_OK);
+    puts("SV-C014 production lifecycle core checks passed");
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 4);
+    if(!strcmp(argv[3],"c014-core")){c014_core_checks();return 0;}
     if(!strcmp(argv[3],"c011-ins")) {
         startup_ins_checks(argv[1]); puts("SV-C011 startup INS production checks passed"); return 0;
     }
@@ -1222,8 +1651,9 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[3], "c011-audio-enabled")) peer.mode = PEER_C011_AUDIO_ENABLED;
     else if (!strcmp(argv[3], "c011-audio-missing-pack")) peer.mode = PEER_C011_AUDIO_MISSING;
     else if (!strcmp(argv[3], "c011-audio-no-device")) peer.mode = PEER_C011_AUDIO_NO_DEVICE;
+    else if (!strcmp(argv[3], "c013-live")) peer.mode = PEER_C013;
     else assert(!strcmp(argv[3], "success"));
-    if(peer.mode>=PEER_C011) {
+    if(peer.mode>=PEER_C011 && peer.mode!=PEER_C013) {
         identity_checks();
         c011_prefix_boundary_checks();
         redraw_checks();
@@ -1248,6 +1678,25 @@ int main(int argc, char **argv)
 #endif
     if(peer.mode==PEER_C011_BIRTH)
         write_setting(argv[1],"Born.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\n#:C011 character intent\n!:c\n!:d\n");
+    if(peer.mode==PEER_C013) {
+        write_setting(argv[1],"tomenet.cfg","svSchemaVersion 1\nsound 0\ngraphics 0\nwindowWidth 1024\nwindowHeight 768\n");
+        if(getenv("SV_C014_HUD")) {
+            const char *layout=getenv("SV_C014_LAYOUT"),*scale=getenv("SV_C014_SCALE");char config[512];
+            snprintf(config,sizeof(config),"svSchemaVersion 1\nsound 0\ngraphics 0\nwindowWidth %d\nwindowHeight %d\nsvLayout %s\nsvUiScalePercent %s\n",getenv("SV_C014_SMALL")?1024:1932,getenv("SV_C014_SMALL")?768:1208,layout?layout:"wide",scale?scale:"100");write_setting(argv[1],"tomenet.cfg",config);
+        }
+        write_setting(argv[1],"Hero.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\nY:palette_animation\n");
+        if(getenv("SV_C014_PORTAL"))
+            write_setting(argv[1],"Hero2.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\nY:palette_animation\n");
+        if(getenv("SV_C014_HUD"))write_setting(argv[1],"Hero.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\nX:hp_huge_bar\nX:mp_huge_bar\nX:sn_huge_bar\nX:st_huge_bar\nX:stun_huge_bar\n");
+        if(getenv("SV_C014_EXPANDED"))write_setting(argv[1],"Hero.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\nY:hp_huge_bar\nY:mp_huge_bar\nY:sn_huge_bar\n");
+    }
+    if(peer.mode==PEER_C011_BIRTH && getenv("SV_C014_LIFECYCLE"))
+        write_setting(argv[1],"tomenet.cfg","svSchemaVersion 1\nsound 0\ngraphics 0\nwindowWidth 1024\nwindowHeight 768\n");
+    if(getenv("SV_C014_HISTORY_FAIL"))write_setting(argv[1],"chathist-Test.tmp","C014 preserved history\n");
+    if(getenv("SV_C014_LIFECYCLE")) {
+        char user[4096];assert(snprintf(user,sizeof(user),"%s/user",argv[1])<(int)sizeof(user));
+        assert(!mkdir(user,0700)||errno==EEXIST);
+    }
     int reuse = 1;
     assert(!setsockopt(peer.listener, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)));
     struct sockaddr_in address = {.sin_family = AF_INET,
@@ -1256,6 +1705,13 @@ int main(int argc, char **argv)
     assert(!listen(peer.listener, 1));
     socklen_t address_size = sizeof(address);
     assert(!getsockname(peer.listener, (struct sockaddr *)&address, &address_size));
+    if(getenv("SV_C014_PORTAL")) {
+        peer.portal_listener=socket(AF_INET,SOCK_STREAM,0);assert(peer.portal_listener>=0);
+        struct sockaddr_in target={.sin_family=AF_INET,.sin_addr.s_addr=htonl(INADDR_LOOPBACK)};
+        assert(!bind(peer.portal_listener,(struct sockaddr *)&target,sizeof(target))&&!listen(peer.portal_listener,1));
+        socklen_t target_size=sizeof(target);assert(!getsockname(peer.portal_listener,(struct sockaddr *)&target,&target_size));
+        peer.portal_port=ntohs(target.sin_port);assert(peer.portal_port!=ntohs(address.sin_port));
+    }
     if(peer.mode==PEER_C010 || peer.mode>=PEER_C011) {
         const char *evidence=getenv(peer.mode>=PEER_C011?"SV_C011_NATIVE_EVIDENCE":"SV_C010_NATIVE_EVIDENCE");assert(evidence);
         char name[4096];assert(snprintf(name,sizeof(name),"%s/file-transcript.log",evidence)<(int)sizeof(name));
@@ -1274,13 +1730,41 @@ int main(int argc, char **argv)
         .real_name = "PLAYER", .character = (peer.mode == PEER_QUIT || peer.mode==PEER_C010 || peer.mode==PEER_C011_BIRTH) ? NULL : "hero",
         .outcome = &outcome};
     SvSessionPreparation *prepared=NULL;
-    if(peer.mode>=PEER_C011) options.preparation=&prepared;
+    if(getenv("SV_C014_HUD")){options.width=getenv("SV_C014_SMALL")?1024:1932;options.height=getenv("SV_C014_SMALL")?768:1208;}
+    if(peer.mode>=PEER_C011 && !getenv("SV_C014_LIFECYCLE")) options.preparation=&prepared;
+    if(getenv("SV_C014_LIFECYCLE"))options.live_application=true;
+    if(peer.mode==PEER_C013)options.live_map=true;
     if (peer.mode == PEER_RETRY || peer.mode==PEER_C010 || peer.mode>=PEER_C011) {
         options.account = "Test";
         options.password = "pw";
     }
     int result = sv_endpoint_run(options);
-    if(peer.mode==PEER_C011_QUIT || peer.mode==PEER_C011_CANCEL) {
+    if(getenv("SV_C014_LIFECYCLE")) {
+        assert(result==(getenv("SV_C014_HISTORY_FAIL")?1:0)&&!prepared);
+        if(getenv("SV_C014_CLOSE_BEFORE_READY"))assert(!c014_application_lua&&!c014_live_generation);
+        if(getenv("SV_C014_BACKPRESSURE"))assert(c014_backpressure_inputs>=2);
+        if(getenv("SV_C014_PORTAL_CANCEL_MOUSE"))assert(c014_portal_mouse_cancel);
+        if(getenv("SV_C014_REASON_MOUSE"))
+            assert(c014_reason_credentials==!strcmp(getenv("SV_C014_REASON_MOUSE"),"retry"));
+    } else if(peer.mode==PEER_C013) {
+        assert(result==0 && prepared);
+        SvMapColour palette=sv_map_effects_colour(sv_app_map_effects(sv_session_preparation_app(prepared)),1,0,0,SV_EFFECT_MAP);
+        assert(palette.r==12 && palette.g==34 && palette.b==56);
+#ifdef SV_C011_TEST_WRAPPERS
+        c013_probe.enabled=true;c013_probe.trace=peer.transcript;
+#endif
+        const char *capture=getenv("SV_C011_CAPTURE_DIR");
+        char path[4096];assert(!capture || snprintf(path,sizeof(path),"%s/map-final.bmp",capture)<(int)sizeof(path));
+        assert(sv_session_preparation_run_native(prepared,getenv("SV_C014_HUD")?240:120,capture?path:NULL)==0);
+#ifdef SV_C011_TEST_WRAPPERS
+        c013_probe.enabled=false;
+        fprintf(peer.transcript,"C013 actual retained host fresh_acks=%u submitted_glyphs=%u\n",c013_probe.acknowledgements,c013_probe.glyphs_seen);
+        fflush(peer.transcript);
+        assert(c013_probe.acknowledgements==2 && c013_probe.glyphs_seen==7);
+        if(getenv("SV_C014_HUD"))assert(c014_hud_captures==31);
+#endif
+        sv_session_preparation_destroy(prepared);
+    } else if(peer.mode==PEER_C011_QUIT || peer.mode==PEER_C011_CANCEL) {
         assert(!prepared && result==(peer.mode==PEER_C011_QUIT?1:0));
         if(peer.mode==PEER_C011_QUIT)assert(strstr(outcome.reason,"Preparation rejected"));
     } else if(peer.mode>=PEER_C011) {
@@ -1481,7 +1965,17 @@ int main(int argc, char **argv)
     if (credentials) SDL_WaitThread(credentials, NULL);
     SDL_WaitThread(worker, NULL);
     close(peer.listener);
+    if(peer.portal_listener)close(peer.portal_listener);
     assert(peer.contact_exact && peer.verify_exact && peer.login_exact && peer.ping_exact);
+    if(getenv("SV_C014_LIFECYCLE") && peer.mode==PEER_C013 && !getenv("SV_C014_CLOSE_BEFORE_READY")) {
+        char path[4096];assert(snprintf(path,sizeof(path),"%s/user/notes-Test.txt",argv[1])<(int)sizeof(path));
+        FILE *notes=fopen(path,"rb");assert(notes);char content[1024];size_t size=fread(content,1,sizeof(content)-1,notes);content[size]=0;assert(!fclose(notes));
+        assert(strstr(content,"C014 live note\n")&&!strstr(content,"stale"));
+        unsigned lines=0;for(size_t i=0;i<size;++i)lines+=content[i]=='\n';assert(lines==1);
+        if(getenv("SV_C014_PORTAL")) {
+            assert(snprintf(path,sizeof(path),"%s/user/notes-Portal.txt",argv[1])<(int)sizeof(path));assert(access(path,F_OK)!=0);
+        }
+    }
     if (peer.mode == PEER_SUCCESS || peer.mode == PEER_RETRY) {
         assert(result == 0 && peer.choice_exact && peer.options_exact && peer.closed);
         assert(outcome.phase == SV_PREGAME_LIVE_HANDOFF);
@@ -1507,6 +2001,9 @@ int main(int argc, char **argv)
             summary.failures,summary.runtime_failures,summary.guide_failures,summary.completion.guide_rebuilt);
         assert(!fclose(peer.transcript));
         puts("SV-C010 native socket/FILE/Lua outcome passed");
+    } else if(peer.mode==PEER_C013) {
+        assert(peer.choice_exact && peer.options_exact && peer.closed);assert(!fclose(peer.transcript));
+        puts("SV-C013 actual socket/preparation/map/native controls checks passed");
     } else if(peer.mode>=PEER_C011) {
         assert(peer.options_exact && peer.closed);assert(!fclose(peer.transcript));
         puts("SV-C011 native preparation/identity/INS/redraw checks passed");

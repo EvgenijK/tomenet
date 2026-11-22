@@ -233,7 +233,8 @@ def runtime(external=()):
                 if k in ('PATH', 'CC', 'HOME', 'LANG', 'LC_ALL', 'DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'CPATH', 'C_INCLUDE_PATH', 'CPLUS_INCLUDE_PATH',
                     'LIBRARY_PATH', 'COMPILER_PATH', 'GCC_EXEC_PREFIX', 'TMPDIR', 'TMP', 'TEMP', 'FONTCONFIG_FILE', 'FONTCONFIG_PATH')
                 or k.startswith(('LD_', 'SDL_', 'ASAN_', 'UBSAN_', 'PKG_CONFIG', 'PYTHON', 'DBUS_', 'XDG_'))},
-            'native_environment': {'SDL_VIDEODRIVER': 'dummy', 'SDL_RENDER_DRIVER': 'software',
+            'native_environment': {'SDL_VIDEODRIVER': 'dummy', 'SDL_VIDEO_DRIVER': 'dummy',
+                'SDL_AUDIODRIVER': 'dummy', 'SDL_AUDIO_DRIVER': 'dummy', 'SDL_RENDER_DRIVER': 'software',
                 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/tmp/sv-b024-no-service', 'ASAN_OPTIONS': 'detect_leaks=0'}}
 
 

@@ -103,6 +103,7 @@ const uint32_t *sv_login_flags(const SvLogin *login);
 const int *sv_login_version(const SvLogin *login);
 /* Exact effective PLAY rendering context, copied for post-END framing. */
 SvStartupPrefixConfig sv_login_startup_prefix_config(const SvLogin *);
+int sv_login_startup_map_rows(const SvLogin *);
 const char *sv_login_reason(const SvLogin *login);
 SvLoginPingTelemetry sv_login_ping(const SvLogin *login);
 #endif

@@ -455,6 +455,30 @@ static bool right_source_text(SDL_Renderer *r,SvFont *f,float s,float right,floa
     bool ok=true;for(size_t a=0;ok&&a<visual.length;){size_t b=a+1;while(b<visual.length&&visual.colors[b]==visual.colors[a])++b;char part[SV_STATUS_TEXT];memcpy(part,visual.text+a,b-a);part[b-a]=0;SDL_Color c=visual.colors[a]==1?base:term_colour(visual.colors[a]);ok=text(r,f,s,at,y,part,c,points);int run_width,run_height;if(ok)ok=sv_font_measure(f,part,points,s,&run_width,&run_height,false);if(ok)at+=run_width/s;a=b;}
     SDL_SetRenderClipRect(r,enabled?&old:NULL);return ok;
 }
+/* Extra status is opaque server text, using the same byte/colour presentation
+ * as messages. Wrap by measured glyphs, including unbroken strings, rather
+ * than clipping data or interpreting words as independent indicators. */
+typedef struct { SvMessageText visual; size_t starts[SV_STATUS_TEXT]; size_t count; } HudExtra;
+static bool extra_layout(HudExtra *out,SvFont *font,float scale,float width,const SvHud *hud)
+{
+    *out=(HudExtra){0};if(!sv_hud_has(hud,SV_HUD_EXTRA))return true;
+    SvMessage message={0};while(message.length<SV_STATUS_TEXT-1&&hud->extra[message.length]){message.bytes[message.length]=(unsigned char)hud->extra[message.length];++message.length;}
+    out->visual=sv_message_text(&message);if(!out->visual.length)return true;
+    out->starts[out->count++]=0;size_t begin=0;
+    for(size_t i=0;i<out->visual.length;++i){char part[SV_STATUS_TEXT];size_t size=i-begin+1;memcpy(part,out->visual.text+begin,size);part[size]=0;int w,h;
+        if(!sv_font_measure(font,part,11,scale,&w,&h,false))return false;
+        if(w>width*scale&&i>begin){out->starts[out->count++]=i;begin=i;}}
+    return true;
+}
+static bool extra_draw(const HudExtra *extra,SDL_Renderer *r,SvFont *font,float scale,float x,float y)
+{
+    for(size_t line=0;line<extra->count;++line){size_t end=line+1<extra->count?extra->starts[line+1]:extra->visual.length;float at=x;
+        for(size_t a=extra->starts[line];a<end;){size_t b=a+1;while(b<end&&extra->visual.colors[b]==extra->visual.colors[a])++b;
+            char part[SV_STATUS_TEXT];memcpy(part,extra->visual.text+a,b-a);part[b-a]=0;int w,h;
+            if(!text(r,font,scale,at,y+line*16,part,term_colour(extra->visual.colors[a]),11)||!sv_font_measure(font,part,11,scale,&w,&h,false))return false;
+            at+=w/scale;a=b;}}
+    return true;
+}
 static bool pair(SDL_Renderer *r,SvFont *f,float s,float x,float y,float w,const char *label,const char *value,SDL_Color c,float points)
 {
     if(SDL_RenderClipEnabled(r)){SDL_Rect clip;SDL_GetRenderClipRect(r,&clip);if(y*s>=clip.y+clip.h||(y+points*3)*s<clip.y)return true;}
@@ -785,14 +809,30 @@ static bool character_head(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,flo
         float cx=x+width-close/2,cy=y+height/2;SDL_Color cross={170,169,159,255};if(!line(r,s,cx-4,cy-4,cx+4,cy+4,cross)||!line(r,s,cx+4,cy-4,cx-4,cy+4,cross))return false;}
     return true;
 }
-bool sv_hud_draw(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float display_scale,uint64_t font_revision)
+bool sv_hud_draw_scene(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float display_scale,uint64_t font_revision,SvHudBackground background,void *context)
 {
     int w,h;if(!SDL_GetCurrentRenderOutputSize(r,&w,&h)||!sv_hud_prepare(p,view,prefs,w,h,display_scale,font_revision))return false;
     bool compact=w/display_scale<=1400,expanded=!prefs.small&&(prefs.huge[0]||prefs.huge[1]||prefs.huge[3]);
     float primary_scale=p->scale,s=p->left_scale;
+    HudExtra extra;float extra_height=0;
+    /* Fitting uses the actual footer at this font/width. Expanded resources
+     * also retain space for their numeric badges and bottom shortcuts. A
+     * second pass only widens the logical panel, so it cannot add rows. */
+    for(int pass=0;pass<2;++pass){float panel=p->left_width*display_scale/s,edge=(compact?10:14)+(compact?6:8);
+        if(!extra_layout(&extra,font,s,SDL_max(1,panel-2*edge),&view.hud))return false;
+        extra_height=extra.count?15+16*extra.count:0;
+        p->left_content_height=left_content_height(prefs,compact)+extra_height;
+        if(prefs.small||expanded)s=SDL_min(s,(h-8*display_scale)/p->left_content_height);}
+    p->left_scale=s;
     p->scale=s;float lw=w/s,lh=h/s,left=p->left_width*display_scale/s,pad=compact?10:14,top=compact?9:12,x=pad+10,width=left-2*x;
     if(!SDL_SetRenderDrawColor(r,2,3,2,255)||!SDL_RenderClear(r))return false;
     if(!view.active)return text(r,font,s,30,30,"Awaiting active session",muted,16);
+    if(background) {
+        float map_left=p->left_width*display_scale+6*display_scale;
+        float map_right=w-(prefs.small?0:p->right_width*display_scale)-6*display_scale;
+        SDL_FRect area={map_left,6*display_scale,SDL_max(1,map_right-map_left),h-12*display_scale};
+        if(!background(context,area))return false;
+    }
     const SvHud *v=&view.hud;char val[SV_HUD_ROW_TEXT],other[80],tooltip[160]={0};float tooltip_y=0;
 #define DRAW(expression) do{if(!(expression))return false;}while(0)
     DRAW(forged(r,s,0,0,left,lh));DRAW(line(r,s,left-2,0,left-2,lh,(SDL_Color){154,127,73,255}));DRAW(line(r,s,left-4,0,left-4,lh,(SDL_Color){74,80,74,255}));
@@ -840,9 +880,11 @@ bool sv_hud_draw(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView vie
         else if(v->blows.value==254)snprintf(val,sizeof(val),"PbTrav");
 #endif
         else snprintf(val,sizeof(val),"%u BpR",v->blows.value);}if(sv_hud_has(v,SV_HUD_BLOWS)&&v->blows.label[0])DRAW(right_source_text(r,font,s,left-x,at+10,width-135,v->blows.label,term_colour(v->blows.attribute),12));else DRAW(right_text(r,font,s,left-x,at+10,sv_hud_has(v,SV_HUD_BLOWS)?val:"--",term_colour(v->blows.attribute),12));at+=34;
-    float tile_height=compact?22:28,tile_gap=compact?2:3,effects_pad=compact?6:8,effects_height=(compact?20:25)+3*tile_height+2*tile_gap+(compact?6:9);DRAW(block_card(r,s,pad,at,left-2*pad,effects_height));DRAW(text(r,font,s,pad+effects_pad,at+(compact?5:7),"STATUS EFFECTS",(SDL_Color){213,183,93,255},compact?10:11));
+    float tile_height=compact?22:28,tile_gap=compact?2:3,effects_pad=compact?6:8,effects_height=(compact?20:25)+3*tile_height+2*tile_gap+(compact?6:9)+extra_height;DRAW(block_card(r,s,pad,at,left-2*pad,effects_height));DRAW(text(r,font,s,pad+effects_pad,at+(compact?5:7),"STATUS EFFECTS",(SDL_Color){213,183,93,255},compact?10:11));
     DRAW(sv_font_measure(font,"STATUS EFFECTS",compact?10:11,s,&tw,&th,false));
-    float rule_x=pad+effects_pad+tw/s+8,rule_w=left-pad-effects_pad-rule_x;
+    bool afk=sv_hud_has(v,SV_HUD_AFK)&&v->afk;float afk_width=0;
+    if(afk){int aw,ah;DRAW(sv_font_measure(font,"AFK",11,s,&aw,&ah,false));afk_width=aw/s+8;DRAW(right_text(r,font,s,left-pad-effects_pad,at+(compact?5:7),"AFK",(SDL_Color){255,155,60,255},11));}
+    float rule_x=pad+effects_pad+tw/s+8,rule_w=SDL_max(0,left-pad-effects_pad-rule_x-afk_width);
     SDL_BlendMode rule_blend;SDL_GetRenderDrawBlendMode(r,&rule_blend);DRAW(SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND));
     for(int i=0;i<(int)rule_w;++i)DRAW(fill(r,s,rule_x+i,at+(compact?10:13),1,1,(SDL_Color){118,95,52,(Uint8)(255*(1-i/rule_w))}));DRAW(SDL_SetRenderDrawBlendMode(r,rule_blend));at+=compact?20:25;
     const unsigned indicator_bits[]={0,1,2,3,4,5,6,7,8,9,10,19,18,20};
@@ -861,7 +903,8 @@ bool sv_hud_draw(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView vie
         DRAW(condition_tile(r,s,xx,yy,tile_width,tile_height,colour,active,severity,critical||severity>=3,frame_phase,glyph,icon_size,shield));
         if(p->pointer_known&&p->pointer_x>=xx*s&&p->pointer_x<(xx+tile_width)*s&&p->pointer_y>=yy*s&&p->pointer_y<(yy+tile_height)*s){bool known=i<14||i==15?sv_hud_has(v,SV_HUD_INDICATORS):i==14?false:p->conditions[i-16].available;snprintf(tooltip,sizeof(tooltip),i==14?"%s":"%s: %s",tile_names[i],!known?"awaiting server":active?"active":"inactive");tooltip_y=yy+tile_height+2;}}
     at+=3*tile_height+2*tile_gap+effects_pad;
-    if(expanded){int count=(prefs.huge[0]?1:0)+(prefs.huge[1]?1:0)+(prefs.huge[3]?1:0);float yy=at+8,bar_height=SDL_max(compact?96:136,lh-yy-60),cw=(width-8*(count-1))/count;int column=0;
+    if(extra.count){DRAW(line(r,s,tile_x,at+4,left-tile_x,at+4,(SDL_Color){74,65,42,255}));DRAW(extra_draw(&extra,r,font,s,tile_x,at+11));at+=extra_height;}
+    if(expanded){int count=(prefs.huge[0]?1:0)+(prefs.huge[1]?1:0)+(prefs.huge[3]?1:0);float yy=at+8,bar_height=SDL_max(1,lh-yy-110),cw=(width-8*(count-1))/count;int column=0;
         const int map[]={1,3,0};
         for(int i=0;i<3;++i){int k=map[i];bool enabled=prefs.huge[k];if(!enabled)continue;int current=k==3?v->sanity.current:resources[k]->current,maximum=k==3?v->sanity.maximum:resources[k]->maximum;float xx=x+column++*(cw+8);
             DRAW(wide_ground(r,s,xx,yy,cw,bar_height,k));DRAW(rim(r,s,xx-2,yy-2,cw+4,bar_height+4,(SDL_Color){63,68,61,255}));DRAW(rim(r,s,xx-1,yy-1,cw+2,bar_height+2,(SDL_Color){23,26,22,255}));DRAW(rim(r,s,xx,yy,cw,bar_height,(SDL_Color){113,97,62,255}));
@@ -890,14 +933,46 @@ bool sv_hud_draw(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView vie
         DRAW(character_backdrop(p,r,font,view));
         DRAW(forged(r,s,px,py,modal_width,modal_height));DRAW(rim(r,s,px,py,modal_width,modal_height,(SDL_Color){154,123,61,255}));DRAW(rim(r,s,px+2,py+2,modal_width-4,modal_height-4,(SDL_Color){9,12,9,255}));DRAW(rim(r,s,px+3,py+3,modal_width-6,modal_height-6,(SDL_Color){99,105,95,255}));
         DRAW(character_panel(r,s,px+1,py+39,modal_width-2,modal_height-40));DRAW(character_head(p,r,font,s,px+1,py+1,modal_width-2,true));DRAW(character_content(p,r,font,view,px+1,py+39,modal_width-2,modal_height-40,true,&p->scroll));if(p->dump_notice){float nw=SDL_min(440,modal_width),ny=SDL_max(0,py-31);DRAW(forged(r,s,px+modal_width-nw,ny,nw,28));DRAW(text(r,font,s,px+modal_width-nw+9,ny+8,"DUMP unavailable: character export is not implemented",muted,10));}}
-    if(view.request.pending){char prompt[SV_STATUS_TEXT],bounded[SV_REQUEST_BYTES+1];memcpy(bounded,view.request.prompt,SV_REQUEST_BYTES);bounded[SV_REQUEST_BYTES]=0;source_text(bounded,prompt);DRAW(forged(r,s,left+24,70,lw-left-36,92));DRAW(text(r,font,s,left+38,82,"SERVER REQUEST",gold,14));DRAW(text(r,font,s,left+38,110,prompt,ink,12));}
+    if(view.temporary.store_open||view.temporary.document_open){
+        bool document=view.temporary.document_open;float py=document&&view.temporary.store_open?220:70;
+        char title[SV_STATUS_TEXT];source_text(document?view.temporary.document_text:view.temporary.store_text,title);
+        DRAW(forged(r,s,left+24,py,lw-left-36,126));
+        DRAW(text(r,font,s,left+38,py+12,document?"SERVER DOCUMENT":"STORE",gold,14));
+        DRAW(clipped_text(r,font,s,left+38,py+40,lw-left-66,title,ink,12));
+        const char *hint=document?"Document view is not available yet. Esc: close.":
+            view.temporary.sell_pending?"Sale is not confirmed. Esc or N: decline.":"Store actions are not available yet. Esc: leave store.";
+        DRAW(clipped_text(r,font,s,left+38,py+75,lw-left-66,hint,muted,11));
+    }
+    if(view.request.pending){
+        char prompt[SV_STATUS_TEXT],bounded[SV_REQUEST_BYTES+1];memcpy(bounded,view.request.prompt,SV_REQUEST_BYTES);bounded[SV_REQUEST_BYTES]=0;source_text(bounded,prompt);
+        bool extended=view.request.kind!=SV_REQUEST_KEY;float height=extended?206:92;
+        DRAW(forged(r,s,left+24,70,lw-left-36,height));DRAW(text(r,font,s,left+38,82,"SERVER REQUEST",gold,14));
+        DRAW(clipped_text(r,font,s,left+38,110,lw-left-66,prompt,ink,12));
+        if(extended){
+            char hint[160],draft[SV_STATUS_TEXT];
+            if(view.request_draft.editable){
+                source_text(view.request_draft.text,draft);DRAW(fill(r,s,left+38,137,lw-left-66,30,(SDL_Color){7,10,8,255}));
+                DRAW(clipped_text(r,font,s,left+47,145,lw-left-84,draft,ink,12));
+            }
+            if(view.request.kind==SV_REQUEST_AMOUNT||view.request.kind==SV_REQUEST_NUMBER){
+                if(view.request.kind==SV_REQUEST_AMOUNT&&view.request.maximum<0)snprintf(hint,sizeof(hint),"Minimum 0. Enter: send number. Esc: keep request open.");
+                else snprintf(hint,sizeof(hint),"Range %d to %d. Enter: send. Esc: keep open.",view.request.kind==SV_REQUEST_AMOUNT?0:view.request.minimum,view.request.maximum);
+            } else if(view.request.kind==SV_REQUEST_STRING)snprintf(hint,sizeof(hint),"Enter: send text. Esc: cancel.");
+            else if(view.request.kind==SV_REQUEST_CONFIRM)snprintf(hint,sizeof(hint),view.request.default_choice==1?"Y: yes. N or Esc: no. Enter: yes.":view.request.default_choice==2?"Y: yes. N or Esc: no. Enter: no.":"Y: yes. N or Esc: no.");
+            else snprintf(hint,sizeof(hint),"Esc: decline this request.");
+            DRAW(clipped_text(r,font,s,left+38,183,lw-left-66,hint,muted,11));
+            if(view.request_draft.hint[0])DRAW(clipped_text(r,font,s,left+38,212,lw-left-66,view.request_draft.hint,gold,11));
+        }
+    }
 #undef DRAW
     return true;
 }
+bool sv_hud_draw(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float scale,uint64_t revision)
+{ return sv_hud_draw_scene(p,r,font,view,prefs,scale,revision,NULL,NULL); }
 bool sv_hud_event(SvHudPresentation *p,SvAppView view,const SDL_Event *event)
 {
     if(!p||!p->valid||p->generation!=view.generation||!view.active)return false;
-    if(view.context!=SV_CONTEXT_GAME||view.request.pending||view.paused||view.quantity_active)return false;
+    if(view.context!=SV_CONTEXT_GAME||view.request.pending||view.paused||view.quantity_active||view.temporary.store_open||view.temporary.document_open)return false;
     if(event->type==SDL_EVENT_MOUSE_MOTION){SDL_Window *window=SDL_GetWindowFromID(event->motion.windowID);float density=window?SDL_GetWindowPixelDensity(window):1;p->pointer_known=true;p->pointer_x=event->motion.x*density;p->pointer_y=event->motion.y*density;return p->character_open;}
     if(event->type==SDL_EVENT_KEY_DOWN&&!event->key.repeat){
         if(event->key.key==SDLK_C&&(event->key.mod&SDL_KMOD_SHIFT)&&!(event->key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT|SDL_KMOD_GUI))){p->character_open=true;return true;}

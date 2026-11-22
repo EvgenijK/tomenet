@@ -14,6 +14,9 @@ p.add_argument('--backend', default='software')
 p.add_argument('--wine', action='store_true')
 p.add_argument('--pcf', action='store_true', help='exercise the declared bitmap fallback at every scale')
 a = p.parse_args()
+
+from sv_test_display import configure_display
+configure_display(default='virtual')
 with tempfile.TemporaryDirectory(prefix='sv-geometry-') as directory:
     def native(path):
         path = str(path.resolve())
@@ -32,7 +35,7 @@ with tempfile.TemporaryDirectory(prefix='sv-geometry-') as directory:
     print(output, end='')
     assert run.returncode == 0, run.returncode
     if a.pcf:
-        assert 'effective font fallback:' in output
+        assert 'effective text font fallback:' in output
     for expected in ('windows=1', f'renderer={a.backend}',
                      'logical=1024x768 output=1024x768 scale=1.00',
                      'logical=1920x1080 output=1920x1080 scale=1.00',

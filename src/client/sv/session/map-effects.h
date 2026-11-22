@@ -24,6 +24,15 @@ typedef struct {
     bool clear_clouds;
     SvWeatherCloud clouds[SV_WEATHER_CLOUDS];
 } SvWeatherUpdate;
+enum { SV_RENDER_PALETTE=137, SV_RENDER_WEATHER=177, SV_RENDER_WEATHER_COLOURING=199, SV_RENDER_SCREENFLASH=203 };
+typedef struct {
+    unsigned char type;
+    union {
+        SvWeatherUpdate weather;
+        struct { unsigned char index,r,g,b; } palette;
+        struct { unsigned char rain,snow,sand,glyph; bool has_sand; } colouring;
+    };
+} SvRenderingEvent;
 typedef struct {
     uint32_t glyph;
     unsigned char attribute;
@@ -39,6 +48,7 @@ typedef struct {
 } SvWeatherSound;
 SvMapEffects *sv_map_effects_create(uint64_t generation,int columns,int rows,uint32_t seed);
 void sv_map_effects_destroy(SvMapEffects *effects);
+SvResult sv_map_effects_apply(SvMapEffects *, uint64_t generation, const SvRenderingEvent *);
 SvResult sv_map_effects_reset(SvMapEffects *effects,uint64_t generation,int columns,int rows,uint32_t seed);
 void sv_map_effects_set_version(SvMapEffects *effects,const int version[6]);
 void sv_map_effects_options(SvMapEffects *effects,const SvMapEffectOptions *options);

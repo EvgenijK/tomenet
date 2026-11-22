@@ -1924,3 +1924,83 @@ MOTD acknowledgement и лимитом кадров; renderer regression не п
 **Статус:** recorded, 2026-11-11; legacy hardening вне C012, воспроизведение legacy OOB не выполнялось.
 
 **Необходимые проверки:** valid old/new stat layouts и marker/temp precedence, invalid index и combined marker+temp без изменения wire consumption и valid behavior.
+
+## C013 planning: индексация terrain при legacy RLE строки
+
+**Проблема:** в `Receive_line_info` foreground внутри repeat loop использует
+`x+i`, а чтение/запись `panel_map_*_back` использует `x`. Для RLE из нескольких
+клеток это может сохранять/восстанавливать terrain не той клетки. Найдено
+чтением source; фактический legacy visual defect ещё не воспроизводился.
+
+**Затронутый код:** `src/client/nclient.c:Receive_line_info`, ветка
+`GRAPHICS_BG_MASK`, repeat loop и zero-background fallback.
+
+**Предложение:** отдельно проверить per-cell terrain semantics при RLE и
+необходимость исправления legacy index. C013 адаптирует semantic cells локально
+в SV; эта запись не включает legacy fix в текущую задачу.
+
+**Статус:** recorded, 2026-11-13; отдельная проверка/legacy исправление вне C013 planning.
+
+**Необходимые проверки:** repeat>1 на разных исходных terrain, zero/nonzero
+background, границы panel, two-mask и точное потребление bytes. Минимальный
+набор отдельной работы согласовать перед расширением проверок.
+
+## C013 review: preparation retained-input diagnostic и decoded hold
+
+**Проблема:** `SvPreparationView.retained_input` считает wire/protocol buffers,
+но не включает complete decoded change, который app удерживает при effects
+backpressure. State/order не теряются; диагностическое число не является полной
+суммой всей удерживаемой работы. `SvStep.pending_bytes` уже учитывает точный
+размер такого input в production C013.
+
+**Затронутый код:** `src/client/sv/login/preparation.c:sv_session_preparation_view`,
+`src/client/sv/app.c` (`pending_change_bytes`, `sv_app_step`).
+
+**Предложение:** отдельной задачей уточнить naming/contract diagnostic либо
+дать read-only app accessor полной суммы и использовать его в preparation.
+Текущий C013 evidence опирается на exact step/trace, не заявляет полноту этого
+одного diagnostic field; wire/runtime переработка сюда не включается.
+
+**Статус:** recorded, 2026-11-17; отдельное улучшение diagnostics, не input-loss finding.
+
+**Необходимые проверки:** weather decoded hold + следующий raw packet,
+drain/retry/reset; inspection не apply/consume и не replay. Только необходимый
+production-core case при отдельной работе, расширение checks согласовать.
+
+## C013 review: проверить existing HUD icon caches при device reset
+
+**Проблема:** существующие HUD icon textures привязаны к renderer properties,
+но собственного явного device-reset invalidation API не видно. C013 сбрасывает
+map/graphics caches; это само по себе не подтверждает актуальность всех старых
+HUD textures после настоящей потери устройства. Source concern, runtime defect
+не воспроизводился; обычный resize не доказывает device reset.
+
+**Затронутый код:** `src/client/sv/ui/hud-icons.[ch]`, `ui/hud.c`,
+`ui/native-map.c:sv_native_map_reset`.
+
+**Предложение:** отдельно проверить SDL renderer cache lifecycle и при
+необходимости добавить узкую owner-aware invalidation существующего HUD cache.
+Не расширять C013 до переработки C012 HUD или полной provider matrix.
+
+**Статус:** recorded, 2026-11-17; candidate требует подтверждения, вне текущего C013.
+
+**Необходимые проверки:** реальный применимый device reset/recreation, повторный
+draw/cleanup старых textures, прежние icons/scale; scoped Linux provider выбрать
+отдельно. Desktop/GPU запуск требует отдельного явного запроса пользователя.
+
+
+## Legacy REQUEST_STR: предел редактирования и wire field — 2026-11-20
+
+- Проблема: legacy `Receive_request_str` допускает редактирование строки до159
+  bytes, а `Send_request_str` использует `%s` с wire-пределом80 bytes включая NUL.
+  Длинный ввод может не соответствовать переданному ответу.
+- Затронутый код: `src/client/nclient.c` (`Receive_request_str`,
+  `Send_request_str`), `src/common/sockbuf.c` (`Packet_printf` string bounds).
+- Предложение: отдельно согласовать выравнивание legacy editor с79 полезными
+  wirebytes либо версионированное расширение протокола. Текущий временный SV
+  REQUEST_STR использует79 wirebytes; legacy/shared файлы не менялись.
+- Статус: выявлено при реализации41 temporary handlers; отложено за пределами
+  текущей задачи, не блокирует её scoped результат.
+- Необходимые проверки при отдельной реализации: границы79/80/159 bytes,
+  кодировка, точный NUL и отсутствие повреждения следующего packet; пользовательские
+  submit/cancel и совместимость версий клиента/сервера.

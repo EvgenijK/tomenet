@@ -57,3 +57,14 @@ canonical allocation/runtime statuses; сама приёмка C007 не вып�
 Последующее решение 2026-11-09: [C007 принят пользователем](../../sv-stage-c007-acceptance.md) в представленных
 границах Linux core. Поздние flows и непроверенные branches остаются таковыми;
 это не новая регистрация native-runtime PASS C003/C004.
+
+
+## C014 FI-06 integration evidence — 2026-11-20
+
+[C014 production evidence](../../sv-c014-evidence.md) фиксирует actual account history
+save/conflict без CFG/OPT autosave, точные bytes, note sink и generation/account
+isolation, а также parent continuation с invocation flags. Команды и final
+source/binary metadata находятся в указанной сводке. C016/C029 full message
+source/export child остаётся pending; его publication/return не объявляется
+проверенным. Принятая C003 не переоткрывается, canonical allocation/statuses
+не изменяются.

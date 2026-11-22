@@ -9,11 +9,15 @@ typedef struct SvAppOperation {
     int failed;
 } SvAppOperation;
 struct SvApp {
+    bool change_pending;
+    SvChange pending_change;
+    size_t pending_change_bytes;
     SvSession *session;
     SvProtocol *protocol;
     SvAppView view;
     SvAlertSink sink;
     SvAlertOptions options;
+    bool allow_paging;
     SvFlushPolicy flush;
     SvAttention attention;
     int busy;
@@ -23,6 +27,7 @@ struct SvApp {
     SvInputBindings bindings;
     SvKeymap keymap;
     SvQuantity quantity;
+    SvServerRequestInput server_input;
     SvCommand command;
     bool command_pending, master_commands;
     SvPresentationObserver observer;
@@ -69,6 +74,12 @@ SvResult sv_app_set_control_sink(SvApp *app, SvControlSink sink)
     app->control_sink = sink;
     return SV_OK;
 }
+SvResult sv_app_set_paging(SvApp *app,bool allowed)
+{
+    if(!app)return SV_INVALID;
+    if(app->busy)return SV_BUSY;
+    app->allow_paging=allowed;return SV_OK;
+}
 static void release_session(SvApp *app)
 {
     if (app->message_sink.reset) app->message_sink.reset(app->message_sink.context);
@@ -77,20 +88,30 @@ static void release_session(SvApp *app)
     app->input = (SvInputRouter){0};
     app->keymap.prefix = app->keymap.last_direction = 0;
     sv_quantity_reset(&app->quantity);
+    memset(&app->server_input,0,sizeof(app->server_input));
     app->command_pending = app->master_commands = false;
     app->command = (SvCommand){0};
     app->input_started_ns = app->input_sequence = 0;
     app->view.request = (SvKeyRequest){0};
+    app->view.request_draft=(SvServerRequestDraft){0};
+    app->view.temporary=(SvTemporarySurfaces){0};
     app->view.context = SV_CONTEXT_GAME;
     app->view.active = 0;
     app->view.messages = (SvMessages){0};
+    app->view.notice[0]=0;
     app->view.ping = (SvPingTelemetry){0};
     app->view.identity = (SvCharacterIdentity){0};
+    app->view.title = (SvTitle){0};
+    app->view.movement = (SvMovementState){0};
+    app->view.inventory_revision = (SvInventoryRevision){0};
+    app->view.temporary_data = (SvTemporaryData){0};
     app->view.hud = (SvHud){0};
     app->view.redraw_revision = 0;
     memset(app->view.server_flags, 0, sizeof(app->view.server_flags));
     app->view.paused = 0;
     app->pending_pauses = 0;
+    app->change_pending = false;
+    app->pending_change_bytes = 0;
     app->view.flush_due_ms = 0;
     app->flush.count = 0;
     app->flush.frame_ms = 0;
@@ -106,6 +127,7 @@ SvApp *sv_app_create(SvAlertSink sink)
     SvApp *app = calloc(1, sizeof(*app));
     if (app) {
         app->sink = sink;
+        app->allow_paging = true;
         app->view.reason = SV_CLOSED;
         sv_keymap_init(&app->keymap, false);
     }
@@ -128,13 +150,15 @@ SvResult sv_app_close_reason(SvApp *app, SvResult reason)
     if (reason == SV_OK || reason == SV_WAITING || reason == SV_BACKPRESSURE) return SV_INVALID;
     fail_session(app, reason); return SV_OK;
 }
+/* All owners run on the main thread. Tokens never repeat across app objects. */
+static uint64_t next_session_generation;
 SvResult sv_app_open(SvApp *app, const int version[6])
 {
     if (app->busy) return SV_BUSY;
     if (!version || version[0] <= 0) return SV_INVALID;
-    if (app->view.generation == UINT64_MAX) return SV_INVALID;
+    if (next_session_generation == UINT64_MAX) return SV_INVALID;
     release_session(app);
-    ++app->view.generation;
+    app->view.generation=++next_session_generation;
     app->view.status = (SvStatus){0};
     app->view.hud = (SvHud){.generation = app->view.generation};
     app->view.executor_failed = 0;
@@ -171,6 +195,56 @@ SvAppView sv_app_view(const SvApp *app)
     view.quantity_completed = app->quantity.completed;
     return view;
 }
+SvResult sv_app_configure_map(SvApp *app,uint64_t generation,const SvMapDecodeConfig *config)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    if(!sv_map_decode_config_valid(config))return SV_INVALID;
+    if(sv_protocol_pending(app->protocol) || sv_session_map(app->session))return SV_BUSY;
+    /* Allocate semantic owners first; a failed allocation leaves protocol
+     * dispatch unchanged. A valid empty protocol configuration cannot fail. */
+    int version[6];sv_protocol_version(app->protocol,version);
+    result=sv_session_configure_map(app->session,generation,config->rows,version);
+    if(result!=SV_OK)return result;
+    return sv_protocol_configure_map(app->protocol,config);
+}
+bool sv_app_supports_packet(const SvApp *app,unsigned char type)
+{ return app && app->view.active && sv_protocol_supports_configured_packet(app->protocol,type); }
+bool sv_app_at_packet_boundary(const SvApp *app)
+{ return app&&app->protocol&&sv_protocol_at_packet_boundary(app->protocol); }
+const SvMap *sv_app_map(const SvApp *app)
+{ return app && app->view.active?sv_session_map(app->session):NULL; }
+bool sv_app_map_direct(const SvApp *app,int x,int y,SvMapCell *out)
+{ return app && app->view.active && sv_session_map_direct(app->session,x,y,out); }
+SvMapEffects *sv_app_map_effects(SvApp *app)
+{ return app && app->view.active?sv_session_map_effects(app->session):NULL; }
+SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    SvMapEffects *effects=sv_session_map_effects(app->session);
+    if(!effects)return SV_INVALID;
+    uint64_t before=sv_map_effects_revision(effects);
+    result=sv_map_effects_tick(effects,generation,time_ms);
+    if(before!=sv_map_effects_revision(effects))publish(app,SV_PRESENT_MAP_EFFECT,now(app),0,0);
+    return result;
+}
+SvResult sv_app_map_hover(SvApp *app,uint64_t generation,int x,int y,bool visible)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    SvMap *map=(SvMap *)sv_session_map(app->session);
+    if(!map)return SV_INVALID;
+    SvMapIndicator before=sv_map_indicator(map,SV_MAP_HOVER);
+    if(before.visible==visible && (!visible || (before.x==x && before.y==y)))return SV_OK;
+    if(!sv_map_set_indicator(map,generation,SV_MAP_HOVER,x,y,visible))return SV_INVALID;
+    publish(app,SV_PRESENT_MAP,now(app),0,0);return SV_OK;
+}
+SvResult sv_app_take_map_aux(SvApp *app,uint64_t generation,SvMapUpdate *out)
+{
+    SvResult result=accepts(app,generation);
+    return result==SV_OK?sv_session_take_map_aux(app->session,out):result;
+}
 SvResult sv_app_set_character_setup(SvApp *app, uint64_t generation,
                                     const SvContactSetup *setup)
 {
@@ -202,6 +276,9 @@ SvResult sv_app_execute_redraw(SvApp *app, uint64_t generation)
     app->view.status = sv_session_status(app->session);
     app->view.messages = sv_session_messages(app->session);
     app->view.identity = sv_session_identity(app->session);
+    app->view.title = sv_session_title(app->session);
+    app->view.movement = sv_session_movement(app->session);
+    app->view.inventory_revision = sv_session_inventory_revision(app->session);
     if (app->view.identity.available) app->view.identity.generation = generation;
     ++app->view.redraw_revision;
     publish(app, SV_PRESENT_REDRAW, now(app), app->view.redraw_revision, 0);
@@ -255,7 +332,8 @@ SvResult sv_app_begin_quantity(SvApp *app, uint64_t generation,
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
     if (app->quantity.active || app->quantity.completed || app->command_pending || app->view.paused ||
-        app->view.request.pending || app->view.context != SV_CONTEXT_GAME) return SV_BUSY;
+        app->view.request.pending || app->view.context != SV_CONTEXT_GAME ||
+        app->view.temporary.store_open || app->view.temporary.document_open) return SV_BUSY;
     sv_quantity_begin(&app->quantity, predef, maximum, all_shortcut);
     app->keymap.prefix = 0;
     app->input.context = app->view.context = SV_CONTEXT_QUANTITY;
@@ -293,6 +371,14 @@ SvResult sv_app_take_quantity(SvApp *app, uint64_t generation, int32_t *value)
     if (!sv_quantity_take(&app->quantity, value)) return SV_WAITING;
     app->input.context = app->view.context = SV_CONTEXT_GAME;
     return SV_OK;
+}
+SvResult sv_app_notice(SvApp *app,uint64_t generation,const char *notice)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    if(!notice||strlen(notice)>=sizeof(app->view.notice))return SV_INVALID;
+    memcpy(app->view.notice,notice,strlen(notice)+1);
+    publish(app,SV_PRESENT_MESSAGE,now(app),0,0);return SV_OK;
 }
 SvResult sv_app_set_reporting_audio(SvApp *app, uint64_t generation,
                                     const SvSettingsAudioSnapshot *audio)
@@ -342,6 +428,15 @@ static SvResult refresh_request(SvApp *app)
 {
     SvKeyReply reply;
     app->view.request = sv_session_request(app->session);
+    if(app->view.request.pending&&app->view.request.aborted&&app->view.request.kind!=SV_REQUEST_KEY) {
+        /* Server abort has already invalidated its request_id. Never turn an
+         * aborted number/confirmation into a synthetic gameplay answer. */
+        SvResult cleared=sv_session_complete_request(app->session,app->view.request.sequence);
+        if(cleared!=SV_OK)return cleared;
+        app->view.request=sv_session_request(app->session);
+    }
+    sv_server_input_sync(&app->server_input,app->view.request);
+    app->view.request_draft=sv_server_input_view(&app->server_input);
     SvResult result = sv_input_sync(&app->input, app->view.request, &reply);
     if (result == SV_OK) {
         result = deliver_reply(app, reply);
@@ -358,6 +453,20 @@ SvResult sv_app_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
     if (app->view.paused) return SV_BUSY;
+    if(app->view.request.kind!=SV_REQUEST_KEY) {
+        if(!app->view.request.pending||sequence!=app->view.request.sequence)return SV_STALE;
+        result=sv_server_input_key(&app->server_input,app->view.request,key);
+        if(result!=SV_OK)return result;
+        if(app->server_input.reply_ready) {
+            result=sv_protocol_request_reply(app->protocol,&app->server_input.reply);
+            if(result!=SV_OK)return result;
+            result=sv_session_complete_request(app->session,sequence);
+            if(result!=SV_OK)return result;
+        }
+        result=refresh_request(app);
+        if(result==SV_OK)publish(app,SV_PRESENT_INPUT,started,sequence,1);
+        return result;
+    }
     SvKeyReply reply;
     result = sv_input_key(&app->input, sv_session_request(app->session), sequence, key, &reply);
     if (result != SV_OK) return result;
@@ -366,11 +475,52 @@ SvResult sv_app_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned
     if (result == SV_OK) publish(app, SV_PRESENT_INPUT, started, sequence, !reply.cancelled);
     return result;
 }
+static SvResult request_edit_result(SvApp *app,uint64_t sequence,SvResult result)
+{
+    if(result!=SV_OK)return result;
+    if(app->server_input.reply_ready) {
+        result=sv_protocol_request_reply(app->protocol,&app->server_input.reply);
+        if(result!=SV_OK)return result;
+        result=sv_session_complete_request(app->session,sequence);
+        if(result!=SV_OK)return result;
+    }
+    result=refresh_request(app);
+    if(result==SV_OK)publish(app,SV_PRESENT_INPUT,now(app),sequence,1);
+    return result;
+}
+SvResult sv_app_request_text(SvApp *app,uint64_t generation,uint64_t sequence,const char *text)
+{
+    SvResult r=accepts(app,generation);if(r!=SV_OK)return r;
+    if(app->view.paused)return SV_BUSY;
+    if(!app->view.request.pending||app->view.request.sequence!=sequence)return SV_STALE;
+    return request_edit_result(app,sequence,sv_server_input_text(&app->server_input,app->view.request,text));
+}
+SvResult sv_app_request_edit(SvApp *app,uint64_t generation,uint64_t sequence,SvEditKey key)
+{
+    SvResult r=accepts(app,generation);if(r!=SV_OK)return r;
+    if(app->view.paused)return SV_BUSY;
+    if(!app->view.request.pending||app->view.request.sequence!=sequence)return SV_STALE;
+    return request_edit_result(app,sequence,sv_server_input_edit(&app->server_input,app->view.request,key));
+}
+SvResult sv_app_close_temporary(SvApp *app,uint64_t generation,uint64_t sequence,bool document)
+{
+    SvResult r=accepts(app,generation);if(r!=SV_OK)return r;
+    if(app->view.paused||app->view.request.pending)return SV_BUSY;
+    SvTemporarySurfaces surface=sv_session_temporary(app->session);
+    if(document?(!surface.document_open||surface.document_sequence!=sequence):
+        (!surface.store_open||surface.store_sequence!=sequence))return SV_STALE;
+    SvServerRequestReply reply={.kind=document?SV_REQUEST_DOCUMENT_CLOSE:SV_REQUEST_STORE_LEAVE,.send=true};
+    r=sv_protocol_request_reply(app->protocol,&reply);if(r!=SV_OK)return r;
+    r=sv_session_close_temporary(app->session,sequence,document);
+    if(r==SV_OK){app->view.temporary=sv_session_temporary(app->session);publish(app,SV_PRESENT_INPUT,now(app),sequence,1);}
+    return r;
+}
 SvResult sv_app_raw_key(SvApp *app, uint64_t generation, unsigned char key)
 {
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
     if (app->view.paused || app->view.context != SV_CONTEXT_GAME || app->view.request.pending ||
+        app->view.temporary.store_open || app->view.temporary.document_open ||
         app->quantity.active || app->quantity.completed) return SV_BUSY;
     if (!key || key == 27 || key == '-' || key == ' ' || key == 13) return SV_INVALID;
     result = sv_protocol_raw_key(app->protocol, key);
@@ -493,7 +643,9 @@ SvResult sv_app_physical(SvApp *app, uint64_t generation, const unsigned char *b
     }
     unsigned char key;
     bool prompt = app->view.request.pending;
-    result = !prompt && (app->quantity.active || app->quantity.completed) ?
+    result = (prompt&&sv_server_request_editable(app->view.request.kind))||
+        (!prompt && !app->view.temporary.store_open && !app->view.temporary.document_open &&
+            (app->quantity.active || app->quantity.completed)) ?
         sv_input_physical_field(&app->bindings, bytes, size, &key) :
         sv_input_physical(&app->bindings, bytes, size, prompt, &key);
     if (result != SV_OK) return result;
@@ -505,6 +657,17 @@ SvResult sv_app_physical(SvApp *app, uint64_t generation, const unsigned char *b
          * action is not matched again as a fresh trigger. */
         return sv_app_key(app, generation, app->view.request.sequence, key);
     }
+    if(app->view.temporary.document_open||app->view.temporary.store_open) {
+        if(key!=27&&key!='n'&&key!='N')return SV_WAITING;
+        SvTemporarySurfaces surface=sv_session_temporary(app->session);
+        if(surface.sell_pending && !surface.document_open) {
+            result=sv_session_decline_sell(app->session,surface.store_sequence);
+            if(result==SV_OK){app->view.temporary=sv_session_temporary(app->session);publish(app,SV_PRESENT_INPUT,now(app),surface.store_sequence,1);}
+            return result;
+        }
+        return sv_app_close_temporary(app,generation,surface.document_open?
+            surface.document_sequence:surface.store_sequence,surface.document_open);
+    }
     return gameplay_key(app, generation, key);
 }
 SvResult sv_app_accept_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned char key)
@@ -513,6 +676,8 @@ SvResult sv_app_accept_key(SvApp *app, uint64_t generation, uint64_t sequence, u
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
     if (app->view.paused) return SV_BUSY;
+    if(app->view.request.kind!=SV_REQUEST_KEY)
+        return sv_app_key(app,generation,sequence,key);
     result = sv_input_accept(&app->input, &app->bindings, sv_session_request(app->session), sequence, key);
     if (result == SV_OK && app->input_sequence != sequence) {
         app->input_sequence = sequence;
@@ -565,17 +730,30 @@ SvStep sv_app_step(SvApp *app, size_t budget)
     }
     while (step.processed < budget) {
         SvChange decoded;
-        step.result = sv_protocol_next(app->protocol, &decoded);
+        size_t before_decode=sv_protocol_pending(app->protocol);
+        size_t decoded_bytes=app->pending_change_bytes;
+        if(app->change_pending) { decoded=app->pending_change;step.result=SV_OK; }
+        else {
+            step.result = sv_protocol_next(app->protocol, &decoded);
+            decoded_bytes=before_decode-sv_protocol_pending(app->protocol);
+        }
         if (step.result == SV_WAITING) break;
         if (step.result == SV_BACKPRESSURE) break;
         if (step.result != SV_OK && step.result != SV_RECOVERED) {
             fail_session(app, step.result); break;
         }
-        ++step.processed;
         bool recovered = step.result == SV_RECOVERED;
+        if(decoded.kind==SV_CHANGE_TEMPORARY && decoded.temporary.kind==SV_TEMP_PAGE &&
+           !app->allow_paging)decoded.temporary.kind=SV_TEMP_NONE;
         uint64_t started = now(app); /* Complete decode, before apply/effects/UI. */
         SvSessionChange change = sv_session_apply(app->session, &decoded);
         step.result = change.result;
+        if(step.result==SV_BACKPRESSURE) {
+            app->pending_change=decoded;app->change_pending=true;
+            app->pending_change_bytes=decoded_bytes;break;
+        }
+        app->change_pending=false;app->pending_change_bytes=0;
+        ++step.processed;
         if (step.result != SV_OK) { fail_session(app, step.result); break; }
         if (decoded.kind == SV_CHANGE_MESSAGE && app->message_sink.deliver) {
             SvMessage message = decoded.message;
@@ -589,7 +767,8 @@ SvStep sv_app_step(SvApp *app, size_t budget)
             if (step.result == SV_EVENT_OVERFLOW) { fail_session(app, step.result); break; }
             step.result = SV_OK; /* Unowned confirms are discarded, as before macro wait. */
         }
-        if (decoded.kind == SV_CHANGE_NOOP) continue;
+        if (decoded.kind == SV_CHANGE_NOOP ||
+            (decoded.kind==SV_CHANGE_TEMPORARY && decoded.temporary.kind==SV_TEMP_NONE)) continue;
         if (decoded.kind == SV_CHANGE_PAUSE) {
             if (app->view.paused) {
                 if (app->pending_pauses == 31) {
@@ -615,15 +794,22 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         app->view.messages = sv_session_messages(app->session);
         app->view.ping = sv_session_ping(app->session);
         app->view.identity = sv_session_identity(app->session);
+        app->view.title = sv_session_title(app->session);
+        app->view.movement = sv_session_movement(app->session);
+        app->view.inventory_revision = sv_session_inventory_revision(app->session);
+        app->view.temporary_data = sv_session_temporary_data(app->session);
+        app->view.temporary=sv_session_temporary(app->session);
         if (app->view.identity.available) app->view.identity.generation = app->view.generation;
         SvControlState controls = sv_session_controls(app->session);
         memcpy(app->view.server_flags, controls.server_flags, sizeof(controls.server_flags));
         SvAlertEffects effects = sv_alerts_evaluate(change.status, app->options, app->attention);
         if (!sv_alerts_deliver(app->sink, effects)) app->view.executor_failed = 1;
-        SvPresentationOrigin origin = decoded.kind == SV_CHANGE_HUD ? SV_PRESENT_HUD :
+        SvPresentationOrigin origin = decoded.kind == SV_CHANGE_MAP ? SV_PRESENT_MAP :
+            decoded.kind == SV_CHANGE_RENDERING ? SV_PRESENT_MAP_EFFECT :
+            decoded.kind == SV_CHANGE_HUD ? SV_PRESENT_HUD :
             decoded.kind == SV_CHANGE_HP ? SV_PRESENT_HP :
             decoded.kind == SV_CHANGE_IDENTITY ? SV_PRESENT_IDENTITY :
-            decoded.kind == SV_CHANGE_MESSAGE ? SV_PRESENT_MESSAGE :
+            decoded.kind == SV_CHANGE_MESSAGE || change.message_occurrence ? SV_PRESENT_MESSAGE :
             decoded.kind == SV_CHANGE_PING ? SV_PRESENT_PING :
             decoded.kind == SV_CHANGE_KEY_REQUEST || decoded.kind == SV_CHANGE_REQUEST_ABORT ?
                 SV_PRESENT_REQUEST : SV_PRESENT_CONTROL;
@@ -636,7 +822,7 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         }
         if (recovered) { step.result = SV_RECOVERED; break; }
     }
-    step.pending_bytes = app->protocol ? sv_protocol_pending(app->protocol) : 0;
+    step.pending_bytes = app->protocol ? sv_protocol_pending(app->protocol)+app->pending_change_bytes : 0;
     app->busy = 0;
     return step;
 }

@@ -12,6 +12,9 @@ p.add_argument('--backend', default='software')
 p.add_argument('--binary', type=Path, default=ROOT / 'src/tomenet-sv')
 p.add_argument('--wine', action='store_true')
 a = p.parse_args()
+
+from sv_test_display import configure_display
+configure_display(default='virtual')
 with tempfile.TemporaryDirectory(prefix='sv-arch-native-') as directory:
     def native(path):
         value = str(Path(path).resolve())

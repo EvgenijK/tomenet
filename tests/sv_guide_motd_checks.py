@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory(prefix="sv-guide-motd-") as temp:
             fixture = ROOT / ("tests/sv/fixtures/birth-guide-point.hex" if case == "point" else
                               "tests/sv/fixtures/birth-current.hex")
             label = order + "-" + case
-            env = dict(os.environ, SDL_VIDEODRIVER=os.environ.get("SDL_VIDEODRIVER", "dummy"),
+            env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                 SDL_RENDER_DRIVER="software", DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-b024-no-service",
                 ASAN_OPTIONS="detect_leaks=0")
             env.pop("SV_MOTD_SKIP", None)

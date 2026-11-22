@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix="sv-b024-dedicated-") as temp:
                 run = subprocess.run([str(binary), str(profile), str(ROOT / "lib"), phase,
                     str(ROOT / f"tests/sv/fixtures/birth-{scenario}.hex"),
                     str(evidence / (name + ".bin")), scenario], cwd=ROOT,
-                    env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
+                    env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
                         DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-b024-no-service", ASAN_OPTIONS="detect_leaks=0"),
                     timeout=15, capture_output=True, text=True)
                 (evidence / (name + ".log")).write_text("\n".join(

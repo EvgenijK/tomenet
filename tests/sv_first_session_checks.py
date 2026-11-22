@@ -37,9 +37,7 @@ def native_transfer_check(mode='c010-transfer'):
             (library / 'scpt/blocked.lua').mkdir()
         profile, shared = work / 'profile', work / 'shared'
         profile.mkdir(); shared.mkdir()
-        environment = dict(os.environ, SDL_VIDEODRIVER=os.getenv('SV_C011_VIDEO_DRIVER','dummy'),
-            SDL_VIDEO_DRIVER=os.getenv('SV_C011_VIDEO_DRIVER','dummy'),
-            SDL_RENDER_DRIVER='software', SDL_AUDIODRIVER='dummy', SDL_AUDIO_DRIVER='dummy',
+        environment = dict(os.environ, SDL_RENDER_DRIVER='software', SDL_AUDIODRIVER='dummy', SDL_AUDIO_DRIVER='dummy',
             TOMENET_SDL3_USER_PATH=str(shared), TOMENET_PATH=str(library),
             DBUS_SESSION_BUS_ADDRESS='unix:path=/tmp/sv-c010-no-service',
             **({'SV_C011_NATIVE_EVIDENCE': str(evidence)} if c011 else
@@ -108,6 +106,8 @@ parser.add_argument('--case', choices=['c010-transfer', 'c011-preparation',
     'c011-initial-repair', 'c011-transfer-failure', 'c011-startup-quit', 'c011-cancel', 'c011-retry', 'c011-controls', 'c011-birth',
     'c011-audio-enabled', 'c011-audio-missing-pack', 'c011-audio-no-device'])
 arguments = parser.parse_args()
+from sv_test_display import configure_display
+configure_display(default='headless')
 if arguments.case:
     for mode in (['c011-preparation', 'c011-initial-repair', 'c011-transfer-failure',
                   'c011-startup-quit', 'c011-cancel', 'c011-retry', 'c011-controls', 'c011-birth',
@@ -164,7 +164,7 @@ with tempfile.TemporaryDirectory(prefix="sv-b020-") as temp:
     )
     environment = dict(
         os.environ,
-        SDL_VIDEODRIVER="dummy",
+        SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
         SDL_RENDER_DRIVER="software",
         DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-b020-no-service",
         ASAN_OPTIONS="detect_leaks=0",

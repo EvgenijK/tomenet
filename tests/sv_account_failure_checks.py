@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory(prefix="sv-b021-failure-") as temp:
     )
     environment = dict(
         os.environ,
-        SDL_VIDEODRIVER="dummy",
+        SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
         SDL_RENDER_DRIVER="software",
         DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-b021-no-service",
         ASAN_OPTIONS="detect_leaks=0",

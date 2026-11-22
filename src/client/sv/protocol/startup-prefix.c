@@ -29,6 +29,7 @@ bool sv_startup_prefix_supports(unsigned char type)
 {
     switch(type) {
     case PKT_PARTY: case PKT_GUILD: case PKT_GUILD_CFG:
+    case PKT_HISTORY: case PKT_SKILLS: case PKT_AUTOINSCRIBE: case PKT_SI_MOVE:
     case PKT_WEATHERCOL: case PKT_PALETTE: case PKT_WEATHER:
     case PKT_SPELL_INFO: case PKT_POWERS_INFO:
     case PKT_SKILL_INIT: case PKT_SKILL_MOD: case PKT_SKILL_PTS:
@@ -120,6 +121,17 @@ SvResult sv_startup_prefix_decode(const SvStartupPrefixConfig *config,const void
             version_compare(config->version,item_name)>0?ONAME_LEN:MAX_CHARS);
         break;
     }
+    case PKT_HISTORY:
+        NEED(2);at+=2;result=strings(bytes,available,&at,1,MAX_CHARS);break;
+    case PKT_SKILLS: NEED(24);at+=24;break;
+    case PKT_AUTOINSCRIBE: {
+        const int wide_slot[6]={4,9,2,1,0,1};
+        size_t body=version_compare(config->version,wide_slot)<0?1u:2u;
+        NEED(body);at+=body;break;
+    }
+    case PKT_SI_MOVE:
+        /* Server-to-client Receive_subinven: bag/slot plus item fields. */
+        NEED(14);at+=14;result=strings(bytes,available,&at,1,ONAME_LEN);break;
     case PKT_PARTY: case PKT_GUILD:
         result=strings(bytes,available,&at,3,MAX_CHARS);break;
     case PKT_GUILD_CFG: {
@@ -145,11 +157,10 @@ SvResult sv_startup_prefix_decode(const SvStartupPrefixConfig *config,const void
         NEED(4);at+=4;break;
     case PKT_TECHNIQUE_INFO: NEED(8);at+=8;break;
     case PKT_SKILL_MOD: {
-        const int old[6]={4,4,1,2,0,0}, middle[6]={4,4,1,7,0,0};
+        /* Receive_skill_info branches on server version. Send_skill_info's
+         * older 20/24-byte compatibility forms target older CLIENT versions. */
         const int compact[6]={4,4,4,1,0,0};
-        size_t body=version_compare(config->version,old)<=0?20:
-            version_compare(config->version,middle)<=0?24:
-            version_compare(config->version,compact)<=0?28:21;
+        size_t body=version_compare(config->version,compact)<=0?28:21;
         NEED(body);at+=body;break;
     }
     case PKT_BONI_COL: {

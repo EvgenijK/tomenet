@@ -42,7 +42,7 @@ subprocess.run([sys.argv[2], "provider"], check=True)
 subprocess.run([sys.argv[1], "provider"], check=True)
 '''
     isolated = dict(checked, HOME=str(private_home), XDG_DATA_HOME=str(private_home),
-                    XDG_RUNTIME_DIR=str(runtime), SDL_VIDEODRIVER="dummy",
+                    XDG_RUNTIME_DIR=str(runtime), SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                     DISPLAY="", WAYLAND_DISPLAY="", SV_VAULT_ISOLATED_PROVIDER="1")
     result = subprocess.run(["dbus-run-session", "--", "python3", "-c", session,
                              str(binary), str(credentials)],

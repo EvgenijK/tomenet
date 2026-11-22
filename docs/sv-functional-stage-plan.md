@@ -97,6 +97,15 @@ B2 принят пользователем 2026-10-30: [решение](sv-stage
 | C064 | `guide` | 3 | Guide bookmark actions |
 | **C001–C064** | **46 namespaces** | **863** | Все outcomes прежних C–G |
 
+C013: [спецификация основной live-карты](sv-stage-c013-spec.md),
+[план задач 001–005](tasks/c013/README.md),
+[точный planning snapshot 1 outcome / 3 obligations](tasks/c013/coverage.json).
+План подготовлен 2026-11-13. Реализация и scoped Linux core/native/actual peer
+checks + HTML comparison выполнены17.11: [evidence](sv-c013-evidence.md).
+C013 принят пользователем17.11 в scoped Linux core/native границах:
+[решение](sv-stage-c013-acceptance.md). Canonical registration отдельно;
+self-highlight отложен по решению пользователя, late branches сохраняют владельцев.
+
 C001: [спецификация запуска установленного клиента](sv-stage-c001-spec.md),
 [задачи и ownership](tasks/c001/README.md). План подготовлен 2026-10-31;
 реализация и [техническое Linux evidence](sv-c001-evidence.md) выполнены
@@ -273,6 +282,27 @@ Core задач 001–005 проверен. После замечания пол
 C013/C014/late recipients и canonical runtime statuses сохраняются.
 
 
+
+C014: [полный план и задачи 001–011](tasks/c014/README.md),
+[baseline и текущий production-путь](tasks/c014/source-contract.md),
+[planning snapshot 4 outcomes / 12 obligations](tasks/c014/coverage.json).
+План подготовлен тремя агентами 2026-11-17: enter-game, reconnect,
+portal-relogin и quit. Existing 001–004 сохраняют обязательные интеграции;
+005 уже имеет scoped first native-map activation evidence, не полный lifecycle.
+Новые 006–009 покрывают четыре outcomes, 010 — C012-DA-01/06,
+011 — минимальное Linux evidence. Placement self AFK/extra/Probability Travel
+согласован пользователем 2026-11-20 по варианту A прототипа (задача 010);
+production placements и scoped Linux lifecycle/visual проверены в
+[итоговом evidence C014](sv-c014-evidence.md).
+[Обязательная сверка C014 с макетом](tasks/c014/visual-acceptance.md)
+закреплена в 006–011: реальные пары, final build, visual review и closure findings.
+C014 и задачи001–011 **приняты пользователем2026-11-20**: Linux core/native,
+visual evidence и проверенный вход Thistle/Vortex на EU. [Решение о приёмке](sv-stage-c014-acceptance.md)
+сохраняет пределы evidence; полные macro/export/final-review consumers остаются
+своим поздним этапам. Canonical JSON/allocation/prerequisites и runtime
+registration не повышаются автоматически.
+
+
 ## Текущая приёмка платформ
 
 Правило [Linux-only проверок](agents/platform-validation.md) применяется к каждой
@@ -352,7 +382,7 @@ Freeze5 исправляет реальные вкладки, их композ�
 
 ## C012 — отложенная приёмка интерфейса, 2026-11-13
 
-По решению пользователя интерфейс в C012 больше не дорабатывается. [Реестр C012-DA-01–10](tasks/c012/deferred-acceptance.md) и обратные ссылки принимающих этапов закрепляют: live HUD/неразмещённые статусы при C014; Character/small/resize при C030; settings layout при C044, option forms при C046; Study совместно с C023 после semantic решения; bank при C027; warnings C050, messages C016, idle audio C055. Полные RESISTS C030 и export C029 остаются их собственными возможностями.
+По решению пользователя интерфейс в C012 больше не дорабатывается. [Реестр C012-DA-01–10](tasks/c012/deferred-acceptance.md) и обратные ссылки принимающих этапов закрепляют: live HUD/согласованные placements статусов при C014; Character/small/resize при C030; settings layout при C044, option forms при C046; Study совместно с C023 после semantic решения; bank при C027; warnings C050, messages C016, idle audio C055. Полные RESISTS C030 и export C029 остаются их собственными возможностями.
 
 Перенесены приёмки, не canonical ownership или вся реализация C012. Allocation27/81, prerequisites и runtime statuses сохранены; PASS не заявлен. C012 сохраняет финальный минимальный focused core check текущего implementation candidate, semantic Study/stat-index решения, сохранность/доставку данных и событий и disposition обязательств. Техническая часть не ждёт отложенной визуальной приёмки. Последние existing-slots freeze3 изменения уже внесены; окончательные core и affected visual проверки остановлены и не возобновляются этой правкой документов. Предыдущие C012 visual gates выше относятся к истории; новых блоков Character не добавлять.
 

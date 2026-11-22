@@ -9,6 +9,12 @@
 #include "protocol/hp-update.h"
 #include "session/session.h"
 struct SvSession {
+    SvMap *map;
+    SvMapEffects *effects;
+    SvMapCell direct[SV_MAP_BIG_ROWS][SV_MAP_COLUMNS];
+    uint64_t map_generation, map_sequence;
+    SvMapUpdate auxiliary[SV_MAP_AUX_CAPACITY];
+    size_t auxiliary_head, auxiliary_count;
     SvHud hud;
     SvStatusEffect status_effects[SV_STATUS_EFFECT_CAPACITY];
     size_t status_effect_head, status_effect_count;
@@ -28,6 +34,11 @@ struct SvSession {
     SvPingTelemetry ping;
     SvCharacterIdentity identity;
     char identity_name[SV_CONTACT_NAME_CAPACITY];
+    SvTitle title;
+    SvMovementState movement;
+    SvInventoryRevision inventory_revision;
+    SvTemporaryData temporary_data;
+    SvTemporarySurfaces temporary;
 };
 SvSession *sv_session_create(void)
 {
@@ -38,8 +49,98 @@ SvSession *sv_session_create(void)
 void sv_session_destroy(SvSession *s)
 {
     if (!s) return;
+    sv_map_destroy(s->map);sv_map_effects_destroy(s->effects);
     free(s->character_setup);
     free(s);
+}
+SvResult sv_session_configure_map(SvSession *s,uint64_t generation,int rows,const int version[6])
+{
+    if(!s || !version || !generation || (rows!=22&&rows!=44))return SV_INVALID;
+    if(s->map)return SV_BUSY;
+    SvMap *map=sv_map_create(rows,generation);
+    SvMapEffects *effects=sv_map_effects_create(generation,66,rows,1);
+    if(!map || !effects){sv_map_destroy(map);sv_map_effects_destroy(effects);return SV_NO_MEMORY;}
+    sv_map_effects_set_version(effects,version);
+    s->map=map;s->effects=effects;s->map_generation=generation;return SV_OK;
+}
+const SvMap *sv_session_map(const SvSession *s){return s?s->map:NULL;}
+SvMapEffects *sv_session_map_effects(SvSession *s){return s?s->effects:NULL;}
+bool sv_session_map_direct(const SvSession *s,int x,int y,SvMapCell *out)
+{
+    const SvMapCell *base=s?sv_map_cell(s->map,x,y):NULL;
+    if(!base || !out || !s->direct[y][x].foreground.present)return false;
+    *out=*base;out->foreground=s->direct[y][x].foreground;
+    if(s->direct[y][x].terrain.present)out->terrain=s->direct[y][x].terrain;
+    return true;
+}
+
+SvResult sv_session_take_map_aux(SvSession *s,SvMapUpdate *out)
+{
+    if(!s || !out)return SV_INVALID;
+    if(!s->auxiliary_count)return SV_WAITING;
+    *out=s->auxiliary[s->auxiliary_head];
+    s->auxiliary_head=(s->auxiliary_head+1)%SV_MAP_AUX_CAPACITY;--s->auxiliary_count;
+    return SV_OK;
+}
+static bool main_cell(const SvSession *s,int x,int y)
+{ return x>=13 && x<13+SV_MAP_COLUMNS && y>=1 && y<1+sv_map_rows(s->map); }
+static SvResult apply_map(SvSession *s,const SvMapUpdate *u)
+{
+    if(!s->map || !u->count || u->count>SV_MAP_WIRE_COLUMNS ||
+       (u->row ? u->count!=SV_MAP_WIRE_COLUMNS : u->count!=1))return SV_INVALID;
+    if(s->map_sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
+    /* This decoded legacy raster cleanup has no native presentation target.
+     * Preserve input sequencing without clearing logical status or map cells. */
+    if(u->legacy_status_clear){++s->map_sequence;return SV_OK;}
+    SvMapUpdate aux=*u;bool retain=false;
+    for(unsigned i=0;i<u->count;i++) {
+        int x=u->row?(int)i:u->x;
+        bool main=main_cell(s,x,u->y);
+        /* Preserve meaningful non-map display data for its late owner;
+         * zero LINE_INFO columns carry no update, unlike CHAR glyph zero. */
+        if(u->cells[i].foreground.present && !main)retain=true;
+        if(main)aux.cells[i].foreground.present=false;
+    }
+    /* Preflight mandatory retention before any cell/indicator mutation. */
+    if(retain && s->auxiliary_count==SV_MAP_AUX_CAPACITY)return SV_EVENT_OVERFLOW;
+    uint64_t sequence=++s->map_sequence;
+    if(retain) {
+        aux.generation=s->map_generation;aux.sequence=sequence;
+        s->auxiliary[(s->auxiliary_head+s->auxiliary_count)%SV_MAP_AUX_CAPACITY]=aux;
+        ++s->auxiliary_count;
+    }
+    for(unsigned i=0;i<u->count;i++) {
+        int x=u->row?(int)i:u->x,y=u->y;
+        const SvMapUpdateCell *cell=&u->cells[i];
+        if(!main_cell(s,x,y) || !cell->foreground.present)continue;
+        x-=13;--y;
+        if(u->direct) {
+            /* A display-space DIRECT input replaces presentation only. It has
+             * no invented timer and cannot overwrite authoritative terrain.
+             * A zero direct background exposes the current underlying terrain. */
+            s->direct[y][x]=(SvMapCell){.foreground=cell->foreground,.terrain=cell->terrain};
+            if(cell->self)(void)sv_map_set_indicator(s->map,s->map_generation,SV_MAP_SELF,x,y,true);
+            continue;
+        }
+        /* The server's ordinary replacement/restore ends this cell's direct
+         * presentation. LINE_INFO zero foreground is a skip, so never reaches
+         * this point and cannot erase either state. */
+        s->direct[y][x]=(SvMapCell){0};
+        SvMapCell next=*sv_map_cell(s->map,x,y);
+        next.foreground=cell->foreground;
+        unsigned fields=SV_MAP_FOREGROUND;
+        if(u->two_mask) {
+            if(cell->terrain.present)next.terrain=cell->terrain;
+            else if(!next.terrain.present)next.terrain=(SvMapVisual){.glyph=u->solid_glyph,
+                .attribute=0,.present=true};
+            fields|=SV_MAP_TERRAIN;
+        }
+        /* All coordinates/fields have been prevalidated. A complete row is
+         * committed within this one owner-thread input, with no callbacks. */
+        (void)sv_map_apply(s->map,s->map_generation,x,y,fields,&next);
+        if(cell->self)(void)sv_map_set_indicator(s->map,s->map_generation,SV_MAP_SELF,x,y,true);
+    }
+    return SV_OK;
 }
 SvResult sv_session_set_character_setup(SvSession *s, const SvContactSetup *setup)
 {
@@ -63,6 +164,14 @@ SvResult sv_session_set_identity_name(SvSession *s, const char *name)
 }
 SvCharacterIdentity sv_session_identity(const SvSession *s)
 { return s ? s->identity : (SvCharacterIdentity){0}; }
+SvTitle sv_session_title(const SvSession *s)
+{ return s ? s->title : (SvTitle){0}; }
+SvMovementState sv_session_movement(const SvSession *s)
+{ return s ? s->movement : (SvMovementState){0}; }
+SvInventoryRevision sv_session_inventory_revision(const SvSession *s)
+{ return s ? s->inventory_revision : (SvInventoryRevision){0}; }
+SvTemporaryData sv_session_temporary_data(const SvSession *s)
+{ return s ? s->temporary_data : (SvTemporaryData){0}; }
 SvStatus sv_session_status(const SvSession *s)
 {
     SvStatus view = {s->player.mhp, s->player.chp, s->drain,
@@ -207,6 +316,36 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
     SvStatus status = sv_session_status(s);
     SvSessionChange applied = {.result = SV_OK, .status = {status, status}};
     switch (change->kind) {
+    case SV_CHANGE_TITLE: {
+        const char *text = change->title.text;
+        if (!memchr(text, 0, sizeof(change->title.text))) {
+            applied.result = SV_INVALID; break;
+        }
+        if (s->title.revision == UINT64_MAX) {
+            applied.result = SV_EVENT_OVERFLOW; break;
+        }
+        SvTitle next = {.revision = s->title.revision + 1, .available = true};
+        memcpy(next.text, text, strlen(text) + 1);
+        /* Preserve Receive_title's exact colour-coded identity markers. */
+        next.ghost = strcmp(text, "Ghost") == 0 || strcmp(text, "\377rGhost (dead)") == 0;
+        next.winner = strstr(text, "**") != NULL || strstr(text, "\377v") != NULL;
+        s->title = next;
+        break;
+    }
+    case SV_CHANGE_STATE:
+        if (s->movement.revision == UINT64_MAX) {
+            applied.result = SV_EVENT_OVERFLOW; break;
+        }
+        s->movement = (SvMovementState){.revision = s->movement.revision + 1,
+            .available = true, .paralyzed = change->movement.paralyzed,
+            .searching = change->movement.searching, .resting = change->movement.resting};
+        break;
+    case SV_CHANGE_INVENTORY_REV:
+        /* The protocol owner preflights and queues the mandatory ACK before
+         * publishing this complete update. No item selection is enabled here. */
+        s->inventory_revision = (SvInventoryRevision){.value = change->inventory_revision,
+            .available = true};
+        break;
     case SV_CHANGE_IDENTITY: {
         if (!sv_character_identity_validate(&change->identity, s->character_setup)) {
             applied.result = SV_DECODE_ERROR;
@@ -219,6 +358,9 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         s->identity = identity;
         break;
     }
+    case SV_CHANGE_MAP: applied.result=apply_map(s,&change->map);break;
+    case SV_CHANGE_RENDERING:
+        applied.result=s->effects?sv_map_effects_apply(s->effects,s->map_generation,&change->rendering):SV_INVALID;break;
     case SV_CHANGE_HUD: applied.result = apply_hud(s, &change->hud); break;
     case SV_CHANGE_HP:
         if (s->revision == UINT64_MAX || s->hud.revision == UINT64_MAX)
@@ -241,6 +383,67 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         break;
     case SV_CHANGE_REQUEST_ABORT:
         if (s->request.pending) s->request.aborted = 1;
+        break;
+    case SV_CHANGE_TEMPORARY:
+        switch(change->temporary.kind) {
+        case SV_TEMP_ACCOUNT:
+            s->temporary_data.account_available=true;
+            s->temporary_data.account_flags=(int16_t)change->temporary.value;
+            break;
+        case SV_TEMP_TEXT: case SV_TEMP_PAGE: case SV_TEMP_WARNING:
+        case SV_TEMP_MACRO_FAILURE: case SV_TEMP_OVERVIEW:
+        case SV_TEMP_EXPORT: case SV_TEMP_GUIDE: {
+            if(!memchr(change->temporary.text,0,sizeof(change->temporary.text))) {
+                applied.result=SV_INVALID;break;
+            }
+            const char *text=change->temporary.text;
+            if(change->temporary.kind==SV_TEMP_PAGE)text="Server page received.";
+            else if(change->temporary.kind==SV_TEMP_WARNING)text="Server warning received.";
+            else if(change->temporary.kind==SV_TEMP_MACRO_FAILURE) {
+                if(s->temporary_data.macro_failure_sequence==UINT64_MAX) {
+                    applied.result=SV_EVENT_OVERFLOW;break;
+                }
+                text="The server reported a macro failure.";
+            }
+            if(text[0]) {
+                SvMessage message={.length=strlen(text)};
+                memcpy(message.bytes,text,message.length+1);
+                applied.result=apply_message(s,&message);
+                if(applied.result!=SV_OK)break;
+                applied.message_occurrence=s->messages.revision;
+            }
+            if(change->temporary.kind==SV_TEMP_MACRO_FAILURE)
+                ++s->temporary_data.macro_failure_sequence;
+            break;
+        }
+        case SV_TEMP_STORE_OPEN:
+            if(!s->temporary.store_open) {
+                if(s->temporary.store_sequence==UINT64_MAX){applied.result=SV_EVENT_OVERFLOW;break;}
+                ++s->temporary.store_sequence;
+            }
+            s->temporary.store_open=true;
+            memcpy(s->temporary.store_text,change->temporary.text,sizeof(s->temporary.store_text));
+            s->temporary.store_text[sizeof(s->temporary.store_text)-1]=0;
+            break;
+        case SV_TEMP_STORE_CLOSE:
+            s->temporary.store_open=s->temporary.sell_pending=false;s->temporary.store_text[0]=0;break;
+        case SV_TEMP_SELL:
+            if(!s->temporary.store_open) {
+                if(s->temporary.store_sequence==UINT64_MAX){applied.result=SV_EVENT_OVERFLOW;break;}
+                ++s->temporary.store_sequence;s->temporary.store_open=true;
+            }
+            s->temporary.sell_pending=true;break;
+        case SV_TEMP_DOCUMENT_OPEN:
+            if(!s->temporary.document_open) {
+                if(s->temporary.document_sequence==UINT64_MAX){applied.result=SV_EVENT_OVERFLOW;break;}
+                ++s->temporary.document_sequence;
+            }
+            s->temporary.document_open=true;
+            memcpy(s->temporary.document_text,change->temporary.text,sizeof(s->temporary.document_text));
+            s->temporary.document_text[sizeof(s->temporary.document_text)-1]=0;
+            break;
+        default:break;
+        }
         break;
     case SV_CHANGE_CONFIRM:
     case SV_CHANGE_NOOP:
@@ -290,4 +493,23 @@ SvResult sv_session_complete_request(SvSession *s, uint64_t sequence)
     if (!s->request.pending || s->request.sequence != sequence) return SV_STALE;
     s->request = (SvKeyRequest){0};
     return SV_OK;
+}
+SvTemporarySurfaces sv_session_temporary(const SvSession *s)
+{ return s?s->temporary:(SvTemporarySurfaces){0}; }
+SvResult sv_session_close_temporary(SvSession *s,uint64_t sequence,bool document)
+{
+    if(!s)return SV_CLOSED;
+    if(document) {
+        if(!s->temporary.document_open||s->temporary.document_sequence!=sequence)return SV_STALE;
+        s->temporary.document_open=false;s->temporary.document_text[0]=0;
+    } else {
+        if(!s->temporary.store_open||s->temporary.store_sequence!=sequence)return SV_STALE;
+        s->temporary.store_open=s->temporary.sell_pending=false;s->temporary.store_text[0]=0;
+    }
+    return SV_OK;
+}
+SvResult sv_session_decline_sell(SvSession *s,uint64_t sequence)
+{
+    if(!s||!s->temporary.store_open||!s->temporary.sell_pending||s->temporary.store_sequence!=sequence)return SV_STALE;
+    s->temporary.sell_pending=false;return SV_OK;
 }

@@ -96,6 +96,11 @@ typedef struct {
     const char *root, *library, *server, *server_list;
     /* Optional move-once output. Caller destroys the retained preparation. */
     SvSessionPreparation **preparation;
+    /* Opt-in complete map ingress/consumer; existing preparation-only callers
+     * retain their bounded C011 contract. Ordinary native CLI enables this. */
+    bool live_map;
+    /* Run application-owned live/retry cycles instead of returning a move. */
+    bool live_application;
     SvLuaReload *lua; /* Application lifetime until explicit native adoption. */
     SvLuaResult lua_early_init;
     /* Borrowed only through preparation: named refs are copied; native runner

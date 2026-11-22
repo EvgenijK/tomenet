@@ -93,7 +93,7 @@ def main():
     env = {key: value for key, value in os.environ.items()
            if not key.startswith(("SV_BIRTH_", "SV_DEDICATED_", "SV_SUBMISSION_",
                                   "SV_REPLY_", "SV_GUIDE_", "SV_MOTD_"))}
-    env.update(SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
+    env.update(SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
                PYTHONDONTWRITEBYTECODE="1")
     sys.dont_write_bytecode = True
     declared = seal.binding()

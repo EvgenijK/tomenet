@@ -1,9 +1,17 @@
 #include "login/flow-internal.h"
 #include "protocol/protocol.h"
+#include "ui/native-map.h"
 #include "../../../common/pack.h"
+#include "../../../common/defines.h"
 #include <stdlib.h>
 #include <string.h>
 
+static void message_file_notice(void *context,SvMessageFileFailure kind)
+{
+    SvSessionPreparation *p=context;
+    p->message_file_failed=true;
+    fprintf(stderr,"SV message file operation failed (kind=%d)\n",(int)kind);
+}
 SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
 {
     SvSessionPreparation *p=calloc(1,sizeof(*p));
@@ -29,6 +37,25 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
         if(slot>=0)thin=options->values[slot];
     }
     sv_app_set_flush_options(p->app,(SvFlushOptions){disable,thin});
+    bool allow_paging=true;
+    if(options) {
+        int slot=sv_settings_option_slot("allow_paging");
+        if(slot>=0)allow_paging=options->values[slot];
+    }
+    if(sv_app_set_paging(p->app,allow_paging)!=SV_OK)goto fail;
+    if(!sv_message_files_begin(&p->message_files,p->root,flow->account,stdout,
+        message_file_notice,p) ||
+       sv_app_set_message_sink(p->app,sv_message_files_sink(&p->message_files))!=SV_OK)goto fail;
+    bool clone_console=false,clone_file=false;
+    if(options) {
+        int slot=sv_settings_option_slot("clone_to_stdout");
+        if(slot>=0)clone_console=options->values[slot];
+        slot=sv_settings_option_slot("clone_to_file");
+        if(slot>=0)clone_file=options->values[slot];
+    }
+    sv_message_files_options(&p->message_files,clone_console,clone_file);
+    if(flow->attempt.history_load_failed && sv_app_notice(p->app,sv_app_view(p->app).generation,
+        "Account history could not be loaded; its file will not be replaced.")!=SV_OK)goto fail;
     if(character && sv_app_keymap_preferences(p->app,character,&p->keymap_cursor,true)!=SV_OK)goto fail;
     const SvLoginCharacter *selected=sv_login_selected_character(flow->attempt.login);
     if(selected)sv_app_set_identity_name(p->app,app_generation,selected->name);
@@ -56,10 +83,34 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
     p->graphics=flow->options.graphics_owner;
     memcpy(p->view.version,sv_login_version(flow->attempt.login),sizeof(p->view.version));
     p->view.prefix_config=sv_login_startup_prefix_config(flow->attempt.login);
+    if(flow->options.live_map) {
+        SvMapDecodeConfig map={.graphics=p->view.prefix_config.graphics,
+            .char_transfer_bytes=p->view.prefix_config.char_transfer_bytes,
+            .rows=sv_login_startup_map_rows(flow->attempt.login),
+            .solid_glyph=p->resources.map_font.definitions.features[FEAT_SOLID].character};
+        if(sv_app_configure_map(p->app,app_generation,&map)!=SV_OK)goto fail;
+        SvSettingsOptions effective_options;
+        if(options)effective_options=*options;else sv_settings_options_defaults(&effective_options);
+        if(flow->options.invocation&&flow->options.invocation->no_weather)
+            sv_settings_option_set(&effective_options,"no_weather",true);
+        if(sv_native_map_configure_effects(p->app,config,&effective_options,map.graphics)!=SV_OK)goto fail;
+        uint32_t rain[5];
+        for(unsigned i=0;i<5;++i)rain[i]=p->resources.map_font.definitions.kinds[822+i].character;
+        sv_map_effects_weather_glyphs(sv_app_map_effects(p->app),rain,
+            p->resources.map_font.definitions.kinds[827].character,
+            p->resources.map_font.definitions.kinds[828].character);
+    }
     for(unsigned source=0;source<2;++source) {
         const SvPreferences *prefs=source?character:p->application;
         p->effect_count[source]=sv_preferences_effect_count(prefs);
-        p->acked[source]=calloc(p->effect_count[source]?p->effect_count[source]:1,1);
+        if(!source && flow->application_owned) {
+            if(!flow->application_acked) {
+                flow->application_acked=calloc(p->effect_count[source]?p->effect_count[source]:1,1);
+                flow->application_effect_count=p->effect_count[source];
+            }
+            if(flow->application_effect_count!=p->effect_count[source])goto fail;
+            p->acked[source]=flow->application_acked;p->borrowed_application_acked=true;
+        } else p->acked[source]=calloc(p->effect_count[source]?p->effect_count[source]:1,1);
         if(!p->acked[source])goto fail;
     }
     return p;
@@ -118,11 +169,17 @@ bool sv_session_preparation_pending(const SvSessionPreparation *p,bool applicati
 void sv_session_preparation_destroy(SvSessionPreparation *p)
 {
     if(!p)return;
+    /* Revoke borrowed setup/preferences/control bindings before their owning
+     * flow releases storage, including external retained-handle teardown. */
+    if(p->app)(void)sv_app_close(p->app);
     SvLoginFlow *flow=p->owner;
     if(flow) { flow->preparation=NULL;sv_login_flow_destroy(flow); }
     sv_app_destroy(p->app);
     sv_preferences_destroy(p->application);sv_startup_ins_destroy(p->inscriptions);
-    free(p->acked[0]);free(p->acked[1]);
+    if(!p->borrowed_application_acked)free(p->acked[0]);
+    free(p->acked[1]);
+    sv_live_control_clear(&p->control);
+    sv_live_bytes_clear(p->input,sizeof(p->input));
     if(p->owns_lua)sv_lua_reload_destroy(p->lua);
     if(p->destroy_native)p->destroy_native(p->native_owner);
     SDL_free(p->root);SDL_free(p->library);free(p);
@@ -159,6 +216,16 @@ static SvResult preparation_app_output(SvSessionPreparation *p)
 SvResult sv_preparation_poll(SvSessionPreparation *p)
 {
     SvLoginFlow *flow=p->owner;
+    if(flow->options.live_map&&!p->live_active){
+        SvWeatherSound sound;SvMapEffects *effects=sv_app_map_effects(p->app);
+        while(sv_map_effects_sound(effects,&sound,false)==SV_OK){
+            if(!p->weather_audio_notice){
+                fprintf(stderr,"SV preparation weather audio unavailable: C055 consumer pending; acknowledging optional intents\n");
+                p->weather_audio_notice=true;
+            }
+            if(sv_map_effects_sound(effects,&sound,true)!=SV_OK)return SV_INVALID;
+        }
+    }
     p->view.startup_complete=sv_login_play_stream_complete(flow->attempt.login);
     preparation_results(p);
     if(!p->view.startup_complete)return SV_WAITING;
@@ -178,7 +245,8 @@ SvResult sv_preparation_poll(SvSessionPreparation *p)
         if(forwarded!=SV_OK)return forwarded;
         /* Identity is the bounded ingress boundary. Finish any already-started
          * transfer or coalesced FILE frames, retaining the ordinary live tail. */
-        if(p->view.identity_ready && !p->view.transfers.active &&
+        if(!p->live_active && p->view.identity_ready && !p->view.transfers.active &&
+           !p->packet_active && sv_app_at_packet_boundary(p->app) &&
            (!p->input_size || p->input[0]!=PKT_FILE)) {
             if(p->native_owner)p->controls.batch=false;
             break;
@@ -187,11 +255,13 @@ SvResult sv_preparation_poll(SvSessionPreparation *p)
             SvStep step=p->native_owner?sv_native_controls_step(&p->controls,p->app,4096):sv_app_step(p->app,1);
             if(step.result!=SV_OK && step.result!=SV_WAITING && step.result!=SV_BACKPRESSURE)return step.result;
             if(step.processed) {
-                p->packet_active=false;++p->view.ingress_sequence;
+                p->packet_active=!sv_app_at_packet_boundary(p->app);
+                ++p->view.ingress_sequence;
             }
             p->view.presentation=sv_app_view(p->app);
             p->view.identity_ready=p->view.presentation.identity.available;
-            if(p->view.identity_ready && !p->view.transfers.active &&
+            if(!p->live_active && p->view.identity_ready && !p->view.transfers.active &&
+               !p->packet_active && sv_app_at_packet_boundary(p->app) &&
                (!p->input_size || p->input[0]!=PKT_FILE)) {
                 if(p->native_owner)p->controls.batch=false;
                 break;
@@ -248,38 +318,32 @@ SvResult sv_preparation_poll(SvSessionPreparation *p)
             if(more.result!=SV_OK)return more.result;
             p->input_size+=more.size;continue;
         }
-        if(!p->packet_active && p->input[0]==PKT_QUIT) {
-            /* Baseline reason buffer is MAX_CHARS_WIDE (160 including NUL).
-             * This failure-only consumer never scans outside the leading frame. */
-            size_t available=p->input_size-1;
-            if(available>sizeof(p->view.failure_reason))available=sizeof(p->view.failure_reason);
-            const unsigned char *end=memchr(p->input+1,0,available);
-            if(end) {
-                size_t length=(size_t)(end-p->input-1);
-                memcpy(p->view.failure_reason,p->input+1,length);
-                p->view.failure_reason[length]=0;
-                if(!length)SDL_strlcpy(p->view.failure_reason,"Server closed preparation",sizeof(p->view.failure_reason));
-                size_t consumed=length+2;
-                memmove(p->input,p->input+consumed,p->input_size-consumed);p->input_size-=consumed;
+        if(!p->packet_active && (p->input[0]==PKT_QUIT || p->input[0]==PKT_RELOGIN)) {
+            size_t consumed=0;
+            SvResult parsed=sv_live_control_decode(p->input,p->input_size,&p->control,&consumed);
+            if(parsed==SV_OK) {
+                if(p->input[0]==PKT_QUIT)
+                    p->control.end=sv_live_quit_policy(p->control.reason,flow->options.retry_login_disabled);
+                SDL_strlcpy(p->view.failure_reason,p->control.reason,sizeof(p->view.failure_reason));
+                /* No bytes after a lifecycle boundary belong to a new session. */
+                sv_live_bytes_clear(p->input,p->input_size);p->input_size=0;
                 return SV_CLOSED;
             }
-            if(available==sizeof(p->view.failure_reason))return SV_DECODE_ERROR;
+            if(parsed!=SV_WAITING)return parsed;
+            if(p->input_size==sizeof(p->input))return SV_INPUT_OVERFLOW;
             SvSessionWire *wire=&flow->attempt.wire;
-            size_t room=1+sizeof(p->view.failure_reason)-p->input_size;
+            size_t room=sizeof(p->input)-p->input_size;
             SvOutput more;
             if(wire->remaining_at<wire->remaining_size) {
                 size_t n=wire->remaining_size-wire->remaining_at;if(n>room)n=room;
                 memcpy(p->input+p->input_size,wire->remaining+wire->remaining_at,n);
                 wire->remaining_at+=n;more=(SvOutput){SV_OK,n};
             } else more=sv_contact_socket_read(flow->attempt.connection,p->input+p->input_size,room);
-            if(more.result==SV_WAITING) {
-                if(p->native_owner)p->controls.batch=false;
-                break;
-            }
+            if(more.result==SV_WAITING)break;
             if(more.result!=SV_OK)return more.result;
             p->input_size+=more.size;continue;
         }
-        if(!p->packet_active && !sv_protocol_supports_packet(p->input[0])) {
+        if(!p->packet_active && !p->live_active && !sv_app_supports_packet(p->app,p->input[0])) {
             if(!sv_startup_prefix_supports(p->input[0])) {
                 p->view.unsupported_packet=p->input[0];break;
             }

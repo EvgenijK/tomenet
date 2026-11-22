@@ -1,7 +1,7 @@
 # SV-C014-003 — live lifecycle и deferred caller queues controls
 
-Статус: planned, 2026-11-09.
-Labels: enhancement, ready-for-agent
+Статус: accepted — Linux production control lifecycle, 2026-11-20.
+Labels: enhancement
 Owned IDs: 0 новых IDs; integration obligation принятого C008.
 Зависимости реализации: C008 production controls, C011 preparation contract;
 live map evidence согласовать с C013 без дублирования suites.
@@ -45,3 +45,26 @@ trace к `obligation.network.*` C008, с точными pending limits отсу�
 C008; backlink evidence служит трассировке. Canonical allocation/statuses
 сохранены. Только минимальные production-core checks на Linux; расширение
 проверок согласовать по AGENTS, Windows/MinGW/Wine deferred.
+
+## Comments
+
+2026-11-17 — actual ordered live host/native control binding и pending physical
+input generation/request/pause/epoch уже реализованы первой активацией 005.
+Осталось доказать новые close/reopen/relog boundaries и применимый actual caller
+drain на owner 006/007/009. Не повторять существующий map ingress suite.
+
+2026-11-20 — видимый результат интеграции сверяется на общем C014 consumer
+по [обязательному visual contract](visual-acceptance.md), через задачи 010/011;
+отдельная дублирующая suite не назначается. Это не новая приёмка ранее принятого
+core и не PASS отсутствующего позднего child/recipient.
+
+2026-11-20 — результат реализации и независимой проверки: Actual retained BP→Ctrl-Q→fresh generation, stale request/input rejection и before-readiness close проверены на production host.
+[Итоговое evidence C014](../../sv-c014-evidence.md) содержит команды,
+final source/build/captures и проверенные/непроверенные границы.
+
+
+## Приёмка пользователя — 2026-11-20
+
+Принято в составе [C014](../../sv-stage-c014-acceptance.md) по прямому решению
+пользователя. Исторические evidence и пределы проверок сохраняются; поздние
+consumers и canonical runtime registration не объявляются выполненными.

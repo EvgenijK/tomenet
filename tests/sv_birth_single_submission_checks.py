@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory(prefix="sv-b024-") as temp:
     for mode in os.environ.get("SV_SUBMISSION_CASE", ",".join(modes)).split(","):
         run = subprocess.run([str(binary), str(profile), str(ROOT / "lib"), mode,
             str(ROOT / "tests/sv/fixtures/birth-current.hex"), str(evidence / (mode + ".bin"))],
-            cwd=ROOT, env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
+            cwd=ROOT, env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
                 DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-b024-no-service", ASAN_OPTIONS="detect_leaks=0"),
             check=False, timeout=15, capture_output=True, text=True)
         if run.returncode:

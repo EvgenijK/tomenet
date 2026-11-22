@@ -13,6 +13,9 @@ p.add_argument('--backend', default='software')
 p.add_argument('--wine', action='store_true')
 a = p.parse_args()
 
+from sv_test_display import configure_display
+configure_display(default='virtual')
+
 with tempfile.TemporaryDirectory(prefix='sv-request-check-') as directory:
     work = Path(directory)
     def native(path):

@@ -1,0 +1,110 @@
+/* Minimal production ingress/reply regression for temporary interactions. */
+typedef struct { unsigned char bytes[256];size_t size; } TiFrame;
+static void ti_byte(TiFrame *f,unsigned v){assert(f->size<sizeof(f->bytes));f->bytes[f->size++]=(unsigned char)v;}
+static void ti_int(TiFrame *f,int32_t v){for(unsigned i=4;i;i--)ti_byte(f,(uint32_t)v>>((i-1)*8));}
+static void ti_text(TiFrame *f,const char *s){do{ti_byte(f,(unsigned char)*s);}while(*s++);}
+static SvApp *ti_app(void)
+{
+    const int version[6]={4,9,4,0,0,0};SvApp *a=sv_app_create((SvAlertSink){0});assert(a);
+    assert(sv_app_open(a,version)==SV_OK);SvMapDecodeConfig config={1,1,44,0};
+    assert(sv_app_configure_map(a,sv_app_view(a).generation,&config)==SV_OK);return a;
+}
+static void ti_receive(SvApp *a,const void *p,size_t n,size_t count)
+{
+    assert(sv_app_receive(a,sv_app_view(a).generation,p,n)==SV_OK);
+    SvStep step=sv_app_step(a,32);assert(step.result==SV_WAITING||step.result==SV_OK);assert(step.processed==count);
+}
+static size_t ti_output(SvApp *a,unsigned char *p,size_t n)
+{SvOutput o=sv_app_take_output(a,sv_app_view(a).generation,p,n);assert(o.result==SV_OK||(o.result==SV_WAITING&&!o.size));return o.size;}
+static TiFrame ti_request(unsigned type)
+{
+    TiFrame f={0};ti_byte(&f,type);
+    switch(type) {
+    case 56:ti_text(&f,"Pick it up?");break;
+    case 60:break;
+    case 61:ti_byte(&f,2);break;
+    case 79:ti_int(&f,42);break;
+    case 185:ti_int(&f,101);ti_text(&f,"Amount?");ti_int(&f,99);break;
+    case 218:ti_int(&f,102);ti_text(&f,"Number?");ti_int(&f,-3);ti_int(&f,-9);ti_int(&f,9);break;
+    case 186:ti_int(&f,103);ti_text(&f,"Name?");ti_text(&f,"old");break;
+    case 187:ti_int(&f,104);ti_text(&f,"Sure?");ti_byte(&f,1);break;
+    default:assert(0);
+    }
+    return f;
+}
+static void ti_reply_and_cancel(void)
+{
+    const unsigned types[]={56,60,61,79,185,218,186,187};unsigned char out[2048];
+    for(size_t t=0;t<sizeof(types)/sizeof(types[0]);t++) {
+        TiFrame f=ti_request(types[t]);
+        for(size_t split=0;split<f.size;split++) {
+            SvApp *a=ti_app();ti_receive(a,f.bytes,split,0);assert(!sv_app_view(a).request.pending);
+            TiFrame tail={0};memcpy(tail.bytes,f.bytes+split,f.size-split);tail.size=f.size-split;ti_byte(&tail,11);
+            ti_receive(a,tail.bytes,tail.size,2);SvAppView view=sv_app_view(a);assert(view.request.pending);
+            assert(ti_output(a,out,sizeof(out))==0);
+            assert(sv_app_key(a,view.generation,view.request.sequence,27)==SV_OK);
+            size_t n=ti_output(a,out,sizeof(out));
+            if(types[t]==185||types[t]==218) {
+                assert(n==0&&sv_app_view(a).request.pending);
+                assert(sv_app_request_text(a,view.generation,view.request.sequence,"2")==SV_OK);
+                assert(sv_app_request_edit(a,view.generation,view.request.sequence,SV_EDIT_ACCEPT)==SV_OK);
+                n=ti_output(a,out,sizeof(out));assert(n==9&&out[0]==types[t]&&out[8]==2);
+                assert(!out[5]&&!out[6]&&!out[7]);
+            } else if(types[t]==186)assert(n==7&&out[0]==186&&out[4]==103&&out[5]==27&&!out[6]);
+            else if(types[t]==187)assert(n==9&&out[0]==187&&out[4]==104&&!out[8]);
+            else assert(n==0);
+            assert(!sv_app_view(a).request.pending);
+            assert(sv_app_key(a,view.generation,view.request.sequence,13)==SV_STALE);
+            assert(ti_output(a,out,sizeof(out))==0);assert(sv_app_destroy(a)==SV_OK);
+        }
+    }
+}
+static void ti_number_abort_and_pressure(void)
+{
+    unsigned char out[2048];SvApp *a=ti_app();TiFrame f=ti_request(218);ti_receive(a,f.bytes,f.size,1);
+    SvAppView v=sv_app_view(a);
+    /* A malformed/overflowing draft must never become a wire value. */
+    assert(sv_app_request_text(a,v.generation,v.request.sequence,"-2147483649")==SV_OK);
+    assert(sv_app_request_edit(a,v.generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_OK);
+    assert(sv_app_view(a).request.pending&&ti_output(a,out,sizeof(out))==0);
+    assert(sv_app_request_edit(a,v.generation,v.request.sequence,SV_EDIT_HOME)==SV_OK);
+    /* Abort discards the invalid draft and sends no numeric zero. */
+    unsigned char abort=188;ti_receive(a,&abort,1,1);assert(!sv_app_view(a).request.pending);
+    assert(ti_output(a,out,sizeof(out))==0);
+    assert(sv_app_request_text(a,v.generation,v.request.sequence,"2")==SV_STALE);
+    ti_receive(a,f.bytes,f.size,1);v=sv_app_view(a);
+    assert(sv_app_request_text(a,v.generation,v.request.sequence,"0")==SV_OK);
+    size_t queued=0;
+    for(;;){SvResult r=sv_app_send_ping(a,v.generation);if(r==SV_BACKPRESSURE)break;assert(r==SV_OK);queued+=15;assert(queued<2048);}
+    assert(sv_app_request_edit(a,v.generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_BACKPRESSURE);
+    assert(sv_app_view(a).request.pending);assert(ti_output(a,out,sizeof(out))==queued);
+    for(size_t i=0;i<queued;i+=15)assert(out[i]==166);
+    assert(sv_app_request_edit(a,v.generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_OK);
+    assert(ti_output(a,out,sizeof(out))==9&&out[0]==218&&!out[5]&&!out[6]&&!out[7]&&!out[8]);
+    assert(!sv_app_view(a).request.pending);
+    ti_receive(a,f.bytes,f.size,1);v=sv_app_view(a);
+    assert(sv_app_close(a)==SV_OK);const int version[6]={4,9,4,0,0,0};assert(sv_app_open(a,version)==SV_OK);
+    assert(sv_app_request_edit(a,v.generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_STALE);
+    assert(!sv_app_view(a).request.pending&&!sv_app_view(a).request_draft.text[0]);assert(sv_app_destroy(a)==SV_OK);
+    a=ti_app();f=ti_request(218);memset(f.bytes+f.size-4,255,4); /* maximum -1 */
+    ti_receive(a,f.bytes,f.size,1);v=sv_app_view(a);
+    assert(sv_app_request_text(a,v.generation,v.request.sequence,"2")==SV_OK);
+    assert(sv_app_request_edit(a,v.generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_OK);
+    assert(sv_app_view(a).request.pending&&ti_output(a,out,sizeof(out))==0);
+    ti_receive(a,&abort,1,1);ti_receive(a,f.bytes,f.size,1);v=sv_app_view(a);
+    assert(sv_app_request_edit(a,v.generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_OK);
+    assert(ti_output(a,out,sizeof(out))==9&&out[5]==255&&out[6]==255&&out[7]==255&&out[8]==253);
+    assert(sv_app_destroy(a)==SV_OK);
+}
+static void ti_explicit_confirm_and_string(void)
+{
+    unsigned char out[256];SvApp *a=ti_app();TiFrame f=ti_request(187);ti_receive(a,f.bytes,f.size,1);SvAppView v=sv_app_view(a);
+    assert(sv_app_key(a,v.generation,v.request.sequence,'y')==SV_OK);assert(ti_output(a,out,sizeof(out))==9&&out[8]==1);
+    f=ti_request(186);ti_receive(a,f.bytes,f.size,1);v=sv_app_view(a);
+    char text[80];memset(text,'x',79);text[79]=0;assert(sv_app_request_text(a,v.generation,v.request.sequence,text)==SV_OK);
+    assert(sv_app_request_edit(a,v.generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_OK);
+    assert(ti_output(a,out,sizeof(out))==85&&out[0]==186&&!out[84]);
+    for(unsigned i=5;i<84;i++)assert(out[i]=='x');assert(sv_app_destroy(a)==SV_OK);
+}
+static void sv_test_temporary_interactive(void)
+{ti_reply_and_cancel();ti_number_abort_and_pressure();ti_explicit_confirm_and_string();}

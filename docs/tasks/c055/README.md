@@ -56,3 +56,6 @@ harness и общие матрицы не вводятся. Реализация
 При live audio owner проверить source-defined idle auto-mute/unmute music/weather и сохранение пользовательского mute state. PKT_IDLE не означает gameplay Resting. Retained occurrence C012 сам по себе не подтверждает выполненную аудиореакцию.
 
 Это отложенная приёмка результата C012 при consumer этого этапа, не изменение canonical ownership/allocation/prerequisites и не полный план этапа. Evidence и необходимые исправления фиксировать здесь с обратной ссылкой в реестр. Техническая часть C012 не ждёт этой проверки; её собственные core/semantic обязательства сохраняются. Реализация/PASS этой связки не заявлены. Только scoped Linux проверки; расширение suite отдельно согласуется, Windows/MinGW/Wine deferred.
+
+
+2026-11-20 — Live audio consumer должен заменить временные SFX_VOLUME/SFX_AMBIENT/MUSIC заглушки C014. Они не выполняют playback, volume ramps и связанные timing effects. Успешный вход не подтверждает audio outcome и не меняет его canonical статус. См. [контракт временного приёма](../c014/startup-receive-exceptions.md).

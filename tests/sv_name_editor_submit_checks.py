@@ -245,7 +245,7 @@ with tempfile.TemporaryDirectory(prefix="sv-b022-name-") as temp:
         subprocess.run(
             [str(binary), str(profile), str(ROOT / "lib"), mode],
             cwd=ROOT,
-            env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
+            env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
                      DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-b023-no-service",
                      ASAN_OPTIONS="detect_leaks=0"),
             check=True,
@@ -377,7 +377,7 @@ with tempfile.TemporaryDirectory(prefix="sv-b022-name-") as temp:
         subprocess.run(
             [str(alternate_binary), str(profile), str(ROOT / "lib"), mode],
             cwd=ROOT,
-            env=dict(os.environ, SDL_VIDEODRIVER="dummy",
+            env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                      SDL_RENDER_DRIVER="software",
                      DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-b023-no-service",
                      ASAN_OPTIONS="detect_leaks=0"),

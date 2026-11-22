@@ -1,10 +1,16 @@
 # SV-C013-001 — network controls на настоящем live map ingress
 
-Статус: planned, 2026-11-09.
+Статус: **accepted — scoped Linux core/native**, 2026-11-17.
+[Решение о приёмке](../../sv-stage-c013-acceptance.md).
 Labels: enhancement, ready-for-agent
 Owned IDs: 0 новых IDs; integration obligation C008 внутри live map C013.
 Зависимости реализации: C007 rendering, C008 controls, C011 preparation contract;
 actual connection/handoff связывается с C014 без второго session runtime.
+
+Полный план C013 от 2026-11-13: [README](README.md),
+[spec](../../sv-stage-c013-spec.md), [source contract](source-contract.md).
+Map decode/ordered ingress/native consumer обеспечивают 002–004; эта задача
+выполняется на том же пути. Canonical outcome закреплён за 004, новых IDs здесь нет.
 
 ## Основа и production путь
 
@@ -44,3 +50,18 @@ bytes и branch limits, backlink к применимым `obligation.network.*` 
 Canonical allocation остаётся прежним. Минимум production-core checks на Linux;
 расширение набора согласовать по AGENTS, Windows/MinGW/Wine deferred. Evidence
 не становится обратным gate завершённого C008.
+
+
+## Comments
+
+2026-11-17 — production реализация и необходимый минимум Linux checks выполнены.
+[Сводка evidence](../../sv-c013-evidence.md) фиксирует production owners, команды,
+actual loopback socket/native путь, visual сравнение и точные checked/pending
+границы. Непроверенные canonical branches не получают blanket PASS.
+[Self-highlight отложен пользователем](deferred-acceptance.md); другие late
+consumers сохраняют своих owners. Это не пользовательская приёмка/registration.
+
+2026-11-17 — пользователь подтвердил «ок, принимаю». Задача принята в
+[границах C013](../../sv-stage-c013-acceptance.md); предыдущие pending формулировки
+выше относятся к состоянию до этого решения. Self-highlight и late flows
+сохраняют отсрочки, canonical runtime PASS автоматически не меняется.

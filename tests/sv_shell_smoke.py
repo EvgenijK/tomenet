@@ -15,6 +15,9 @@ parser.add_argument("--wine", action="store_true")
 parser.add_argument("--backend", default="software")
 args = parser.parse_args()
 
+from sv_test_display import configure_display
+configure_display(default='virtual', window_manager=True)
+
 
 def native(path):
     absolute = str(Path(path).resolve())
@@ -85,7 +88,7 @@ with tempfile.TemporaryDirectory(prefix="tomenet-sv-smoke-") as temporary:
     (fallback_lib / "xtra/font").mkdir(parents=True)
     shutil.copyfile(font.parent / "16x24x.pcf", fallback_lib / "xtra/font/16x24x.pcf")
     fallback = base + ["--library", native(fallback_lib), "--fixture-window", "1024x768"]
-    run(fallback, contains=["effective font fallback:", "16x24x.pcf", "submitted_frames=3"])
+    run(fallback, contains=["effective text font fallback:", "16x24x.pcf", "submitted_frames=3"])
     run(base + ["--library", native(work / "missing-lib")], success=False,
-        contains=["fatal resource failure", "no terminal fallback"])
+        contains=["fatal text resource failure", "no terminal fallback"])
     print(f"PASS: isolated shell, window/defaults, {args.backend}, resources and failures; environment={'Wine (not Windows)' if args.wine else 'Linux'}")

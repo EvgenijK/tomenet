@@ -1,0 +1,23 @@
+#ifndef SV_NATIVE_MAP_H
+#define SV_NATIVE_MAP_H
+#include "ui/hud.h"
+#include "ui/map-renderer.h"
+#include "settings/graphics.h"
+typedef struct SvNativeMap SvNativeMap;
+/* Apply effective local options exactly once, before the first network
+ * map/effect input. Reapplying the base palette would reset server colours. */
+SvResult sv_native_map_configure_effects(SvApp *,const SvSettingsConfig *,
+    const SvSettingsOptions *,int graphics_mode);
+/* Effects must already be configured before network input; create never
+ * reapplies options/palette over prepared server state. All arguments are
+ * borrowed from the retained session/resource owner. Draw is
+ * read-only and deliberately does not present; C008 controls own submission. */
+SvNativeMap *sv_native_map_create(SvApp *,SDL_Renderer *,SvFont *text_font,
+    SvFont *map_font,SvGraphics *,const SvSettingsConfig *,const SvSettingsOptions *);
+void sv_native_map_destroy(SvNativeMap *);
+void sv_native_map_reset(SvNativeMap *);
+bool sv_native_map_draw(void *,SvAppView);
+bool sv_native_map_event(SvNativeMap *,const SDL_Event *);
+SvResult sv_native_map_tick(SvNativeMap *,uint64_t now_ms);
+const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *);
+#endif

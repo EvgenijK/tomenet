@@ -14,6 +14,10 @@ p.add_argument('--wine', action='store_true')
 p.add_argument('--legacy-only', action='store_true')
 a = p.parse_args()
 
+from sv_test_display import configure_display
+if not a.legacy_only:
+    configure_display(default='virtual')
+
 with tempfile.TemporaryDirectory(prefix='sv-hp-check-') as directory:
     work = Path(directory)
     if a.legacy_only:

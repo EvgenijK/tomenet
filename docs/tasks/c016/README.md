@@ -55,3 +55,14 @@ checks и необходимые исправления обязательны �
 ### Уточнение границы событий C012 — 2026-11-13
 
 [Финальный аудит C012](../c012/final-disposition.md) подтверждает immediate HP occurrences и отдельный retained FIFO только body/form/idle. Sanity damage и martyr хранятся как latest payload; C012 не сохраняет их полную историю для последующего replay. При actual alert/message consumer обрабатывать каждый применимый complete input до следующего decode либо добавить bounded retention у владельца реакции; проверить same-value occurrences, порядок/reset и отсутствие replay из draw. Это уточнение существующей отложенной связки DA-08/09, не новые canonical outcomes или обратный prerequisite закрытия технической части C012.
+
+
+## Визуальные triggers карты — 2026-11-13
+
+| Задача | Результат |
+|---|---|
+| [SV-C016-003](SV-C016-003-map-effect-triggers.md) | Actual message→lamp-fainting и согласование SOUND→lightning с поздним sound owner |
+
+Это late integration C007/C013, не полный message/audio scope и не prerequisite
+core C013. Primitive effects evidence не принимает эти triggers. Sound branch
+остаётся pending до реального decoder/consumer; полный audio playback — C055.

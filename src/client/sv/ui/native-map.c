@@ -1,0 +1,161 @@
+#include "ui/native-map.h"
+#include "login/ui/scale.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+struct SvNativeMap {
+    SvApp *app;
+    SDL_Renderer *renderer;
+    SvFont *text_font,*map_font;
+    SvGraphics *graphics;
+    SvMapRenderer *map_renderer;
+    SvMapGeometry geometry;
+    SvHudPresentation hud;
+    SvHudPreferences preferences;
+    SvResourceFilter filter;
+    uint32_t palette[16];
+    uint64_t font_generation,sound_sequence;
+    bool focused,focus_visible,sound_notice;
+};
+static bool flag(const SvSettingsOptions *o,const char *name)
+{ int slot=sv_settings_option_slot(name);return o&&slot>=0&&o->values[slot]; }
+SvResult sv_native_map_configure_effects(SvApp *app,const SvSettingsConfig *config,
+    const SvSettingsOptions *options,int graphics_mode)
+{
+    SvMapEffects *effects=sv_app_map_effects(app);
+    if(!config||!effects)return SV_INVALID;
+    SvMapEffectOptions e={.palette_animation=flag(options,"palette_animation"),
+        .use_colour=flag(options,"use_color"),.no_flicker=flag(options,"no_flicker"),
+        .subterm_flicker=flag(options,"subterm_flicker"),.misc_no_flicker=flag(options,"misc_no_flicker"),
+        .ascii_weather=flag(options,"ascii_weather"),.no2mask_weather=flag(options,"no2mask_weather"),
+        .no_weather=flag(options,"no_weather"),.disable_lightning=flag(options,"disable_lightning"),
+        .lighter_dark_blue=config->lighter_dark_blue,.graphics_mode=graphics_mode};
+    sv_map_effects_options(effects,&e);
+    return sv_map_effects_base_palette(effects,config->palette);
+}
+SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont *map,
+    SvGraphics *graphics,const SvSettingsConfig *config,const SvSettingsOptions *options)
+{
+    if(!app||!r||!text||!map||!config)return NULL;
+    SvNativeMap *n=calloc(1,sizeof(*n));if(!n)return NULL;
+    n->app=app;n->renderer=r;n->text_font=text;n->map_font=map;n->graphics=graphics;
+    n->map_renderer=sv_map_renderer_create();if(!n->map_renderer){free(n);return NULL;}
+    n->preferences=sv_hud_preferences(config,options);
+    n->filter=sv_resource_filter(config->pcf_filter,SV_RESOURCE_NEAREST);
+    memcpy(n->palette,config->palette,sizeof(n->palette));n->font_generation=1;n->focused=true;
+    if(!sv_app_map_effects(app)){sv_native_map_destroy(n);return NULL;}
+    return n;
+}
+void sv_native_map_reset(SvNativeMap *n)
+{if(n){sv_map_renderer_reset(n->map_renderer);sv_graphics_reset_renderer(n->graphics);}}
+void sv_native_map_destroy(SvNativeMap *n)
+{if(n){sv_map_renderer_destroy(n->map_renderer);free(n);}}
+static int visual(void *context,SDL_Renderer *r,const SvMapVisual *v,const SDL_FRect *rect,SDL_Color colour)
+{SvNativeMap *n=context;return sv_graphics_draw(n->graphics,r,v->glyph,rect,colour,(SDL_Color){0,0,0,255});}
+static SDL_Color colour(void *context,unsigned char attribute,int x,int y,bool terrain)
+{
+    (void)terrain;SvNativeMap *n=context;
+    SvMapColour c=sv_map_effects_colour(sv_app_map_effects(n->app),attribute,x,y,SV_EFFECT_MAP);
+    return (SDL_Color){c.r,c.g,c.b,255};
+}
+static bool overlay(void *context,int x,int y,SvMapVisual *v)
+{
+    SvNativeMap *n=context;SvEffectVisual e;
+    if(!sv_map_effects_overlay(sv_app_map_effects(n->app),x,y,&e))return false;
+    *v=(SvMapVisual){.glyph=e.glyph,.attribute=e.attribute,.present=true,.overlay_mode=(SvMapOverlayMode)e.mode};return true;
+}
+static bool direct(void *context,int x,int y,SvMapCell *cell)
+{SvNativeMap *n=context;return sv_app_map_direct(n->app,x,y,cell);}
+static bool background(void *context,SDL_FRect area)
+{
+    SvNativeMap *n=context;const SvMap *map=sv_app_map(n->app);SvFontMetrics font;
+    if(!map||!sv_font_metrics(n->map_font,&font))return false;
+    float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
+    SDL_FRect logical={area.x/scale,area.y/scale,area.w/scale,area.h/scale};
+    if(!sv_map_geometry(&n->geometry,logical,scale,sv_map_rows(map),font.width,font.height))return false;
+    if(!SDL_SetRenderDrawColor(n->renderer,0,0,0,255)||!SDL_RenderFillRect(n->renderer,&area))return false;
+    SvMapRenderProvider provider={.context=n,.visual=visual,.colour=colour,.overlay=overlay,.direct=direct};
+    if(!sv_map_renderer_draw(n->map_renderer,n->renderer,map,&n->geometry,n->map_font,
+        n->font_generation,n->filter,n->palette,&provider))return false;
+    if(n->focused&&n->focus_visible&&!n->hud.character_open) {
+        SDL_FRect focus={(float)n->geometry.bounds.x+.5f,(float)n->geometry.bounds.y+.5f,
+            n->geometry.bounds.w-1.f,n->geometry.bounds.h-1.f};
+        if(!SDL_SetRenderDrawColor(n->renderer,80,238,235,204)||!SDL_RenderRect(n->renderer,&focus))return false;
+    }
+    SDL_FRect rim={area.x-1,area.y-1,area.w+2,area.h+2};
+    return SDL_SetRenderDrawColor(n->renderer,115,101,65,255)&&SDL_RenderRect(n->renderer,&rim);
+}
+/* Local nonfatal notices share the existing map status-text treatment. They
+ * are presentation state, never server messages or file/history sink input. */
+static bool notice(SvNativeMap *n,const char *value,float scale,float y)
+{
+    size_t length=strlen(value),begin=0;float width=SDL_max(1,n->geometry.bounds.w-16);
+    while(begin<length){size_t end=begin;char part[160];int w,h;
+        do{++end;memcpy(part,value+begin,end-begin);part[end-begin]=0;
+            if(!sv_font_measure(n->text_font,part,12,scale,&w,&h,false))return false;
+        }while(end<length&&w<=width);
+        if(w>width&&end>begin+1)--end;
+        memcpy(part,value+begin,end-begin);part[end-begin]=0;
+        SDL_Surface *surface=sv_font_render_surface(n->text_font,part,12,scale,(SDL_Color){235,209,92,255},false);if(!surface)return false;
+        SDL_Texture *texture=SDL_CreateTextureFromSurface(n->renderer,surface);
+        SDL_FRect rect={(float)n->geometry.bounds.x+8,y,(float)surface->w,(float)surface->h};SDL_DestroySurface(surface);
+        bool ok=texture&&SDL_RenderTexture(n->renderer,texture,NULL,&rect);SDL_DestroyTexture(texture);if(!ok)return false;
+        y+=rect.h+2*scale;begin=end;
+    }
+    return true;
+}
+bool sv_native_map_draw(void *context,SvAppView view)
+{
+    SvNativeMap *n=context;if(!n||view.generation!=sv_app_view(n->app).generation)return false;
+    float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
+    if(!sv_hud_draw_scene(&n->hud,n->renderer,n->text_font,view,n->preferences,scale,
+        n->font_generation,background,n))return false;
+    if(view.notice[0]&&!notice(n,view.notice,scale,n->geometry.bounds.y+8+(view.paused?24*scale:0)))return false;
+    if(view.paused) {
+        SDL_Surface *s=sv_font_render_surface(n->text_font,"Paused - press a key to continue",12,
+            scale,(SDL_Color){235,235,235,255},false);
+        if(!s)return false;
+        SDL_Texture *t=SDL_CreateTextureFromSurface(n->renderer,s);
+        SDL_FRect rect={(float)n->geometry.bounds.x+8,(float)n->geometry.bounds.y+8,(float)s->w,(float)s->h};
+        SDL_DestroySurface(s);bool ok=t&&SDL_RenderTexture(n->renderer,t,NULL,&rect);SDL_DestroyTexture(t);return ok;
+    }
+    return true;
+}
+bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
+{
+    if(!n||!event)return false;
+    SvAppView view=sv_app_view(n->app);
+    if(event->type==SDL_EVENT_RENDER_DEVICE_RESET){sv_native_map_reset(n);return true;}
+    if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST||event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE){
+        if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST){n->focused=false;n->focus_visible=false;}
+        sv_app_map_hover(n->app,view.generation,0,0,false);
+    }else if(event->type==SDL_EVENT_WINDOW_FOCUS_GAINED)n->focused=true;
+    if(event->type==SDL_EVENT_KEY_DOWN&&view.context==SV_CONTEXT_GAME&&!view.paused)
+        n->focus_visible=true;
+    if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN)n->focus_visible=false;
+    if(sv_hud_event(&n->hud,view,event)){
+        sv_app_map_hover(n->app,view.generation,0,0,false);return true;
+    }
+    if(event->type==SDL_EVENT_MOUSE_MOTION){
+        SDL_Window *window=SDL_GetRenderWindow(n->renderer);
+        float density=SDL_GetWindowPixelDensity(window),scale=sv_login_display_scale(window);
+        int x=0,y=0;bool hit=n->focused&&!n->hud.character_open&&
+            sv_map_hit(&n->geometry,event->motion.x*density/scale,event->motion.y*density/scale,&x,&y);
+        sv_app_map_hover(n->app,view.generation,x,y,hit);return true;
+    }
+    return false;
+}
+SvResult sv_native_map_tick(SvNativeMap *n,uint64_t now)
+{
+    if(!n)return SV_INVALID;
+    SvMapEffects *e=sv_app_map_effects(n->app);SvWeatherSound sound;
+    /* C055 playback is optional and not active in this host. Consume every
+     * occurrence explicitly so a bounded audio queue cannot freeze visuals. */
+    while(sv_map_effects_sound(e,&sound,false)==SV_OK){
+        if(!n->sound_notice){fprintf(stderr,"SV map weather audio unavailable: C055 consumer pending; acknowledging optional intents\n");n->sound_notice=true;}
+        n->sound_sequence=sound.sequence;
+        if(sv_map_effects_sound(e,&sound,true)!=SV_OK)return SV_INVALID;
+    }
+    return sv_app_tick_map(n->app,sv_app_view(n->app).generation,now);
+}
+const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *n){return n?&n->geometry:NULL;}

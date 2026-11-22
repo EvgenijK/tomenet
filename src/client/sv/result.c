@@ -2,6 +2,7 @@
 const char *sv_result_text(SvResult result)
 {
     switch (result) {
+    case SV_UNSUPPORTED: return "Session stopped: known packet needs an unavailable consumer";
     case SV_OK: return "Ready";
     case SV_WAITING: return "Waiting for input";
     case SV_RECOVERED: return "Unknown packet: redraw requested";

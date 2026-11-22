@@ -63,16 +63,4 @@ SvResult sv_rendering_decode(const void *data,size_t size,const int version[6],
     return SV_OK;
 }
 SvResult sv_rendering_apply(SvMapEffects *effects,uint64_t generation,const SvRenderingEvent *event)
-{
-    if(!event) return SV_INVALID;
-    switch(event->type) {
-    case SV_RENDER_SCREENFLASH:return sv_map_effects_screenflash(effects,generation,false);
-    case SV_RENDER_WEATHER:return sv_map_effects_weather(effects,generation,&event->weather);
-    case SV_RENDER_PALETTE:return sv_map_effects_palette(effects,generation,event->palette.index,
-                                      event->palette.r,event->palette.g,event->palette.b);
-    case SV_RENDER_WEATHER_COLOURING:return sv_map_effects_colouring(effects,generation,
-                    event->colouring.rain,event->colouring.snow,event->colouring.has_sand,
-                    event->colouring.sand,event->colouring.glyph);
-    default:return SV_DECODE_ERROR;
-    }
-}
+{ return sv_map_effects_apply(effects,generation,event); }

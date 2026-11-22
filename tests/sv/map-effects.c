@@ -12,8 +12,35 @@ static size_t weather_packet(unsigned char *b,int type,int count)
     for(int i=0;i<8;++i)put32(b+1+i*4,v[i]);
     return 33;
 }
+static void server_wind_graphics(void)
+{
+    const int version[6]={4,9,3,0,2,0};
+    const uint32_t rain[5]={100,101,102,103,104};
+    for(int wind=5;wind<=6;++wind) {
+        SvMapEffects *e=sv_map_effects_create(1,66,44,1);assert(e);
+        SvMapEffectOptions options={.graphics_mode=1};
+        sv_map_effects_options(e,&options);
+        sv_map_effects_weather_glyphs(e,rain,200,201);
+        unsigned char bytes[33];size_t consumed=0;
+        weather_packet(bytes,211,-1);put32(bytes+5,wind);
+        SvRenderingEvent event={0};
+        assert(sv_rendering_decode(bytes,sizeof(bytes),version,&event,&consumed)==SV_OK);
+        assert(consumed==sizeof(bytes)&&sv_rendering_apply(e,1,&event)==SV_OK);
+        assert(sv_map_effects_weather_state(e)->wind==wind);
+        assert(sv_map_effects_tick(e,1,0)==SV_OK);
+        assert(sv_map_effects_tick(e,1,200)==SV_OK);
+        bool drawn=false;SvEffectVisual out;
+        for(int y=0;y<44;++y)for(int x=0;x<66;++x)
+            if(sv_map_effects_overlay(e,x,y,&out)) {
+                drawn=true;assert(out.glyph==(wind==5?104u:102u));
+            }
+        assert(drawn);
+        sv_map_effects_destroy(e);
+    }
+}
 int main(void)
 {
+    server_wind_graphics();
     const int version[6]={4,9,2,1,0,0},old[6]={4,7,4,5,0,0};
     SvMapEffects *e=sv_map_effects_create(7,66,44,1);assert(e);
     SvRenderingEvent event={0},sentinel;size_t consumed=999;

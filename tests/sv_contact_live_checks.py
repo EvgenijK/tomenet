@@ -256,7 +256,7 @@ with tempfile.TemporaryDirectory(prefix='sv-contact-live-') as temp:
         command = native_command(listener.getsockname()[1], profile)
         run = subprocess.run(command, input='pw\n', text=True, capture_output=True,
                              cwd=ROOT, timeout=15,
-                             env=dict(os.environ, SDL_VIDEODRIVER='dummy',
+                             env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                                       SDL_RENDER_DRIVER='software'))
         thread.join(timeout=5)
         assert 'error' not in observed, observed.get('error')
@@ -280,7 +280,7 @@ with tempfile.TemporaryDirectory(prefix='sv-contact-live-') as temp:
         run = subprocess.run(native_command(listener.getsockname()[1], profile),
                              input='pw\n', text=True, capture_output=True,
                              cwd=ROOT, timeout=15,
-                             env=dict(os.environ, SDL_VIDEODRIVER='dummy',
+                             env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                                       SDL_RENDER_DRIVER='software'))
         thread.join(timeout=5)
         assert 'error' not in observed, observed.get('error')
@@ -312,7 +312,7 @@ with tempfile.TemporaryDirectory(prefix='sv-contact-live-') as temp:
             command[-1] = '50'
             run = subprocess.run(command, input='pw\n', text=True, capture_output=True,
                                  cwd=ROOT, timeout=10,
-                                 env=dict(os.environ, SDL_VIDEODRIVER='dummy',
+                                 env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                                           SDL_RENDER_DRIVER='software'))
             thread.join(timeout=4)
             assert 'error' not in observed, (version, observed)
@@ -351,7 +351,7 @@ with tempfile.TemporaryDirectory(prefix='sv-contact-live-') as temp:
             run = subprocess.run(native_command(listener.getsockname()[1], profile),
                                  input='pw\n', text=True, capture_output=True,
                                  cwd=ROOT, timeout=10,
-                                 env=dict(os.environ, SDL_VIDEODRIVER='dummy',
+                                 env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                                           SDL_RENDER_DRIVER='software'))
             thread.join(timeout=4)
             assert 'error' not in observed and observed.get('closed'), (phase, observed)
@@ -382,7 +382,7 @@ with tempfile.TemporaryDirectory(prefix='sv-contact-live-') as temp:
             command = native_command(listener.getsockname()[1], profile)
             run = subprocess.run(command, input='pw\n', text=True, capture_output=True,
                                  cwd=ROOT, timeout=15,
-                                 env=dict(os.environ, SDL_VIDEODRIVER='dummy',
+                                 env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                                           SDL_RENDER_DRIVER='software'))
             thread.join(timeout=5)
             assert 'error' not in observed and observed.get('closed'), observed
@@ -399,7 +399,7 @@ with tempfile.TemporaryDirectory(prefix='sv-contact-live-') as temp:
             run = subprocess.run(native_command(listener.getsockname()[1], profile),
                                  input='pw\n', text=True, capture_output=True,
                                  cwd=ROOT, timeout=15,
-                                 env=dict(os.environ, SDL_VIDEODRIVER='dummy',
+                                 env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                                           SDL_RENDER_DRIVER='software'))
             thread.join(timeout=5)
             assert 'error' not in observed, observed.get('error')
@@ -410,7 +410,7 @@ with tempfile.TemporaryDirectory(prefix='sv-contact-live-') as temp:
         closed_port = reserved.getsockname()[1]
     run = subprocess.run(native_command(closed_port, profile), input='pw\n',
                          text=True, capture_output=True, cwd=ROOT, timeout=15,
-                         env=dict(os.environ, SDL_VIDEODRIVER='dummy',
+                         env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                                   SDL_RENDER_DRIVER='software'))
     assert run.returncode == 1 and 'Cannot open server socket' in run.stderr
     invalid_host = 'a' * 64 + '.invalid'
@@ -418,7 +418,7 @@ with tempfile.TemporaryDirectory(prefix='sv-contact-live-') as temp:
     dns_command[dns_command.index('127.0.0.1')] = invalid_host
     run = subprocess.run(dns_command, input='pw\n', text=True, capture_output=True,
                          cwd=ROOT, timeout=15,
-                         env=dict(os.environ, SDL_VIDEODRIVER='dummy',
+                         env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                                   SDL_RENDER_DRIVER='software'))
     assert run.returncode == 1 and 'Cannot resolve server address' in run.stderr, run.stderr
     with socket.socket() as listener:
@@ -432,7 +432,7 @@ with tempfile.TemporaryDirectory(prefix='sv-contact-live-') as temp:
         command[-1] = '800'
         run = subprocess.run(command, input='pw\n', text=True, capture_output=True,
                              cwd=ROOT, timeout=18,
-                             env=dict(os.environ, SDL_VIDEODRIVER='dummy',
+                             env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                                       SDL_RENDER_DRIVER='software'))
         thread.join(timeout=12)
         assert observed.get('accepted') and 'error' not in observed, observed

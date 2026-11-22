@@ -1,7 +1,7 @@
 # SV-C014-004 — actual Lua runtime adoption, close и relog lifecycle
 
-Статус: planned, 2026-11-10.
-Labels: enhancement, ready-for-agent
+Статус: accepted — Lua application/session lifetime, 2026-11-20.
+Labels: enhancement
 Owned IDs: 0 новых IDs; integration obligation принятого C009.
 Зависимости реализации: production Lua runtime/completion owner C009,
 C011 session preparation/handoff contract; actual transfer caller C010.
@@ -102,3 +102,27 @@ C010/C011/C014 flows.
 и не переоткрывают C009 автоматически; evidence backlink в C009 служит только
 трассировке и не является обратным gate его состоявшейся приёмки.
 Сейчас подготовлена задача; реализация, runtime evidence и приёмка C014 не заявлены.
+
+## Comments
+
+2026-11-17 — Lua owner уже передаётся retained preparation вместе с native
+resources (`native-run.c`), поэтому прежняя оговорка об уничтожении на выходе
+из pregame caller историческая. Пока lifetime заканчивается при destroy одной
+preparation. Требуется application owner через reconnect, sticky flags и
+session close/rebind из работы выше, на lifecycle [006](SV-C014-006-enter-game-owner.md).
+
+2026-11-20 — видимый результат интеграции сверяется на общем C014 consumer
+по [обязательному visual contract](visual-acceptance.md), через задачи 010/011;
+отдельная дублирующая suite не назначается. Это не новая приёмка ранее принятого
+core и не PASS отсутствующего позднего child/recipient.
+
+2026-11-20 — результат реализации и независимой проверки: Same Lua/window assertions через selected/reconnect/portal, created live и окончательный cleanup проверены. Это не полный audio/provider corpus.
+[Итоговое evidence C014](../../sv-c014-evidence.md) содержит команды,
+final source/build/captures и проверенные/непроверенные границы.
+
+
+## Приёмка пользователя — 2026-11-20
+
+Принято в составе [C014](../../sv-stage-c014-acceptance.md) по прямому решению
+пользователя. Исторические evidence и пределы проверок сохраняются; поздние
+consumers и canonical runtime registration не объявляются выполненными.

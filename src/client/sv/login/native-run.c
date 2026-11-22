@@ -2,6 +2,7 @@
 #include "login/ui/scale.h"
 #include "login/ui/login-layout.h"
 #include "login/native-run.h"
+#include "login/close.h"
 #include "login/flow-internal.h"
 #include "app.h"
 #include "login/ui/native-endpoint.h"
@@ -22,6 +23,7 @@
 #include "settings/audio.h"
 #include "lua/reload.h"
 #include "ui/font-editor.h"
+#include "ui/native-map.h"
 #include "settings/graphics.h"
 #include "session/map-effects.h"
 #include "login/login-view.h"
@@ -195,11 +197,14 @@ typedef struct {
     SvFontSelection *fonts;
     SvSettingsAudio *audio;
     SvGraphics *graphics;
+    SvFont *map_font;
+    SvNativeMap *map;
     bool owns;
 } SvPreparationNative;
 static void destroy_preparation_native(void *context)
 {
     SvPreparationNative *native=context;
+    sv_native_map_destroy(native->map);
     if(native->owns) {
         sv_settings_audio_destroy(native->audio);
         sv_graphics_destroy(native->graphics);
@@ -211,6 +216,7 @@ static void destroy_preparation_native(void *context)
 static bool draw_preparation(void *context,SvAppView view)
 {
     SvPreparationNative *native=context;
+    if(native->map)return sv_native_map_draw(native->map,view);
     const SvCharacterIdentity *identity=&view.identity;
     char text[512];
     SDL_snprintf(text,sizeof(text),"%s  race %d  class %d  trait %d  sex %d  mode %u  lives %d",
@@ -223,7 +229,7 @@ static bool draw_preparation(void *context,SvAppView view)
             "Paused - press a key to continue",20,80,1.0f,(SDL_Color){235,235,235,255}));
 }
 static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
-                                     SDL_Renderer *renderer,SvFont *font)
+                                     SDL_Renderer *renderer,SvFont *font,SvFont *map_font)
 {
     SvSessionPreparation *p=flow->preparation;
     if(!p)return true;
@@ -231,6 +237,24 @@ static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
     SvPreparationNative *native=SDL_calloc(1,sizeof(*native));
     if(!native)return false;
     *native=(SvPreparationNative){.window=window,.renderer=renderer,.font=font};
+    if(flow->options.live_map) {
+        /* Borrow the exact prepared font/profile owner. Its resource path and
+         * requested display name are intentionally different identities. */
+        native->map_font=map_font;
+        SvSettingsOptions effective_options;
+        const SvSettingsOptions *options=sv_preferences_options(sv_session_preparation_preferences(p,false));
+        if(options)effective_options=*options;else sv_settings_options_defaults(&effective_options);
+        if(flow->options.invocation&&flow->options.invocation->no_weather)
+            sv_settings_option_set(&effective_options,"no_weather",true);
+        native->map=sv_native_map_create(p->app,renderer,font,native->map_font,p->graphics,
+            flow->options.client_config,&effective_options);
+        if(!native->map){SDL_free(native);return false;}
+        uint32_t rain[5];
+        for(unsigned i=0;i<5;++i)rain[i]=p->resources.map_font.definitions.kinds[822+i].character;
+        sv_map_effects_weather_glyphs(sv_app_map_effects(p->app),rain,
+            p->resources.map_font.definitions.kinds[827].character,
+            p->resources.map_font.definitions.kinds[828].character);
+    }
     p->native_owner=native;p->destroy_native=destroy_preparation_native;
     SDL_strlcpy(p->resources.effective_text_font,sv_font_resource(font),
         sizeof(p->resources.effective_text_font));
@@ -239,7 +263,234 @@ static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
     p->native_bound=sv_native_controls_bind(&p->controls,p->app)==SV_OK;
     return p->native_bound;
 }
+/* One physical event can wait for output capacity. Its owner and epoch are
+ * fixed at acceptance; a new PAUSE/request/session retires it, rather than
+ * rebinding an old gesture to a new interaction. SDL text storage is borrowed
+ * until the next poll, so the retained event owns a bounded exact copy. */
+typedef struct {
+    SDL_Event event;
+    char text[256];
+    uint64_t generation,request,pause,epoch;
+    uint64_t store_sequence,document_sequence;
+    SvInputContext context;
+    bool active,paused,store_open,document_open,sell_pending;
+} SvLiveNativePending;
+static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *pending,
+    const SDL_Event *event)
+{
+    SvAppView view=sv_app_view(p->app);
+    if(!pending->active){
+        pending->event=*event;
+        if(event->type==SDL_EVENT_TEXT_INPUT && event->text.text){
+            size_t length=SDL_strlen(event->text.text);
+            if(length>=sizeof(pending->text))return SV_INPUT_OVERFLOW;
+            memcpy(pending->text,event->text.text,length+1);
+            pending->event.text.text=pending->text;
+        }
+        pending->generation=view.generation;pending->request=view.request.pending?view.request.sequence:0;
+        pending->pause=view.pause_sequence;pending->paused=view.paused;pending->context=view.context;
+        pending->store_sequence=view.temporary.store_sequence;
+        pending->document_sequence=view.temporary.document_sequence;
+        pending->store_open=view.temporary.store_open;
+        pending->document_open=view.temporary.document_open;
+        pending->sell_pending=view.temporary.sell_pending;
+        pending->epoch=p->native_input.since_ns;pending->active=true;
+    }
+    if(view.generation!=pending->generation || view.context!=pending->context ||
+       (view.request.pending?view.request.sequence:0)!=pending->request ||
+       view.temporary.store_sequence!=pending->store_sequence ||
+       view.temporary.document_sequence!=pending->document_sequence ||
+       view.temporary.store_open!=pending->store_open ||
+       view.temporary.document_open!=pending->document_open ||
+       view.temporary.sell_pending!=pending->sell_pending ||
+       (bool)view.paused!=pending->paused || view.pause_sequence!=pending->pause ||
+       p->native_input.since_ns!=pending->epoch){pending->active=false;return SV_STALE;}
+    SDL_Keymod latch=p->native_input.latch;
+    if(!sv_native_input(&p->native_input,p->app,&pending->event)){
+        pending->active=false;return SV_WAITING;
+    }
+    SvResult result=p->native_input.last_result;
+    if(result==SV_BACKPRESSURE||result==SV_BUSY)p->native_input.latch=latch;
+    else pending->active=false;
+    return result;
+}
+static bool live_input_result(SvResult result)
+{
+    return result==SV_OK||result==SV_WAITING||result==SV_STALE||result==SV_INVALID||
+        result==SV_BACKPRESSURE||result==SV_BUSY;
+}
+static bool take_lifecycle_quit(void *context,SDL_Event *event)
+{
+    bool *quit=context;
+    if(event->type==SDL_EVENT_KEY_DOWN && event->key.key==SDLK_Q &&
+       (event->key.mod&SDL_KMOD_CTRL) && !event->key.repeat) {
+        *quit=true;return false;
+    }
+    return true;
+}
+static int live_native_loop(SvSessionPreparation *p,int frames,const char *capture)
+{
+    if(!p||!p->moved||!p->owner||!p->native_bound||!p->view.complete||frames<0)return 1;
+    SvPreparationNative *native=p->native_owner;
+    if(!native||!native->map){SDL_SetError("Prepared session has no native map consumer");return 1;}
+    SvLoginFlow *flow=p->owner;
+    uint64_t generation=p->view.app_generation;
+    /* Deferred frames precede the retained raw tail. A known late consumer is
+     * an explicit unsupported outcome, never unknown recovery or silent skip. */
+    unsigned char bytes[SV_PREPARATION_DEFERRED_BYTES];
+    while(p->frame_at<p->frame_count){
+        SvPreparationFrame frame;
+        SvOutput taken=sv_session_preparation_take_deferred(p,&frame,bytes,sizeof(bytes));
+        if(taken.result!=SV_OK||!taken.size||!sv_app_supports_packet(p->app,bytes[0])){
+            SDL_SetError("Deferred packet %u has no live consumer",frame.packet);return 1;
+        }
+        if(taken.size>sv_app_receive_capacity(p->app)||
+           sv_app_receive(p->app,generation,bytes,taken.size)!=SV_OK)return 1;
+        SvStep step=sv_native_controls_step(&p->controls,p->app,1);
+        if(step.processed!=1||step.result!=SV_OK){SDL_SetError("Cannot apply deferred live frame");return 1;}
+    }
+    p->live_active=true;
+    /* Mouse events queued for a previous surface cannot own this map. Keep
+     * window/quit events serviceable; do not change the global pregame helper. */
+    SDL_FlushEvents(SDL_EVENT_MOUSE_MOTION,SDL_EVENT_MOUSE_WHEEL);
+    /* Rebind freshness/deadlines at the actual handoff. No effects are replayed. */
+    if(sv_native_controls_bind(&p->controls,p->app)!=SV_OK)return 1;
+    if(!SDL_StartTextInput(native->window))return 1;
+    unsigned char output[32*1024];size_t output_size=0,output_at=0;
+    SvLiveNativePending pending_event={0};
+    bool quit=false;int submitted=0,result=0;
+    p->control.end=SV_LIVE_RUNNING;
+    printf("SV C013 native activated generation=%llu retained=%zu deferred=%zu\n",
+        (unsigned long long)generation,p->input_size,p->frame_count-p->frame_at);fflush(stdout);
+    while(!quit&&(!frames||submitted<frames)){
+        Uint64 started=SDL_GetTicks();SDL_Event event;
+        /* PollEvent may be deferred by output pressure. Pump the native queue
+         * so lifecycle gestures still arrive while a gameplay event is held. */
+        SDL_PumpEvents();
+        SvInputStep dispatched=sv_app_dispatch_input(p->app,16);
+        if(dispatched.result!=SV_OK&&dispatched.result!=SV_BACKPRESSURE){result=1;break;}
+        if(pending_event.active&&!live_input_result(live_native_input(p,&pending_event,NULL))){result=1;break;}
+        /* A retained input leaves later gestures queued in SDL. Window close
+         * remains serviceable while network/output capacity is unavailable. */
+        if(pending_event.active){
+            bool keyboard_quit=false;
+            SDL_FilterEvents(take_lifecycle_quit,&keyboard_quit);
+            if(keyboard_quit) {
+                p->control.end=sv_live_user_quit_policy(flow->options.retry_login_disabled);quit=true;
+            }
+            if(SDL_PeepEvents(&event,1,SDL_GETEVENT,SDL_EVENT_QUIT,SDL_EVENT_QUIT)>0 ||
+               SDL_PeepEvents(&event,1,SDL_GETEVENT,SDL_EVENT_WINDOW_CLOSE_REQUESTED,SDL_EVENT_WINDOW_CLOSE_REQUESTED)>0)
+                {p->control.end=SV_LIVE_EXIT;quit=true;}
+        }
+        while(!pending_event.active&&!quit&&SDL_PollEvent(&event)){
+            if(event.type==SDL_EVENT_QUIT||event.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED){
+                p->control.end=SV_LIVE_EXIT;quit=true;break;
+            }
+            if(event.type==SDL_EVENT_KEY_DOWN && event.key.key==SDLK_Q &&
+               (event.key.mod&SDL_KMOD_CTRL) && !event.key.repeat){
+                p->control.end=sv_live_user_quit_policy(flow->options.retry_login_disabled);
+                quit=true;break;
+            }
+            if(sv_native_map_event(native->map,&event))continue;
+            /* The first activation exposes only PAUSE/redraw/server-request
+             * handling. Movement/target commands stay with their later owners. */
+            SvAppView view=sv_app_view(p->app);
+            bool redraw=event.type==SDL_EVENT_KEY_DOWN&&event.key.key==SDLK_R&&(event.key.mod&SDL_KMOD_CTRL);
+            if(view.paused||view.request.pending||view.temporary.store_open||
+               view.temporary.document_open||view.temporary.sell_pending||redraw){
+                SvResult accepted=live_native_input(p,&pending_event,&event);
+                if(!live_input_result(accepted)){result=1;break;}
+            }
+        }
+        if(quit||result)break;
+        /* Printable input is queued by the production router. Complete that
+         * semantic input before decoding the next network update; BP retains
+         * the router queue until the ordered output below has room. */
+        dispatched=sv_app_dispatch_input(p->app,16);
+        if(dispatched.result!=SV_OK&&dispatched.result!=SV_BACKPRESSURE){result=1;break;}
+        SvResult tick=sv_native_map_tick(native->map,started);
+        if(tick!=SV_OK&&tick!=SV_BACKPRESSURE){result=1;break;}
+        SvResult polled=sv_preparation_poll(p);
+        if(polled!=SV_OK&&polled!=SV_WAITING&&polled!=SV_BACKPRESSURE&&polled!=SV_RECOVERED){
+            if(polled==SV_CLOSED && p->control.end!=SV_LIVE_RUNNING)break;
+            fprintf(stderr,"SV C013 live ingress stopped: %s%s%s\n",sv_result_text(polled),
+                *p->view.failure_reason?": ":"",p->view.failure_reason);result=1;break;
+        }
+        if(p->message_file_failed) {
+            if(sv_app_notice(p->app,generation,"Could not write message file; see diagnostics.")!=SV_OK){result=1;break;}
+            p->message_file_failed=false;
+        }
+        SvMapUpdate auxiliary;
+        if(sv_app_take_map_aux(p->app,generation,&auxiliary)==SV_OK){
+            fprintf(stderr,"SV C013 unsupported %s display destination (%d,%d) sequence=%llu; explicit session failure\n",
+                auxiliary.direct?"direct":"non-map",auxiliary.x,auxiliary.y,(unsigned long long)auxiliary.sequence);
+            result=1;break;
+        }
+        /* Partial writes retain the exact unsent tail. Preparation output also
+         * includes pre-handoff login/file replies in their original order. */
+        if(output_at==output_size){
+            if(SDL_GetTicks()-sv_contact_socket_last_sent(flow->attempt.connection)>=2000u){
+                SvResult keepalive=sv_login_keepalive(flow->attempt.login);
+                if(keepalive!=SV_OK&&keepalive!=SV_BACKPRESSURE){result=1;break;}
+            }
+            SvOutput pending=sv_session_preparation_take_output(p,output,sizeof(output));
+            if(pending.result==SV_OK){output_size=pending.size;output_at=0;}
+            else if(pending.result!=SV_WAITING&&pending.result!=SV_BACKPRESSURE){result=1;break;}
+        }
+        if(output_at<output_size){
+            SvOutput sent=sv_contact_socket_write(flow->attempt.connection,output+output_at,output_size-output_at);
+            if(sent.result==SV_OK)output_at+=sent.size;
+            else if(sent.result!=SV_WAITING){result=1;break;}
+        }
+        if(!sv_native_map_draw(native->map,sv_app_view(p->app))||!SDL_RenderPresent(native->renderer)){result=1;break;}
+        ++submitted;
+        limit_frame(started,flow->options.fps>0?flow->options.fps:60);
+    }
+    if(quit && (output_at==output_size || output_at==0)) {
+        /* Best effort baseline Net_cleanup notification. Never interleave QUIT
+         * into a partly-written frame; closing the transport remains final. */
+        const unsigned char goodbye=PKT_QUIT;
+        (void)sv_contact_socket_write(flow->attempt.connection,&goodbye,1);
+    }
+    if(capture&&*capture&&submitted){
+        SDL_Surface *image=SDL_RenderReadPixels(native->renderer,NULL);
+        bool saved=image&&SDL_SaveBMP(image,capture);SDL_DestroySurface(image);
+        if(!saved)result=1;
+    }
+    const SvMapGeometry *g=sv_native_map_geometry_view(native->map);
+    printf("SV C013 native submitted=%d rows=%d map_revision=%llu bounds=%d,%d,%d,%d cell=%d,%d result=%d\n",
+        submitted,g->rows,(unsigned long long)sv_map_revision(sv_app_map(p->app)),
+        g->bounds.x,g->bounds.y,g->bounds.w,g->bounds.h,g->cell_width,g->cell_height,result);fflush(stdout);
+    SDL_StopTextInput(native->window);
+    if(result) {
+        p->control.end=SV_LIVE_FAILURE;
+        if(!*p->control.reason)SDL_strlcpy(p->control.reason,
+            *p->view.failure_reason?p->view.failure_reason:"Session transport or protocol failure",sizeof(p->control.reason));
+    }
+    else if(p->control.end==SV_LIVE_RUNNING)p->control.end=SV_LIVE_LIMIT;
+    /* Revoke input/control ownership before returning to an application parent.
+     * A bounded capture is an observation boundary, not a user quit. */
+    if(p->control.end!=SV_LIVE_LIMIT) {
+        p->close_messages=sv_app_view(p->app).messages;
+        pending_event.active=false;(void)sv_app_close(p->app);
+    }
+    return result;
+}
+SvLiveControl sv_session_preparation_run_live(SvSessionPreparation *p,int frames,const char *capture)
+{
+    if(!p)return (SvLiveControl){.end=SV_LIVE_FAILURE};
+    if(live_native_loop(p,frames,capture))p->control.end=SV_LIVE_FAILURE;
+    return p->control;
+}
+int sv_session_preparation_run_native(SvSessionPreparation *p,int frames,const char *capture)
+{
+    SvLiveControl control=sv_session_preparation_run_live(p,frames,capture);
+    bool failed=control.end==SV_LIVE_FAILURE;
+    sv_live_control_clear(&control);
+    return failed?1:0;
+}
 static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
+                       SvFont *map_font,
                        SvEndpointInput *input, SvChronicle *chronicle,
                        SvChronicleSnapshot *chronicle_view, SvLoginFlow *flow,
                        const char *profile_root, bool first_run)
@@ -261,11 +512,11 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
         Uint64 frame_start = SDL_GetTicks();
         (void)sv_chronicle_poll(chronicle, chronicle_view);
         sv_login_flow_poll(flow);
-        if(!bind_preparation_native(flow,window,renderer,font)) {
+        if(!bind_preparation_native(flow,window,renderer,font,map_font)) {
             flow->attempt.result=1;
             flow->attempt.session_error=SV_INVALID;
             flow->attempt.state=SV_SOCKET_PROTOCOL_ERROR;
-            SDL_SetError("Cannot bind session preparation controls");
+            fprintf(stderr,"SV cannot bind session preparation controls: %s\n",SDL_GetError());
             break;
         }
         SvBirthSnapshot birth_snapshot;
@@ -515,11 +766,13 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
             flow->preparation->view.presentation=sv_app_view(flow->preparation->app);
         }
         if (flow->attempt.finished) break;
+        if(flow->options.live_map && flow->preparation && flow->preparation->view.complete)break;
         if (flow->options.frames && ++frames >= flow->options.frames) break;
         limit_frame(frame_start, flow->options.fps);
     }
     if(flow->options.preparation && flow->preparation && flow->preparation->native_bound &&
-       flow->preparation->view.startup_complete && flow->attempt.result==0) {
+       flow->preparation->view.startup_complete && flow->attempt.result==0 &&
+       (!flow->application_owned || (!quit && !flow->attempt.finished && flow->preparation->view.complete))) {
         SvSessionPreparation **output=flow->options.preparation;
         *output=sv_login_flow_take_preparation(flow);
     }
@@ -710,8 +963,51 @@ static bool prepare_editor_resources(void *opaque,const SvSettingsConfig *config
     return true;
 }
 
+/* Session failure/reason is presented using the existing endpoint surface.
+ * It waits for an explicit user decision; no automatic transport retry. */
+static int live_reason_surface(SDL_Renderer *renderer,SvFont *font,SvEndpoint *endpoint,
+    SvEndpointInput *input,SvChronicleSnapshot *chronicle,const char *reason,int frames,int fps)
+{
+    SvEndpointView scene={.chronicle=chronicle};
+    char status[384];
+    SDL_snprintf(status,sizeof(status),"%s  R: login; Escape: exit.",
+        reason&&*reason?reason:"Session ended.");
+    scene.contact_status=status;scene.contact_failed=true;scene.retry_available=true;
+    sv_pregame_input_boundary();
+    unsigned submitted=0;
+    for(;;) {
+        Uint64 started=SDL_GetTicks();
+        SDL_Event event;
+        while(SDL_PollEvent(&event)) {
+            if(event.type==SDL_EVENT_QUIT||event.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED)return 0;
+            if(event.type==SDL_EVENT_RENDER_DEVICE_RESET&&!sv_login_shell_reset(renderer))return -1;
+            if(event.type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event.button.button==SDL_BUTTON_LEFT) {
+                int width,height;SDL_Window *window=SDL_GetRenderWindow(renderer);
+                float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
+                if(scale<=0||density<=0||!SDL_GetCurrentRenderOutputSize(renderer,&width,&height))continue;
+                SvLoginLayout layout=sv_login_layout(width/scale,height/scale,endpoint->server_count,endpoint->selected);
+                SvLoginFormLayout form=sv_login_form_layout(layout,height/scale);
+                float x=event.button.x*density/scale,y=event.button.y*density/scale;
+                if(sv_login_contains(form.submit,x,y))return 1;
+                if(sv_login_contains(form.back,x,y))return 0;
+            }
+            if(event.type==SDL_EVENT_KEY_DOWN&&!event.key.repeat) {
+                if(event.key.key==SDLK_R)return 1;
+                if(event.key.key==SDLK_ESCAPE||
+                   (event.key.key==SDLK_Q&&(event.key.mod&SDL_KMOD_CTRL)))return 0;
+            }
+        }
+        if(!draw_scene(renderer,font,endpoint,input,&scene,NULL)||!SDL_RenderPresent(renderer))return -1;
+        if(frames&&++submitted>=(unsigned)frames)return 0;
+        limit_frame(started,fps>0?fps:60);
+    }
+}
+
 int sv_endpoint_run(SvEndpointOptions options)
 {
+    SvSessionPreparation *automatic_preparation=NULL;
+    bool automatic_live=(options.startup_argc>0||options.live_application)&&!options.preparation;
+    if(automatic_live){options.preparation=&automatic_preparation;options.live_map=true;}
     SvLoginFlow *flow = NULL;
     if(options.preparation)*options.preparation=NULL;
     SvEndpoint *endpoint = NULL;
@@ -861,6 +1157,7 @@ int sv_endpoint_run(SvEndpointOptions options)
     options.settings_wide = !strcmp(config.layout, "wide");
     options.fps = config.fps;
     flow = sv_login_flow_create(options);
+    if(flow)flow->application_owned=automatic_live;
     font_owner.flow=flow;
     sv_font_selection_prepare(fonts,apply_map_font,&font_owner);
     sv_settings_invocation_clear_password(&invocation);
@@ -1068,9 +1365,103 @@ select_endpoint:
                     step = sv_login_flow_credentials_result(flow, credential_result);
                     result = flow->attempt.result;
                 } else if (step == SV_LOGIN_FLOW_CONNECT) {
-                    result = run_contact(window, renderer, font, &input, chronicle,
+                    result = run_contact(window, renderer, font, sv_font_selection_font(fonts,SV_FONT_MAP), &input, chronicle,
                         &chronicle_view, flow, root, first_run);
-                    step = sv_login_flow_next(flow);
+                    if(automatic_live && automatic_preparation && !result) {
+                        SvSessionPreparation *session=automatic_preparation;
+                        SvLiveControl control=sv_session_preparation_run_live(session,options.frames,
+                            SDL_getenv("SV_MAP_CAPTURE"));
+                        SvCloseParent close_parent={0};
+                        if(control.end!=SV_LIVE_LIMIT) {
+                            SvAppView final_view=sv_app_view(session->app);
+                            if(sv_close_parent_begin(&close_parent,final_view.generation,flow->account,
+                                control.end,&invocation,session->close_messages)!=SV_OK ||
+                               sv_close_parent_defer(&close_parent,final_view.generation,&control.end)!=SV_OK)
+                                control.end=SV_LIVE_FAILURE;
+                            if(close_parent.deferred)
+                                fprintf(stderr,"SV exit-log child pending C016/C029; parent continuation retained\n");
+                        }
+                        /* Close app before releasing borrowed setup/preferences;
+                         * the application resources remain in this caller. */
+                        (void)sv_app_close(session->app);
+                        flow->preparation=NULL;session->owner=NULL;
+                        sv_session_preparation_destroy(session);
+                        automatic_preparation=NULL;
+                        sv_login_flow_end_attempt(flow);
+                        sv_pregame_input_boundary();
+                        SDL_FlushEvents(SDL_EVENT_MOUSE_MOTION,SDL_EVENT_MOUSE_WHEEL);
+                        if(flow->history_failed) {
+                            SDL_SetError("Could not save account history");
+                            control.end=SV_LIVE_FAILURE;
+                        }
+                        bool retry=control.end==SV_LIVE_RETRY||control.end==SV_LIVE_PORTAL;
+                        bool manual_login=false;
+                        if(control.end==SV_LIVE_FAILURE||control.end==SV_LIVE_FINAL_REVIEW||
+                           (control.end==SV_LIVE_EXIT&&*control.reason)) {
+                            char reason[256];
+                            if(flow->history_failed)SDL_strlcpy(reason,"Could not save account history.",sizeof(reason));
+                            else if(control.end==SV_LIVE_FINAL_REVIEW)
+                                SDL_strlcpy(reason,control.reason,sizeof(reason));
+                            else SDL_strlcpy(reason,*control.reason?control.reason:
+                                "Session stopped: transport or protocol failure.",sizeof(reason));
+                            int decision=live_reason_surface(renderer,font,endpoint,&input,&chronicle_view,
+                                reason,options.frames,config.fps);
+                            if(decision<0)result=1;
+                            manual_login=decision>0;retry=false;
+                        }
+                        if(retry) {
+                            flow->prior_generation=flow->generation;
+                            flow->options.character=NULL;flow->options.auto_reincarnation=false;
+                            if(control.end==SV_LIVE_PORTAL) {
+                                SDL_strlcpy(endpoint->host,control.host,sizeof(endpoint->host));
+                                endpoint->port=control.port;
+                                SDL_strlcpy(flow->account,control.account,sizeof(flow->account));
+                                wipe_password(flow->password,sizeof(flow->password));
+                                SDL_strlcpy(flow->password,control.password,sizeof(flow->password));
+                                SDL_strlcpy(flow->previous_character,control.character,sizeof(flow->previous_character));
+                                /* Target character is private owned storage until
+                                 * production login consumes it. */
+                                flow->options.character=flow->previous_character;
+                            }
+                            Uint64 deadline=SDL_GetTicks()+control.delay_ms;
+                            /* Existing accepted login surface remains responsive
+                             * during portal delay; no new unsanctioned dialog. */
+                            while(SDL_GetTicks()<deadline) {
+                                SDL_Event event;
+                                while(SDL_PollEvent(&event)) {
+                                    if(event.type==SDL_EVENT_QUIT||event.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED||
+                                       (event.type==SDL_EVENT_KEY_DOWN && (event.key.key==SDLK_ESCAPE ||
+                                       (event.key.key==SDLK_Q&&(event.key.mod&SDL_KMOD_CTRL)))))retry=false;
+                                    if(event.type==SDL_EVENT_RENDER_DEVICE_RESET&&!sv_login_shell_reset(renderer)) {
+                                        result=1;retry=false;
+                                    }
+                                    if(event.type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event.button.button==SDL_BUTTON_LEFT) {
+                                        int width,height;float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
+                                        if(scale>0&&density>0&&SDL_GetCurrentRenderOutputSize(renderer,&width,&height)) {
+                                            SvLoginLayout layout=sv_login_layout(width/scale,height/scale,endpoint->server_count,endpoint->selected);
+                                            SvLoginFormLayout form=sv_login_form_layout(layout,height/scale);
+                                            if(sv_login_contains(form.back,event.button.x*density/scale,event.button.y*density/scale))retry=false;
+                                        }
+                                    }
+                                }
+                                if(!retry)break;
+                                if(!draw_scene(renderer,font,endpoint,&input,&scene,NULL)||!SDL_RenderPresent(renderer)) {
+                                    result=1;retry=false;break;
+                                }
+                                SDL_Delay(10);
+                            }
+                        }
+                        result=control.end==SV_LIVE_FAILURE?1:result;
+                        sv_live_control_clear(&control);
+                        if(retry){step=SV_LOGIN_FLOW_CONNECT;continue;}
+                        if(manual_login) {
+                            result=0;flow->history_failed=false;
+                            flow->options.character=NULL;flow->options.auto_reincarnation=false;
+                            wipe_password(flow->password,sizeof(flow->password));
+                            step=SV_LOGIN_FLOW_CREDENTIALS;continue;
+                        }
+                        step=SV_LOGIN_FLOW_FINISHED;
+                    } else step = sv_login_flow_next(flow);
                 } else if (step == SV_LOGIN_FLOW_SERVERS) {
                     float chronicle_scroll = input.chronicle_scroll;
                     sv_endpoint_input_begin(&input);
@@ -1135,5 +1526,8 @@ done:
     sv_font_selection_destroy(fonts);
     if(!retained){TTF_Quit();SDL_Quit();}
     SDL_free(owned_root);
+    if(automatic_preparation){
+        sv_session_preparation_destroy(automatic_preparation);
+    }
     return result;
 }

@@ -9,3 +9,6 @@
 Это совместная приёмка результата C012 при consumer соответствующего этапа, **не расширение canonical scope**, не передача protocol/model ownership и не изменение IDs/allocation/prerequisites/statuses. Сохранность данных, derived semantics и необходимые core проверки остаются C012; его техническая часть не ждёт этой визуальной приёмки. Evidence и необходимые исправления хранить здесь, затем добавить обратную ссылку в реестр. Эта отсрочка не даёт PASS полному outcome.
 
 Применять [правило платформ](../../agents/platform-validation.md): необходимый scoped Linux минимум, Windows/MinGW/Wine deferred. Новая suite/harness или broad matrix этим планом не разрешена.
+
+
+2026-11-20 — Полный information consumer должен заменить временные BONI_COL/UNIQUE_MONSTER/HISTORY (биография персонажа) заглушки C014. Контракт отдельно фиксирует минимальное сохранение TITLE/ghost/winner и неустановленный точный packet allocation TITLE; это не готовность Character sheet и не переназначение canonical ownership. См. [контракт временного приёма](../c014/startup-receive-exceptions.md).

@@ -223,11 +223,22 @@ bool sv_map_renderer_draw(SvMapRenderer *owner,SDL_Renderer *renderer,const SvMa
             visual(owner,&cell->terrain,&rect,colour(provider,palette,cell->terrain.attribute,x,y,true),provider) &&
             visual(owner,&cell->foreground,&rect,colour(provider,palette,cell->foreground.attribute,x,y,false),provider);
     }
+    if(provider && provider->direct)for(int y=0;ok && y<g->rows;++y)for(int x=0;ok && x<g->columns;++x) {
+        SvMapCell direct={0};
+        if(provider->direct(provider->context,x,y,&direct)) {
+            SDL_FRect rect=sv_map_cell_rect(g,x,y);
+            ok=fill(renderer,&rect,rgb(direct.background_rgb)) &&
+                visual(owner,&direct.terrain,&rect,colour(provider,palette,direct.terrain.attribute,x,y,true),provider) &&
+                visual(owner,&direct.foreground,&rect,colour(provider,palette,direct.foreground.attribute,x,y,false),provider);
+        }
+    }
     if(provider && provider->overlay)for(int y=0;ok && y<g->rows;++y)for(int x=0;ok && x<g->columns;++x) {
         SvMapVisual effect={0};
         if(provider->overlay(provider->context,x,y,&effect)) {
             SDL_FRect rect=sv_map_cell_rect(g,x,y);
             const SvMapCell *cell=sv_map_cell(map,x,y);
+            SvMapCell displayed;
+            if(provider->direct && provider->direct(provider->context,x,y,&displayed))cell=&displayed;
             if(effect.overlay_mode!=SV_MAP_OVER)ok=fill(renderer,&rect,rgb(cell->background_rgb));
             if(ok && effect.overlay_mode==SV_MAP_REPLACE_FOREGROUND)
                 ok=visual(owner,&cell->terrain,&rect,colour(provider,palette,cell->terrain.attribute,x,y,true),provider);

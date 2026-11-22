@@ -1,6 +1,6 @@
 # SV-C014-001 — Exit/relog: history и родитель export interaction
 
-Статус: planned, 2026-11-09.
+Статус: accepted — Linux history/close parent; export child остаётся C016/C029, 2026-11-20.
 Labels: enhancement
 Тип: implementation follow-up к плану C014; связка FI-06.
 Основание: решение пользователя 2026-11-09 — C003 core и существующие consumers
@@ -86,3 +86,27 @@ core PASS доказательством этой native связки; reporting
 блокируют и не переоткрывают C003 автоматически. Evidence можно добавить в
 сводку C003 для трассировки, но это не prerequisite уже состоявшейся приёмки.
 Canonical runtime registration C003 остаётся отдельным workflow.
+
+## Comments
+
+2026-11-17 — повторная source-сверка: ordinary startup уже принимает preparation
+и запускает `sv_session_preparation_run_native`; прежнее описание LIVE_HANDOFF
+выше историческое. History begin/finish уже есть в login flow. Осталось actual
+message-files sink binding, многосессионные once-only history boundaries и
+parent→export→return; общий owner достраивает [006](SV-C014-006-enter-game-owner.md).
+
+2026-11-20 — видимый результат интеграции сверяется на общем C014 consumer
+по [обязательному visual contract](visual-acceptance.md), через задачи 010/011;
+отдельная дублирующая suite не назначается. Это не новая приёмка ранее принятого
+core и не PASS отсутствующего позднего child/recipient.
+
+2026-11-20 — результат реализации и независимой проверки: History save/conflict и actual note sink проверены; parent API сохраняет invocation/account/generation. Реальный export child остаётся C016/C029.
+[Итоговое evidence C014](../../sv-c014-evidence.md) содержит команды,
+final source/build/captures и проверенные/непроверенные границы.
+
+
+## Приёмка пользователя — 2026-11-20
+
+Принято в составе [C014](../../sv-stage-c014-acceptance.md) по прямому решению
+пользователя. Исторические evidence и пределы проверок сохраняются; поздние
+consumers и canonical runtime registration не объявляются выполненными.

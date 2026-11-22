@@ -49,7 +49,7 @@ typedef struct {
     SvSocketState state;
     SvResult connection_failure, session_error;
     unsigned char iaddr[6];
-    bool finished;
+    bool finished, history_load_failed;
     const char *temporary_surface_text;
     SvLogin *login;
     SvLoginTransfer transfer;
@@ -80,7 +80,10 @@ struct SvLoginFlow {
     char account[80], password[80], initial_account[80];
     char previous_character[SV_LOGIN_NAME_CAPACITY];
     const char *profile_root, *font_resource;
-    bool first_run, interactive_credentials;
+    bool first_run, interactive_credentials, application_owned;
+    bool history_failed;
+    unsigned char *application_acked;
+    size_t application_effect_count;
     uint64_t generation, prior_generation, input_epoch;
     SvNameRecovery recovery;
     SvLoginAttempt attempt;

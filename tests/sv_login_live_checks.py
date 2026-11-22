@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory(prefix="sv-login-live-") as temp:
                    "--library", str(ROOT / "lib"), "--fixture-window", "1024x768", "--frames", "100"]
         run = subprocess.run(command, input="pw\n", text=True, capture_output=True,
                              cwd=ROOT, timeout=12, env=dict(os.environ,
-                                 SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
+                                 SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
                                  DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-login-no-service"))
         worker.join(timeout=6)
         assert "error" not in observed, observed.get("error")
@@ -126,7 +126,7 @@ with tempfile.TemporaryDirectory(prefix="sv-login-live-") as temp:
         command[command.index("--port") + 1] = str(listener.getsockname()[1])
         run = subprocess.run(command, input="pw\n", text=True, capture_output=True,
                              cwd=ROOT, timeout=12, env=dict(os.environ,
-                                 SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
+                                 SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
                                  DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-login-no-service"))
         worker.join(timeout=6)
         assert "error" not in observed, observed.get("error")

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "stage": "C013",
+  "status": "planned",
+  "snapshotKind": "local-planning-only",
+  "snapshotDate": "2026-11-13",
+  "canonicalSha256": {
+    "stages.json": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21",
+    "manifest.json": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+    "native-coverage.json": "2d7d5ae3e5f5739c93ba512e756f86ba1960dcb9109e5a46b77717e76f103cab",
+    "reconciliation.json": "f44cd0e34c60a291574df42a619ae8f7ea7a5ae58afad3895818700be85743f0"
+  },
+  "reviewedCapabilityCount": 1,
+  "reviewedObligationCount": 3,
+  "ownedCapabilityIds": [
+    "capability.world.read-map"
+  ],
+  "ticketOwnership": {
+    "capability.world.read-map": "SV-C013-004"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.world.read-map",
+      "acceptanceStage": "C013",
+      "prerequisites": [
+        "capability.session.read-identity",
+        "capability.rendering.glyph-identity",
+        "capability.rendering.terrain-stack",
+        "capability.rendering.palette",
+        "capability.rendering.resize",
+        "capability.rendering.weather"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-map",
+          "source.baseline.session-play",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "Receive_char and Receive_line_info: legacy/32-bit glyphs, negotiated char_transfer_bytes, GRAPHICS_BG_MASK two-layer paths and RLE sentinels; preserve every row in session-reconciliation.md packet annex."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Display authoritative cells and line batches, overlays and player position, preserving glyph identity and protocol frame boundaries; normal/big-map resize never fabricates world movement. Full outcome allocation: stage C013. B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.read-map.result",
+          "description": "Exercise complete and split updates, adjacent sentinel, clear/redraw/frame end, panel boundaries and stale-session discard. Coordinate hit testing and glyph/resource/palette/weather prerequisites for B map come with B; full settings editors remain later.",
+          "sources": [
+            "source.baseline.session-map",
+            "source.baseline.session-play",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.read-map.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-map",
+            "source.baseline.session-play",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.read-map.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Display authoritative cells and line batches, overlays and player position, preserving glyph identity and protocol frame boundaries; normal/big-map resize never fabricates world movement.",
+          "sources": [
+            "source.baseline.session-map",
+            "source.baseline.session-play",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    }
+  ]
+}

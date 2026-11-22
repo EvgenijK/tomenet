@@ -38,6 +38,7 @@ struct SvLogin {
     bool has_selected_slot, creating_character, reincarnation_requested;
     bool play_stream_complete, play_wire_configured;
     SvStartupPrefixConfig play_wire;
+    int play_rows;
     bool flags_received;
     SvLoginTransfer transfer;
     char reason[256];
@@ -424,6 +425,7 @@ SvResult sv_login_start_play(SvLogin *login, int16_t mode, int16_t race,
     at+=sv_visual_encode(&login->visuals,login->version,true,at);
     SvResult queued = append_output(login, packet, (size_t)(at - packet));
     if (queued == SV_OK) {
+        login->play_rows=sv_login_startup_map_rows(login);
         login->play_wire=sv_login_startup_prefix_config(login);
         login->play_wire_configured=true;
         sv_report_copy(login->report.font, font);
@@ -639,6 +641,13 @@ SvStartupPrefixConfig sv_login_startup_prefix_config(const SvLogin *login)
     }
     for(;maximum;maximum>>=8)++config.char_transfer_bytes;
     return config;
+}
+
+int sv_login_startup_map_rows(const SvLogin *login)
+{
+    if(login && login->play_wire_configured)return login->play_rows;
+    const int geometry_since[6]={4,4,9,1,0,1};
+    return login && newer(login->version,geometry_since) && login->options[7]?44:22;
 }
 
 size_t sv_login_output_capacity(const SvLogin *login)

@@ -19,6 +19,8 @@ typedef struct {
     SDL_Color (*colour)(void *,unsigned char attribute,int x,int y,bool terrain);
     /* Read-only overlay projection. False means no effect at this cell. */
     bool (*overlay)(void *,int x,int y,SvMapVisual *);
+    /* DIRECT is a display layer, independent of persistent map cells. */
+    bool (*direct)(void *,int x,int y,SvMapCell *);
 } SvMapRenderProvider;
 typedef struct SvMapRenderer SvMapRenderer;
 SvMapRenderer *sv_map_renderer_create(void);

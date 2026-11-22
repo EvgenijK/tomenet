@@ -3,6 +3,8 @@
 #include "result.h"
 #include "settings/audio.h"
 #include "session/session.h"
+#include "protocol/map-update.h"
+#include "session/server-request.h"
 typedef struct SvProtocol SvProtocol;
 typedef struct {
     void *context;
@@ -11,6 +13,11 @@ typedef struct {
 /* Fixed slice limits, observable by callers for backpressure. */
 #define SV_PROTOCOL_CAPACITY 1024
 SvProtocol *sv_protocol_create(const int version[6]);
+SvResult sv_protocol_configure_map(SvProtocol *, const SvMapDecodeConfig *);
+bool sv_protocol_supports_configured_packet(const SvProtocol *, unsigned char type);
+/* False only while a streamed packet still owns the next incoming bytes. */
+bool sv_protocol_at_packet_boundary(const SvProtocol *);
+void sv_protocol_version(const SvProtocol *, int version[6]);
 void sv_protocol_destroy(SvProtocol *protocol);
 /* All-or-nothing append. BACKPRESSURE consumes nothing; caller retains the bytes. */
 SvResult sv_protocol_receive(SvProtocol *protocol, const void *bytes, size_t size);
@@ -23,6 +30,7 @@ size_t sv_protocol_capacity(const SvProtocol *protocol);
 size_t sv_protocol_output_capacity(const SvProtocol *protocol);
 SvOutput sv_protocol_output(SvProtocol *protocol, void *bytes, size_t capacity);
 SvResult sv_protocol_key_reply(SvProtocol *protocol, int id, unsigned char key);
+SvResult sv_protocol_request_reply(SvProtocol *, const SvServerRequestReply *);
 SvResult sv_protocol_raw_key(SvProtocol *protocol, unsigned char key);
 SvResult sv_protocol_keepalive(SvProtocol *protocol);
 SvResult sv_protocol_set_ping_clock(SvProtocol *protocol, SvPingClock clock);

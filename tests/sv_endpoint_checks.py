@@ -5,6 +5,10 @@ import os
 import subprocess
 import tempfile
 
+from sv_test_display import configure_display
+
+configure_display(default='headless')
+
 ROOT = Path(__file__).resolve().parents[1]
 CC = os.environ.get("CC", "clang")
 SDL_FLAGS = subprocess.check_output(["pkg-config", "--cflags", "--libs", "sdl3"], text=True).split()
@@ -32,7 +36,7 @@ with tempfile.TemporaryDirectory(prefix="sv-endpoint-") as temp:
                                       "src/client/sv/login/ui/native-endpoint.c",
                                       "src/client/sv/input/key-encoding.c",
                                       "src/client/sv/credential/vault.c"], SCENE_FLAGS,
-          dict(os.environ, SDL_VIDEODRIVER="dummy",
+          dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy",
                DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/sv-vault-no-service"))
     check(directory / "birth-body-hotkeys", ["tests/sv/birth-body-hotkeys.c",
           "src/client/sv/login/creation/native-birth.c", "src/client/sv/login/creation/birth.c",
@@ -58,7 +62,7 @@ with tempfile.TemporaryDirectory(prefix="sv-endpoint-") as temp:
     profile.mkdir()
     server_list = directory / "servers.txt"
     server_list.write_text("host.example 18349 Test server\nsecond.example 18350 Second server\n")
-    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software")
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software")
     command = [str(binary), "--endpoint", "--profile-root", str(profile),
                "--library", str(ROOT / "lib"), "--fixture-window", "1024x768", "--frames", "2"]
     selected = subprocess.run([*command, "--server", "host.example:18349"],

@@ -6,6 +6,7 @@
 #include "input/input.h"
 #include "input/keymap.h"
 #include "input/quantity.h"
+#include "input/server-request.h"
 #include "protocol/protocol.h"
 #include "ui/flush-policy.h"
 typedef struct SvApp SvApp;
@@ -13,14 +14,21 @@ typedef struct {
     uint64_t generation;
     uint64_t revision; /* Coherent presentation revision, including local outcomes. */
     SvStatus status;
+    char notice[160]; /* Local semantic notice; never routed to game-message sinks. */
     SvHud hud;
     SvMessages messages;
     SvPingTelemetry ping;
     SvCharacterIdentity identity;
+    SvTitle title;
+    SvMovementState movement;
+    SvInventoryRevision inventory_revision;
+    SvTemporaryData temporary_data;
     /* Changes once per user redraw; renderers rebuild from this coherent view.
      * Expose/resize does not advance it or send gameplay packets. */
     uint64_t redraw_revision;
     SvKeyRequest request;
+    SvServerRequestDraft request_draft;
+    SvTemporarySurfaces temporary;
     SvInputContext context;
     uint32_t server_flags[4];
     uint64_t pause_sequence, flush_sequence;
@@ -41,9 +49,10 @@ typedef struct {
     void (*resume)(void *context, uint64_t generation, uint64_t pause_sequence);
 } SvControlSink;
 SvResult sv_app_set_control_sink(SvApp *app, SvControlSink sink);
+SvResult sv_app_set_paging(SvApp *, bool allowed);
 typedef enum { SV_PRESENT_HP, SV_PRESENT_MESSAGE, SV_PRESENT_REQUEST,
                SV_PRESENT_INPUT, SV_PRESENT_LIFECYCLE, SV_PRESENT_PING,
-               SV_PRESENT_CONTROL, SV_PRESENT_IDENTITY, SV_PRESENT_REDRAW, SV_PRESENT_HUD } SvPresentationOrigin;
+               SV_PRESENT_CONTROL, SV_PRESENT_IDENTITY, SV_PRESENT_REDRAW, SV_PRESENT_HUD, SV_PRESENT_MAP, SV_PRESENT_MAP_EFFECT } SvPresentationOrigin;
 typedef struct {
     SvPresentationOrigin origin;
     uint64_t generation, revision, started_ns, occurrence;
@@ -66,6 +75,7 @@ typedef struct {
     void (*reset)(void *context);
 } SvMessageSink;
 SvResult sv_app_set_message_sink(SvApp *app, SvMessageSink sink);
+SvResult sv_app_notice(SvApp *,uint64_t generation,const char *notice);
 SvResult sv_app_set_reporting_audio(SvApp *app, uint64_t generation,
                                     const SvSettingsAudioSnapshot *audio);
 SvResult sv_app_send_font(SvApp *app, uint64_t generation);
@@ -82,6 +92,19 @@ SvResult sv_app_set_alerts(SvApp *app, SvAlertOptions options, SvAttention atten
 SvResult sv_app_set_flush_options(SvApp *app, SvFlushOptions options);
 SvResult sv_app_frame(SvApp *app, uint64_t generation, uint64_t now_ms);
 SvAppView sv_app_view(const SvApp *app);
+/* Configure from the actual sent PLAY contract before any map bytes. The app
+ * owns model/effects; borrowed pointers expire at close/open/destroy. */
+SvResult sv_app_configure_map(SvApp *, uint64_t generation, const SvMapDecodeConfig *);
+bool sv_app_supports_packet(const SvApp *, unsigned char type);
+bool sv_app_at_packet_boundary(const SvApp *);
+const SvMap *sv_app_map(const SvApp *);
+/* Current direct display cell, applied before weather/indicators; no TTL. */
+bool sv_app_map_direct(const SvApp *, int x, int y, SvMapCell *);
+SvMapEffects *sv_app_map_effects(SvApp *);
+SvResult sv_app_tick_map(SvApp *, uint64_t generation, uint64_t now_ms);
+SvResult sv_app_map_hover(SvApp *, uint64_t generation, int x, int y, bool visible);
+SvResult sv_app_take_map_aux(SvApp *, uint64_t generation, SvMapUpdate *);
+
 SvResult sv_app_set_character_setup(SvApp *app, uint64_t generation,
                                     const SvContactSetup *setup);
 /* Borrowed for this generation; the session owns the server-supplied data. */
@@ -113,6 +136,11 @@ SvResult sv_app_take_confirmation(SvApp *app, uint64_t generation,
                                   uint64_t owner, unsigned char *command);
 SvResult sv_app_end_confirmation(SvApp *app, uint64_t generation, uint64_t owner);
 SvResult sv_app_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned char key);
+SvResult sv_app_request_text(SvApp *,uint64_t generation,uint64_t sequence,const char *);
+SvResult sv_app_request_edit(SvApp *,uint64_t generation,uint64_t sequence,SvEditKey);
+/* User-only close. The sequence identifies the surface observed by the input
+ * owner; a server close invalidates it without emitting an echo. */
+SvResult sv_app_close_temporary(SvApp *,uint64_t generation,uint64_t sequence,bool document);
 /* Profile owner supplies its ordered preference cursor explicitly. Initial
  * loading follows init; manual reload applies occurrences then rebuilds. */
 SvResult sv_app_keymap_preferences(SvApp *app, const SvPreferences *preferences,

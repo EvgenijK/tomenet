@@ -54,3 +54,13 @@ Evidence хранится у текущего этапа, обратная сс�
 трассировки и не gate его приёмки. Проверки — минимальный Linux core через
 production путь; расширение согласовать по [AGENTS](../../../AGENTS.md),
 Windows/MinGW/Wine deferred. Новые suites/harness/full plans не вводятся.
+
+## Отложенная self-highlight опция C013 — 2026-11-17
+
+Пользователь явно отложил `capability.options.highlight-player` до отдельного
+UX-решения: основной HTML показывает игрока, но не задаёт отдельный вид
+включаемой подсветки. [Решение и необходимые дальнейшие действия](../c013/deferred-acceptance.md).
+Согласовать вид, затем on/off consumer проверить на production карте без
+подмены player glyph и без replay от redraw. Это pending, не PASS, не новый
+canonical ID и не обратный gate остального C013. Полный план C047 эта связка
+не заменяет; объём проверок расширять только по согласованию.

@@ -1,6 +1,6 @@
 # SV-C014-002 — Preferences: handoff, retry и once-only effects
 
-Статус: planned, 2026-11-09.
+Статус: accepted — preference lifecycle; поздние recipients остаются своим этапам, 2026-11-20.
 Labels: enhancement
 Тип: обязательная поздняя интеграция принятого C004; не новые capability IDs.
 
@@ -65,3 +65,27 @@ C004 IDs, conditions и девять obligations остаются в [snapshot](
 Не создавать новый harness, general fault framework или полную visual matrix.
 Изменения SV-local; соблюдать main-thread ownership, явные связи и generation
 lifetime из ADR-0002/0003/0005/0006. Это план: реализация и PASS этой связки не заявлены.
+
+## Comments
+
+2026-11-17 — moved preparation уже удерживает flow и character preferences;
+application clone/occurrence acknowledgements также существуют. Исходный пункт 1
+описывал прежний caller, не текущую потерю owners при handoff. Задача достраивает
+многосессионный consume/cancel/recipient lifecycle на owner [006](SV-C014-006-enter-game-owner.md),
+без повторной реализации первого transfer и без fake C016/C053 recipients.
+
+2026-11-20 — видимый результат интеграции сверяется на общем C014 consumer
+по [обязательному visual contract](visual-acceptance.md), через задачи 010/011;
+отдельная дублирующая suite не назначается. Это не новая приёмка ранее принятого
+core и не PASS отсутствующего позднего child/recipient.
+
+2026-11-20 — результат реализации и независимой проверки: Same application ledger сохраняет acknowledgements через reconnect; character owners отменяются. Доставка отсутствующим C016/C053 recipients не заявлена.
+[Итоговое evidence C014](../../sv-c014-evidence.md) содержит команды,
+final source/build/captures и проверенные/непроверенные границы.
+
+
+## Приёмка пользователя — 2026-11-20
+
+Принято в составе [C014](../../sv-stage-c014-acceptance.md) по прямому решению
+пользователя. Исторические evidence и пределы проверок сохраняются; поздние
+consumers и canonical runtime registration не объявляются выполненными.

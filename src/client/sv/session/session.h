@@ -5,6 +5,10 @@
 #include "session/character-setup.h"
 #include "session/character-identity.h"
 #include "session/status-state.h"
+#include "session/map-update.h"
+#include "session/map-effects.h"
+#include "session/server-request.h"
+#include "session/temporary.h"
 #define SV_MESSAGE_BYTES 256
 #define SV_MESSAGE_PENDING 64
 #define SV_MESSAGE_LINES 6
@@ -18,12 +22,6 @@ typedef struct {
     size_t count;
     SvMessage lines[SV_MESSAGE_LINES];
 } SvMessages;
-#define SV_REQUEST_BYTES 80
-typedef struct {
-    uint64_t sequence;
-    int id, pending, aborted;
-    unsigned char prompt[SV_REQUEST_BYTES];
-} SvKeyRequest;
 typedef struct SvSession SvSession;
 typedef struct {
     int maximum, current;
@@ -37,10 +35,25 @@ typedef struct {
     uint64_t revision;
 } SvStatus;
 typedef struct { SvStatus before, after; } SvStatusChange;
+typedef struct { char text[SV_STATUS_TEXT]; } SvTitleUpdate;
+typedef struct { int16_t paralyzed, searching, resting; } SvMovementUpdate;
+typedef struct {
+    uint64_t revision;
+    bool available, ghost, winner;
+    char text[SV_STATUS_TEXT];
+} SvTitle;
+typedef struct {
+    uint64_t revision;
+    bool available;
+    int16_t paralyzed, searching, resting;
+} SvMovementState;
+typedef struct { int32_t value; bool available; } SvInventoryRevision;
 typedef enum { SV_CHANGE_HP, SV_CHANGE_MESSAGE, SV_CHANGE_KEY_REQUEST,
                SV_CHANGE_REQUEST_ABORT, SV_CHANGE_NOOP, SV_CHANGE_SERVER_FLAGS,
                SV_CHANGE_CONFIRM, SV_CHANGE_PAUSE, SV_CHANGE_FLUSH,
-               SV_CHANGE_PING, SV_CHANGE_IDENTITY, SV_CHANGE_HUD } SvChangeKind;
+               SV_CHANGE_PING, SV_CHANGE_IDENTITY, SV_CHANGE_HUD, SV_CHANGE_MAP, SV_CHANGE_RENDERING,
+               SV_CHANGE_TITLE, SV_CHANGE_STATE, SV_CHANGE_INVENTORY_REV,
+               SV_CHANGE_TEMPORARY } SvChangeKind;
 typedef struct { int32_t rtt_ms; unsigned char index; } SvPingUpdate;
 typedef struct {
     int samples[60], latest_ms, average_ms, average_count;
@@ -49,7 +62,10 @@ typedef struct {
     SvChangeKind kind;
     union { SvHpUpdate hp; SvMessage message; SvKeyRequest request;
             uint32_t server_flags[4]; unsigned char confirmed_command;
-            SvPingUpdate ping; SvCharacterIdentity identity; SvHudUpdate hud; };
+            SvPingUpdate ping; SvCharacterIdentity identity; SvHudUpdate hud;
+            SvMapUpdate map; SvRenderingEvent rendering; SvTitleUpdate title;
+            SvMovementUpdate movement; int32_t inventory_revision;
+            SvTemporaryUpdate temporary; };
 } SvChange;
 typedef struct { uint32_t server_flags[4]; } SvControlState;
 typedef struct {
@@ -58,6 +74,15 @@ typedef struct {
     uint64_t message_occurrence; /* Zero denotes a cleared feed. */
     int message_chat;
 } SvSessionChange;
+/* Session owns the map/effects; borrowed views expire on reset/close.
+ * Configure once before applying map inputs; no protocol/resource dependency. */
+SvResult sv_session_configure_map(SvSession *, uint64_t generation, int rows,
+    const int version[6]);
+const SvMap *sv_session_map(const SvSession *);
+/* Read-only direct presentation over the current persistent terrain. */
+bool sv_session_map_direct(const SvSession *, int x, int y, SvMapCell *);
+SvMapEffects *sv_session_map_effects(SvSession *);
+SvResult sv_session_take_map_aux(SvSession *, SvMapUpdate *);
 /* Model only. No wire version, transport or SDL dependency in this interface. */
 SvSession *sv_session_create(void);
 void sv_session_destroy(SvSession *session);
@@ -76,7 +101,16 @@ SvResult sv_session_set_character_setup(SvSession *session, const SvContactSetup
 const SvContactSetup *sv_session_character_setup(const SvSession *session);
 SvResult sv_session_set_identity_name(SvSession *, const char *accepted_name);
 SvCharacterIdentity sv_session_identity(const SvSession *);
+/* Semantic data only; future sheet/movement consumers own presentation/actions.
+ * The inventory revision confirms receipt, not availability of inventory slots. */
+SvTitle sv_session_title(const SvSession *);
+SvMovementState sv_session_movement(const SvSession *);
+SvInventoryRevision sv_session_inventory_revision(const SvSession *);
+SvTemporaryData sv_session_temporary_data(const SvSession *);
 void sv_session_ping_sent(SvSession *session);
 SvPingTelemetry sv_session_ping(const SvSession *session);
 SvResult sv_session_complete_request(SvSession *session, uint64_t sequence);
+SvTemporarySurfaces sv_session_temporary(const SvSession *);
+SvResult sv_session_close_temporary(SvSession *,uint64_t sequence,bool document);
+SvResult sv_session_decline_sell(SvSession *,uint64_t store_sequence);
 #endif

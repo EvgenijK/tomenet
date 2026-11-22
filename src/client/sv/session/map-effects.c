@@ -128,7 +128,8 @@ SvResult sv_map_effects_weather(SvMapEffects *e,uint64_t g,const SvWeatherUpdate
 {
     if(!e||!w)return SV_INVALID;
     if(g!=e->generation)return SV_STALE;
-    if(w->type < -1||w->wind<0||w->wind>4||w->generation_speed<0||w->intensity<0||w->speed<0)
+    /* The server also emits the slower winds 5/6, beyond the named 0..4 states. */
+    if(w->type < -1||w->wind<0||w->wind>6||w->generation_speed<0||w->intensity<0||w->speed<0)
         return SV_DECODE_ERROR;
     /* Failure to retain an observable sound transition commits no model changes. */
     bool stop=w->type==-1,fade=!stop&&w->type%10==0;
@@ -366,7 +367,10 @@ bool sv_map_effects_overlay(const SvMapEffects *e,int x,int y,SvEffectVisual *ou
         int64_t wx=(int64_t)x+e->weather.panel_x+13,wy=(int64_t)y+e->weather.panel_y+1;
         for(size_t i=0;i<e->particle_count;++i){const Particle *p=&e->particles[i];if(p->x!=wx||p->y!=wy)continue;
             int wind=e->weather.wind;
-            uint32_t glyph=p->type==1?e->rain_glyphs[wind]:p->type==2?e->snow_glyph:e->sand_picture;
+            /* Match active legacy direction macros and do_weather's glyph
+             * selection: speed is not an index into the five rain assets. */
+            unsigned rain_slot=wind==0?0:wind%2==0?2:4;
+            uint32_t glyph=p->type==1?e->rain_glyphs[rain_slot]:p->type==2?e->snow_glyph:e->sand_picture;
             if(!e->options.graphics_mode||e->options.ascii_weather)glyph=0;
             bool graphical=glyph!=0;
             if(!glyph)glyph=p->type==1?(wind==0?'|':(wind%2==0?'/':'\\')):p->type==2?'*':e->sand_glyph;
@@ -389,3 +393,18 @@ SvResult sv_map_effects_sound(SvMapEffects *e,SvWeatherSound *out,bool consume)
 uint64_t sv_map_effects_revision(const SvMapEffects *e){return e?e->revision:0;}
 size_t sv_map_effects_particles(const SvMapEffects *e){return e?e->particle_count:0;}
 const SvWeatherUpdate *sv_map_effects_weather_state(const SvMapEffects *e){return e?&e->weather:NULL;}
+
+SvResult sv_map_effects_apply(SvMapEffects *effects,uint64_t generation,const SvRenderingEvent *event)
+{
+    if(!event) return SV_INVALID;
+    switch(event->type) {
+    case SV_RENDER_SCREENFLASH:return sv_map_effects_screenflash(effects,generation,false);
+    case SV_RENDER_WEATHER:return sv_map_effects_weather(effects,generation,&event->weather);
+    case SV_RENDER_PALETTE:return sv_map_effects_palette(effects,generation,event->palette.index,
+                                      event->palette.r,event->palette.g,event->palette.b);
+    case SV_RENDER_WEATHER_COLOURING:return sv_map_effects_colouring(effects,generation,
+                    event->colouring.rain,event->colouring.snow,event->colouring.has_sand,
+                    event->colouring.sand,event->colouring.glyph);
+    default:return SV_DECODE_ERROR;
+    }
+}

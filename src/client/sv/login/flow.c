@@ -3,6 +3,7 @@
 #include "../../../temporary/sv/stubs/pregame-ui.h"
 #include "../../../common/pack.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 static const char *contact_rejection_reason(unsigned rejection)
 {
@@ -120,6 +121,7 @@ static SvSocketState pump_login(SvContactSocket *connection, SvLogin *login,
             wire->remaining_at += count;
             received = (SvOutput){SV_OK, count};
             if (wire->remaining_at == wire->remaining_size) {
+                sv_live_bytes_clear(wire->remaining,wire->remaining_size);
                 SDL_free(wire->remaining);
                 wire->remaining = NULL;
                 wire->remaining_size = wire->remaining_at = 0;
@@ -516,10 +518,11 @@ void sv_login_flow_poll(SvLoginFlow *flow)
             !sv_login_creating_character(flow->attempt.login) &&
             sv_login_state(flow->attempt.login)==SV_LOGIN_SELECTED &&
             sv_login_interaction_complete(&flow->attempt.login_input)) {
-            const SvLoginCharacter *selected=sv_login_selected_character(flow->attempt.login);
             const int16_t stats[6]={0};
+            /* Existing characters use the baseline neutral PLAY placeholders.
+             * Overview rows omit traits; the server loads the saved identity. */
             flow->attempt.session_error=sv_login_start_play(flow->attempt.login,
-                selected->mode,selected->race,selected->class_id,0,stats,
+                0,0,0,0,stats,
                 flow->options.map_font?flow->options.map_font->effective:"");
             if(flow->attempt.session_error==SV_OK)flow->attempt.play_started=true;
             else if(flow->attempt.session_error!=SV_BACKPRESSURE)flow->attempt.state=SV_SOCKET_PROTOCOL_ERROR;
@@ -701,8 +704,10 @@ void sv_login_flow_poll(SvLoginFlow *flow)
             flow->attempt.history=sv_history_create();
             SvFileResult loaded=flow->attempt.history?sv_history_begin(flow->attempt.history,
                 flow->options.root,flow->account):SV_FILE_IO;
-            if (loaded!=SV_FILE_OK && loaded!=SV_FILE_MISSING)
+            if (loaded!=SV_FILE_OK && loaded!=SV_FILE_MISSING) {
+                flow->attempt.history_load_failed=true;
                 fprintf(stderr,"SV history: account history unavailable or invalid\n");
+            }
         }
         if (flow->attempt.state == SV_SOCKET_READY && flow->attempt.pregame.authenticated && !flow->attempt.save_started) {
             char key[SV_VAULT_KEY_CAPACITY];
@@ -806,8 +811,10 @@ void sv_login_flow_end_attempt(SvLoginFlow *flow)
         }
     }
     if (flow->attempt.history) {
-        if (sv_history_save(flow->attempt.history)!=SV_FILE_OK)
+        if (sv_history_save(flow->attempt.history)!=SV_FILE_OK) {
+            flow->history_failed=true;
             fprintf(stderr,"SV history: could not save account history\n");
+        }
         sv_history_destroy(flow->attempt.history); flow->attempt.history=NULL;
     }
     const SvLoginCharacter *last=sv_login_selected_character(flow->attempt.login);
@@ -820,8 +827,10 @@ void sv_login_flow_end_attempt(SvLoginFlow *flow)
     flow->attempt.login = NULL;
     sv_birth_destroy(flow->attempt.birth);
     flow->attempt.birth = NULL;
+    if(flow->attempt.wire.remaining)
+        sv_live_bytes_clear(flow->attempt.wire.remaining,flow->attempt.wire.remaining_size);
     SDL_free(flow->attempt.wire.remaining);
-    flow->attempt.wire.remaining = NULL;
+    sv_live_bytes_clear(&flow->attempt.wire,sizeof(flow->attempt.wire));
     /* No game-effect consumer is active at the current live placeholder. Close
      * this generation explicitly, so its retained bytes cannot enter a retry. */
     if (flow->attempt.preferences) {
@@ -861,6 +870,7 @@ void sv_login_flow_destroy(SvLoginFlow *flow)
     if (flow->attempt.connection || flow->attempt.birth || flow->attempt.preferences) sv_login_flow_end_attempt(flow);
     volatile char *password = flow->password;
     for (size_t i = 0; i < sizeof(flow->password); ++i) password[i] = 0;
+    free(flow->application_acked);
     SDL_free(flow);
 }
 void sv_login_flow_view(const SvLoginFlow *flow, SvLoginFlowView *view)
@@ -1080,6 +1090,10 @@ SvSessionPreparation *sv_login_flow_take_preparation(SvLoginFlow *flow)
         flow->options.outcome->transfers=sv_login_transfer_summary(flow->attempt.login);
         flow->options.outcome->lua_begin=sv_login_lua_begin_result(flow->attempt.login);
     }
+    /* The native application retains the factory/settings and private runtime
+     * credentials until its next authentication or application exit. External
+     * move callers still receive a self-contained retained handle. */
+    if(flow->application_owned)return p;
     /* No later authentication operation belongs to this prepared connection. */
     memset(flow->password,0,sizeof(flow->password));
     flow->options.password=NULL;flow->options.account=NULL;flow->options.invocation=NULL;
