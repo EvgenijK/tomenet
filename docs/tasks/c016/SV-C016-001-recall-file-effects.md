@@ -35,6 +35,38 @@ C016 владеет full recall/important source и просмотром соо�
 
 ## Готовность и минимальные Linux core checks
 
+### Обязательный caller C015: сообщения при overview/locate
+
+Behavior baseline `nclient.c:3397–3402,3433,3562–3564` доставляет message/clear
+через `c_msg_print`, временно переключая saved terminal при `screen_icky`.
+`z-term.c:4240–4256` меняет сохранённые screen pointers, поэтому этот код сам
+по себе не требует always-visible feed поверх overview. В single-window client
+terminal switching не переносится; сохраняются source-defined disposition,
+retention, живой parent и доступ к истории по действующему message contract.
+Current SV `session/session.c:282–303` сохраняет short feed и отдельные delivery
+occurrences независимо от карты. `app.c:42–62,500–508` сохраняет map state при
+request/pause; общий message consumer остаётся работой C016, не новым map decoder.
+
+При подключении actual feed/recall consumer принять сообщения и clear sentinel,
+пока overview получает burst, selector активен либо locate сдвинут. Проверить
+baseline disposition на текущей surface и после возвращения к gameplay/history;
+видимость определяется source и согласованным wide/small message contract,
+не новым придуманным overlay. Полная history не заменяется шестью строками.
+Доставка не закрывает/не переоткрывает карту, не обнуляет selection/offsets и не
+вызывает MAP/LOCATE. Server request/pause временно получает ввод поверх живого
+parent; после reply/ack parent продолжает работу. Его input не подтверждает
+одновременно pause и map action. Message/file effects не повторяются из draw
+или при возврате parent; stale generation не получает чужие occurrences.
+
+В existing minimal C016 flow включить адресный interleaved message/clear и
+request/pause с текущей картой, переиспользуя lifecycle cases без отдельной
+map-message suite. Это поздняя проверка общего consumer, не подтверждённый
+самостоятельный дефект map reset. Историческое C015 evidence не принимает полный
+C016 outcome. Backlinks: [C015](../c015/README.md),
+[native integration](../c015/SV-C015-005-native-integration.md).
+
+### Общий message/history результат
+
 Через реальные protocol/app интерфейсы доставить complete/partial сообщения,
 включая повтор одинакового текста и private note continuation; проверить actual
 notes bytes в `U/user/notes-<account>.txt`, console/file clone occurrence order

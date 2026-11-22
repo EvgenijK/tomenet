@@ -361,6 +361,8 @@ static bool forged(SDL_Renderer *r,float s,float x,float y,float w,float h)
     SDL_FRect target={x*s,y*s,w*s,h*s};if(!SDL_RenderTexture(r,t,NULL,&target))return false;
     return rim(r,s,x,y,w,h,(SDL_Color){93,93,82,255})&&rim(r,s,x+2,y+2,w-4,h-4,(SDL_Color){20,22,17,255})&&rim(r,s,x+3,y+3,w-6,h-6,(SDL_Color){95,87,64,255});
 }
+bool sv_hud_surface(SDL_Renderer *r,SDL_FRect area,float scale)
+{return r&&scale>0&&forged(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale);}
 static bool card(SDL_Renderer *r,float s,float x,float y,float w,float h)
 {
     if(w<=0||h<=0)return true;SDL_BlendMode previous;SDL_GetRenderDrawBlendMode(r,&previous);if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))return false;
@@ -809,7 +811,7 @@ static bool character_head(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,flo
         float cx=x+width-close/2,cy=y+height/2;SDL_Color cross={170,169,159,255};if(!line(r,s,cx-4,cy-4,cx+4,cy+4,cross)||!line(r,s,cx+4,cy-4,cx-4,cy+4,cross))return false;}
     return true;
 }
-bool sv_hud_draw_scene(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float display_scale,uint64_t font_revision,SvHudBackground background,void *context)
+bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float display_scale,uint64_t font_revision,SvHudBackground background,void *context,SvHudForeground foreground,void *foreground_context)
 {
     int w,h;if(!SDL_GetCurrentRenderOutputSize(r,&w,&h)||!sv_hud_prepare(p,view,prefs,w,h,display_scale,font_revision))return false;
     bool compact=w/display_scale<=1400,expanded=!prefs.small&&(prefs.huge[0]||prefs.huge[1]||prefs.huge[3]);
@@ -933,6 +935,7 @@ bool sv_hud_draw_scene(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppVi
         DRAW(character_backdrop(p,r,font,view));
         DRAW(forged(r,s,px,py,modal_width,modal_height));DRAW(rim(r,s,px,py,modal_width,modal_height,(SDL_Color){154,123,61,255}));DRAW(rim(r,s,px+2,py+2,modal_width-4,modal_height-4,(SDL_Color){9,12,9,255}));DRAW(rim(r,s,px+3,py+3,modal_width-6,modal_height-6,(SDL_Color){99,105,95,255}));
         DRAW(character_panel(r,s,px+1,py+39,modal_width-2,modal_height-40));DRAW(character_head(p,r,font,s,px+1,py+1,modal_width-2,true));DRAW(character_content(p,r,font,view,px+1,py+39,modal_width-2,modal_height-40,true,&p->scroll));if(p->dump_notice){float nw=SDL_min(440,modal_width),ny=SDL_max(0,py-31);DRAW(forged(r,s,px+modal_width-nw,ny,nw,28));DRAW(text(r,font,s,px+modal_width-nw+9,ny+8,"DUMP unavailable: character export is not implemented",muted,10));}}
+    if(foreground)DRAW(foreground(foreground_context,view));
     if(view.temporary.store_open||view.temporary.document_open){
         bool document=view.temporary.document_open;float py=document&&view.temporary.store_open?220:70;
         char title[SV_STATUS_TEXT];source_text(document?view.temporary.document_text:view.temporary.store_text,title);
@@ -967,6 +970,8 @@ bool sv_hud_draw_scene(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppVi
 #undef DRAW
     return true;
 }
+bool sv_hud_draw_scene(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float scale,uint64_t revision,SvHudBackground background,void *context)
+{return sv_hud_draw_scene_layered(p,r,font,view,prefs,scale,revision,background,context,NULL,NULL);}
 bool sv_hud_draw(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float scale,uint64_t revision)
 { return sv_hud_draw_scene(p,r,font,view,prefs,scale,revision,NULL,NULL); }
 bool sv_hud_event(SvHudPresentation *p,SvAppView view,const SDL_Event *event)

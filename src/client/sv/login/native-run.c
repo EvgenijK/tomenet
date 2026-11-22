@@ -5,6 +5,7 @@
 #include "login/close.h"
 #include "login/flow-internal.h"
 #include "app.h"
+#include "input/key-encoding.h"
 #include "login/ui/native-endpoint.h"
 #include "login/ui/pregame-events.h"
 #include "login/account/credentials.h"
@@ -225,8 +226,10 @@ static bool draw_preparation(void *context,SvAppView view)
     return SDL_SetRenderDrawColor(native->renderer,12,15,24,255) &&
         SDL_RenderClear(native->renderer) && sv_font_draw(native->font,native->renderer,
         text,20,40,1.0f,(SDL_Color){235,235,235,255}) &&
+        (!view.notice[0] || sv_font_draw(native->font,native->renderer,
+            view.notice,20,80,1.0f,(SDL_Color){235,209,92,255})) &&
         (!view.paused || sv_font_draw(native->font,native->renderer,
-            "Paused - press a key to continue",20,80,1.0f,(SDL_Color){235,235,235,255}));
+            "Paused - press a key to continue",20,view.notice[0]?110:80,1.0f,(SDL_Color){235,235,235,255}));
 }
 static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
                                      SDL_Renderer *renderer,SvFont *font,SvFont *map_font)
@@ -270,7 +273,7 @@ static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
 typedef struct {
     SDL_Event event;
     char text[256];
-    uint64_t generation,request,pause,epoch;
+    uint64_t generation,request,pause,epoch,map_epoch;
     uint64_t store_sequence,document_sequence;
     SvInputContext context;
     bool active,paused,store_open,document_open,sell_pending;
@@ -295,6 +298,7 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
         pending->document_open=view.temporary.document_open;
         pending->sell_pending=view.temporary.sell_pending;
         pending->epoch=p->native_input.since_ns;pending->active=true;
+        pending->map_epoch=view.map_interaction.epoch;
     }
     if(view.generation!=pending->generation || view.context!=pending->context ||
        (view.request.pending?view.request.sequence:0)!=pending->request ||
@@ -304,15 +308,29 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
        view.temporary.document_open!=pending->document_open ||
        view.temporary.sell_pending!=pending->sell_pending ||
        (bool)view.paused!=pending->paused || view.pause_sequence!=pending->pause ||
-       p->native_input.since_ns!=pending->epoch){pending->active=false;return SV_STALE;}
+       p->native_input.since_ns!=pending->epoch||view.map_interaction.epoch!=pending->map_epoch){pending->active=false;return SV_STALE;}
     SDL_Keymod latch=p->native_input.latch;
+    p->native_input.map_entry_only=true;
     if(!sv_native_input(&p->native_input,p->app,&pending->event)){
         pending->active=false;return SV_WAITING;
     }
     SvResult result=p->native_input.last_result;
+    if(sv_app_view(p->app).map_interaction.epoch!=view.map_interaction.epoch)
+        p->native_input.since_ns=SDL_GetTicksNS();
     if(result==SV_BACKPRESSURE||result==SV_BUSY)p->native_input.latch=latch;
     else pending->active=false;
     return result;
+}
+static bool map_entry_event(SvApp *app,const SDL_Event *event)
+{
+    if(event->type==SDL_EVENT_TEXT_INPUT) {
+        const unsigned char *text=(const unsigned char *)event->text.text;
+        return text&&text[0]&&!text[1]&&sv_app_map_entry_key(app,text,1);
+    }
+    if(event->type!=SDL_EVENT_KEY_DOWN||event->key.repeat)return false;
+    if(event->key.key>=32&&event->key.key<=255&&!(event->key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT)))return false;
+    SvPhysicalKey key;
+    return sv_physical_key(&event->key,0,&key)&&sv_app_map_entry_key(app,key.bytes,key.size);
 }
 static bool live_input_result(SvResult result)
 {
@@ -391,13 +409,32 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
                 p->control.end=sv_live_user_quit_policy(flow->options.retry_login_disabled);
                 quit=true;break;
             }
-            if(sv_native_map_event(native->map,&event))continue;
-            /* The first activation exposes only PAUSE/redraw/server-request
-             * handling. Movement/target commands stay with their later owners. */
             SvAppView view=sv_app_view(p->app);
+            /* GAME filters ordinary printable KEY_DOWN in favor of text.
+             * Retain its repeat classification so paired TEXT cannot reopen
+             * a map or repeat a toggle after an owner transition. */
+            if(event.type==SDL_EVENT_KEY_DOWN) {
+                p->native_input.paired_keypad_text=0;
+                p->native_input.repeated_text=event.key.repeat&&event.key.key>=32&&event.key.key<=255&&
+                    !(event.key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT));
+            }
+            /* Focus events must cancel a pending GAME prefix before the
+             * restrictive gameplay gate, even when no map is open. */
+            if(event.type==SDL_EVENT_WINDOW_FOCUS_LOST) {
+                p->native_input.latch=0;p->native_input.paired_keypad_text=0;p->native_input.repeated_text=false;
+                (void)sv_app_cancel_map_entry(p->app,view.generation);
+            }
+            if(sv_native_map_event(native->map,&event)){
+                if(sv_app_view(p->app).map_interaction.epoch!=view.map_interaction.epoch)
+                    p->native_input.since_ns=SDL_GetTicksNS();
+                continue;
+            }
+            /* Map actions are live production owners. Other gameplay commands
+             * remain with their allocated stages; no raw fallback is enabled. */
             bool redraw=event.type==SDL_EVENT_KEY_DOWN&&event.key.key==SDLK_R&&(event.key.mod&SDL_KMOD_CTRL);
             if(view.paused||view.request.pending||view.temporary.store_open||
-               view.temporary.document_open||view.temporary.sell_pending||redraw){
+               view.temporary.document_open||view.temporary.sell_pending||redraw||
+               view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||map_entry_event(p->app,&event)){
                 SvResult accepted=live_native_input(p,&pending_event,&event);
                 if(!live_input_result(accepted)){result=1;break;}
             }
@@ -408,6 +445,8 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
          * the router queue until the ordered output below has room. */
         dispatched=sv_app_dispatch_input(p->app,16);
         if(dispatched.result!=SV_OK&&dispatched.result!=SV_BACKPRESSURE){result=1;break;}
+        SvResult map_command=sv_app_execute_map(p->app,generation);
+        if(map_command!=SV_OK&&map_command!=SV_WAITING){result=1;break;}
         SvResult tick=sv_native_map_tick(native->map,started);
         if(tick!=SV_OK&&tick!=SV_BACKPRESSURE){result=1;break;}
         SvResult polled=sv_preparation_poll(p);
@@ -828,6 +867,10 @@ typedef struct {
     SvMapEffectOptions effect_options;
     SvFont *original_font;
     SvPreferences *original_preferences;
+    SvPreferences **font_base;
+    size_t *graphics_tail_record;
+    SvPreferences *original_font_base;
+    size_t original_tail_record;
     SvMapFont original_map;
 } SvNativeFontOwner;
 static void publish_font_options(SvNativeFontOwner *owner)
@@ -838,6 +881,8 @@ static void publish_font_options(SvNativeFontOwner *owner)
     owner->flow->options.graphics_mode=sv_graphics_mode(*owner->graphics);
     owner->flow->options.graphics_tiles=sv_graphics_name(*owner->graphics);
     owner->flow->options.graphics_owner=*owner->graphics;
+    owner->flow->options.graphics_font_base=*owner->font_base;
+    owner->flow->options.graphics_tail_record=*owner->graphics_tail_record;
     owner->flow->options.effective_text_font=sv_font_resource(
         sv_font_selection_font(owner->fonts,SV_FONT_TEXT));
     if(owner->effects) {
@@ -868,24 +913,32 @@ static bool apply_map_font(void *opaque,SvFontRole role,SvFont *font)
         sv_graphics_destroy(*owner->graphics);
         *owner->graphics=owner->original_graphics;owner->original_graphics=NULL;
         *owner->preferences=owner->original_preferences;
+        sv_preferences_destroy(*owner->font_base);
+        *owner->font_base=owner->original_font_base;owner->original_font_base=NULL;
+        *owner->graphics_tail_record=owner->original_tail_record;
         *owner->map=owner->original_map;
         owner->original_preferences=NULL;owner->original_font=NULL;
         publish_font_options(owner);
         return true;
     }
+    if(owner->flow && owner->flow->attempt.login &&
+       !sv_visual_graphics_supported(sv_login_version(owner->flow->attempt.login),owner->config->graphics))
+        return SDL_SetError("Server does not support the requested graphics mode; previous resources retained");
     SvMapFont candidate=*owner->map;
     SvPreferenceContext context=sv_preferences_default_context();
     context.generation=owner->flow?owner->flow->generation:0;
     SvPreferences *preferences=sv_map_font_reload(&candidate,*owner->preferences,
         sv_font_resource(font),&context);
     if(!preferences)return false;
+    SvPreferences *font_base=sv_preferences_clone(preferences,false);
+    if(!font_base){sv_preferences_destroy(preferences);return false;}
     SvFontMetrics metrics;
-    if(!sv_font_metrics(font,&metrics)) { sv_preferences_destroy(preferences);return false; }
+    if(!sv_font_metrics(font,&metrics)) { sv_preferences_destroy(font_base);sv_preferences_destroy(preferences);return false; }
     char graphics_error[256];
     SvGraphics *graphics=sv_graphics_prepare(candidate.user,candidate.library,owner->config,
         preferences,&context,metrics.width,metrics.height,graphics_error,sizeof(graphics_error));
     if(!graphics) {
-        SDL_SetError("%s",graphics_error);sv_preferences_destroy(preferences);return false;
+        SDL_SetError("%s",graphics_error);sv_preferences_destroy(font_base);sv_preferences_destroy(preferences);return false;
     }
     sv_graphics_cache_policy(graphics,owner->invocation->disable_tile_cache,
         owner->invocation->disable_tileset_cache);
@@ -897,17 +950,23 @@ static bool apply_map_font(void *opaque,SvFontRole role,SvFont *font)
         sv_login_state(owner->flow->attempt.login)==SV_LOGIN_PLAY_ACKNOWLEDGED &&
         sv_login_update_rendering(owner->flow->attempt.login,&candidate.definitions,
             sv_graphics_mode(graphics),sv_graphics_name(graphics),candidate.effective)!=SV_OK) {
-        sv_graphics_destroy(graphics);sv_preferences_destroy(preferences);return false;
+        SDL_SetError("Server graphics update was rejected; previous resources retained");
+        sv_graphics_destroy(graphics);sv_preferences_destroy(font_base);sv_preferences_destroy(preferences);return false;
     }
     SvPreferences *old=*owner->preferences;
     if(!owner->original_preferences) {
         owner->original_preferences=old;
         owner->original_font=sv_font_selection_font(owner->fonts,SV_FONT_MAP);
         owner->original_map=*owner->map;
+        owner->original_font_base=*owner->font_base;
+        owner->original_tail_record=*owner->graphics_tail_record;
         if(!owner->original_graphics)owner->original_graphics=*owner->graphics;
     }
     SvGraphics *old_graphics=*owner->graphics;
     *owner->graphics=graphics;
+    if(*owner->font_base!=owner->original_font_base)sv_preferences_destroy(*owner->font_base);
+    *owner->font_base=font_base;
+    *owner->graphics_tail_record=sv_preferences_record_count(preferences);
     *owner->preferences=preferences;*owner->map=candidate;
     publish_font_options(owner);
     if(old!=owner->original_preferences)sv_preferences_destroy(old);
@@ -1029,8 +1088,11 @@ int sv_endpoint_run(SvEndpointOptions options)
     SvSettingsConfig config;
     SvSettingsInvocation invocation = {0};
     SvPreferences *preferences = NULL;
+    SvPreferences *graphics_font_base=NULL;
+    size_t graphics_tail_record=0;
     SvNativeFontOwner font_owner={.preferences=&preferences,.map=&map_font,
-        .graphics=&graphics,.config=&config,.invocation=&invocation};
+        .graphics=&graphics,.config=&config,.invocation=&invocation,
+        .font_base=&graphics_font_base,.graphics_tail_record=&graphics_tail_record};
     sv_settings_config_defaults(&config);
     int result = 1;
     bool first_run = true;
@@ -1116,7 +1178,8 @@ int sv_endpoint_run(SvEndpointOptions options)
     SvFontMetrics map_metrics;
     if(!sv_font_metrics(sv_font_selection_font(fonts,SV_FONT_MAP),&map_metrics))goto done;
     SvGraphicsBootstrap graphics_bootstrap={.map=&map_font,.config=&config,.active=&graphics,
-        .width=map_metrics.width,.height=map_metrics.height};
+        .width=map_metrics.width,.height=map_metrics.height,
+        .font_base=&graphics_font_base,.tail_record=&graphics_tail_record};
     SvPreferenceResult preference_result = sv_preferences_bootstrap(preferences,
         &preference_context, sv_graphics_bootstrap, &graphics_bootstrap);
     if(!graphics)goto done;
@@ -1154,6 +1217,7 @@ int sv_endpoint_run(SvEndpointOptions options)
     options.client_config=&config;
     options.effective_text_font=sv_font_resource(font);
     options.graphics_owner=graphics;
+    options.graphics_font_base=graphics_font_base;options.graphics_tail_record=graphics_tail_record;
     options.settings_wide = !strcmp(config.layout, "wide");
     options.fps = config.fps;
     flow = sv_login_flow_create(options);
@@ -1321,6 +1385,7 @@ select_endpoint:
                     !*sv_font_selection_error(fonts) && font_owner.original_preferences) {
                     sv_preferences_destroy(font_owner.original_preferences);
                     font_owner.original_preferences=NULL;font_owner.original_font=NULL;
+                    sv_preferences_destroy(font_owner.original_font_base);font_owner.original_font_base=NULL;
                 }
                 font=sv_font_selection_font(fonts,SV_FONT_TEXT);
                 unsigned generation=sv_font_selection_generation(fonts,SV_FONT_TEXT);
@@ -1491,7 +1556,7 @@ done:
         SvPreparationNative *native=retained->native_owner;
         if(native) {
             native->owns=true;native->fonts=fonts;native->audio=audio;
-            native->graphics=graphics;retained->graphics=graphics;graphics=NULL;
+            native->graphics=graphics;graphics=NULL;
             sv_font_selection_prepare(fonts,NULL,NULL);
             fonts=NULL;audio=NULL;window=NULL;renderer=NULL;
         }
@@ -1516,6 +1581,8 @@ done:
         fprintf(stderr, "SV startup preferences: cancelling %zu retained effects at application close\n",
             sv_preferences_effect_count(preferences));
     sv_preferences_destroy(preferences);
+    sv_preferences_destroy(graphics_font_base);
+    sv_preferences_destroy(font_owner.original_font_base);
     sv_preferences_destroy(font_owner.original_preferences);
     sv_font_editor_destroy(font_editor);
     sv_graphics_destroy(graphics);

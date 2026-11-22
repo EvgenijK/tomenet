@@ -1,5 +1,6 @@
 #include "login/native-run.h"
 #include "login/flow.h"
+#include "login/flow-internal.h"
 #include "login/close.h"
 #include "settings/startup-ins.h"
 #include "login/preparation.h"
@@ -7,6 +8,8 @@
 #include "login/creation/birth.h"
 #include "ui/native-controls.h"
 #include "session/map.h"
+#include "ui/overview.h"
+#include "ui/native-map.h"
 #include "status-fixture.h"
 #include "login/ui/endpoint-scene.h"
 #include "login/ui/login-layout.h"
@@ -49,6 +52,17 @@ typedef struct {
     unsigned glyph_width, graphics;
     unsigned char visual_digest[16];
 } Peer;
+static bool c015_native_active(void) { return getenv("SV_C015_NATIVE")!=NULL; }
+static bool c015_graphics_compat(void) { return getenv("SV_C015_GRAPHICS_COMPAT")!=NULL; }
+static unsigned c015_native_stage;
+static bool c015_play_timeout_seen;
+#ifdef SV_C011_TEST_WRAPPERS
+static SvApp *c015_native_app;
+static SvLoginFlow *c015_graphics_flow;
+static SvSessionPreparation *c015_graphics_prepared;
+static bool c015_graphics_rejected;
+static void c015_native_frame(void *,SvAppView);
+#endif
 
 static void write_setting(const char *root, const char *name, const char *text)
 {
@@ -471,6 +485,7 @@ bool __real_sv_native_map_draw(void *,SvAppView);
 bool __wrap_sv_native_map_draw(void *context,SvAppView view)
 {
     bool drawn=__real_sv_native_map_draw(context,view);
+    if(drawn && c015_native_active())c015_native_frame(context,view);
     if(drawn && getenv("SV_C014_LIFECYCLE") && getenv("SV_C011_CAPTURE_DIR")) {
         if(!c014_lifecycle_trace) {
             char path[4096];
@@ -494,10 +509,30 @@ bool __wrap_sv_native_map_draw(void *context,SvAppView view)
     return drawn;
 }
 
+/* Controlled consumer stress: retain the actual wide-negotiated app/decoder,
+ * but feed the actual native consumer a small-layout configuration copy.
+ * This is not a product setting for independent viewport/layout selection. */
+SvNativeMap *__real_sv_native_map_create(SvApp *,SDL_Renderer *,SvFont *,SvFont *,
+    SvGraphics *,const SvSettingsConfig *,const SvSettingsOptions *);
+SvNativeMap *__wrap_sv_native_map_create(SvApp *app,SDL_Renderer *renderer,
+    SvFont *text,SvFont *map,SvGraphics *graphics,const SvSettingsConfig *config,
+    const SvSettingsOptions *options)
+{
+    SvSettingsConfig copy=*config;
+    if(c015_native_active()&&getenv("SV_C015_SMALL_BIG"))SDL_strlcpy(copy.layout,"small",sizeof(copy.layout));
+    return __real_sv_native_map_create(app,renderer,text,map,graphics,&copy,options);
+}
+
 SvSessionPreparation *__real_sv_login_flow_take_preparation(SvLoginFlow *);
 SvSessionPreparation *__wrap_sv_login_flow_take_preparation(SvLoginFlow *flow)
 {
     SvSessionPreparation *prepared=__real_sv_login_flow_take_preparation(flow);
+    if(prepared && c015_graphics_compat() && c015_native_active()) {
+        c015_graphics_flow=flow;c015_graphics_prepared=prepared;
+        const SvPreparationResources *resources=sv_session_preparation_resources(prepared);
+        assert(resources->requested_graphics==2 && resources->effective_graphics==1 &&
+            sv_graphics_mode(sv_session_preparation_graphics(prepared))==1);
+    }
     if(prepared && getenv("SV_C014_LIFECYCLE")) {
         const SvLuaReload *runtime=sv_session_preparation_lua(prepared);assert(runtime);
         if(c014_application_lua) {
@@ -540,6 +575,7 @@ static uint64_t c014_backpressure_generation;
 static bool c014_reason_credentials,c014_portal_mouse_cancel;
 static unsigned capture_seen;
 static bool capture_identity_ready;
+static bool c015_compatibility_captured;
 static void capture_presented_frame(SDL_Renderer *renderer)
 {
     const char *directory=getenv("SV_C011_CAPTURE_DIR");
@@ -607,6 +643,7 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
 SvStep __real_sv_native_controls_step(SvNativeControls *,SvApp *,size_t);
 SvStep __wrap_sv_native_controls_step(SvNativeControls *controls,SvApp *app,size_t budget)
 {
+    if(c015_native_active())c015_native_app=app;
     if(c013_probe.enabled) {
         c013_probe.app=app;c013_probe.controls=controls;
         SvStep step=__real_sv_native_controls_step(controls,app,budget);
@@ -616,6 +653,16 @@ SvStep __wrap_sv_native_controls_step(SvNativeControls *controls,SvApp *app,size
     if(!controls_probe.enabled) {
         SvStep step=__real_sv_native_controls_step(controls,app,budget);
         if(sv_app_view(app).identity.available)capture_identity_ready=true;
+        if(c015_graphics_compat() && !c015_native_active() && getenv("SV_C011_CAPTURE_DIR") &&
+           capture_identity_ready && !c015_compatibility_captured) {
+            /* Exercise the bound production preparation draw on the real
+             * handoff view; its identity surface has no live-map loop. */
+            SvAppView view=sv_app_view(app);assert(strstr(view.notice,"standard graphics"));
+            assert(controls->draw(controls->context,view));
+            capture_pending="graphics-compatible";
+            assert(__wrap_SDL_RenderPresent(controls->renderer));
+            c015_compatibility_captured=true;
+        }
         return step;
     }
     SvAppView before=sv_app_view(app);
@@ -753,6 +800,17 @@ bool __wrap_sv_endpoint_draw(SDL_Renderer *renderer,SvFont *font,const SvEndpoin
     const SvEndpointView *view,SvEndpointRenderMetrics *metrics)
 {
     bool drawn=__real_sv_endpoint_draw(renderer,font,endpoint,view,metrics);
+    if(drawn && getenv("SV_C015_PLAY_SILENT") && view->contact_failed &&
+       view->contact_status && strstr(view->contact_status,"did not confirm entry")) {
+        c015_play_timeout_seen=true;
+        capture_pending="play-timeout";
+    }
+    if(drawn&&c015_native_active()) {
+        static bool observed,motd_acknowledged;
+        if(!observed) {capture_pending="pregame-initial";observed=true;}
+        if(view->login_view&&view->login_view->motd&&!motd_acknowledged){motd_acknowledged=true;push_event(SDL_EVENT_KEY_DOWN,SDLK_SPACE);}
+        if(view->contact_failed&&c015_native_stage==18){capture_pending="session-reset";c015_native_stage=19;push_event(SDL_EVENT_QUIT,0);}
+    }
     controls_native_gestures();
     if(drawn && getenv("SV_C014_LIFECYCLE") && getenv("SV_C011_CAPTURE_DIR") && c014_live_generation) {
         unsigned flag=view->contact_failed?32:
@@ -1011,7 +1069,7 @@ static void preparation_file_reply(Peer *peer,int socket,unsigned command,unsign
         size_t size=1;
         if(response[0]==PKT_FONT || response[0]==PKT_AUDIO) {
             size_t fixed=response[0]==PKT_FONT?2:4;
-            unsigned strings=response[0]==PKT_FONT?2:4;
+            unsigned strings=response[0]==PKT_FONT?2:c015_graphics_compat()?0:4;
             assert(exact(socket,response+size,fixed));size+=fixed;
             for(unsigned i=0;i<strings;i++) {
                 assert(field(socket,(char *)response+size,sizeof(response)-size));
@@ -1118,7 +1176,8 @@ static void peer_read_prepared_play(Peer *peer,int socket,unsigned attempt)
         assert(prefix+rest<=sizeof(play) && exact(socket,play+prefix,rest));
         wire_log(peer,"PLAY",play,prefix+rest);
         const unsigned char *options=play+prefix+12;
-        peer->options_exact=options[0]==0 && options[2]==(unsigned char)(peer->mode==PEER_RETRY && attempt?1:0);
+        peer->options_exact=options[0]==(unsigned char)(peer->mode==PEER_C013&&getenv("SV_C015_INPUT_PARITY")!=NULL) &&
+            options[2]==(unsigned char)(peer->mode==PEER_RETRY && attempt?1:0);
         if(peer->mode>=PEER_C011)assert(options[69]==(peer->mode==PEER_C011_CONTROLS) &&
             options[70]!=(peer->mode==PEER_C011_CONTROLS));
         assert(peer->options_exact);
@@ -1153,6 +1212,7 @@ static void c013_map_character(Peer *peer,unsigned char **at,unsigned char glyph
         for(unsigned i=width;i>0;i--)*(*at)++=i==1?'.':0;
     }
 }
+#include "c015-native.inc"
 static void c013_map_stream(Peer *peer,int socket,unsigned char *packet,unsigned char *at)
 {
     *at++=PKT_PALETTE;*at++=1;*at++=12;*at++=34;*at++=56;
@@ -1293,7 +1353,7 @@ retry:
 
     unsigned char contact[34], *out = contact;
     *out++ = 255; *out++ = 0; put32(&out, 0); put32(&out, 2);
-    const uint32_t version[6] = {4, 9, 4, 0, 0, 0};
+    const uint32_t version[6] = {4, 9, c015_graphics_compat()?2:4, 0, 0, 0};
     for (size_t i = 0; i < 6; ++i) put32(&out, version[i]);
     assert(send(socket, contact, sizeof(contact), 0) == (ssize_t)sizeof(contact));
 
@@ -1326,9 +1386,9 @@ retry:
     }
 
     unsigned char login_start[8];
-    assert(exact(socket, login_start, sizeof(login_start)));
+    assert(exact(socket, login_start, c015_graphics_compat()?2:sizeof(login_start)));
     peer->login_exact = login_start[0] == PKT_LOGIN && login_start[1] == 0 &&
-                        login_start[2] == 0xf4 && login_start[3] == 0x43;
+        (c015_graphics_compat() || (login_start[2] == 0xf4 && login_start[3] == 0x43));
 
 
     if(peer->mode==PEER_C010) transfer_conversation(peer,socket);
@@ -1408,8 +1468,25 @@ retry:
         close(socket);++attempt;goto retry;
     }
     if(peer->mode>=PEER_C011) {
-        if(peer->mode!=PEER_C011_BIRTH) { SDL_Delay(60);push_event(SDL_EVENT_KEY_DOWN,SDLK_SPACE); }
+        if(peer->mode!=PEER_C011_BIRTH&&!c015_native_active()) { SDL_Delay(60);push_event(SDL_EVENT_KEY_DOWN,SDLK_SPACE); }
         peer_read_prepared_play(peer,socket,attempt);
+        if(getenv("SV_C015_PLAY_SILENT")) {
+            uint64_t deadline=SDL_GetTicks()+7000;
+            while(SDL_GetTicks()<deadline) {
+                /* An otherwise responsive socket must not keep PLAY pending. */
+                const unsigned char alive=PKT_KEEPALIVE;
+                if(send(socket,&alive,1,MSG_NOSIGNAL)!=1)break;
+                struct pollfd wait={socket,POLLIN,0};
+                assert(poll(&wait,1,100)>=0);
+                if(wait.revents&POLLIN) {
+                    unsigned char byte;ssize_t count=recv(socket,&byte,1,0);
+                    if(!count){peer->closed=true;break;}
+                    assert(count==1 && byte==PKT_KEEPALIVE);
+                }
+            }
+            SDL_Delay(150);push_event(SDL_EVENT_KEY_DOWN,SDLK_ESCAPE);
+            close(socket);return 0;
+        }
         unsigned char packet[1024],*at=packet;
         *at++=PKT_REPLY;*at++=PKT_PLAY;*at++=PKT_SUCCESS;*at++=PKT_END;
         if(getenv("SV_C014_CLOSE_BEFORE_READY")) {
@@ -1429,6 +1506,7 @@ retry:
             c014_cycle_stream(peer,socket,packet,at,1);return 0;
         }
         if(peer->mode==PEER_C013) {
+            if(c015_native_active()) { c015_peer_stream(peer,socket,packet,at);return 0; }
             if(getenv("SV_C014_LIFECYCLE")) {
                 c014_cycle_stream(peer,socket,packet,at,(unsigned)attempt);
                 if(!attempt&&!getenv("SV_C014_REASON")&&!getenv("SV_C014_PORTAL_CANCEL")&&!getenv("SV_C014_HISTORY_FAIL")){++attempt;goto retry;}return 0;
@@ -1448,7 +1526,7 @@ retry:
             unsigned char byte;while(recv(socket,&byte,1,0)>0) {}
             peer->closed=true;close(socket);return 0;
         }
-        if(peer->mode==PEER_C011) {
+        if(peer->mode==PEER_C011 && !c015_graphics_compat()) {
             /* PU_LUA invokes the same C010 owner after startup END. Demand a
              * real checksum response before sending the following frames. */
             *at++=PKT_FILE;*at++=PKT_FILE_CHECK;put16(&at,92);
@@ -1489,7 +1567,7 @@ retry:
 #endif
         } else { *at++=PKT_FLUSH;*at++=PKT_FLUSH; }
         *at++=PKT_MESSAGE;memcpy(at,"C011 before identity",21);at+=21;
-        if(peer->mode==PEER_C011) {
+        if(peer->mode==PEER_C011 && !c015_graphics_compat()) {
             /* C012 semantic status applies exactly once before retained prefix. */
             *at++=PKT_INDICATORS;put32(&at,0x80000011u);
             startup_prefix(peer);
@@ -1501,7 +1579,8 @@ retry:
             memmove(packet,packet+first,2);at=packet+2;
         }
         *at++=PKT_CHAR_INFO;put16(&at,0);put16(&at,0);put16(&at,0);put16(&at,1);
-        put32(&at,0x101);put16(&at,3);memcpy(at,"Accepted",9);at+=9;
+        if(c015_graphics_compat())put16(&at,0x101);else put32(&at,0x101);
+        put16(&at,3);memcpy(at,"Accepted",9);at+=9;
         const unsigned char tail[]={PKT_INVEN,0xa1,0xb2,0xc3};
         memcpy(at,tail,sizeof(tail));at+=sizeof(tail);
         /* TCP split inside identity; publication must await the complete name. */
@@ -1666,6 +1745,7 @@ int main(int argc, char **argv)
         write_setting(argv[1],"global.opt","Y:rogue_like_commands\nY:censor_swearing\n#:C011 global intent\n!:g\n!:h\n");
         write_setting(argv[1],"Hero.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\n#:C011 character intent\n!:c\n!:d\n");
         write_setting(argv[1],"chathist-Test.tmp","C011 first history\nC011 second history\n");
+        if(c015_graphics_compat())write_setting(argv[1],"tomenet.cfg","svSchemaVersion 1\nsound 0\ngraphics 2\n");
     }
     if(peer.mode==PEER_C011_CONTROLS) {
         write_setting(argv[1],"Hero.opt","X:rogue_like_commands\nX:censor_swearing\nY:thin_down_flush\nX:disable_flush\n#:C011 character intent\n!:c\n!:d\n");
@@ -1680,11 +1760,19 @@ int main(int argc, char **argv)
         write_setting(argv[1],"Born.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\n#:C011 character intent\n!:c\n!:d\n");
     if(peer.mode==PEER_C013) {
         write_setting(argv[1],"tomenet.cfg","svSchemaVersion 1\nsound 0\ngraphics 0\nwindowWidth 1024\nwindowHeight 768\n");
+        if(c015_native_active()) {
+            char config[512];bool small=getenv("SV_C015_SMALL")!=NULL;
+            snprintf(config,sizeof(config),"svSchemaVersion 1\nsound 0\ngraphics %d\nwindowWidth %d\nwindowHeight %d\nsvLayout %s\nsvWindowMode window\n",c015_graphics_compat()?2:0,small?1024:1932,small?768:1208,small&&!getenv("SV_C015_SMALL_BIG")?"small":"wide");
+            if(getenv("SV_C015_PARITY"))SDL_strlcat(config,"colormap_1 80c0e0\n",sizeof(config));
+            write_setting(argv[1],"tomenet.cfg",config);
+        }
         if(getenv("SV_C014_HUD")) {
             const char *layout=getenv("SV_C014_LAYOUT"),*scale=getenv("SV_C014_SCALE");char config[512];
             snprintf(config,sizeof(config),"svSchemaVersion 1\nsound 0\ngraphics 0\nwindowWidth %d\nwindowHeight %d\nsvLayout %s\nsvUiScalePercent %s\n",getenv("SV_C014_SMALL")?1024:1932,getenv("SV_C014_SMALL")?768:1208,layout?layout:"wide",scale?scale:"100");write_setting(argv[1],"tomenet.cfg",config);
         }
-        write_setting(argv[1],"Hero.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\nY:palette_animation\n");
+        write_setting(argv[1],"Hero.opt",getenv("SV_C015_INPUT_PARITY")?
+            "Y:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\nY:palette_animation\n":
+            "X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\nY:palette_animation\n");
         if(getenv("SV_C014_PORTAL"))
             write_setting(argv[1],"Hero2.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\nY:palette_animation\n");
         if(getenv("SV_C014_HUD"))write_setting(argv[1],"Hero.opt","X:rogue_like_commands\nX:censor_swearing\nX:thin_down_flush\nY:disable_flush\nX:hp_huge_bar\nX:mp_huge_bar\nX:sn_huge_bar\nX:st_huge_bar\nX:stun_huge_bar\n");
@@ -1731,15 +1819,33 @@ int main(int argc, char **argv)
         .outcome = &outcome};
     SvSessionPreparation *prepared=NULL;
     if(getenv("SV_C014_HUD")){options.width=getenv("SV_C014_SMALL")?1024:1932;options.height=getenv("SV_C014_SMALL")?768:1208;}
-    if(peer.mode>=PEER_C011 && !getenv("SV_C014_LIFECYCLE")) options.preparation=&prepared;
-    if(getenv("SV_C014_LIFECYCLE"))options.live_application=true;
+    if(peer.mode>=PEER_C011 && !getenv("SV_C014_LIFECYCLE")&&!c015_native_active()) options.preparation=&prepared;
+    if(getenv("SV_C014_LIFECYCLE")||c015_native_active())options.live_application=true;
+    if(c015_native_active()){options.width=getenv("SV_C015_SMALL")?1024:1932;options.height=getenv("SV_C015_SMALL")?768:1208;}
     if(peer.mode==PEER_C013)options.live_map=true;
     if (peer.mode == PEER_RETRY || peer.mode==PEER_C010 || peer.mode>=PEER_C011) {
         options.account = "Test";
         options.password = "pw";
     }
     int result = sv_endpoint_run(options);
-    if(getenv("SV_C014_LIFECYCLE")) {
+    if(getenv("SV_C015_PLAY_SILENT")) {
+        fprintf(stderr,"C015 silent PLAY result=%d prepared=%d timeoutShown=%d phase=%d reason=%s\n",
+            result,prepared!=NULL,c015_play_timeout_seen,outcome.phase,outcome.reason);
+        assert(result==1 && !prepared && c015_play_timeout_seen);
+        assert(outcome.phase==SV_PREGAME_DISCONNECTED && strstr(outcome.reason,"did not confirm entry"));
+    } else if(c015_native_active()) {
+        assert(result==0&&!prepared&&c015_native_stage==19);
+#ifdef SV_C011_TEST_WRAPPERS
+        if(c015_graphics_compat())assert(c015_graphics_rejected);
+#endif
+        if(c015_graphics_compat()) {
+            char path[4096],cfg[512];assert(snprintf(path,sizeof(path),"%s/sv/tomenet.cfg",argv[1])<(int)sizeof(path));
+            FILE *file=fopen(path,"rb");assert(file);size_t n=fread(cfg,1,sizeof(cfg)-1,file);
+            assert(!ferror(file)&&!fclose(file));cfg[n]=0;assert(strstr(cfg,"graphics 2\n"));
+        }
+        fprintf(peer.transcript,"C015 actual application host completed stages=%u\n",c015_native_stage);
+        fflush(peer.transcript);
+    } else if(getenv("SV_C014_LIFECYCLE")) {
         assert(result==(getenv("SV_C014_HISTORY_FAIL")?1:0)&&!prepared);
         if(getenv("SV_C014_CLOSE_BEFORE_READY"))assert(!c014_application_lua&&!c014_live_generation);
         if(getenv("SV_C014_BACKPRESSURE"))assert(c014_backpressure_inputs>=2);
@@ -1778,7 +1884,7 @@ int main(int argc, char **argv)
         assert(view.startup_complete && view.identity_ready && view.profile_ready);
         assert(view.runtime_ready && view.transfer_failed==(peer.mode==PEER_C011_FILE_FAILURE));
         assert(view.complete==(peer.mode!=PEER_C011_FILE_FAILURE));
-        if(peer.mode==PEER_C011) {
+        if(peer.mode==PEER_C011 && !c015_graphics_compat()) {
             assert(view.transfers.accepted_init==1 && view.transfers.completed_end==1 && view.transfers.reloads==1);
             assert(!view.transfers.active && !view.transfers.failures && view.transfers.completion.transfer_success);
             assert(view.transfers.completion.runtime.status==SV_LUA_OK);
@@ -1854,8 +1960,19 @@ int main(int argc, char **argv)
             !strcmp(resources->effective_text_font,text_source));
         assert(!strcmp(resources->requested_map_font,"16x24x.pcf") && !strcmp(map->effective,"16x24x.pcf"));
         assert(!strcmp(resources->requested_tiles,"16x24sv") && !strcmp(resources->effective_tiles,"16x24sv"));
-        assert(resources->requested_graphics==1 && resources->effective_graphics==1 &&
+        assert(resources->requested_graphics==(c015_graphics_compat()?2:1) && resources->effective_graphics==1 &&
             sv_graphics_mode(graphics)==1 && !strcmp(sv_graphics_name(graphics),resources->effective_tiles));
+        if(c015_graphics_compat()) {
+            assert(view.version[2]==2 && view.version[3]==0 && view.prefix_config.graphics==1 && peer.graphics==1);
+            assert(strstr(view.presentation.notice,"standard graphics"));
+            char cfg_path[4096],requested[256];
+            assert(snprintf(cfg_path,sizeof(cfg_path),"%s/sv/tomenet.cfg",argv[1])<(int)sizeof(cfg_path));
+            FILE *cfg=fopen(cfg_path,"rb");assert(cfg);
+            size_t n=fread(requested,1,sizeof(requested)-1,cfg);assert(!ferror(cfg)&&!fclose(cfg));requested[n]=0;
+            assert(strstr(requested,"graphics 2\n"));
+            fprintf(peer.transcript,"C015 compatibility peer4.9.2.0 requested=2 effective=1 native_owner=%p notice=%s\n",
+                (void *)graphics,view.presentation.notice);
+        }
         assert(!strcmp(map->user,argv[1]) && !strcmp(map->library,argv[2]) &&
             !strcmp(map->source,"font-sv.prf") && map->source_result==SV_FILE_MISSING);
         char source[4096];assert(snprintf(source,sizeof(source),"%s/user/font-sv.prf",argv[2])<(int)sizeof(source));
@@ -1880,7 +1997,7 @@ int main(int argc, char **argv)
             assert(sv_lua_reload_guide_required(sv_session_preparation_lua(prepared)));
         }
         unsigned char retained[1024];
-        if(peer.mode==PEER_C011) {
+        if(peer.mode==PEER_C011 && !c015_graphics_compat()) {
             assert(view.deferred_frames==peer.deferred_count && view.deferred_bytes==peer.deferred_size);
             assert(sv_session_preparation_was_applied(prepared,1)); /* post-END CHECK */
             assert(sv_session_preparation_was_applied(prepared,7)); /* MESSAGE */
@@ -1958,6 +2075,9 @@ int main(int argc, char **argv)
             assert(native_birth_driver.stat_step==6 && outcome.birth_mode_ready && outcome.birth_mode_confirmed);
             assert(!strcmp(outcome.selected_character,"Born"));
         }
+#endif
+#ifdef SV_C011_TEST_WRAPPERS
+        if(c015_graphics_compat() && getenv("SV_C011_CAPTURE_DIR"))assert(c015_compatibility_captured);
 #endif
         sv_session_preparation_destroy(prepared);
         if(c011_audio_mode(argv[3]))assert(!(SDL_WasInit(SDL_INIT_AUDIO)&SDL_INIT_AUDIO));

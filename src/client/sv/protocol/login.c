@@ -357,6 +357,7 @@ SvResult sv_login_set_rendering(SvLogin *login,const SvVisualDefinitions *visual
 {
     if (!login || !visuals || !font || !tiles || strlen(font)>1023 ||
         strlen(tiles)>1023 || graphics<0 || graphics>2) return SV_INVALID;
+    if(!sv_visual_graphics_supported(login->version,graphics))return SV_UNSUPPORTED;
     /* Use a candidate because a compatibility wrapper may pass report.tiles. */
     SvResourceReport candidate=login->report;
     candidate.graphics=(int16_t)graphics;
@@ -369,6 +370,7 @@ SvResult sv_login_update_rendering(SvLogin *login,const SvVisualDefinitions *vis
     if (!login || !visuals || !font || !tiles || strlen(font)>1023 ||
         strlen(tiles)>1023 || graphics<0 || graphics>2 ||
         login->state!=SV_LOGIN_PLAY_ACKNOWLEDGED) return SV_INVALID;
+    if(!sv_visual_graphics_supported(login->version,graphics))return SV_UNSUPPORTED;
     unsigned char packet[20*1024],*at=packet;
     const int setup_since[6]={4,6,1,2,0,1};
     if (sv_visual_atleast(login->version,setup_since)) {

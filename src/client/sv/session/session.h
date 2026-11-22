@@ -7,6 +7,7 @@
 #include "session/status-state.h"
 #include "session/map-update.h"
 #include "session/map-effects.h"
+#include "session/overview.h"
 #include "session/server-request.h"
 #include "session/temporary.h"
 #define SV_MESSAGE_BYTES 256
@@ -53,7 +54,7 @@ typedef enum { SV_CHANGE_HP, SV_CHANGE_MESSAGE, SV_CHANGE_KEY_REQUEST,
                SV_CHANGE_CONFIRM, SV_CHANGE_PAUSE, SV_CHANGE_FLUSH,
                SV_CHANGE_PING, SV_CHANGE_IDENTITY, SV_CHANGE_HUD, SV_CHANGE_MAP, SV_CHANGE_RENDERING,
                SV_CHANGE_TITLE, SV_CHANGE_STATE, SV_CHANGE_INVENTORY_REV,
-               SV_CHANGE_TEMPORARY } SvChangeKind;
+               SV_CHANGE_TEMPORARY, SV_CHANGE_OVERVIEW } SvChangeKind;
 typedef struct { int32_t rtt_ms; unsigned char index; } SvPingUpdate;
 typedef struct {
     int samples[60], latest_ms, average_ms, average_count;
@@ -65,7 +66,7 @@ typedef struct {
             SvPingUpdate ping; SvCharacterIdentity identity; SvHudUpdate hud;
             SvMapUpdate map; SvRenderingEvent rendering; SvTitleUpdate title;
             SvMovementUpdate movement; int32_t inventory_revision;
-            SvTemporaryUpdate temporary; };
+            SvTemporaryUpdate temporary; SvOverviewUpdate overview; };
 } SvChange;
 typedef struct { uint32_t server_flags[4]; } SvControlState;
 typedef struct {
@@ -79,6 +80,7 @@ typedef struct {
 SvResult sv_session_configure_map(SvSession *, uint64_t generation, int rows,
     const int version[6]);
 const SvMap *sv_session_map(const SvSession *);
+SvOverview *sv_session_overview(SvSession *);
 /* Read-only direct presentation over the current persistent terrain. */
 bool sv_session_map_direct(const SvSession *, int x, int y, SvMapCell *);
 SvMapEffects *sv_session_map_effects(SvSession *);

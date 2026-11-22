@@ -2,7 +2,8 @@
 #define SV_INPUT_H
 #include <stdbool.h>
 #include "session/session.h"
-typedef enum { SV_CONTEXT_GAME, SV_CONTEXT_KEY_REQUEST, SV_CONTEXT_QUANTITY } SvInputContext;
+typedef enum { SV_CONTEXT_GAME, SV_CONTEXT_KEY_REQUEST, SV_CONTEXT_QUANTITY,
+               SV_CONTEXT_OVERVIEW, SV_CONTEXT_LOCATE } SvInputContext;
 typedef enum { SV_MACRO_NONE, SV_MACRO_NORMAL, SV_MACRO_HYBRID, SV_MACRO_COMMAND } SvMacroKind;
 typedef struct { unsigned char action; SvMacroKind kind; } SvMacro;
 #define SV_PHYSICAL_BINDINGS 32
@@ -46,6 +47,12 @@ SvResult sv_input_bind_physical(SvInputBindings *bindings, const unsigned char *
                                 size_t size, unsigned char action, SvMacroKind kind);
 SvResult sv_input_physical(const SvInputBindings *bindings, const unsigned char *bytes,
                            size_t size, bool prompt, unsigned char *key);
+/* Detailed map consumer disposition distinguishes an absent special trigger
+ * from a matched macro disabled in this context. Existing wrappers retain
+ * their baseline result/literal behavior. */
+typedef enum { SV_PHYSICAL_UNMATCHED, SV_PHYSICAL_MATCHED, SV_PHYSICAL_BLOCKED } SvPhysicalMatch;
+SvResult sv_input_physical_match(const SvInputBindings *, const unsigned char *,
+    size_t size, bool prompt, unsigned char *key, SvPhysicalMatch *match);
 /* get_string's message-mode field accepts only normal physical macros. */
 SvResult sv_input_physical_field(const SvInputBindings *bindings, const unsigned char *bytes,
                                  size_t size, unsigned char *key);

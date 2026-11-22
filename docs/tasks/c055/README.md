@@ -3,6 +3,13 @@
 Статус: planned, 2026-11-09. Компактное обязательное дополнение к C055,
 не полный план всех audio outcomes.
 
+| Задача | Результат |
+|---|---|
+| [SV-C055-001](SV-C055-001-map-audio-shortcuts.md) | Ctrl-C/N и Ctrl-X/V overview, invalid-input bell locate через live audio owner с applicable gates и сохранением map parent |
+
+Caller [C015](../c015/README.md) обязателен задаче 001; startup pack load и
+предыдущие scoped map checks не подтверждают audio shortcuts.
+
 ## Production seam и работа
 
 [C049](../c049/README.md) связывает доступные audio consumers с option values

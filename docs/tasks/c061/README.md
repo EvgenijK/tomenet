@@ -10,6 +10,11 @@
 |---|---|---|
 | [SV-C061-001](SV-C061-001-capture-publication.md) | Screenshot producers, safe publication и open-last | FI-08 |
 
+Задача 001 включает Ctrl-T caller из [C015](../c015/README.md) overview/locate:
+реальный capture текущей карты и возврат живому parent без повторных map commands.
+Результат producer/publication проверяется здесь, прежние map evidence images
+пользовательский capture flow не принимают.
+
 Начинать с указанной задачи при реализации соответствующего consumer; внутри
 записаны зависимости, production путь, критерии готовности, минимальные Linux
 проверки и возврат evidence C003. Не возвращаться к общему списку ради уточнения

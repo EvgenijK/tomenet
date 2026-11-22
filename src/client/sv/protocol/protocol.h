@@ -39,6 +39,9 @@ SvResult sv_protocol_send_ping(SvProtocol *protocol);
  * gameplay unknown-packet recovery. This reports actual decoder coverage. */
 bool sv_protocol_supports_packet(unsigned char type);
 SvResult sv_protocol_redraw(SvProtocol *protocol);
+/* Ordered, once-only two-byte map actions; BACKPRESSURE changes no output. */
+SvResult sv_protocol_send_map(SvProtocol *, uint8_t mode);
+SvResult sv_protocol_send_locate(SvProtocol *, uint8_t direction);
 /* Prepared effective audio snapshot; reporting copy only, not local names. */
 SvResult sv_protocol_set_reporting_audio(SvProtocol *protocol, const SvSettingsAudioSnapshot *audio);
 /* Resource owner calls only after confirmed effective map change. Currently

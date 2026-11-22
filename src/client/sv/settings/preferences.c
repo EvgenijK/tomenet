@@ -834,3 +834,43 @@ SvPreferences *sv_preferences_character(const SvPreferences *base,const char *ch
     if (result) *result=loaded;
     return p;
 }
+
+SvPreferences *sv_preferences_font_visuals(const SvPreferences *application,
+    const SvPreferences *font_base,size_t tail_record,const SvPreferenceContext *context)
+{
+    if(!application || !font_base || tail_record>application->record_count)return NULL;
+    SvPreferences *p=sv_preferences_clone(application,true);
+    if(!p)return NULL;
+    sv_preferences_reset_visuals(p);
+    if(p->fatal)goto failed;
+    for(size_t i=0;i<font_base->mapping_count;++i) {
+        SvPreferenceMapping m=font_base->mappings[i];
+        if(strchr("RKFUIm",m.family) && !mapping_store(p,m,true,true))goto failed;
+    }
+    memcpy(p->glyph_subtilesets,font_base->glyph_subtilesets,sizeof(p->glyph_subtilesets));
+    for(size_t i=tail_record;i<application->record_count;++i) {
+        const SvPreferenceRecord *r=&application->records[i];
+        if(!r->text[0] || r->text[1]!=':' || !strchr("RKFUIm",r->text[0]))continue;
+        SvPreferenceContext ctx=context?*context:sv_preferences_default_context();
+        ctx.graphics_enabled=false;ctx.character_offset=0;ctx.subtileset=-1;
+        /* Match the source-local subset rule used by the ordinary loader.
+         * Includes are already expanded in records: never load '%' again. */
+        const char *name=strrchr(r->source.path,'/');name=name?name+1:r->source.path;
+        const char *hash=strchr(name,'#');
+        if(!strncmp(name,"graphics-",9) && hash) {
+            errno=0;long subset=strtol(hash+1,NULL,10);
+            if(!errno && subset>=0 && subset<PREF_SUBSETS)ctx.subtileset=(int)subset;
+        }
+        char text[SV_PREFERENCE_MACRO_MAXLEN];
+        snprintf(text,sizeof(text),"%s",r->text);
+        bool bad_mapping=false;
+        if(!mapping_record(p,&ctx,text[0],text+2,&r->source,r->line,&bad_mapping)) {
+            if(p->fatal)goto failed;
+            /* Original partial records retain their original diagnostics.
+             * They must not become fatal merely due to compatibility. */
+        }
+    }
+    return p;
+failed:
+    sv_preferences_destroy(p);return NULL;
+}

@@ -22,6 +22,7 @@
 #include "protocol/temporary-passive.h"
 #include "protocol/temporary-collections.h"
 #include "protocol/server-request.h"
+#include "protocol/overview.h"
 static int identity_compare(const int version[6], const int threshold[6])
 {
     for (unsigned i = 0; i < 6; ++i)
@@ -233,7 +234,8 @@ bool sv_protocol_supports_packet(unsigned char type)
 bool sv_protocol_supports_configured_packet(const SvProtocol *p,unsigned char type)
 {
     return sv_protocol_supports_packet(type) ||
-        (p && p->map_configured && (sv_map_packet_supported(type)||rendering_packet(type)));
+        (p && p->map_configured && (sv_map_packet_supported(type)||rendering_packet(type)||
+            sv_overview_packet_supported(type)));
 }
 bool sv_protocol_at_packet_boundary(const SvProtocol *p)
 { return !p || sv_temporary_collections_at_boundary(&p->collections); }
@@ -244,6 +246,20 @@ SvResult sv_protocol_redraw(SvProtocol *p)
     const unsigned char bytes[2] = {PKT_REDRAW, 0};
     queue_bytes(p, bytes, sizeof(bytes));
     return SV_OK;
+}
+SvResult sv_protocol_send_map(SvProtocol *p,uint8_t mode)
+{
+    if(!p || !p->map_configured || (mode&~0x1fu))return SV_INVALID;
+    if(sv_protocol_output_capacity(p)<2)return SV_BACKPRESSURE;
+    const unsigned char bytes[2]={PKT_MAP,mode};
+    queue_bytes(p,bytes,sizeof(bytes));return SV_OK;
+}
+SvResult sv_protocol_send_locate(SvProtocol *p,uint8_t direction)
+{
+    if(!p || !p->map_configured || direction>9)return SV_INVALID;
+    if(sv_protocol_output_capacity(p)<2)return SV_BACKPRESSURE;
+    const unsigned char bytes[2]={PKT_LOCATE,direction};
+    queue_bytes(p,bytes,sizeof(bytes));return SV_OK;
 }
 static bool known_baseline_packet(unsigned char type)
 {
@@ -388,6 +404,16 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         p->previous_type=collection_active?PKT_PLAYERLIST:type;
         Sockbuf_advance(in,(int)consumed);
         return SV_OK;
+    }
+    if(p->map_configured && sv_overview_packet_supported(type)) {
+        size_t consumed=0;
+        SvResult result=sv_overview_decode(p->report_version,&p->map_config,
+            in->ptr,available,&change->overview,&consumed);
+        if(result==SV_WAITING && available==SV_PROTOCOL_CAPACITY)return SV_INPUT_OVERFLOW;
+        if(result!=SV_OK)return result;
+        if(!consumed || consumed>available)return SV_DECODE_ERROR;
+        change->kind=SV_CHANGE_OVERVIEW;p->previous_type=type;
+        Sockbuf_advance(in,(int)consumed);return SV_OK;
     }
     if(sv_temporary_passive_supports(type)) {
         SvTemporaryUpdate update={0};size_t consumed=0;

@@ -15,6 +15,36 @@
 минимум для usable client, поздний принимает optional или интеграционное поведение.
 Это acceptance slices, а не требование создавать отдельный архитектурный модуль.
 
+C015: [состав этапа и задачи001–010](tasks/c015/README.md),
+[baseline/production seams и вопросы](tasks/c015/source-contract.md),
+[точный planning snapshot 7 outcomes / 21 obligations](tasks/c015/coverage.json).
+Реализация и scoped Linux проверки выполнены 2026-11-20 тремя агентами;
+[evidence](sv-c015-evidence.md) содержит core/native/software/OpenGL результаты
+и точные pending границы. Canonical registration и пользовательская приёмка
+не выполнены. Local / World и сохранение active SDL3 version behavior
+согласованы пользователем (Q1/Q2 закрыты).
+[Обязательная сверка с макетом](tasks/c015/visual-acceptance.md) включена в001–006:
+реальные browser/native pairs, личный и независимый image review, closure findings.
+Без неё native части и итоговая готовность этапа остаются visual pending.
+Canonical allocation/statuses сохранены.
+
+2026-11-21: [повторный SDL3 parity audit](tasks/c015/parity-audit.md) выявил
+пропуски глобальной карты;007–010 реализованы и адресно проверены на Linux:
+[follow-up evidence](sv-c015-followup-evidence.md). Это не полная canonical
+приёмка C015 и не пользовательское принятие этапа.
+Для chat/capture/macros/audio добавлены конкретные map integrations в принимающие
+C016/C028/C061/C053/C055 задачи. Evidence2026-11-20 сохраняет прежние scoped границы.
+
+## Найденные доработки принятых этапов
+
+Решение пользователя2026-11-21: в уже принятые этапы новые работы не добавляются.
+Пропуск, найденный во время текущего этапа, оформляется задачей текущего этапа;
+canonical ownership/IDs и состоявшаяся приёмка прежнего этапа сохраняются.
+Будущим этапам назначаются их собственные функции и проверки подключения,
+без откладывания уже найденного текущего дефекта. Для текущего C015 graphics
+compatibility fix — [010](tasks/c015/SV-C015-010-graphics-version-compatibility.md),
+а не новая работа C011.
+
 ## Дополнительный presentation этап B2
 
 По запросу пользователя от 2026-10-28 между принятым B и C001 запланирован

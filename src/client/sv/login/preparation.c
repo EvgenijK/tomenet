@@ -19,7 +19,8 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
     p->owner=flow;p->lua=flow->options.lua;
     p->root=SDL_strdup(flow->options.root?flow->options.root:flow->profile_root);
     p->library=SDL_strdup(flow->options.library?flow->options.library:"");
-    if (flow->options.preferences) p->application=sv_preferences_clone(flow->options.preferences,true);
+    const SvPreferences *application=sv_login_flow_render_preferences(flow);
+    if (application) p->application=sv_preferences_clone(application,true);
     p->app=sv_app_create((SvAlertSink){0});
     if (!p->root || !p->library || !p->app ||
         (flow->options.preferences && !p->application) ||
@@ -75,14 +76,18 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
     }
     if(flow->options.effective_text_font)SDL_strlcpy(p->resources.effective_text_font,
         flow->options.effective_text_font,sizeof(p->resources.effective_text_font));
-    if(flow->options.map_font)p->resources.map_font=*flow->options.map_font;
+    const SvMapFont *map_font=sv_login_flow_render_map(flow);
+    if(map_font)p->resources.map_font=*map_font;
     if(character)sv_map_font_definitions(&p->resources.map_font.definitions,character);
-    p->resources.effective_graphics=flow->options.graphics_mode;
-    if(flow->options.graphics_tiles)SDL_strlcpy(p->resources.effective_tiles,
-        flow->options.graphics_tiles,sizeof(p->resources.effective_tiles));
-    p->graphics=flow->options.graphics_owner;
+    p->view.prefix_config=sv_login_startup_prefix_config(flow->attempt.login);
+    p->resources.effective_graphics=(int)p->view.prefix_config.graphics;
+    p->graphics=sv_login_flow_render_graphics(flow);
+    const char *tiles=p->graphics?sv_graphics_name(p->graphics):flow->options.graphics_tiles;
+    if(tiles)SDL_strlcpy(p->resources.effective_tiles,tiles,sizeof(p->resources.effective_tiles));
     memcpy(p->view.version,sv_login_version(flow->attempt.login),sizeof(p->view.version));
     p->view.prefix_config=sv_login_startup_prefix_config(flow->attempt.login);
+    if(*flow->attempt.rendering_notice && sv_app_notice(p->app,app_generation,
+        flow->attempt.rendering_notice)!=SV_OK)goto fail;
     if(flow->options.live_map) {
         SvMapDecodeConfig map={.graphics=p->view.prefix_config.graphics,
             .char_transfer_bytes=p->view.prefix_config.char_transfer_bytes,
@@ -172,6 +177,10 @@ void sv_session_preparation_destroy(SvSessionPreparation *p)
     /* Revoke borrowed setup/preferences/control bindings before their owning
      * flow releases storage, including external retained-handle teardown. */
     if(p->app)(void)sv_app_close(p->app);
+    /* Native map borrows attempt graphics; release its caches before flow
+     * destruction releases the compatible owner. */
+    sv_graphics_reset_renderer(p->graphics);
+    if(p->destroy_native)p->destroy_native(p->native_owner);
     SvLoginFlow *flow=p->owner;
     if(flow) { flow->preparation=NULL;sv_login_flow_destroy(flow); }
     sv_app_destroy(p->app);
@@ -181,7 +190,6 @@ void sv_session_preparation_destroy(SvSessionPreparation *p)
     sv_live_control_clear(&p->control);
     sv_live_bytes_clear(p->input,sizeof(p->input));
     if(p->owns_lua)sv_lua_reload_destroy(p->lua);
-    if(p->destroy_native)p->destroy_native(p->native_owner);
     SDL_free(p->root);SDL_free(p->library);free(p);
 }
 

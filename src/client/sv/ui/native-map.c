@@ -9,6 +9,7 @@ struct SvNativeMap {
     SvFont *text_font,*map_font;
     SvGraphics *graphics;
     SvMapRenderer *map_renderer;
+    SvOverviewUi *overview;
     SvMapGeometry geometry;
     SvHudPresentation hud;
     SvHudPreferences preferences;
@@ -39,7 +40,8 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
     if(!app||!r||!text||!map||!config)return NULL;
     SvNativeMap *n=calloc(1,sizeof(*n));if(!n)return NULL;
     n->app=app;n->renderer=r;n->text_font=text;n->map_font=map;n->graphics=graphics;
-    n->map_renderer=sv_map_renderer_create();if(!n->map_renderer){free(n);return NULL;}
+    n->map_renderer=sv_map_renderer_create();n->overview=sv_overview_ui_create();
+    if(!n->map_renderer||!n->overview){sv_native_map_destroy(n);return NULL;}
     n->preferences=sv_hud_preferences(config,options);
     n->filter=sv_resource_filter(config->pcf_filter,SV_RESOURCE_NEAREST);
     memcpy(n->palette,config->palette,sizeof(n->palette));n->font_generation=1;n->focused=true;
@@ -47,9 +49,9 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
     return n;
 }
 void sv_native_map_reset(SvNativeMap *n)
-{if(n){sv_map_renderer_reset(n->map_renderer);sv_graphics_reset_renderer(n->graphics);}}
+{if(n){sv_map_renderer_reset(n->map_renderer);sv_overview_ui_reset(n->overview);sv_graphics_reset_renderer(n->graphics);}}
 void sv_native_map_destroy(SvNativeMap *n)
-{if(n){sv_map_renderer_destroy(n->map_renderer);free(n);}}
+{if(n){sv_map_renderer_destroy(n->map_renderer);sv_overview_ui_destroy(n->overview);free(n);}}
 static int visual(void *context,SDL_Renderer *r,const SvMapVisual *v,const SDL_FRect *rect,SDL_Color colour)
 {SvNativeMap *n=context;return sv_graphics_draw(n->graphics,r,v->glyph,rect,colour,(SDL_Color){0,0,0,255});}
 static SDL_Color colour(void *context,unsigned char attribute,int x,int y,bool terrain)
@@ -104,13 +106,29 @@ static bool notice(SvNativeMap *n,const char *value,float scale,float y)
     }
     return true;
 }
+static bool foreground(void *context,SvAppView view)
+{
+    SvNativeMap *n=context;
+    float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
+    float ui_scale=scale*(n->preferences.ui_scale_percent>0?n->preferences.ui_scale_percent/100.f:1);
+    return sv_overview_ui_locate(n->overview,view,n->renderer,n->text_font,
+        (SDL_FRect){n->geometry.bounds.x,n->geometry.bounds.y,n->geometry.bounds.w,n->geometry.bounds.h},ui_scale,sv_app_map_effects(n->app))&&
+        sv_overview_ui_draw(n->overview,n->app,n->renderer,n->text_font,n->map_font,
+            n->graphics,view,ui_scale,n->filter);
+}
 bool sv_native_map_draw(void *context,SvAppView view)
 {
     SvNativeMap *n=context;if(!n||view.generation!=sv_app_view(n->app).generation)return false;
+    /* A new map primary replaces Character; closing it must not resurrect the
+     * already-replaced primary. Server requests merely suspend this owner. */
+    if(view.map_interaction.overview||view.map_interaction.locate)n->hud.character_open=false;
     float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
-    if(!sv_hud_draw_scene(&n->hud,n->renderer,n->text_font,view,n->preferences,scale,
-        n->font_generation,background,n))return false;
-    if(view.notice[0]&&!notice(n,view.notice,scale,n->geometry.bounds.y+8+(view.paused?24*scale:0)))return false;
+    if(!sv_hud_draw_scene_layered(&n->hud,n->renderer,n->text_font,view,n->preferences,scale,
+        n->font_generation,background,n,foreground,n))return false;
+    /* Overview lays out its own feedback band; other map contexts retain the
+     * ordinary notice owner. Do not paint through the overview title. */
+    if(view.notice[0]&&!view.map_interaction.overview&&
+       !notice(n,view.notice,scale,n->geometry.bounds.y+8+(view.paused?24*scale:0)))return false;
     if(view.paused) {
         SDL_Surface *s=sv_font_render_surface(n->text_font,"Paused - press a key to continue",12,
             scale,(SDL_Color){235,235,235,255},false);
@@ -133,6 +151,13 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
     if(event->type==SDL_EVENT_KEY_DOWN&&view.context==SV_CONTEXT_GAME&&!view.paused)
         n->focus_visible=true;
     if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN)n->focus_visible=false;
+    if(sv_overview_ui_event(n->overview,n->app,n->renderer,event)){
+        sv_app_map_hover(n->app,view.generation,0,0,false);return true;
+    }
+    if(view.map_interaction.overview||view.map_interaction.locate){
+        if(event->type==SDL_EVENT_MOUSE_MOTION)sv_app_map_hover(n->app,view.generation,0,0,false);
+        return false;
+    }
     if(sv_hud_event(&n->hud,view,event)){
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;
     }
@@ -159,3 +184,4 @@ SvResult sv_native_map_tick(SvNativeMap *n,uint64_t now)
     return sv_app_tick_map(n->app,sv_app_view(n->app).generation,now);
 }
 const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *n){return n?&n->geometry:NULL;}
+const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *n){return n?sv_overview_ui_layout(n->overview):NULL;}

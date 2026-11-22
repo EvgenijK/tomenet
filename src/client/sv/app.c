@@ -1,5 +1,6 @@
 #include "app.h"
 #include "protocol/protocol.h"
+#include "input/key-encoding.h"
 #include <stdlib.h>
 #include <string.h>
 typedef struct SvAppOperation {
@@ -26,6 +27,7 @@ struct SvApp {
     SvInputRouter input;
     SvInputBindings bindings;
     SvKeymap keymap;
+    SvMapInteraction map_input;
     SvQuantity quantity;
     SvServerRequestInput server_input;
     SvCommand command;
@@ -37,6 +39,32 @@ struct SvApp {
     uint64_t input_started_ns, input_sequence;
 };
 static SvResult accepts(const SvApp *app, uint64_t generation);
+static void map_context(SvApp *app)
+{
+    app->view.map_interaction=app->map_input.view;
+    if(app->view.request.pending||app->view.temporary.store_open||
+       app->view.temporary.document_open||app->view.temporary.sell_pending)
+        app->keymap.prefix=0;
+    if(app->view.request.pending)return;
+    SvInputContext context=app->map_input.view.overview?SV_CONTEXT_OVERVIEW:
+        (app->map_input.view.locate || (app->map_input.view.pending &&
+          app->map_input.pending_action==SV_MAP_LOCATE))?SV_CONTEXT_LOCATE:
+        (app->quantity.active||app->quantity.completed)?SV_CONTEXT_QUANTITY:SV_CONTEXT_GAME;
+    if(context!=SV_CONTEXT_GAME)app->keymap.prefix=0;
+    app->input.context=app->view.context=context;
+}
+static SvResult pump_map(SvApp *app)
+{
+    SvOverview *overview=sv_session_overview(app->session);
+    if(!overview)return SV_WAITING;
+    sv_map_interaction_sync(&app->map_input,overview,sv_session_hud(app->session));
+    SvResult result=SV_WAITING;
+    if(!app->view.paused&&!app->view.request.pending&&!app->view.temporary.store_open&&
+       !app->view.temporary.document_open)
+        result=sv_map_interaction_tick(&app->map_input,overview,app->protocol,
+            sv_session_hud(app->session),sv_map_rows(sv_session_map(app->session)));
+    map_context(app);return result;
+}
 static uint64_t now(SvApp *app)
 {
     return app->observer.now ? app->observer.now(app->observer.context) : 0;
@@ -86,6 +114,8 @@ static void release_session(SvApp *app)
     sv_protocol_destroy(app->protocol); app->protocol = NULL;
     sv_session_destroy(app->session); app->session = NULL;
     app->input = (SvInputRouter){0};
+    sv_map_interaction_reset(&app->map_input,0);
+    app->view.map_interaction=(SvMapInteractionView){0};
     app->keymap.prefix = app->keymap.last_direction = 0;
     sv_quantity_reset(&app->quantity);
     memset(&app->server_input,0,sizeof(app->server_input));
@@ -159,6 +189,8 @@ SvResult sv_app_open(SvApp *app, const int version[6])
     if (next_session_generation == UINT64_MAX) return SV_INVALID;
     release_session(app);
     app->view.generation=++next_session_generation;
+    sv_map_interaction_reset(&app->map_input,app->view.generation);
+    app->view.map_interaction=app->map_input.view;
     app->view.status = (SvStatus){0};
     app->view.hud = (SvHud){.generation = app->view.generation};
     app->view.executor_failed = 0;
@@ -193,6 +225,7 @@ SvAppView sv_app_view(const SvApp *app)
     SvAppView view = app->view;
     view.quantity_active = app->quantity.active;
     view.quantity_completed = app->quantity.completed;
+    view.roguelike=app->keymap.rogue;
     return view;
 }
 SvResult sv_app_configure_map(SvApp *app,uint64_t generation,const SvMapDecodeConfig *config)
@@ -214,6 +247,37 @@ bool sv_app_at_packet_boundary(const SvApp *app)
 { return app&&app->protocol&&sv_protocol_at_packet_boundary(app->protocol); }
 const SvMap *sv_app_map(const SvApp *app)
 { return app && app->view.active?sv_session_map(app->session):NULL; }
+const SvOverview *sv_app_overview(const SvApp *app)
+{return app&&app->view.active?sv_session_overview(app->session):NULL;}
+SvResult sv_app_map_action(SvApp *app,uint64_t generation,SvMapAction action,int x,int y)
+{
+    SvResult result=accepts(app,generation);if(result!=SV_OK)return result;
+    if(app->view.paused||app->view.request.pending||app->quantity.active||app->quantity.completed||
+       app->view.temporary.store_open||app->view.temporary.document_open)return SV_BUSY;
+    if(!sv_session_overview(app->session))return SV_UNSUPPORTED;
+    uint64_t revision=app->map_input.view.revision;
+    bool was_overview=app->map_input.view.overview;
+    result=sv_map_interaction_action(&app->map_input,sv_session_overview(app->session),
+        app->protocol,sv_session_hud(app->session),sv_map_rows(sv_session_map(app->session)),action,x,y);
+    map_context(app);
+    if(was_overview&&!app->map_input.view.overview){
+        /* Equivalent to the baseline owner returning through Flush_queue:
+         * release deferred ingress in order, never clear outgoing bytes. */
+        if(app->control_sink.resume){
+            app->busy=1;app->control_sink.resume(app->control_sink.context,generation,0);app->busy=0;
+        }
+    }
+    if(revision!=app->map_input.view.revision)publish(app,SV_PRESENT_MAP,now(app),0,1);
+    return result;
+}
+SvResult sv_app_execute_map(SvApp *app,uint64_t generation)
+{
+    SvResult result=accepts(app,generation);if(result!=SV_OK)return result;
+    uint64_t revision=app->map_input.view.revision;
+    result=pump_map(app);
+    if(revision!=app->map_input.view.revision)publish(app,SV_PRESENT_MAP,now(app),0,0);
+    return result==SV_BUSY||result==SV_BACKPRESSURE?SV_WAITING:result;
+}
 bool sv_app_map_direct(const SvApp *app,int x,int y,SvMapCell *out)
 { return app && app->view.active && sv_session_map_direct(app->session,x,y,out); }
 SvMapEffects *sv_app_map_effects(SvApp *app)
@@ -445,6 +509,7 @@ static SvResult refresh_request(SvApp *app)
         (void)sv_input_sync(&app->input, app->view.request, &reply);
     } else if (result != SV_WAITING) return result;
     app->view.context = app->input.context;
+    map_context(app);
     return SV_OK;
 }
 SvResult sv_app_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned char key)
@@ -604,7 +669,53 @@ static bool local_command(const SvApp *app, unsigned char command)
     default: return false;
     }
 }
-static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key)
+static SvResult physical_key(const SvApp *app,const unsigned char *bytes,size_t size,
+    bool prompt,bool map_active,bool field,unsigned char *key)
+{
+    if(field)return sv_input_physical_field(&app->bindings,bytes,size,key);
+    SvPhysicalMatch match=SV_PHYSICAL_UNMATCHED;
+    SvResult result=map_active?
+        sv_input_physical_match(&app->bindings,bytes,size,prompt,key,&match):
+        sv_input_physical(&app->bindings,bytes,size,prompt,key);
+    if(map_active&&match==SV_PHYSICAL_BLOCKED)return SV_WAITING;
+    if(result==SV_WAITING&&map_active&&match==SV_PHYSICAL_UNMATCHED&&
+       size>2&&bytes[0]==31&&bytes[1]=='_') {
+        int direction=0;
+        switch(sv_physical_symbol(bytes,size)) {
+        case 0xff52:case 0xff97:direction=8;break;
+        case 0xff54:case 0xff99:direction=2;break;
+        case 0xff51:case 0xff96:direction=4;break;
+        case 0xff53:case 0xff98:direction=6;break;
+        case 0xff95:case 0xff50:direction=7;break;
+        case 0xff9c:case 0xff57:direction=1;break;
+        case 0xff55:case 0xff9a:direction=9;break;
+        case 0xff56:case 0xff9b:direction=3;break;
+        case 0xff9d:direction=5;break;
+        }
+        if(direction){*key=(unsigned char)('0'+direction);result=SV_OK;}
+    }
+    return result;
+}
+bool sv_app_map_entry_key(const SvApp *app,const unsigned char *bytes,size_t size)
+{
+    if(!app||!app->view.active||app->view.request.pending||app->view.paused||
+       app->view.context!=SV_CONTEXT_GAME||app->view.temporary.store_open||
+       app->view.temporary.document_open||app->view.temporary.sell_pending)return false;
+    unsigned char key;
+    if(physical_key(app,bytes,size,false,false,false,&key)!=SV_OK)return false;
+    if(app->keymap.prefix)return true;
+    SvKeymap map=app->keymap;SvCommand command;
+    SvResult result=sv_keymap_key(&map,key,&command);
+    return (result==SV_WAITING&&map.prefix)||
+        (result==SV_OK&&(command.command=='M'||command.command=='L'));
+}
+SvResult sv_app_cancel_map_entry(SvApp *app,uint64_t generation)
+{
+    SvResult result=accepts(app,generation);
+    if(result==SV_OK)app->keymap.prefix=0;
+    return result;
+}
+static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key, bool map_entry_only)
 {
     if (app->quantity.active) {
         sv_quantity_key(&app->quantity, key);
@@ -617,7 +728,15 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key)
     if (result != SV_OK) return result;
     if (command.command == 27 || command.command == '-' || command.command == 13)
         return SV_OK;
+    bool direct_redraw=key==18&&command.command==18&&!before.prefix;
+    if(map_entry_only&&command.command!='M'&&command.command!='L'&&!direct_redraw)return SV_WAITING;
     if (local_command(app, command.command)) {
+        if((command.command=='M'||command.command=='L')&&sv_session_overview(app->session)) {
+            result=sv_app_map_action(app,generation,command.command=='M'?SV_MAP_OPEN_LOCAL:SV_MAP_LOCATE,0,0);
+            if(result==SV_BACKPRESSURE||result==SV_BUSY)app->keymap=before;
+            return result;
+        }
+        if(map_entry_only&&!direct_redraw)return SV_WAITING;
         app->command = command;
         app->command_pending = true;
         if (command.command == 18) {
@@ -631,10 +750,15 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key)
     if (result == SV_BACKPRESSURE) app->keymap = before;
     return result;
 }
-SvResult sv_app_physical(SvApp *app, uint64_t generation, const unsigned char *bytes, size_t size)
+static SvResult physical_input(SvApp *app, uint64_t generation,
+    const unsigned char *bytes, size_t size, bool map_entry_only, bool repeat)
 {
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
+    bool map_active=app->view.context==SV_CONTEXT_OVERVIEW||app->view.context==SV_CONTEXT_LOCATE;
+    if(repeat&&(!map_active||app->view.paused||app->view.request.pending||
+       app->quantity.active||app->quantity.completed||app->view.temporary.store_open||
+       app->view.temporary.document_open||app->view.temporary.sell_pending))return SV_WAITING;
     if (app->view.paused) {
         unsigned char acknowledgement;
         result = sv_input_physical(&app->bindings, bytes, size, false, &acknowledgement);
@@ -643,11 +767,10 @@ SvResult sv_app_physical(SvApp *app, uint64_t generation, const unsigned char *b
     }
     unsigned char key;
     bool prompt = app->view.request.pending;
-    result = (prompt&&sv_server_request_editable(app->view.request.kind))||
-        (!prompt && !app->view.temporary.store_open && !app->view.temporary.document_open &&
-            (app->quantity.active || app->quantity.completed)) ?
-        sv_input_physical_field(&app->bindings, bytes, size, &key) :
-        sv_input_physical(&app->bindings, bytes, size, prompt, &key);
+    bool field=(prompt&&sv_server_request_editable(app->view.request.kind))||
+        (!prompt&&!app->view.temporary.store_open&&!app->view.temporary.document_open&&
+         (app->quantity.active||app->quantity.completed));
+    result=physical_key(app,bytes,size,prompt||map_active,map_active,field,&key);
     if (result != SV_OK) return result;
     /* inkey normalizes literals after expansion. C053 owns macro WAIT96;
      * the single-byte binding API rejects it as an action. */
@@ -668,8 +791,34 @@ SvResult sv_app_physical(SvApp *app, uint64_t generation, const unsigned char *b
         return sv_app_close_temporary(app,generation,surface.document_open?
             surface.document_sequence:surface.store_sequence,surface.document_open);
     }
-    return gameplay_key(app, generation, key);
+    if(map_active) {
+        if(repeat) {
+            SvMapAction action;int direction;
+            if(!sv_map_interaction_key_action(&app->map_input,&app->keymap,key,&action,&direction)||
+               action!=SV_MAP_DIRECTION)return SV_WAITING;
+            return sv_app_map_action(app,generation,action,direction,0);
+        }
+        if(key==':'||key==20)
+            return sv_app_notice(app,generation,key==':'?"Chat is not available yet (C028).":"Screenshot capture is not available yet (C061).");
+        uint64_t revision=app->map_input.view.revision;
+        bool was_overview=app->map_input.view.overview;
+        result=sv_map_interaction_key(&app->map_input,sv_session_overview(app->session),
+            app->protocol,sv_session_hud(app->session),sv_map_rows(sv_session_map(app->session)),&app->keymap,key);
+        map_context(app);
+        if(was_overview&&!app->map_input.view.overview&&app->control_sink.resume){
+            app->busy=1;app->control_sink.resume(app->control_sink.context,generation,0);app->busy=0;
+        }
+        if(revision!=app->map_input.view.revision)publish(app,SV_PRESENT_MAP,now(app),0,1);
+        return result;
+    }
+    return gameplay_key(app, generation, key, map_entry_only);
 }
+SvResult sv_app_physical(SvApp *app,uint64_t generation,const unsigned char *bytes,size_t size)
+{ return physical_input(app,generation,bytes,size,false,false); }
+SvResult sv_app_map_entry_physical(SvApp *app,uint64_t generation,const unsigned char *bytes,size_t size)
+{ return physical_input(app,generation,bytes,size,true,false); }
+SvResult sv_app_map_repeat_physical(SvApp *app,uint64_t generation,const unsigned char *bytes,size_t size)
+{ return physical_input(app,generation,bytes,size,false,true); }
 SvResult sv_app_accept_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned char key)
 {
     uint64_t started = now(app);
@@ -799,12 +948,18 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         app->view.inventory_revision = sv_session_inventory_revision(app->session);
         app->view.temporary_data = sv_session_temporary_data(app->session);
         app->view.temporary=sv_session_temporary(app->session);
+        if(decoded.kind==SV_CHANGE_MESSAGE)
+            sv_map_interaction_message(&app->map_input,decoded.message.bytes,decoded.message.length);
+        SvResult map_result=pump_map(app);
+        if(map_result!=SV_OK&&map_result!=SV_WAITING&&map_result!=SV_BUSY&&map_result!=SV_BACKPRESSURE){
+            fail_session(app,map_result);step.result=map_result;break;
+        }
         if (app->view.identity.available) app->view.identity.generation = app->view.generation;
         SvControlState controls = sv_session_controls(app->session);
         memcpy(app->view.server_flags, controls.server_flags, sizeof(controls.server_flags));
         SvAlertEffects effects = sv_alerts_evaluate(change.status, app->options, app->attention);
         if (!sv_alerts_deliver(app->sink, effects)) app->view.executor_failed = 1;
-        SvPresentationOrigin origin = decoded.kind == SV_CHANGE_MAP ? SV_PRESENT_MAP :
+        SvPresentationOrigin origin = decoded.kind == SV_CHANGE_MAP || decoded.kind==SV_CHANGE_OVERVIEW ? SV_PRESENT_MAP :
             decoded.kind == SV_CHANGE_RENDERING ? SV_PRESENT_MAP_EFFECT :
             decoded.kind == SV_CHANGE_HUD ? SV_PRESENT_HUD :
             decoded.kind == SV_CHANGE_HP ? SV_PRESENT_HP :

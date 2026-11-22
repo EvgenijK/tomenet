@@ -1,7 +1,7 @@
 # SV-C044-002 — продуктовые font/resource settings вместо временного F6 UI
 
-Статус: planned, 2026-11-09.
-Labels: enhancement
+Статус: planned, 2026-11-09; graphics compatibility consumer уточнён, 2026-11-21.
+Labels: enhancement, ready-for-agent
 Тип: обязательная продуктовая интеграция C006 и удаление временного UI; 0 новых IDs.
 Зависимости: production resource core C006 и согласованная Settings surface C044.
 Связка: [001 — explicit preference load и общий Save owner](SV-C044-001-explicit-preference-load.md).
@@ -80,3 +80,40 @@ Canonical fonts ownership остаётся C006; общий Settings outcome all
 C044. C056 сохраняет собственные configuration outcomes, но его будущая приёмка
 не откладывает удаление временного UI за границы C044. План не заявляет runtime
 PASS или приёмку C044 и не переоткрывает C006 автоматически.
+
+## Graphics version compatibility — follow-up 2026-11-21
+
+Source audit [C015](../c015/parity-audit.md) подтвердил отдельный actual consumer
+gap. По решению пользователя2026-11-21 текущие startup и live fixes выполняются
+в [C015-010](../c015/SV-C015-010-graphics-version-compatibility.md); принятый
+C011 не получает новых работ. Эта задача подключает уже исправленный owner к
+будущему продуктовому Settings UI и проверяет его consumer, без нового
+compatibility алгоритма или дублирования текущего fix. Реализация/PASS пока
+не заявлены, canonical IDs не добавляются.
+
+SDL3 `src/client/c-util.c:14201–14212` отклоняет live graphics при peer<4.8.1 и
+dual-mask2 при peer<4.9.2.1 **до** отправки mode update/публикации. Startup в
+`c-init.c:4256–4268` вместо этого понижает effective mode. SV actual candidate
+`login/native-run.c:907–921` готовит ресурсы и вызывает
+`protocol/login.c:366–384` sv_login_update_rendering, где version gate отсутствует;
+resources/report могут остаться unsupported, хотя wire decoder читает single-mask.
+Точное основание и source matrix —
+[render audit R03](../../../.scratch/sv-c015-parity-2026-11-21/render-audit.md#r03--peer-compatibility-of-graphics-mode-resource-negotiation-owner).
+
+При подключении actual Settings resource candidate использовать compatibility
+решение C015-010 до publication:
+unsupported live choice явно reject с диагностикой, сохранить прежние effective
+mode/definitions/mappings/report/decoder/native resource stack и актуальные
+игровые данные; не отправлять неподдерживаемый setup/font update и не выполнять
+скрытый downgrade принятого live stack. Requested preview/draft/error остаются
+явными по общему Settings lifecycle, без autosave или неявного исправления CFG.
+Supported live change проходит existing prepare-before-publish atomically;
+Cancel/session reset/retry не публикуют candidate другого generation.
+
+Адресно дополнить существующий production resource-caller check одним
+unsupported dual-mask live candidate и применимым old-peer graphics gate:
+предыдущий stack/bytes неизменны, диагностирован отказ. Reuse existing supported
+resource replacement/Save/Cancel check; direct version helper не заменяет actual
+caller. Не добавлять новую full suite или broad renderer matrix. Linux/invisible
+правило и ограничения проверок AGENTS сохраняются; старые default/current-peer
+PASS эту ветку не подтверждают.

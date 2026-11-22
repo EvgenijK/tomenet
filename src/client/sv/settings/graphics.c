@@ -13,7 +13,7 @@ typedef struct {
     SDL_Texture *textures[3];
 } Entry;
 struct SvGraphics {
-    int mode,tile_width,tile_height;
+    int mode,tile_width,tile_height,width,height;
     char name[SV_SETTINGS_TEXT_MAX];
     Sheet sheets[SHEETS];
     signed char subsets[GLYPHS];
@@ -192,11 +192,12 @@ static bool validate_preparation(SvGraphics *g,int width,int height)
 }
 static void policy_generation(SvGraphics *g,int width,int height)
 {
+    g->width=width;g->height=height;
     g->generation=hash(g->preparation.source_generation,&g->preparation.profile_generation,sizeof(uint64_t));
     int key[]={g->mode,(int)g->preparation.filter,g->preparation.outline_radius,width,height};
     g->generation=hash(g->generation,key,sizeof(key));
 }
-SvGraphics *sv_graphics_reprepare(const SvGraphics *active,SvResourceFilter filter,
+static SvGraphics *reprepare_mode(const SvGraphics *active,int mode,SvResourceFilter filter,
     int outline,int width,int height,char *error,size_t error_size)
 {
     error_text(error,error_size,"");
@@ -210,12 +211,53 @@ SvGraphics *sv_graphics_reprepare(const SvGraphics *active,SvResourceFilter filt
         g->sheets[i].image=SDL_DuplicateSurface(active->sheets[i].image);
         if(!g->sheets[i].image)goto failure;
     }
-    g->preparation.filter=filter;g->preparation.outline_radius=outline;
+    g->mode=mode;g->preparation.filter=filter;g->preparation.outline_radius=outline;
     policy_generation(g,width,height);
     if(validate_preparation(g,width,height))return g;
 failure:
     error_text(error,error_size,"Graphics reprepare failed; previous stack retained");
     sv_graphics_destroy(g);return NULL;
+}
+SvGraphics *sv_graphics_reprepare(const SvGraphics *active,SvResourceFilter filter,
+    int outline,int width,int height,char *error,size_t error_size)
+{
+    return reprepare_mode(active,sv_graphics_mode(active),filter,outline,width,height,error,error_size);
+}
+
+void sv_graphics_session_dispose(SvGraphicsSession *s)
+{
+    if(!s)return;
+    sv_graphics_destroy(s->graphics);sv_preferences_destroy(s->preferences);
+    memset(s,0,sizeof(*s));
+}
+bool sv_graphics_session_prepare(SvGraphicsSession *out,const int version[6],
+    const SvGraphics *active,const SvMapFont *map,const SvPreferences *application,
+    const SvPreferences *font_base,size_t tail_record,char *error,size_t error_size)
+{
+    if(!out)return false;
+    memset(out,0,sizeof(*out));error_text(error,error_size,"");
+    int mode=sv_visual_graphics_mode(version,sv_graphics_mode(active));
+    if(!active || !map || !application || mode<0)goto failure;
+    SvGraphicsSession candidate={.map=*map};
+    if(!mode && sv_graphics_mode(active))
+        candidate.preferences=sv_preferences_font_visuals(application,font_base,tail_record,NULL);
+    else candidate.preferences=sv_preferences_clone(application,true);
+    if(!candidate.preferences)goto failed_candidate;
+    if(mode)candidate.graphics=reprepare_mode(active,mode,active->preparation.filter,
+        active->preparation.outline_radius,active->width,active->height,error,error_size);
+    else {
+        SvSettingsConfig disabled={.graphics=0,.graphics_force_outline=active->preparation.outline_radius};
+        candidate.graphics=sv_graphics_prepare(map->user,map->library,&disabled,candidate.preferences,
+            NULL,active->width,active->height,error,error_size);
+    }
+    if(!candidate.graphics)goto failed_candidate;
+    sv_graphics_cache_policy(candidate.graphics,active->disable_tile_cache,active->disable_tileset_cache);
+    sv_map_font_definitions(&candidate.map.definitions,candidate.preferences);
+    *out=candidate;return true;
+failed_candidate:
+    sv_graphics_session_dispose(&candidate);
+failure:
+    error_text(error,error_size,"Cannot prepare server-compatible graphics resource stack");return false;
 }
 SvGraphics *sv_graphics_prepare(const char *user,const char *library,const SvSettingsConfig *config,
     SvPreferences *preferences,const SvPreferenceContext *context,int width,int height,char *error,size_t error_size)
@@ -327,6 +369,11 @@ SvPreferenceResult sv_graphics_bootstrap(SvPreferences *preferences,const SvPref
     if(!b || !b->map || !b->config || !b->active)return (SvPreferenceResult){SV_PREF_FATAL,0,1};
     SvPreferenceResult result=sv_map_font_bootstrap(preferences,context,b->map);
     if(result.status==SV_PREF_FATAL || result.status==SV_PREF_UNAVAILABLE)return result;
+    if(b->font_base) {
+        SvPreferences *snapshot=sv_preferences_clone(preferences,false);
+        if(!snapshot)return (SvPreferenceResult){SV_PREF_FATAL,0,1};
+        sv_preferences_destroy(*b->font_base);*b->font_base=snapshot;
+    }
     size_t before=sv_preferences_diagnostic_count(preferences);
     SvGraphics *candidate=sv_graphics_prepare(b->map->user,b->map->library,b->config,
         preferences,context,b->width,b->height,b->error,sizeof(b->error));
@@ -338,6 +385,7 @@ SvPreferenceResult sv_graphics_bootstrap(SvPreferences *preferences,const SvPref
         result.status=SV_PREF_PARTIAL;++result.diagnostics;
     }
     if(!candidate)return (SvPreferenceResult){SV_PREF_FATAL,0,1};
+    if(b->tail_record)*b->tail_record=sv_preferences_record_count(preferences);
     size_t diagnostics=sv_preferences_diagnostic_count(preferences)-before;
     if(diagnostics){result.status=SV_PREF_PARTIAL;result.diagnostics+=(unsigned)diagnostics;}
     if(*b->error && sv_graphics_mode(candidate)) {

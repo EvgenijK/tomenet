@@ -10,6 +10,8 @@
 typedef struct {
     unsigned char sending[32 * 1024];
     size_t size, sent;
+    bool play_output;
+    uint64_t play_reply_deadline;
     unsigned char *remaining;
     size_t remaining_size, remaining_at;
 } SvSessionWire;
@@ -45,6 +47,8 @@ typedef struct {
     SvInputHistory *history;
     /* Character records/effects belong to this attempt's generation. */
     SvPreferences *preferences;
+    SvGraphicsSession rendering; /* Owned only for a peer compatibility downgrade. */
+    char rendering_notice[160];
     bool dna_saved;
     SvSocketState state;
     SvResult connection_failure, session_error;
@@ -95,4 +99,7 @@ void sv_login_flow_login_result(SvLoginFlow *, SvLoginInputResult);
 void sv_login_flow_birth_result(SvLoginFlow *, SvBirthInputResult);
 void sv_login_flow_finish_tick(SvLoginFlow *);
 void sv_login_flow_end_attempt(SvLoginFlow *);
+const SvPreferences *sv_login_flow_render_preferences(const SvLoginFlow *);
+const SvMapFont *sv_login_flow_render_map(const SvLoginFlow *);
+SvGraphics *sv_login_flow_render_graphics(const SvLoginFlow *);
 #endif

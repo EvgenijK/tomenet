@@ -68,9 +68,16 @@ bool sv_hud_draw(SvHudPresentation *, SDL_Renderer *, SvFont *, SvAppView,
 /* Session background is drawn after clear and before HUD/primary surfaces.
  * Area uses output pixels; it excludes both persistent side panels. */
 typedef bool (*SvHudBackground)(void *, SDL_FRect area);
+typedef bool (*SvHudForeground)(void *, SvAppView);
 bool sv_hud_draw_scene(SvHudPresentation *, SDL_Renderer *, SvFont *, SvAppView,
     SvHudPreferences, float display_scale, uint64_t font_revision,
     SvHudBackground background, void *context);
+/* Optional primary surface after HUD, before server-request/temporary dialogs. */
+bool sv_hud_draw_scene_layered(SvHudPresentation *,SDL_Renderer *,SvFont *,SvAppView,
+    SvHudPreferences,float display_scale,uint64_t font_revision,
+    SvHudBackground,void *,SvHudForeground,void *);
+/* Existing forged theme for another native primary surface; area is output pixels. */
+bool sv_hud_surface(SDL_Renderer *, SDL_FRect area, float output_scale);
 /* Caller routes events here only in ordinary game input. Pending requests retain ownership. */
 bool sv_hud_event(SvHudPresentation *, SvAppView, const SDL_Event *);
 #endif

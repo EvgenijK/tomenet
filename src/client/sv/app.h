@@ -7,6 +7,7 @@
 #include "input/keymap.h"
 #include "input/quantity.h"
 #include "input/server-request.h"
+#include "input/map-interaction.h"
 #include "protocol/protocol.h"
 #include "ui/flush-policy.h"
 typedef struct SvApp SvApp;
@@ -29,7 +30,9 @@ typedef struct {
     SvKeyRequest request;
     SvServerRequestDraft request_draft;
     SvTemporarySurfaces temporary;
+    SvMapInteractionView map_interaction;
     SvInputContext context;
+    bool roguelike;
     uint32_t server_flags[4];
     uint64_t pause_sequence, flush_sequence;
     uint64_t flush_due_ms;
@@ -98,6 +101,18 @@ SvResult sv_app_configure_map(SvApp *, uint64_t generation, const SvMapDecodeCon
 bool sv_app_supports_packet(const SvApp *, unsigned char type);
 bool sv_app_at_packet_boundary(const SvApp *);
 const SvMap *sv_app_map(const SvApp *);
+const SvOverview *sv_app_overview(const SvApp *);
+/* Semantic map actions share the keyboard/mouse production owner. Accepted
+ * actions retain one bounded continuation through output pressure/burst drain. */
+SvResult sv_app_map_action(SvApp *,uint64_t generation,SvMapAction,int x,int y);
+SvResult sv_app_execute_map(SvApp *,uint64_t generation);
+bool sv_app_map_entry_key(const SvApp *,const unsigned char *bytes,size_t size);
+/* Live host admits only M/L and their existing C005 prefix continuations in
+ * GAME. Unsupported completions consume the prefix without raw dispatch. */
+SvResult sv_app_map_entry_physical(SvApp *, uint64_t generation, const unsigned char *, size_t);
+/* Only a resolved map DIRECTION may repeat; bindings retain prompt policy. */
+SvResult sv_app_map_repeat_physical(SvApp *, uint64_t generation, const unsigned char *, size_t);
+SvResult sv_app_cancel_map_entry(SvApp *, uint64_t generation);
 /* Current direct display cell, applied before weather/indicators; no TTL. */
 bool sv_app_map_direct(const SvApp *, int x, int y, SvMapCell *);
 SvMapEffects *sv_app_map_effects(SvApp *);

@@ -55,6 +55,7 @@ SV_CLIENT_OBJECTS += protocol/startup-prefix.o protocol/lifecycle.o
 SV_CLIENT_OBJECTS += protocol/status-update.o protocol/map-update.o
 SV_CLIENT_OBJECTS += protocol/temporary-passive.o protocol/temporary-collections.o protocol/server-request.o input/server-request.o
 SV_CLIENT_OBJECTS += ui/hud.o ui/hud-icons.o ui/native-map.o
+SV_CLIENT_OBJECTS += protocol/overview.o session/overview.o input/map-interaction.o ui/overview.o
 # Existing Lua 4 engine, compiled into this SV build directory only.
 SV_LUA_NAMES := lapi lcode ldebug ldo lfunc lgc llex lmem lobject lparser lstate lstring ltable ltm lundump lvm lzio lauxlib lbaselib ldblib lstrlib
 SV_LUA_OBJECTS := $(addprefix $(SV_OUT)/lua-engine/,$(addsuffix .o,$(SV_LUA_NAMES)))
@@ -104,7 +105,7 @@ $(SV_OUT)/checks/first-session.o: ../tests/sv/first-session.c makefile.sv | chec
 	@mkdir -p $(dir $@)
 	$(SV_CC) $(SV_CFLAGS) $(SV_CORE_PLATFORM) -DSV_C011_TEST_WRAPPERS -Wno-deprecated-non-prototype -MMD -MP -c $< -o $@
 $(SV_OUT)/checks/first-session: $(SV_OUT)/checks/first-session.o $(filter-out $(SV_OUT)/main.o,$(SV_OBJECTS))
-	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections -Wl,--wrap=sv_endpoint_draw -Wl,--wrap=sv_native_controls_step -Wl,--wrap=sv_native_input -Wl,--wrap=SDL_RenderPresent -Wl,--wrap=sv_native_map_draw -Wl,--wrap=sv_login_flow_take_preparation $^ $(SV_LIBS) -o $@
+	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections -Wl,--wrap=sv_endpoint_draw -Wl,--wrap=sv_native_controls_step -Wl,--wrap=sv_native_input -Wl,--wrap=SDL_RenderPresent -Wl,--wrap=sv_native_map_draw -Wl,--wrap=sv_native_map_create -Wl,--wrap=sv_login_flow_take_preparation $^ $(SV_LIBS) -o $@
 -include $(SV_OUT)/checks/first-session.d
 # C012 focused core check links the production app/model/decoder closure.
 .PHONY: sv-status-check
@@ -127,3 +128,20 @@ $(SV_OUT)/checks/map-ingress.o: ../tests/sv/map-ingress.c makefile.sv | check-de
 $(SV_OUT)/checks/map-ingress: $(SV_OUT)/checks/map-ingress.o $(filter-out $(SV_OUT)/main.o,$(SV_OBJECTS))
 	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections $^ $(SV_LIBS) -o $@
 -include $(SV_OUT)/checks/map-ingress.d
+# C015 focused checks share the actual production decoder/model/input closure.
+.PHONY: sv-overview-check sv-map-interaction-check
+sv-overview-check: $(SV_OUT)/checks/overview
+	@echo "SV_OVERVIEW_CHECK=$(abspath $<)"
+sv-map-interaction-check: $(SV_OUT)/checks/map-interaction
+	@echo "SV_MAP_INTERACTION_CHECK=$(abspath $<)"
+$(SV_OUT)/checks/overview.o: ../tests/sv/overview.c makefile.sv | check-deps
+	@mkdir -p $(dir $@)
+	$(SV_CC) $(SV_CFLAGS) $(SV_CORE_PLATFORM) -Wno-deprecated-non-prototype -MMD -MP -c $< -o $@
+$(SV_OUT)/checks/map-interaction.o: ../tests/sv/map-interaction.c makefile.sv | check-deps
+	@mkdir -p $(dir $@)
+	$(SV_CC) $(SV_CFLAGS) $(SV_CORE_PLATFORM) -Wno-deprecated-non-prototype -MMD -MP -c $< -o $@
+$(SV_OUT)/checks/overview: $(SV_OUT)/checks/overview.o $(filter-out $(SV_OUT)/main.o,$(SV_OBJECTS))
+	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections $^ $(SV_LIBS) -o $@
+$(SV_OUT)/checks/map-interaction: $(SV_OUT)/checks/map-interaction.o $(filter-out $(SV_OUT)/main.o,$(SV_OBJECTS))
+	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections $^ $(SV_LIBS) -o $@
+-include $(SV_OUT)/checks/overview.d $(SV_OUT)/checks/map-interaction.d

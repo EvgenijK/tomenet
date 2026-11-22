@@ -108,6 +108,8 @@ typedef struct {
     const SvSettingsConfig *client_config;
     const char *effective_text_font;
     SvGraphics *graphics_owner;
+    const SvPreferences *graphics_font_base; /* Borrowed immutable font stage. */
+    size_t graphics_tail_record; /* First record after application graphics. */
     /* Ordinary invocation data is reduced by the production settings owner. */
     int startup_argc;
     char *const *startup_argv;

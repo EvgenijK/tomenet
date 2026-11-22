@@ -2004,3 +2004,73 @@ draw/cleanup старых textures, прежние icons/scale; scoped Linux pro
 - Необходимые проверки при отдельной реализации: границы79/80/159 bytes,
   кодировка, точный NUL и отсутствие повреждения следующего packet; пользовательские
   submit/cancel и совместимость версий клиента/сервера.
+
+## SV-IMP-011 — Согласовать северные диагонали overview
+
+**Проблема:** cmd_mini_map вне selector отправляет `9/u` как north+west,
+`7/y` как north+east; внутри selector те же клавиши имеют обычные направления.
+Server direction bits подтверждают расхождение. Молчаливое исправление при
+переносе меняет behavior baseline.
+
+**Затронутый код:** `src/client/c-cmd.c:710,720` (cmd_mini_map),
+`src/server/cave.c:5616` (wild_display_mini_map), будущий SV overview interaction.
+
+**Предложение:** отдельно согласовать нормативные diagonals и необходимость
+изменения legacy/SV. До решения в C015 сохранять активный wire baseline;
+не включать legacy исправление автоматически.
+
+**Статус:** предложено отдельно, 2026-11-20; найдено при планировании C015,
+код не изменён. [Source contract](tasks/c015/source-contract.md), Q3.
+
+**Необходимые проверки:** сопоставить все восемь key→bitmask→server pan направлений,
+selector on/off и оба keysets через production interaction/serializer; отдельно
+проверить сохранение forced-world mode bit. Объём дополнительных проверок
+согласовать перед реализацией.
+
+## SV-IMP-012 — Уточнить координаты selector при offscreen world marker
+
+**Проблема:** после pan world overview маркер игрока может стать border indicator,
+а активная selector formula использует его как точное положение игрока. Альтернатива
+с y_offset находится за выключенным macro и содержит фиксированную геометрию44.
+Возможны неверные absolute coordinates выбранного сектора.
+
+**Затронутый код:** `src/client/c-cmd.c:603–617`,
+`src/client/nclient.c:4462–4502`, `src/server/cave.c:5616–5900`,
+`src/common/defines-features.h:609`.
+
+**Предложение:** отдельно установить provenance origin/marker и применимость
+formula по version/normal/big geometry. Не включать legacy scrolling автоматически.
+Для C015 анализ корректности обязателен в задаче003; legacy исправление само по себе
+в scope C015 не входит. [Вопрос Q2](tasks/c015/source-contract.md).
+
+**Статус:** source/reproducer анализ выполнен, 2026-11-20: normal world,
+playerY32, два north pan, selectorY1 дают baseline54 при sender61. Это
+арифметический reproducer по source, не runtime evidence. Пользователь выбрал
+для C015 поведение текущего SDL3 с учётом server versions; известное ограничение
+сохраняется. Исправление SV/legacy отложено за пределами C015 и отдельно не
+согласовано; runtime воспроизведение и исправление не выполнены.
+
+**Необходимые проверки:** player on-screen/offscreen/invalid marker, pan и center,
+y_offset до/после4.8.1.2, normal/big map и допустимые bounds; сравнить отображённые
+координаты с sender origin. Только production-путь, объём согласовать до расширения
+существующего минимума проверок.
+
+## SV-IMP-013 — Актуализировать deferred expectations исторического preparation fixture
+
+**Проблема:** успешный `c011-preparation` в `tests/sv/first-session.c` ожидает21
+retained frames, хотя текущие session consumers уже применяют часть потока:
+identity/runtime/complete готовы, deferred3/18. Сохранённая сборка до C015-011
+и сборка после него падают на одном ожидании; тайм-аут PLAY не является причиной.
+
+**Затронутый код:** `tests/sv/first-session.c`, ветка
+`peer.mode==PEER_C011 && !c015_graphics_compat()`, retained-frame assertions.
+
+**Предложение:** отдельно сопоставить fixture с текущими владельцами packets,
+оставив точную проверку действительно deferred frames и применённых данных.
+Не менять ожидаемые числа только ради зелёного результата.
+
+**Статус:** выявлено2026-11-21; отложено, в текущий timeout fix не включено.
+Контрольное evidence — [C015-011](tasks/c015/SV-C015-011-play-reply-timeout.md).
+
+**Необходимые проверки:** production first-session, exact framing/ownership,
+retained order и отсутствие повторного применения; объём согласовать заранее.

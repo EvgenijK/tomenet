@@ -122,6 +122,11 @@ const SvPreferenceMapping *sv_preferences_mapping(const SvPreferences *, size_t)
 void sv_preferences_reset_visuals(SvPreferences *);
 /* Graphics phase keeps font R/K/F/U mappings and shared glyph identities. */
 void sv_preferences_reset_graphics(SvPreferences *);
+/* Rebase only resource visuals onto the retained font stage, then apply the
+ * already-expanded post-resource visual records. No files/effects are replayed.
+ * Caller owns the complete independent candidate, including original effects. */
+SvPreferences *sv_preferences_font_visuals(const SvPreferences *application,
+    const SvPreferences *font_base,size_t tail_record,const SvPreferenceContext *);
 const SvPreferenceKeymapRecord *sv_preferences_keymap_record(const SvPreferences *, size_t);
 /* Baseline c_subtileset is glyph-indexed and shared by mapping families. */
 int sv_preferences_glyph_subtileset(const SvPreferences *, unsigned glyph);

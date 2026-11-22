@@ -5,6 +5,44 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+const SvPreferences *sv_login_flow_render_preferences(const SvLoginFlow *flow)
+{
+    return flow->attempt.rendering.preferences?flow->attempt.rendering.preferences:flow->options.preferences;
+}
+const SvMapFont *sv_login_flow_render_map(const SvLoginFlow *flow)
+{
+    return flow->attempt.rendering.graphics?&flow->attempt.rendering.map:flow->options.map_font;
+}
+SvGraphics *sv_login_flow_render_graphics(const SvLoginFlow *flow)
+{
+    return flow->attempt.rendering.graphics?flow->attempt.rendering.graphics:flow->options.graphics_owner;
+}
+static SvResult prepare_rendering(SvLoginFlow *flow)
+{
+    const SvMapFont *map=flow->options.map_font;
+    if(!map)return SV_OK;
+    const int *version=sv_login_version(flow->attempt.login);
+    int mode=sv_visual_graphics_mode(version,flow->options.graphics_mode);
+    if(mode<0)return SV_INVALID;
+    if(mode!=flow->options.graphics_mode) {
+        char error[256];
+        if(!sv_graphics_session_prepare(&flow->attempt.rendering,version,
+            flow->options.graphics_owner,map,flow->options.preferences,
+            flow->options.graphics_font_base,flow->options.graphics_tail_record,error,sizeof(error))) {
+            SDL_SetError("%s",error);return SV_UNSUPPORTED;
+        }
+        SDL_strlcpy(flow->attempt.rendering_notice,mode?
+            "This server supports standard graphics only. Using them for this session.":
+            "This server does not support graphics. Using the map font for this session.",
+            sizeof(flow->attempt.rendering_notice));
+        fprintf(stderr,"SV %s\n",flow->attempt.rendering_notice);
+        map=&flow->attempt.rendering.map;
+    }
+    SvGraphics *graphics=sv_login_flow_render_graphics(flow);
+    return sv_login_set_rendering(flow->attempt.login,&map->definitions,mode,
+        graphics?sv_graphics_name(graphics):flow->options.graphics_tiles?flow->options.graphics_tiles:"NO_GRAPHICS",
+        map->effective);
+}
 static const char *contact_rejection_reason(unsigned rejection)
 {
     switch (rejection) {
@@ -90,7 +128,10 @@ static SvSocketState pump_login(SvContactSocket *connection, SvLogin *login,
     if (wire->sent == wire->size) {
         SvOutput output = sv_login_take_output(login, wire->sending,
                                                 sizeof(wire->sending));
-        if (output.result == SV_OK) { wire->size = output.size; wire->sent = 0; }
+        if (output.result == SV_OK) {
+            wire->size = output.size; wire->sent = 0;
+            wire->play_output = sv_login_state(login) == SV_LOGIN_WAIT_PLAY;
+        }
         else if (output.result != SV_WAITING) {
             *failure = output.result;
             return SV_SOCKET_PROTOCOL_ERROR;
@@ -102,6 +143,11 @@ static SvSocketState pump_login(SvContactSocket *connection, SvLogin *login,
         if (sent.result == SV_OK) wire->sent += sent.size;
         else if (sent.result != SV_WAITING) return SV_SOCKET_CLOSED;
     }
+    /* Net_start allows five seconds for the PLAY reply after flushing PLAY.
+     * Start only once its output has actually left our nonblocking queue;
+     * keepalives must not extend the acknowledgement deadline. */
+    if (wire->play_output && wire->sent == wire->size && !wire->play_reply_deadline)
+        wire->play_reply_deadline = SDL_GetTicks() + 5000u;
     /* Resume already owned input after output drain, without appending the same
      * socket bytes again. Backpressure is progress waiting, not malformed input. */
     progress = sv_login_tick(login);
@@ -136,6 +182,9 @@ static SvSocketState pump_login(SvContactSocket *connection, SvLogin *login,
         if (*failure != SV_OK)
             return SV_SOCKET_PROTOCOL_ERROR;
     }
+    if (sv_login_state(login) == SV_LOGIN_WAIT_PLAY && wire->play_reply_deadline &&
+        SDL_GetTicks() >= wire->play_reply_deadline)
+        return SV_SOCKET_TIMEOUT;
     return SV_SOCKET_READY;
 }
 
@@ -406,11 +455,10 @@ void sv_login_flow_poll(SvLoginFlow *flow)
                 }
                 if (flow->options.audio)
                     sv_login_set_audio(flow->attempt.login, flow->options.audio);
-                if (flow->options.map_font)
-                    sv_login_set_rendering(flow->attempt.login,
-                        &flow->options.map_font->definitions,flow->options.graphics_mode,
-                        flow->options.graphics_tiles?flow->options.graphics_tiles:"NO_GRAPHICS",
-                        flow->options.map_font->effective);
+                flow->attempt.session_error=prepare_rendering(flow);
+                if(flow->attempt.session_error!=SV_OK) {
+                    flow->attempt.state=SV_SOCKET_PROTOCOL_ERROR;return;
+                }
                 if (sv_pregame_contact_ready(&flow->attempt.pregame, flow->generation) != SV_OK) {
                     flow->attempt.session_error = SV_INVALID;
                     flow->attempt.state = SV_SOCKET_PROTOCOL_ERROR;
@@ -436,7 +484,7 @@ void sv_login_flow_poll(SvLoginFlow *flow)
             if (sv_birth_committed_play(flow->attempt.birth, flow->generation, &draft)) {
                 flow->attempt.session_error = sv_login_start_play(flow->attempt.login, draft.mode, draft.race,
                     draft.class_id, draft.trait, draft.stats,
-                    flow->options.map_font?flow->options.map_font->effective:"");
+                    sv_login_flow_render_map(flow)?sv_login_flow_render_map(flow)->effective:"");
                 if (flow->attempt.session_error != SV_OK) flow->attempt.state = SV_SOCKET_PROTOCOL_ERROR;
                 else {
                     flow->attempt.play_started = true;
@@ -451,8 +499,15 @@ void sv_login_flow_poll(SvLoginFlow *flow)
                 }
             }
         }
-        if (flow->attempt.state == SV_SOCKET_READY && flow->attempt.login)
+        if (flow->attempt.state == SV_SOCKET_READY && flow->attempt.login) {
             flow->attempt.state = pump_login(flow->attempt.connection, flow->attempt.login, &flow->attempt.wire, &flow->attempt.session_error);
+            if (flow->attempt.state == SV_SOCKET_TIMEOUT) {
+                /* A timed-out attempt cannot resume when contact still says
+                 * READY, or accept a late reply after showing the failure. */
+                sv_contact_socket_stop(flow->attempt.connection);
+                flow->attempt.connection = NULL;
+            }
+        }
         if (flow->attempt.state == SV_SOCKET_READY && flow->attempt.login &&
             sv_login_state(flow->attempt.login) == SV_LOGIN_SELECTED &&
             !flow->attempt.settings_applied && (flow->options.settings || flow->options.preferences)) {
@@ -467,7 +522,7 @@ void sv_login_flow_poll(SvLoginFlow *flow)
                     SvPreferenceResult result;
                     context.generation = flow->generation;
                     flow->attempt.preferences = sv_preferences_character(
-                        flow->options.preferences, character->name, &context, &result);
+                        sv_login_flow_render_preferences(flow), character->name, &context, &result);
                     if (!flow->attempt.preferences || result.status == SV_PREF_FATAL) {
                         flow->attempt.session_error = flow->attempt.preferences ? SV_INPUT_OVERFLOW : SV_NO_MEMORY;
                         flow->attempt.state = SV_SOCKET_PROTOCOL_ERROR;
@@ -499,8 +554,11 @@ void sv_login_flow_poll(SvLoginFlow *flow)
                 if(flow->options.map_font && flow->attempt.preferences) {
                     SvVisualDefinitions definitions;
                     sv_map_font_definitions(&definitions,flow->attempt.preferences);
-                    sv_login_set_visuals(flow->attempt.login,&definitions,
-                        flow->options.map_font->effective);
+                    flow->attempt.session_error=sv_login_set_visuals(flow->attempt.login,&definitions,
+                        sv_login_flow_render_map(flow)->effective);
+                    if(flow->attempt.session_error!=SV_OK) {
+                        flow->attempt.state=SV_SOCKET_PROTOCOL_ERROR;return;
+                    }
                 }
                 /* Packet generation follows the character overlay, before birth
                  * or play setup. Retry gets a fresh copy of the global snapshot. */
@@ -523,7 +581,7 @@ void sv_login_flow_poll(SvLoginFlow *flow)
              * Overview rows omit traits; the server loads the saved identity. */
             flow->attempt.session_error=sv_login_start_play(flow->attempt.login,
                 0,0,0,0,stats,
-                flow->options.map_font?flow->options.map_font->effective:"");
+                sv_login_flow_render_map(flow)?sv_login_flow_render_map(flow)->effective:"");
             if(flow->attempt.session_error==SV_OK)flow->attempt.play_started=true;
             else if(flow->attempt.session_error!=SV_BACKPRESSURE)flow->attempt.state=SV_SOCKET_PROTOCOL_ERROR;
         }
@@ -680,7 +738,9 @@ void sv_login_flow_poll(SvLoginFlow *flow)
             } else flow->attempt.status = contact_status(flow->attempt.state, flow->attempt.rejection, &flow->endpoint, flow->attempt.connection_failure,
                                                            flow->attempt.failure_status,
                                                            sizeof(flow->attempt.failure_status));
-        } else if (flow->attempt.play_started && flow->attempt.state == SV_SOCKET_CLOSED)
+        } else if (flow->attempt.play_started && flow->attempt.state == SV_SOCKET_TIMEOUT)
+            flow->attempt.status = "The server did not confirm entry into the game within 5 seconds. Cancel and connect again.";
+        else if (flow->attempt.play_started && flow->attempt.state == SV_SOCKET_CLOSED)
             flow->attempt.status = flow->preparation && flow->preparation->view.failure_reason[0]?
                 flow->preparation->view.failure_reason:"Error reading play reply";
         else if(flow->preparation && flow->preparation->view.failure_reason[0])
@@ -841,6 +901,7 @@ void sv_login_flow_end_attempt(SvLoginFlow *flow)
         sv_preferences_destroy(flow->attempt.preferences);
         flow->attempt.preferences = NULL;
     }
+    sv_graphics_session_dispose(&flow->attempt.rendering);
 }
 
 SvLoginFlow *sv_login_flow_create(SvEndpointOptions options)
@@ -1105,6 +1166,7 @@ SvSessionPreparation *sv_login_flow_take_preparation(SvLoginFlow *flow)
     flow->options.graphics_tiles=p->resources.effective_tiles;
     flow->options.graphics_owner=p->graphics;
     flow->options.client_config=NULL;
+    flow->options.graphics_font_base=NULL;flow->options.graphics_tail_record=0;
     flow->options.effective_text_font=p->resources.effective_text_font;
     flow->options.server=flow->options.server_list=flow->options.metaserver=NULL;
     flow->options.source_poll=NULL;flow->options.source_context=NULL;

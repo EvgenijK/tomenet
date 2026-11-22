@@ -10,6 +10,12 @@
 |---|---|---|
 | [SV-C016-001](SV-C016-001-recall-file-effects.md) | Полный recall и однократная доставка файловых эффектов | FI-03 |
 
+Задача 001 включает interleaved message/clear caller при активных
+[C015 overview/locate](../c015/README.md): общий consumer сохраняет baseline
+disposition/retention, map parent, request/pause continuation и once-only delivery.
+Always-visible feed поверх overview без подтверждённого source не требуется;
+это поздняя проверка C016, не копия message runtime в карте.
+
 Начинать с указанной задачи при реализации соответствующего consumer; внутри
 записаны зависимости, production путь, критерии готовности, минимальные Linux
 проверки и возврат evidence C003. Не возвращаться к общему списку ради уточнения

@@ -93,8 +93,9 @@ SvResult sv_input_bind_physical(SvInputBindings *bindings, const unsigned char *
     return SV_OK;
 }
 static SvResult physical(const SvInputBindings *bindings, const unsigned char *bytes,
-                          size_t size, bool prompt, bool field, unsigned char *key)
+                          size_t size, bool prompt, bool field, unsigned char *key, SvPhysicalMatch *match)
 {
+    if (match) *match = SV_PHYSICAL_UNMATCHED;
     if (!bindings || !bytes || !size || size > SV_PHYSICAL_BYTES || !key) return SV_INVALID;
     /* A physical trigger is matched as one event. Its interior bytes cannot
      * leak into the gameplay packet stream on a failed macro match. */
@@ -102,7 +103,11 @@ static SvResult physical(const SvInputBindings *bindings, const unsigned char *b
         const SvPhysicalBinding *binding = &bindings->physical[i - 1];
         if (binding->size != size || memcmp(binding->bytes, bytes, size)) continue;
         if ((prompt && binding->kind == SV_MACRO_COMMAND) ||
-            (field && binding->kind != SV_MACRO_NORMAL)) break;
+            (field && binding->kind != SV_MACRO_NORMAL)) {
+            if (match) *match = SV_PHYSICAL_BLOCKED;
+            break;
+        }
+        if (match) *match = SV_PHYSICAL_MATCHED;
         *key = binding->action;
         return SV_OK;
     }
@@ -113,12 +118,17 @@ static SvResult physical(const SvInputBindings *bindings, const unsigned char *b
 SvResult sv_input_physical(const SvInputBindings *bindings, const unsigned char *bytes,
                            size_t size, bool prompt, unsigned char *key)
 {
-    return physical(bindings, bytes, size, prompt, false, key);
+    return physical(bindings, bytes, size, prompt, false, key, NULL);
+}
+SvResult sv_input_physical_match(const SvInputBindings *bindings, const unsigned char *bytes,
+    size_t size, bool prompt, unsigned char *key, SvPhysicalMatch *match)
+{
+    return physical(bindings, bytes, size, prompt, false, key, match);
 }
 SvResult sv_input_physical_field(const SvInputBindings *bindings, const unsigned char *bytes,
                                  size_t size, unsigned char *key)
 {
-    return physical(bindings, bytes, size, true, true, key);
+    return physical(bindings, bytes, size, true, true, key, NULL);
 }
 SvResult sv_input_accept(SvInputRouter *router, const SvInputBindings *bindings,
                          SvKeyRequest request, uint64_t sequence, unsigned char key)

@@ -14,6 +14,12 @@ trace, не gate завершения.
 |---|---|---|
 | [SV-C053-001](SV-C053-001-preference-runtime.md) | Macro recognition и actual execution одного production byte stream | `input.macro-match`, `input.macro-wait`, `input.macro-xwait` |
 
+Задача 001 включает actual callers [C015](../c015/README.md): overview/selector/
+locate, точные SDL3 trigger bytes, caller macro policy, completion/missing-item
+и post-chat suppression/resume совместно с C028. Immediate native prefix/repeat
+ошибки — [C015-009](../c015/SV-C015-009-native-map-input.md); full runtime остаётся
+здесь. Отдельные execution tickets C052/C054 не создаются.
+
 Все три ID имеют префикс `capability.` и сохраняют existing C053 allocation,
 conditions, prerequisites и девять obligations в [ledger](../../capabilities/native-coverage.json).
 Исторические `preferences.load/bootstrap/include-failure` остаются C004 IDs;

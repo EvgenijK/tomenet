@@ -47,6 +47,65 @@ static void wire(const SvGraphics *g,const SvPreferences *p)
     }
     sv_login_destroy(login);
 }
+static void compatibility(const char *root,SvSettingsConfig config)
+{
+    directory(root,"sv");
+    file(root,"user/font-custom-compat.prf","F:1:7:65\n#:font intent\n");
+    file(root,"user/compat-tail.prf","F:2:8:66\n%:compat-include.prf\n#:global intent\n");
+    file(root,"user/compat-include.prf","F:3:9:67\nS:1:1:1\n");
+    file(root,"sv/Hero.opt","F:2:10:68\n#:character intent\n");
+    SvPreferences *application=sv_preferences_create(root,root,NULL),*font_base=NULL;
+    assert(application);SvMapFont map;assert(sv_map_font_init(&map,root,root,"compat.pcf"));
+    SvGraphics *active=NULL;size_t tail=0;SvPreferenceContext ctx=sv_preferences_default_context();
+    SvGraphicsBootstrap bootstrap={.map=&map,.config=&config,.active=&active,.width=4,.height=4,
+        .font_base=&font_base,.tail_record=&tail};
+    assert(sv_graphics_bootstrap(application,&ctx,&bootstrap).status!=SV_PREF_FATAL && active && font_base);
+    assert(sv_preferences_load(application,SV_OPTION_SHARED,"compat-tail.prf",SV_PREF_OPTIONAL,&ctx).status==SV_PREF_CLEAN);
+    sv_map_font_definitions(&map.definitions,application);
+    size_t effects=sv_preferences_effect_count(application),records=sv_preferences_record_count(application);
+    const int versions[][6]={{4,8,0,99,9,9},{4,8,1,0,0,0},{4,9,2,0,9,9},{4,9,2,1,0,0}};
+    const int modes[]={0,1,1,2};
+    for(unsigned i=0;i<4;++i) {
+        SvGraphicsSession session={0};char error[256];
+        assert(sv_graphics_session_prepare(&session,versions[i],active,&map,application,font_base,tail,error,sizeof(error)));
+        assert(sv_graphics_mode(session.graphics)==modes[i] && config.graphics==2 && sv_graphics_mode(active)==2);
+        assert(sv_preferences_effect_count(session.preferences)==effects &&
+            sv_preferences_record_count(session.preferences)==records);
+        assert(session.map.definitions.features[1].character==(modes[i]?256:65));
+        assert(session.map.definitions.features[2].character==66 && session.map.definitions.features[3].character==67);
+        SvPreferenceResult result;
+        SvPreferences *character=sv_preferences_character(session.preferences,"Hero",&ctx,&result);assert(character);
+        SvVisualDefinitions definitions;sv_map_font_definitions(&definitions,character);
+        assert(definitions.features[2].character==68 && sv_preferences_effect_count(character)==1);
+        unsigned char bytes[32768],address[6]={0};SvLogin *login=sv_login_create(versions[i],address);assert(login);
+        assert(sv_login_take_output(login,bytes,sizeof(bytes)).result==SV_OK);
+        assert(sv_login_set_rendering(login,&definitions,modes[i],sv_graphics_name(session.graphics),map.effective)==SV_OK);
+        SvStartupPrefixConfig prefix=sv_login_startup_prefix_config(login);
+        assert(prefix.graphics==(unsigned)modes[i]);
+        assert(sv_login_set_rendering(login,&definitions,2,"unsupported",map.effective)==(modes[i]==2?SV_OK:SV_UNSUPPORTED));
+        assert(sv_login_take_output(login,bytes,sizeof(bytes)).result==SV_WAITING);
+        assert(sv_login_startup_prefix_config(login).graphics==prefix.graphics);
+        unsigned char overview[29]={PKT_SERVERDETAILS};overview[17]=PKT_LOGIN;
+        assert(sv_login_receive(login,overview,sizeof(overview))==SV_OK);
+        assert(sv_login_create_character(login,"Compat",false)==SV_OK);
+        assert(sv_login_take_output(login,bytes,sizeof(bytes)).result==SV_OK);
+        const unsigned char accepted=E_NEED_INFO;assert(sv_login_receive(login,&accepted,1)==SV_OK);
+        int16_t stats[6]={0};assert(sv_login_start_play(login,0,0,0,0,stats,map.effective)==SV_OK);
+        assert(sv_login_take_output(login,bytes,sizeof(bytes)).result==SV_OK);
+        const unsigned char reply[]={PKT_REPLY,PKT_PLAY,PKT_SUCCESS};assert(sv_login_receive(login,reply,sizeof(reply))==SV_OK);
+        int unsupported=i==0?1:2;
+        SvResult updated=sv_login_update_rendering(login,&definitions,unsupported,"candidate",map.effective);
+        assert(updated==(modes[i]==2?SV_OK:SV_UNSUPPORTED));
+        assert(sv_login_take_output(login,bytes,sizeof(bytes)).result==(modes[i]==2?SV_OK:SV_WAITING));
+        assert(sv_login_startup_prefix_config(login).graphics==prefix.graphics);
+        assert(sv_login_update_rendering(login,&definitions,modes[i],sv_graphics_name(session.graphics),map.effective)==SV_OK);
+        sv_login_destroy(login);sv_preferences_destroy(character);sv_graphics_session_dispose(&session);
+    }
+    SvGraphicsSession absent={0};char error[256];
+    assert(!sv_graphics_session_prepare(&absent,versions[0],active,&map,application,NULL,tail,error,sizeof(error)) && *error);
+    assert(!absent.graphics && !absent.preferences && sv_graphics_mode(active)==2);
+    sv_graphics_destroy(active);sv_preferences_destroy(font_base);sv_preferences_destroy(application);
+}
 int main(void)
 {
     assert(SDL_Init(SDL_INIT_VIDEO));
@@ -74,6 +133,7 @@ int main(void)
     assert(sv_graphics_draw(g,renderer,256,&(SDL_FRect){0,0,4,4},(SDL_Color){255,255,255,255},(SDL_Color){0,0,0,255})==1);
     assert(sv_graphics_draw_raw(g,renderer,1,4,4,4,4)==1);
     wire(g,p);
+    compatibility(root,config);
     sv_graphics_reset_renderer(g);
     assert(sv_graphics_draw(g,renderer,256,&(SDL_FRect){0,0,4,4},(SDL_Color){90,120,150,255},(SDL_Color){0,0,0,255})==1);
     sv_graphics_cache_policy(g,true,true);assert(!sv_graphics_persistent_cache(g));

@@ -37,6 +37,46 @@ C014 владеет quit/reconnect/portal parent, C028 завершает eviden
 
 ## Готовность и минимальные Linux core checks
 
+### Обязательный caller C015: chat из overview/locate
+
+Behavior baseline: `src/client/c-cmd.c:640–643`, `:812–815` вызывает
+`cmd_message` по `:` из текущей карты. Actual SV `app.c:758–760` пока сообщает
+недоступность C028; заменить этот notice реальным chat interaction этой задачи.
+Использовать тот же editor/history/send/cancel owner, не отдельный map chat.
+
+Сохранить актуальный map parent, generation/epoch, overview mode, retained rows,
+selector/offsets либо locate panel и смысловой focus. Submit/cancel возвращает
+только ещё живому parent; не открывает закрытую карту, не повторяет MAP,
+LOCATE5/0, не отправляет содержимое chat или submit/cancel как map directions.
+Сеть и запросы сервера
+продолжают обслуживаться; disconnect/смена owner исключает stale continuation.
+Закрытие самой locate остаётся отдельным semantic action C015.
+
+Совместно с [C053-001](../c053/SV-C053-001-preference-runtime.md) сохранить
+caller macro policy: после chat внутри locate baseline явно устанавливает
+`inkey_msg=TRUE`, а прежнее значение восстанавливает лишь при выходе из locate
+(`c-cmd.c:814,834`). Нельзя безусловно вернуть hybrid macros сразу по chat cancel.
+Не подавлять normal macros без исходного gate и не разрешать command macros
+внутри map prompt обходным UI путём.
+
+При возврате в locate сохранить source-defined продолжение исходного `:`:
+`c-cmd.c:812–821` после child всё ещё проверяет `keymap_dirs[ch&0x7f]`; при
+нулевом direction вызывает `bell`→`flush`, а не просто early return. Default
+`:` не имеет direction. Custom direction mapping не заменять blanket flush;
+queued chat tail не становится новой map командой. Keyboard boundary использует
+C015-009, macro abort — C053, audible decision — C055-001, без второго owner.
+
+В существующий минимальный chat consumer flow включить submit/cancel из overview
+и locate с фактическим history/wire результатом и продолжением карты; один
+stale-parent case переиспользует lifecycle этой задачи. Не повторять полный
+history/file suite и не принимать helper-only history check за nested caller.
+Backlinks: [C015](../c015/README.md),
+[overview](../c015/SV-C015-002-overview-interaction.md),
+[locate](../c015/SV-C015-004-locate.md). Evidence caller хранится здесь; прежнее
+scoped C015 evidence не подтверждает chat. Статус задачи остаётся planned.
+
+### Общий chat/history результат
+
 Реальный load→chat accept/cancel→exit/relog→reload через production interaction
 и lifecycle APIs даёт ожидаемые bytes/path/order. Минимально проверить wrap и
 move-to-newest, поиск по загруженной истории, два account, локальную команду/случай

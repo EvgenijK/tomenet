@@ -37,6 +37,40 @@ C061, resolved owner/publication/temp lifecycle — C003; C029 formatter не т
 
 ## Готовность и минимальные Linux core checks
 
+### Обязательный caller C015: capture overview/locate
+
+Behavior baseline `src/client/c-cmd.c:643,810` вызывает
+`xhtml_screenshot("screenshot????", FALSE)` по Ctrl-T, не выходя из overview
+или locate. В actual SV `app.c:758–760` пока только notice C061. Подключить
+этот маршрут к настоящему producer/publication этой задачи; отдельный map
+exporter, filename owner или terminal fallback не вводить.
+
+Payload представляет актуальную видимую карту: overview с реальными cells,
+marker/selector/status либо текущий locate panel, согласно применимому
+renderer/semantic format. Не снимать скрытый gameplay под overview и не
+подставлять fixture. Успех/encode/write failure/replace-cancel сохраняют ещё
+живой map parent, offsets/selection и focus; completion не повторяет MAP,
+LOCATE5/0 или gameplay action и не открывает уже закрытую карту. Publication
+continuation проверяет актуальность generation/owner; last-success reference
+обновляется только после настоящего успеха по общим правилам выше.
+
+Locate имеет дополнительное source-defined продолжение исходного Ctrl-T:
+`c-cmd.c:810–821` после screenshot проверяет `keymap_dirs[ch&0x7f]` и при
+нулевом direction вызывает `bell`→`flush` (default Ctrl-T direction отсутствует).
+Не терять это продолжение при асинхронной реализации; custom direction mapping
+сохраняется по source, blanket flush всем capture callers не вводится. Keyboard
+boundary — C015-009, macro abort — C053, audible recipient — C055-001.
+
+К существующему capture flow добавить только недостающий actual Ctrl-T caller
+из overview и locate с проверкой соответствующего payload и продолжения parent;
+failure/stale результат переиспользует проверки publication этой задачи.
+Это не новая screenshot matrix. Backlinks: [C015](../c015/README.md),
+[overview](../c015/SV-C015-002-overview-interaction.md),
+[locate](../c015/SV-C015-004-locate.md). Evidence хранится здесь, прежние C015
+scoped screenshots не доказывают пользовательский capture command.
+
+### Общий capture/publication результат
+
 Реальные native и server-trigger capture paths публикуют ожидаемый output в shared
 owner. Минимально проверить generated suffix и explicit replace/cancel, failed
 encode/write/replace с сохранением прежнего target/reference, open-last после

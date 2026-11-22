@@ -10,6 +10,7 @@
 #include "session/session.h"
 struct SvSession {
     SvMap *map;
+    SvOverview *overview;
     SvMapEffects *effects;
     SvMapCell direct[SV_MAP_BIG_ROWS][SV_MAP_COLUMNS];
     uint64_t map_generation, map_sequence;
@@ -49,7 +50,7 @@ SvSession *sv_session_create(void)
 void sv_session_destroy(SvSession *s)
 {
     if (!s) return;
-    sv_map_destroy(s->map);sv_map_effects_destroy(s->effects);
+    sv_map_destroy(s->map);sv_map_effects_destroy(s->effects);sv_overview_destroy(s->overview);
     free(s->character_setup);
     free(s);
 }
@@ -59,11 +60,13 @@ SvResult sv_session_configure_map(SvSession *s,uint64_t generation,int rows,cons
     if(s->map)return SV_BUSY;
     SvMap *map=sv_map_create(rows,generation);
     SvMapEffects *effects=sv_map_effects_create(generation,66,rows,1);
-    if(!map || !effects){sv_map_destroy(map);sv_map_effects_destroy(effects);return SV_NO_MEMORY;}
+    SvOverview *overview=sv_overview_create(generation);
+    if(!map || !effects || !overview){sv_map_destroy(map);sv_map_effects_destroy(effects);sv_overview_destroy(overview);return SV_NO_MEMORY;}
     sv_map_effects_set_version(effects,version);
-    s->map=map;s->effects=effects;s->map_generation=generation;return SV_OK;
+    s->map=map;s->effects=effects;s->overview=overview;s->map_generation=generation;return SV_OK;
 }
 const SvMap *sv_session_map(const SvSession *s){return s?s->map:NULL;}
+SvOverview *sv_session_overview(SvSession *s){return s?s->overview:NULL;}
 SvMapEffects *sv_session_map_effects(SvSession *s){return s?s->effects:NULL;}
 bool sv_session_map_direct(const SvSession *s,int x,int y,SvMapCell *out)
 {
@@ -359,6 +362,8 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         break;
     }
     case SV_CHANGE_MAP: applied.result=apply_map(s,&change->map);break;
+    case SV_CHANGE_OVERVIEW:
+        applied.result=s->overview?sv_overview_apply(s->overview,s->map_generation,&change->overview):SV_INVALID;break;
     case SV_CHANGE_RENDERING:
         applied.result=s->effects?sv_map_effects_apply(s->effects,s->map_generation,&change->rendering):SV_INVALID;break;
     case SV_CHANGE_HUD: applied.result = apply_hud(s, &change->hud); break;

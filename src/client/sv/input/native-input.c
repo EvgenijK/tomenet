@@ -17,14 +17,52 @@ void sv_native_input_pause(SvNativeInput *input, SvAppView view, uint64_t now_ns
     input->pause_sequence = view.pause_sequence;
     input->since_ns = now_ns;
     input->latch = 0;
+    input->paired_keypad_text = 0;
+    input->repeated_text = false;
     SDL_FlushEvents(SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP);
     SDL_FlushEvent(SDL_EVENT_TEXT_INPUT);
+}
+static void physical_input(SvNativeInput *input,SvApp *app,SvAppView before,
+    const unsigned char *bytes,size_t size,bool repeat)
+{
+    input->last_result=repeat?sv_app_map_repeat_physical(app,before.generation,bytes,size):
+        input->map_entry_only&&before.context==SV_CONTEXT_GAME?
+        sv_app_map_entry_physical(app,before.generation,bytes,size):
+        sv_app_physical(app,before.generation,bytes,size);
+    SvAppView after=sv_app_view(app);
+    /* An accepted pan advances the map epoch, while its NumLock text remains
+     * the companion of the same physical occurrence. Never rebind to a child. */
+    if(input->paired_keypad_text&&after.generation==before.generation&&
+       after.context==before.context)input->paired_map_epoch=after.map_interaction.epoch;
+    if(after.generation==before.generation&&after.context==SV_CONTEXT_LOCATE&&
+       after.map_interaction.input_discard_sequence!=before.map_interaction.input_discard_sequence) {
+        /* Invalid locate bell's keyboard flush is independent of audio. Keep
+         * window, pointer and network events serviceable. */
+        input->latch=0;input->paired_keypad_text=0;input->repeated_text=false;
+        input->since_ns=SDL_GetTicksNS();
+        SDL_FlushEvents(SDL_EVENT_KEY_DOWN,SDL_EVENT_KEY_UP);
+        SDL_FlushEvent(SDL_EVENT_TEXT_INPUT);
+    }
+}
+static unsigned char keypad_text(SDL_Scancode code)
+{
+    switch(code) {
+    case SDL_SCANCODE_KP_0:return '0';case SDL_SCANCODE_KP_1:return '1';
+    case SDL_SCANCODE_KP_2:return '2';case SDL_SCANCODE_KP_3:return '3';
+    case SDL_SCANCODE_KP_4:return '4';case SDL_SCANCODE_KP_5:return '5';
+    case SDL_SCANCODE_KP_6:return '6';case SDL_SCANCODE_KP_7:return '7';
+    case SDL_SCANCODE_KP_8:return '8';case SDL_SCANCODE_KP_9:return '9';
+    default:return 0;
+    }
 }
 bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
 {
     SvAppView view = sv_app_view(app);
     input->last_result = SV_WAITING;
-    if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) { input->latch = 0; return false; }
+    if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+        input->latch=0;input->paired_keypad_text=0;input->repeated_text=false;
+        (void)sv_app_cancel_map_entry(app,view.generation);return false;
+    }
     if (event->type != SDL_EVENT_TEXT_INPUT && event->type != SDL_EVENT_KEY_DOWN) return false;
     /* Fail closed if lifecycle forgot to install the new session's input epoch. */
     if (input->generation != view.generation ||
@@ -32,6 +70,9 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         input->last_result = SV_STALE;
         return true;
     }
+    if(event->type==SDL_EVENT_KEY_DOWN)
+        input->repeated_text=event->key.repeat&&event->key.key>=32&&event->key.key<=255&&
+            !(event->key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT));
     if (view.paused) {
         /* The native frame owner establishes this boundary after successful
          * presentation. Unknown timestamps cannot prove fresh pause input. */
@@ -56,6 +97,13 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         return true;
     }
     if (event->type == SDL_EVENT_TEXT_INPUT) {
+        unsigned char paired=input->paired_keypad_text;
+        bool repeated=input->repeated_text;
+        input->paired_keypad_text=0;input->repeated_text=false;
+        if(paired&&view.context==input->paired_context&&
+           view.map_interaction.epoch==input->paired_map_epoch&&
+           event->text.windowID==input->paired_window&&event->text.text&&
+           (unsigned char)event->text.text[0]==paired&&!event->text.text[1])return true;
         if(view.request.pending&&sv_server_request_editable(view.request.kind)) {
             input->last_result=sv_app_request_text(app,view.generation,view.request.sequence,event->text.text);
             return true;
@@ -73,10 +121,17 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         if (!text || !text[0] || text[0] >= 128 || text[1]) return true;
         if (view.request.pending)
             input->last_result = sv_app_accept_key(app, view.generation, view.request.sequence, text[0]);
-        else input->last_result = sv_app_physical(app, view.generation, text, 1);
+        else physical_input(input,app,view,text,1,repeated&&
+            (input->map_entry_only||view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE));
+        if(input->last_result==SV_BACKPRESSURE||input->last_result==SV_BUSY)
+            input->repeated_text=repeated;
         return true;
     }
-    if (event->key.repeat) return true;
+    input->paired_keypad_text=0;
+    bool repeat=event->key.repeat;
+    bool map_active=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE;
+    if(repeat&&(!map_active||view.request.pending||view.quantity_active||view.quantity_completed||
+       view.temporary.store_open||view.temporary.document_open||view.temporary.sell_pending))return true;
     SDL_Scancode scancode = event->key.scancode;
 #ifdef SDL3_STICKY_KEYS
     if (modifier(scancode)) {
@@ -89,7 +144,9 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     if (modifier(scancode)) return true;
 #endif
     SvPhysicalKey physical;
-    if (!sv_physical_key(&event->key, input->latch, &physical)) return true;
+    /* The shared encoder continues rejecting repeat for all other callers. */
+    SDL_KeyboardEvent key_event=event->key;key_event.repeat=false;
+    if (!sv_physical_key(&key_event, input->latch, &physical)) return true;
     input->latch = 0;
     if(view.request.pending&&sv_server_request_editable(view.request.kind)) {
         SvEditKey edit;bool control=(physical.modifiers&SDL_KMOD_CTRL)!=0;
@@ -137,6 +194,13 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     /* Layout-dependent printable keys are delivered by SDL_TEXT_INPUT. */
     if (physical.key >= 32 && physical.key <= 255 &&
         !(physical.modifiers & (SDL_KMOD_CTRL | SDL_KMOD_ALT))) return true;
-    input->last_result = sv_app_physical(app, view.generation, physical.bytes, physical.size);
+    if(map_active&&!(physical.modifiers&(SDL_KMOD_CTRL|SDL_KMOD_ALT))) {
+        /* NumLock keypad may also produce TEXT_INPUT. The physical binding
+         * owns this occurrence; consume only its matching next text event. */
+        input->paired_keypad_text=keypad_text(scancode);
+        input->paired_window=event->key.windowID;
+        input->paired_context=view.context;input->paired_map_epoch=view.map_interaction.epoch;
+    }
+    physical_input(input,app,view,physical.bytes,physical.size,repeat);
     return true;
 }

@@ -14,6 +14,21 @@ static inline bool sv_visual_atleast(const int v[6],const int t[6])
     for (int i=0;i<6;++i) if (v[i]!=t[i]) return v[i]>t[i];
     return true;
 }
+/* Startup may downgrade the session stack; live candidates must match this
+ * result exactly. The requested profile is outside this protocol policy. */
+static inline int sv_visual_graphics_mode(const int version[6],int requested)
+{
+    if(!version || version[0]<=0 || requested<0 || requested>2)return -1;
+    for(unsigned i=0;i<6;++i)if(version[i]<0)return -1;
+    const int wide[6]={4,8,1,0,0,0},dual[6]={4,9,2,1,0,0};
+    if(!sv_visual_atleast(version,wide))return 0;
+    if(requested==2 && !sv_visual_atleast(version,dual))return 1;
+    return requested;
+}
+static inline bool sv_visual_graphics_supported(const int version[6],int candidate)
+{
+    return candidate>=0 && sv_visual_graphics_mode(version,candidate)==candidate;
+}
 /* PLAY uses historical table lengths; live Send_client_setup uses its own
  * inclusive feature gate and full kind/monster tables. Caller reserves 16 KiB. */
 static inline size_t sv_visual_encode(const SvVisualDefinitions *d,const int v[6],

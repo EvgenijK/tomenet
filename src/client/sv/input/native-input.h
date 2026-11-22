@@ -5,6 +5,12 @@
 typedef struct {
     uint64_t generation, since_ns, pause_sequence;
     SDL_Keymod latch;
+    /* Live host restricts GAME dispatch; request/map owners retain precedence. */
+    bool map_entry_only, repeated_text;
+    unsigned char paired_keypad_text;
+    SDL_WindowID paired_window;
+    uint64_t paired_map_epoch;
+    SvInputContext paired_context;
     SvResult last_result;
 } SvNativeInput;
 /* Call immediately after session creation, before polling SDL input. Old events

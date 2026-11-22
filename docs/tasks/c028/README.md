@@ -10,6 +10,11 @@
 |---|---|---|
 | [SV-C028-001](SV-C028-001-accepted-input-history.md) | Принятый chat input и account history | FI-04 |
 
+Задача 001 включает настоящий `:` chat caller из [C015](../c015/README.md)
+overview/locate: submit/cancel/history и возврат актуальному map parent с
+сохранением caller macro policy. C053 владеет соответствующим runtime policy;
+отдельный map chat owner и повторный history suite не нужны.
+
 Начинать с указанной задачи при реализации соответствующего consumer; внутри
 записаны зависимости, production путь, критерии готовности, минимальные Linux
 проверки и возврат evidence C003. Не возвращаться к общему списку ради уточнения

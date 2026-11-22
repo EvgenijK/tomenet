@@ -105,6 +105,61 @@ context/cancel и конечное состояние caller; отсутству
 Только Linux; расширение проверок согласовать, Windows/MinGW/Wine deferred.
 Этот документ не объявляет runtime реализованным или C053 принятым.
 
+## Обязательные callers C015: overview, selector и locate
+
+Actual `sv/app.c:705–741` уже доставляет physical bindings map context с prompt
+gate, но `sv/input/input.[ch]` ограничивает action одним байтом; произвольные PRF
+actions, longest-trigger recognition, completion и WAIT/XWAIT остаются работой
+этой задачи. Прямой UI вызов map action не заменяет macro-derived command stream.
+
+1. Передать full opaque physical SDL3 trigger/action bytes в единый runtime.
+   Сверить отсутствующие encodings с `src/client/main-sdl3.c:react_keypress` и
+   shipped `lib/user/pref-sdl3.prf`: arrows/keypad, modifiers, normal/roguelike,
+   user overrides и prefix bypass не обходятся fallback. Не превращать
+   неподдержанный multi-byte trigger в последовательность случайных raw keys.
+   Immediate native prefix/repeat исправления принадлежат
+   [C015-009](../c015/SV-C015-009-native-map-input.md); здесь их consumer после
+   full macro recognition, без второго prefix/keymap owner.
+2. Сохранить actual caller gates `src/client/c-util.c:245–276`: command macros
+   зависят от `inkey_flag`, hybrid — от `inkey_msg`; обе категории учитывают
+   исходные store gates, normal macros не запрещать blanket prompt policy.
+   Overview/locate продолжения должны получать разрешённые expanded bytes через
+   тот же C015 semantic owner и C005 effective direction mapping.
+3. Completion markers28/29 и missing-item/abort ветви остаются runtime control,
+   не map keys и не новый trigger. Macro action не распознаётся повторно.
+   Через действительный macro stream проверить открытие карты, pan/selector/
+   recenter, двухшаговый Escape и locate direction/close в обоих keysets;
+   точные MAP/LOCATE occurrences не повторяются при BP/retry, wait или repaint.
+   Invalid locate key вызывает source `bell`/`flush`: `c-cmd.c:817–821`,
+   `c-util.c:1938–1963,1397–1415`. Прекратить уже queued macro/sequence tail,
+   очистить parse/completion continuation и выставить abort_prompt только для
+   действительно parsing macro. Не допустить последующий stale direction из
+   отброшенного action; свежий ввод продолжает ту же locate. Native keyboard
+   boundary исправляет C015-009, audible recipient — C055-001; отсутствие звука
+   не разрешает пропустить runtime flush/abort semantics.
+4. С [C028-001](../c028/SV-C028-001-accepted-input-history.md) сохранить nested
+   chat policy: `c-cmd.c:812–834` после `cmd_message` ставит `inkey_msg=TRUE`
+   внутри locate, а saved outer policy восстанавливает при выходе из locate.
+   Submit/cancel не разрешает запрещённые macros раньше этого момента, не
+   теряет queued allowed bytes и не передаёт chat continuation в чужой owner.
+   При этом source locate после chat/screenshot ещё проверяет direction исходного
+   `:`/Ctrl-T и при нуле вызывает bell/flush (`c-cmd.c:810–821`): сохранить этот
+   post-child gate и macro-tail abort совместно с C028/C061, не восстановить
+   отброшенный tail как разрешённый. Custom mapped direction сохраняется.
+5. Wait/confirm, сеть и server request/pause используют existing owners этой
+   задачи; close/relog прекращает generation-owned action, без stale resume.
+   Сопоставить macro completion с видимым map state и фактическими командами,
+   не только количеством queued bytes.
+
+Это один адресный caller в минимальных existing runtime checks, не новая suite
+по комбинациям всех maps/macros. Reuse WAIT/XWAIT/completion/BP/lifecycle evidence
+этой задачи, добавить только недостающие map observations. C052 хранит layer/
+reload definitions, C054 — editor/load/save; создавать у них второй execution
+ticket не требуется. Backlinks: [C015](../c015/README.md),
+[overview](../c015/SV-C015-002-overview-interaction.md),
+[locate](../c015/SV-C015-004-locate.md). Статус planned и прежнее evidence
+сохраняются; arbitrary macro runtime/PASS этим уточнением не заявлены.
+
 ## Интеграция принятого C008 — решение 2026-11-09
 
 [C008 и задачи 001–004 приняты](../../sv-stage-c008-acceptance.md) в текущих

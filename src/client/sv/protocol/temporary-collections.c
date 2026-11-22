@@ -47,8 +47,8 @@ static void notice(SvTemporaryUpdate *update,SvTemporaryKind kind,const char *te
 bool sv_temporary_collections_supports(unsigned char type)
 {
     switch(type) {
-    case PKT_SPECIAL_OTHER:case PKT_STORE:case PKT_STORE_INFO:case PKT_MINI_MAP:
-    case PKT_SELL:case PKT_SPECIAL_LINE:case PKT_STORE_LEAVE:case PKT_MINI_MAP_POS:
+    case PKT_SPECIAL_OTHER:case PKT_STORE:case PKT_STORE_INFO:
+    case PKT_SELL:case PKT_SPECIAL_LINE:case PKT_STORE_LEAVE:
     case PKT_CHARDUMP:case PKT_BACT:case PKT_STORE_WIDE:
     case PKT_STORE_SPECIAL_STR:case PKT_STORE_SPECIAL_CHAR:case PKT_STORE_SPECIAL_CLR:
     case PKT_GUIDE:case PKT_PLAYERLIST:case PKT_SPECIAL_LINE_POS:case PKT_STORE_SPECIAL_ANIM:
@@ -107,21 +107,6 @@ SvResult sv_temporary_collections_decode(SvTemporaryCollections *state,
             }
             break;
         }
-        case PKT_MINI_MAP: {
-            if(!skip(&r,2))break;
-            if(signed_short(bytes+1)==-1){next.overview_active=false;break;}
-            /* Same wire grammar as LINE_INFO, but it must not alter the main
-             * map. Every legal 80-column row fits this bounded scratch slice. */
-            unsigned char row[963];
-            size_t n=size<sizeof(row)?size:sizeof(row);memcpy(row,bytes,n);row[0]=PKT_LINE_INFO;
-            size_t used=0;
-            SvResult result=sv_startup_prefix_decode(config,row,n,&used);
-            if(result!=SV_OK)return result;
-            r.at=used;
-            if(!next.overview_active)
-                notice(&update,SV_TEMP_OVERVIEW,"The overview map is not available yet.");
-            next.overview_active=true;break;
-        }
         case PKT_SELL:
             if(skip(&r,4)) {
                 update.value=signed_word(bytes+1);
@@ -132,11 +117,6 @@ SvResult sv_temporary_collections_decode(SvTemporaryCollections *state,
             skip(&r,compare(config->version,long_name)>0?9u:5u);string(&r,ONAME_LEN);break;
         case PKT_STORE_LEAVE:
             update.kind=SV_TEMP_STORE_CLOSE;break;
-        case PKT_MINI_MAP_POS: {
-            const int offset[]={4,8,1,2,0,0},unicode[]={4,8,1,0,0,0};
-            skip(&r,compare(config->version,offset)>=0?11u:
-                compare(config->version,unicode)>=0?9u:6u);break;
-        }
         case PKT_CHARDUMP: {
             const int tagged[]={4,4,2,0,0,0};
             if(compare(config->version,tagged)>0)string(&r,MAX_CHARS);
