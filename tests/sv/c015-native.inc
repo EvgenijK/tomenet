@@ -73,6 +73,18 @@ static void c015_frame_capture(const char *name,SvAppView view)
     }
     fflush(trace);capture_pending=name;
 }
+static void c015_hover_capture(const char *name,SvAppView view,
+    const SvOverviewLayout *layout,int x,int y)
+{
+    c015_frame_capture(name,view);
+    char path[4096];assert(snprintf(path,sizeof(path),"%s/%s.json",getenv("SV_C011_CAPTURE_DIR"),name)<(int)sizeof(path));
+    FILE *file=fopen(path,"w");assert(file);
+    fprintf(file,"{\"cell\":[%g,%g,%g,%g],\"status\":[%g,%g,%g,%g]}\n",
+        layout->cells.x+x*layout->cell_width,layout->cells.y+y*layout->cell_height,
+        layout->cell_width,layout->cell_height,layout->window.x,
+        layout->body.y+layout->body.h,layout->window.w,34*layout->scale);
+    assert(!fclose(file));
+}
 static void c015_overview_digest(unsigned char digest[16])
 {
     const SvOverview *overview=sv_app_overview(c015_native_app);
@@ -144,7 +156,7 @@ static void c015_native_frame(void *context,SvAppView view)
     static uint64_t invalid_discard;
     static int input_selection_x;
     static bool selector_palette_before;
-    static unsigned hover_phase;
+    static unsigned hover_phase,bounds_phase;
     static SvMapInteractionView selector_before;
     if(view.request.pending) {
         if(replied_request!=(uint64_t)view.request.id) {
@@ -187,6 +199,19 @@ static void c015_native_frame(void *context,SvAppView view)
                     c015_hover(layout,map->marker.x+1,map->marker.y-1);
                 }else c015_frame_capture("world-hover-neighbour",view);
                 ++hover_phase;break;
+            }
+            if(getenv("SV_C015_HOVER_BOUNDS")&&!pan_started) {
+                const int xs[]={2,7,72,77,40,40,8,71,10};
+                const int ys[]={23,23,23,23,0,(int)map->rows-1,1,(int)map->rows-2,10};
+                const char *names[]={"hover-outside-left","hover-border-left","hover-border-right",
+                    "hover-outside-right","hover-border-top","hover-border-bottom",
+                    "hover-first-sector","hover-last-sector","hover-unknown-sector"};
+                if(bounds_phase<2*SDL_arraysize(xs)) {
+                    unsigned index=bounds_phase/2;
+                    if(!(bounds_phase%2))c015_hover(layout,xs[index],ys[index]);
+                    else c015_hover_capture(names[index],view,layout,xs[index],ys[index]);
+                    ++bounds_phase;break;
+                }
             }
             if(!pan_started) {c015_frame_capture("world-before-pan",view);pan_started=true;pan_revision=map->revision;
                 if(getenv("SV_C015_INPUT_PARITY"))c015_key(SDLK_UP);else push_text("8");break;}
@@ -395,6 +420,8 @@ static void c015_send_map(Peer *peer,int socket,bool world,unsigned serial)
                 else{glyph=(y%6==0||x%13==0)?'#':'.';attr=glyph=='#'?9:2;}
             }
             if(getenv("SV_C015_PARITY")&&world&&x==40&&y==height/2){glyph='*';attr=5;}
+            /* Unknown terrain is a real sector, unlike padding or the frame. */
+            if(getenv("SV_C015_HOVER_BOUNDS")&&world&&x==10&&y==10){glyph=' ';attr=0;}
             c015_wire_cell(peer,&at,glyph,attr);
         }
         if(y==3){file_send(peer,socket,packet,5);SDL_Delay(10);file_send(peer,socket,packet+5,(size_t)(at-packet)-5);}

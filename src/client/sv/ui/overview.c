@@ -94,6 +94,12 @@ static void action(SvOverviewUi *ui,SvApp *app,uint64_t generation,SvMapAction k
     SvResult result=sv_app_map_action(app,generation,kind,x,y);
     ui->hint_until=result==SV_BUSY?SDL_GetTicks()+1200:0;
 }
+static bool pointer_cell(const SvOverviewView *map,int x,int y)
+{
+    /* World replies include side padding and a one-cell frame. Match the
+     * bounded selector's sector area, retaining unknown cells inside it. */
+    return !map->world||(x>=8&&x<=71&&y>=1&&(unsigned)y+1<map->rows);
+}
 static SDL_FRect cell_rect(const SvOverviewLayout *l,int x,int y)
 {return (SDL_FRect){l->cells.x+x*l->cell_width,l->cells.y+y*l->cell_height,l->cell_width,l->cell_height};}
 static bool glyph(SvOverviewGlyphs *ui,SDL_Renderer *r,SvFont *font,SvGraphics *graphics,
@@ -342,15 +348,23 @@ bool sv_overview_ui_event(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,const SDL_
     float y=(event->type==SDL_EVENT_MOUSE_MOTION?event->motion.y:event->button.y)*density;
     const SvOverviewView *map=sv_overview_view(sv_app_overview(app));
     ui->hover=event->type==SDL_EVENT_MOUSE_MOTION&&map&&map->ready&&inside(ui->layout.cells,x,y);
-    if(ui->hover){ui->hover_x=(x-ui->layout.cells.x)/ui->layout.cell_width;ui->hover_y=(y-ui->layout.cells.y)/ui->layout.cell_height;}
+    if(ui->hover){
+        ui->hover_x=(x-ui->layout.cells.x)/ui->layout.cell_width;
+        ui->hover_y=(y-ui->layout.cells.y)/ui->layout.cell_height;
+        ui->hover=pointer_cell(map,ui->hover_x,ui->hover_y);
+    }
     if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event->button.button==SDL_BUTTON_LEFT){
         SvMapAction a;bool dispatch=true;
         if(inside(ui->layout.close,x,y)||!inside(ui->layout.window,x,y)){a=SV_MAP_CLOSE;ui->focus=3;}
         else if(inside(ui->layout.local,x,y)){a=SV_MAP_OPEN_LOCAL;ui->focus=1;}
         else if(inside(ui->layout.world,x,y)){a=SV_MAP_OPEN_WORLD;ui->focus=2;}
         else if(map&&map->ready&&inside(ui->layout.cells,x,y)){
-            ui->focus=0;action(ui,app,v.generation,SV_MAP_SELECT_CELL,
-                (x-ui->layout.cells.x)/ui->layout.cell_width,(y-ui->layout.cells.y)/ui->layout.cell_height);dispatch=false;
+            int sx=(x-ui->layout.cells.x)/ui->layout.cell_width;
+            int sy=(y-ui->layout.cells.y)/ui->layout.cell_height;
+            if(pointer_cell(map,sx,sy)){
+                ui->focus=0;action(ui,app,v.generation,SV_MAP_SELECT_CELL,sx,sy);
+            }
+            dispatch=false;
         }else dispatch=false;
         if(dispatch)action(ui,app,v.generation,a,0,0);
     }return true;

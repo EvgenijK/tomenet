@@ -1,7 +1,7 @@
 # SV-C015-001 — semantic overview receive и модель
 
-Статус: **implemented; Linux scoped checks passed; acceptance pending**, 2026-11-20.
-Labels: enhancement, ready-for-human
+Статус: **accepted — Linux core/native в проверенных границах**, 2026-11-23.
+Labels: enhancement
 
 Обеспечивает C015, отдельного owned capability ID нет.
 Зависимости: C013 decode configuration/map grammar; C014 production host.
@@ -92,3 +92,7 @@ background attr старой receive-ветки не является normative 
 создавать новую fallback semantics для недостижимой штатно SDL3 конфигурации.
 См. [parity audit](parity-audit.md) и source matrices. Здесь новый decoder bug
 и отдельная old-server suite не назначаются; прежний core PASS сохраняет scope.
+
+2026-11-23 — [принято пользователем в составе C015](../../sv-stage-c015-acceptance.md).
+Исторические pending формулировки выше относятся к моменту соответствующих проверок;
+точные поздние consumers и ограничения сохраняются согласно решению о приёмке.

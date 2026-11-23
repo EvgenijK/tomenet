@@ -1,5 +1,10 @@
 # C015 — обязательная сверка native surfaces с макетом
 
+Приёмка этапа: [accepted пользователем 2026-11-23](../../sv-stage-c015-acceptance.md),
+включая keyboard/hover follow-ups. Ниже сохранён контракт и evidence сверки;
+исторические pending user-acceptance формулировки относятся к датам проверок.
+
+
 Статус: **mandatory acceptance contract; follow-up007–010 scoped Linux visual verified**, 2026-11-21.
 Основание — прямое поручение пользователя сделать сверку с макетом обязательной
 частью задач C015. Scoped captures/reviews2026-11-20 сохранены в конце документа.

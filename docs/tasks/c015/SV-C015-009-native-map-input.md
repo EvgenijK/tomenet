@@ -1,7 +1,7 @@
 # SV-C015-009 — полнота native map input
 
-Статус: **implemented; scoped Linux checks PASS; keyboard follow-up confirmed by user**, 2026-11-23.
-Labels: bug, ready-for-human
+Статус: **accepted — Linux core/native в проверенных границах**, 2026-11-23.
+Labels: bug
 
 Уточняет actual native input consumer existing outcomes
 `capability.map.view-overview`, `capability.map.locate` и
@@ -181,3 +181,7 @@ Xvfb не воспроизводит пользовательский IME: ис�
 символов больше не появляется. Keyboard follow-up принят. Отдельное замечание
 о координатах сектора (Бри32,32 отображается как40,32) требует самостоятельного
 исправления текущего C015; эта запись не означает принятие всего этапа.
+
+2026-11-23 — [принято пользователем в составе C015](../../sv-stage-c015-acceptance.md).
+Исторические pending формулировки выше относятся к моменту соответствующих проверок;
+точные поздние consumers и ограничения сохраняются согласно решению о приёмке.

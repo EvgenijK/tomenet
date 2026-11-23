@@ -7,8 +7,8 @@ consumers не объявлять общий PASS C015. Evidence 2026-11-20 со
 В сводке должны быть ссылки на конкретные map integrations C016/C028/C053/C055/C061,
 а не только названия поздних этапов.
 
-Статус: **base and follow-up evidence present; acceptance pending**, 2026-11-21.
-Labels: enhancement, ready-for-agent
+Статус: **accepted — scoped evidence7/21; canonical registration отдельно**, 2026-11-23.
+Labels: enhancement
 
 Сводит 7 outcomes / 21 obligations из [snapshot](coverage.json), новых ID нет.
 Зависимости: 001–005 и follow-up007–010; этот документ не является evidence выполнения.
@@ -67,3 +67,7 @@ browser/native wide/small pairs, hashes и независимые reviews соб
 2026-11-21 —007–010 реализованы, проверены и прошли независимый image review.
 [Follow-up evidence](../../sv-c015-followup-evidence.md) закрывает новые findings
 в точном Linux scope; late consumers/canonical registration/user acceptance остаются отдельно.
+
+2026-11-23 — [принято пользователем в составе C015](../../sv-stage-c015-acceptance.md).
+Исторические pending формулировки выше относятся к моменту соответствующих проверок;
+точные поздние consumers и ограничения сохраняются согласно решению о приёмке.

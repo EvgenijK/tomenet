@@ -1,7 +1,7 @@
 # SV-C015-011 — ограничить ожидание подтверждения входа
 
-Статус: **timeout implemented; scoped Linux/real local server checks PASS; EU re-entry pending**, 2026-11-21.
-Labels: bug, ready-for-human
+Статус: **accepted — PLAY ACK timeout; прежняя EU причина не установлена**, 2026-11-23.
+Labels: bug
 
 Новый дефект при ручной проверке C015: после выбора существующего персонажа
 клиент бессрочно показывает «Waiting for authoritative play acknowledgement».
@@ -86,3 +86,7 @@ python3 tests/sv_test_display.py --mode virtual --timeout 25 -- \
 TCP потере подтвердил actual full PLAY write → timeout5071ms, читаемый error
 surface, штатный Cancel и server EOF. [Итог локального плана](../../../.scratch/sv-c015-local-plan-2026-11-21/report.md).
 Это проверка011, не устранение причины публичного012.
+
+2026-11-23 — [принято пользователем в составе C015](../../sv-stage-c015-acceptance.md).
+Исторические pending формулировки выше относятся к моменту соответствующих проверок;
+точные поздние consumers и ограничения сохраняются согласно решению о приёмке.

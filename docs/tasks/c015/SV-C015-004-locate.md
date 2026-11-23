@@ -1,7 +1,7 @@
 # SV-C015-004 — соседние panels и возврат к игроку
 
-Статус: **implemented; Linux scoped checks passed; acceptance pending**, 2026-11-20.
-Labels: enhancement, ready-for-human
+Статус: **accepted — Linux core/native в проверенных границах**, 2026-11-23.
+Labels: enhancement
 
 Владеет `capability.map.locate`, `capability.map.close-locate`
 и result/lifecycle/allocation-checks обоих outcomes.
@@ -60,3 +60,7 @@ browser/native wide/small pairs, hashes и независимые reviews соб
 на Linux/Xvfb; canonical registration и пользовательская приёмка не выполнены.
 Поздние C028/C061/C052–C054 consumers имеют явный pending scope в evidence;
 их отсутствие не выдаётся за полный PASS всех21 obligations.
+
+2026-11-23 — [принято пользователем в составе C015](../../sv-stage-c015-acceptance.md).
+Исторические pending формулировки выше относятся к моменту соответствующих проверок;
+точные поздние consumers и ограничения сохраняются согласно решению о приёмке.

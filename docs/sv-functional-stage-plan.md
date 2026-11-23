@@ -15,13 +15,14 @@
 минимум для usable client, поздний принимает optional или интеграционное поведение.
 Это acceptance slices, а не требование создавать отдельный архитектурный модуль.
 
-C015: [состав этапа и задачи001–010](tasks/c015/README.md),
+C015: [состав этапа и задачи001–012](tasks/c015/README.md),
 [baseline/production seams и вопросы](tasks/c015/source-contract.md),
 [точный planning snapshot 7 outcomes / 21 obligations](tasks/c015/coverage.json).
 Реализация и scoped Linux проверки выполнены 2026-11-20 тремя агентами;
 [evidence](sv-c015-evidence.md) содержит core/native/software/OpenGL результаты
-и точные pending границы. Canonical registration и пользовательская приёмка
-не выполнены. Local / World и сохранение active SDL3 version behavior
+и точные pending границы. [C015 принят пользователем](sv-stage-c015-acceptance.md)
+2026-11-23, включая финальные keyboard/hover fixes. Canonical registration
+не менялась; прежняя причина EU post-ACK stall012 остаётся неустановленной. Local / World и сохранение active SDL3 version behavior
 согласованы пользователем (Q1/Q2 закрыты).
 [Обязательная сверка с макетом](tasks/c015/visual-acceptance.md) включена в001–006:
 реальные browser/native pairs, личный и независимый image review, closure findings.
@@ -31,7 +32,7 @@ Canonical allocation/statuses сохранены.
 2026-11-21: [повторный SDL3 parity audit](tasks/c015/parity-audit.md) выявил
 пропуски глобальной карты;007–010 реализованы и адресно проверены на Linux:
 [follow-up evidence](sv-c015-followup-evidence.md). Это не полная canonical
-приёмка C015 и не пользовательское принятие этапа.
+приёмка C015; пользователь принял этап позднее, 2026-11-23.
 Для chat/capture/macros/audio добавлены конкретные map integrations в принимающие
 C016/C028/C061/C053/C055 задачи. Evidence2026-11-20 сохраняет прежние scoped границы.
 

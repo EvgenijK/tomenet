@@ -1,7 +1,7 @@
 # SV-C015-008 — effective colours marker и смысловых подписей карты
 
-Статус: **implemented; scoped Linux checks and visual review PASS; user acceptance pending**, 2026-11-21.
-Labels: bug, ready-for-human
+Статус: **accepted — Linux core/native в проверенных границах**, 2026-11-23.
+Labels: bug
 
 Исправляет actual overview/marker consumer существующего
 `capability.map.view-overview`, `capability.map.select-sector` и
@@ -130,3 +130,7 @@ case; existing actual-host fixture — адресными palette/phase/normal-b
 прошли; независимые findings закрыты. [Результаты, кадры, команды и границы](../../sv-c015-followup-evidence.md).
 Это готовность реализации данной задачи к пользовательскому просмотру,
 не canonical registration или принятие всего этапа7/21.
+
+2026-11-23 — [принято пользователем в составе C015](../../sv-stage-c015-acceptance.md).
+Исторические pending формулировки выше относятся к моменту соответствующих проверок;
+точные поздние consumers и ограничения сохраняются согласно решению о приёмке.
