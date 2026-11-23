@@ -26,6 +26,14 @@ static void c015_numlock_direction(bool repeat)
     event.key.scancode=SDL_SCANCODE_KP_6;event.key.mod=SDL_KMOD_NUM;
     event.key.repeat=repeat;assert(SDL_PushEvent(&event));
 }
+static void c015_hover(const SvOverviewLayout *layout,int x,int y)
+{
+    SDL_Event event={.type=SDL_EVENT_MOUSE_MOTION};
+    float density=SDL_GetWindowPixelDensity(SDL_GetKeyboardFocus());
+    event.motion.x=(layout->cells.x+(x+.5f)*layout->cell_width)/density;
+    event.motion.y=(layout->cells.y+(y+.5f)*layout->cell_height)/density;
+    assert(SDL_PushEvent(&event));
+}
 static void c015_click(SDL_FRect rect)
 {
     SDL_Event event={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};
@@ -136,6 +144,7 @@ static void c015_native_frame(void *context,SvAppView view)
     static uint64_t invalid_discard;
     static int input_selection_x;
     static bool selector_palette_before;
+    static unsigned hover_phase;
     static SvMapInteractionView selector_before;
     if(view.request.pending) {
         if(replied_request!=(uint64_t)view.request.id) {
@@ -171,9 +180,22 @@ static void c015_native_frame(void *context,SvAppView view)
         if(interaction.overview&&interaction.mode==1&&map->ready&&!interaction.pending) {
             if(getenv("SV_C015_INPUT_PARITY"))
                 assert(!SDL_TextInputActive(SDL_GetKeyboardFocus()));
+            if(getenv("SV_C015_HOVER")&&!pan_started&&hover_phase<3) {
+                if(hover_phase==0)c015_hover(layout,map->marker.x,map->marker.y);
+                else if(hover_phase==1) {
+                    c015_frame_capture("world-hover-player",view);
+                    c015_hover(layout,map->marker.x+1,map->marker.y-1);
+                }else c015_frame_capture("world-hover-neighbour",view);
+                ++hover_phase;break;
+            }
             if(!pan_started) {c015_frame_capture("world-before-pan",view);pan_started=true;pan_revision=map->revision;
                 if(getenv("SV_C015_INPUT_PARITY"))c015_key(SDLK_UP);else push_text("8");break;}
             if(map->revision==pan_revision)break;
+            if(getenv("SV_C015_HOVER")&&!center_started&&hover_phase<5) {
+                if(hover_phase==3)c015_hover(layout,map->marker.x+1,map->marker.y-1);
+                else c015_frame_capture("world-hover-panned",view);
+                ++hover_phase;break;
+            }
             if(!center_started) {c015_frame_capture("world-panned",view);center_started=true;pan_revision=map->revision;push_text("r");break;}
             if(getenv("SV_C015_PARITY")) {
                 SvMapColour white=sv_map_effects_colour(sv_app_map_effects(c015_native_app),1,0,0,SV_EFFECT_AUXILIARY);

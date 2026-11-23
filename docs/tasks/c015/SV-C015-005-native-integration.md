@@ -76,3 +76,24 @@ browser/native wide/small pairs, hashes и независимые reviews соб
 2026-11-21 —007–010 реализованы, проверены и прошли независимый image review.
 [Follow-up evidence](../../sv-c015-followup-evidence.md) закрывает новые findings
 в точном Linux scope; late consumers/canonical registration/user acceptance остаются отдельно.
+
+## Comments
+
+### Координаты hover, 2026-11-23
+
+Пользователь заметил в Бри `Map cell 40, 32` при реальном секторе32,32.
+Причина: hover status показывал wire cell indices с полями сетки, хотя
+`Your Sector` и selector уже использовали world coordinates. World hover теперь
+показывает `Sector` с тем же marker-relative transform, что selector003;
+local floor сохраняет свои cell indices. При отсутствии coherent world
+position/marker raw indices не подставляются вместо world coordinates.
+
+На actual application host существующий sequence дополнен наведением на игрока,
+соседа и после pan. Production screenshots до исправления дают неверные raw
+indices, после —32,32 /33,33 /33,33; адресные RED/GREEN и прежние keyboard checks
+PASS. Финальные кадры лично просмотрены; layout не менялся. Исправление не
+меняет согласованный Q2b или deferred offscreen limitation SV-IMP-012.
+[Команды, кадры и границы проверки](../../../.scratch/sv-c015-hover-sector-2026-11-23/report.md).
+2026-11-23 пользователь подтвердил правильность координат hover. Исправление
+координат принято; отдельно обнаружено выделение за границами карты. Общая
+приёмка C015 остаётся pending.

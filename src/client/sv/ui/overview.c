@@ -270,7 +270,13 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
             interaction.world_x,interaction.world_y,interaction.offset_x,interaction.offset_y);
         SDL_snprintf(distance,sizeof(distance),"%d",interaction.distance);
     }
-    else if(ui->hover&&v&&v->ready)SDL_snprintf(status,sizeof(status),"Map cell %d, %d",ui->hover_x,ui->hover_y);
+    else if(ui->hover&&info.current_sector_available)
+        /* Hover uses the same marker-relative world coordinates as selector;
+         * wire cell indices include padding and run north-to-south. */
+        SDL_snprintf(status,sizeof(status),"Sector %d, %d",
+            info.x+ui->hover_x-v->marker.x,info.y-ui->hover_y+v->marker.y);
+    else if(ui->hover&&v&&v->ready&&!v->world)
+        SDL_snprintf(status,sizeof(status),"Map cell %d, %d",ui->hover_x,ui->hover_y);
     else SDL_strlcpy(status,interaction.pending?"Map transition pending...":v&&v->ready?"Complete server map":"Receiving server map",sizeof(status));
     SDL_FRect status_area={l->window.x+6*scale,status_y,l->window.w-12*scale,34*scale};
     ok=ok&&fill(r,(SDL_FRect){l->window.x,status_y,l->window.w,34*scale},(SDL_Color){7,9,7,255})&&
