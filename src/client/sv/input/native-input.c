@@ -146,6 +146,14 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     SvPhysicalKey physical;
     /* The shared encoder continues rejecting repeat for all other callers. */
     SDL_KeyboardEvent key_event=event->key;key_event.repeat=false;
+    /* Map commands use key events, without enabling the system text editor.
+     * SDL keycodes are unshifted; preserve the layout's Shift/Caps result. */
+    if(map_active && key_event.key>=32 && key_event.key<=255 &&
+       (key_event.mod&(SDL_KMOD_SHIFT|SDL_KMOD_CAPS)) &&
+       !(key_event.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT))) {
+        SDL_Keycode translated=SDL_GetKeyFromScancode(scancode,key_event.mod,false);
+        if(translated!=SDLK_UNKNOWN)key_event.key=translated;
+    }
     if (!sv_physical_key(&key_event, input->latch, &physical)) return true;
     input->latch = 0;
     if(view.request.pending&&sv_server_request_editable(view.request.kind)) {
@@ -191,13 +199,16 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         input->last_result = sv_app_quantity_edit(app, view.generation, edit);
         return true;
     }
-    /* Layout-dependent printable keys are delivered by SDL_TEXT_INPUT. */
+    /* Text fields and the existing GAME entry gate use SDL_TEXT_INPUT.
+     * Map directions/commands must also work while text input is disabled. */
     if (physical.key >= 32 && physical.key <= 255 &&
-        !(physical.modifiers & (SDL_KMOD_CTRL | SDL_KMOD_ALT))) return true;
+        !(physical.modifiers & (SDL_KMOD_CTRL | SDL_KMOD_ALT)) && !map_active) return true;
     if(map_active&&!(physical.modifiers&(SDL_KMOD_CTRL|SDL_KMOD_ALT))) {
-        /* NumLock keypad may also produce TEXT_INPUT. The physical binding
-         * owns this occurrence; consume only its matching next text event. */
+        /* Consume only a matching companion text event already queued before
+         * the command owner disabled text input; never execute it twice. */
         input->paired_keypad_text=keypad_text(scancode);
+        if(!input->paired_keypad_text && physical.size==1 && physical.bytes[0]>=32)
+            input->paired_keypad_text=physical.bytes[0];
         input->paired_window=event->key.windowID;
         input->paired_context=view.context;input->paired_map_epoch=view.map_interaction.epoch;
     }

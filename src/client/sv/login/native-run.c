@@ -346,6 +346,16 @@ static bool take_lifecycle_quit(void *context,SDL_Event *event)
     }
     return true;
 }
+static bool live_text_input(SDL_Window *window,SvAppView view)
+{
+    /* Overview/locate are command owners, not text editors. An active IME
+     * can capture arrows and turn held keypad digits into character choices.
+     * Suspended requests, quantity fields and PAUSE retain their text path. */
+    bool command=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE;
+    bool text=!command||view.paused;
+    if(SDL_TextInputActive(window)==text)return true;
+    return text?SDL_StartTextInput(window):SDL_StopTextInput(window);
+}
 static int live_native_loop(SvSessionPreparation *p,int frames,const char *capture)
 {
     if(!p||!p->moved||!p->owner||!p->native_bound||!p->view.complete||frames<0)return 1;
@@ -373,7 +383,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
     SDL_FlushEvents(SDL_EVENT_MOUSE_MOTION,SDL_EVENT_MOUSE_WHEEL);
     /* Rebind freshness/deadlines at the actual handoff. No effects are replayed. */
     if(sv_native_controls_bind(&p->controls,p->app)!=SV_OK)return 1;
-    if(!SDL_StartTextInput(native->window))return 1;
+    if(!live_text_input(native->window,sv_app_view(p->app)))return 1;
     unsigned char output[32*1024];size_t output_size=0,output_at=0;
     SvLiveNativePending pending_event={0};
     bool quit=false;int submitted=0,result=0;
@@ -384,6 +394,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
         Uint64 started=SDL_GetTicks();SDL_Event event;
         /* PollEvent may be deferred by output pressure. Pump the native queue
          * so lifecycle gestures still arrive while a gameplay event is held. */
+        if(!live_text_input(native->window,sv_app_view(p->app))){result=1;break;}
         SDL_PumpEvents();
         SvInputStep dispatched=sv_app_dispatch_input(p->app,16);
         if(dispatched.result!=SV_OK&&dispatched.result!=SV_BACKPRESSURE){result=1;break;}
@@ -400,7 +411,10 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
                SDL_PeepEvents(&event,1,SDL_GETEVENT,SDL_EVENT_WINDOW_CLOSE_REQUESTED,SDL_EVENT_WINDOW_CLOSE_REQUESTED)>0)
                 {p->control.end=SV_LIVE_EXIT;quit=true;}
         }
-        while(!pending_event.active&&!quit&&SDL_PollEvent(&event)){
+        while(!pending_event.active&&!quit){
+            /* A previous event may have opened/closed the map or its child. */
+            if(!live_text_input(native->window,sv_app_view(p->app))){result=1;break;}
+            if(!SDL_PollEvent(&event))break;
             if(event.type==SDL_EVENT_QUIT||event.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED){
                 p->control.end=SV_LIVE_EXIT;quit=true;break;
             }

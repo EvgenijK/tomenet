@@ -20,6 +20,12 @@ static void c015_repeat(SDL_Keycode key)
     event.key.scancode=SDL_GetScancodeFromKey(key,NULL);event.key.repeat=true;
     assert(SDL_PushEvent(&event));
 }
+static void c015_numlock_direction(bool repeat)
+{
+    SDL_Event event={.type=SDL_EVENT_KEY_DOWN};event.key.key=SDLK_6;
+    event.key.scancode=SDL_SCANCODE_KP_6;event.key.mod=SDL_KMOD_NUM;
+    event.key.repeat=repeat;assert(SDL_PushEvent(&event));
+}
 static void c015_click(SDL_FRect rect)
 {
     SDL_Event event={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};
@@ -163,7 +169,10 @@ static void c015_native_frame(void *context,SvAppView view)
         }break;
     case 3:
         if(interaction.overview&&interaction.mode==1&&map->ready&&!interaction.pending) {
-            if(!pan_started) {c015_frame_capture("world-before-pan",view);pan_started=true;pan_revision=map->revision;push_text("8");break;}
+            if(getenv("SV_C015_INPUT_PARITY"))
+                assert(!SDL_TextInputActive(SDL_GetKeyboardFocus()));
+            if(!pan_started) {c015_frame_capture("world-before-pan",view);pan_started=true;pan_revision=map->revision;
+                if(getenv("SV_C015_INPUT_PARITY"))c015_key(SDLK_UP);else push_text("8");break;}
             if(map->revision==pan_revision)break;
             if(!center_started) {c015_frame_capture("world-panned",view);center_started=true;pan_revision=map->revision;push_text("r");break;}
             if(getenv("SV_C015_PARITY")) {
@@ -182,7 +191,8 @@ static void c015_native_frame(void *context,SvAppView view)
                 }
                 if(runtime_phases!=3)break;
             }
-            c015_frame_capture("world-ready",view);push_text("s");++c015_native_stage;
+            c015_frame_capture("world-ready",view);
+            if(getenv("SV_C015_INPUT_PARITY"))c015_key(SDLK_S);else push_text("s");++c015_native_stage;
         }break;
     case 4:
         if(interaction.selecting) {
@@ -215,6 +225,7 @@ static void c015_native_frame(void *context,SvAppView view)
             if(getenv("SV_C015_INPUT_PARITY")) {
                 input_selection_x=interaction.selection_x;
                 c015_key(SDLK_RIGHT);c015_repeat(SDLK_RIGHT);
+                c015_numlock_direction(false);c015_numlock_direction(true);
                 c015_repeat(SDLK_S);push_text("s");
                 c015_key(SDLK_6);push_text("6");
                 c015_repeat(SDLK_TAB);c015_repeat(SDLK_RETURN);
@@ -227,16 +238,26 @@ static void c015_native_frame(void *context,SvAppView view)
         c015_key(SDLK_ESCAPE);c015_native_stage=6;break;
     case 6:
         if(interaction.overview&&!interaction.selecting) {
-            c015_frame_capture("world-cancelled",view);c015_key(SDLK_ESCAPE);++c015_native_stage;
+            c015_frame_capture("world-cancelled",view);
+            if(getenv("SV_C015_INPUT_PARITY")) {
+                SDL_Event event={.type=SDL_EVENT_KEY_DOWN};event.key.key=SDLK_M;
+                event.key.scancode=SDL_SCANCODE_M;event.key.mod=SDL_KMOD_SHIFT;
+                assert(SDL_PushEvent(&event));
+            }else c015_key(SDLK_ESCAPE);
+            ++c015_native_stage;
         }break;
     case 7:
         if(!interaction.overview) {
+            if(getenv("SV_C015_INPUT_PARITY"))
+                assert(SDL_TextInputActive(SDL_GetKeyboardFocus()));
             c015_frame_capture("overview-closed",view);
             if(getenv("SV_C015_INPUT_PARITY"))push_text("\\");
             push_text("L");++c015_native_stage;
         }break;
     case 8:
         if(interaction.locate&&strstr(interaction.status,"North")) {
+            if(getenv("SV_C015_INPUT_PARITY"))
+                assert(!SDL_TextInputActive(SDL_GetKeyboardFocus()));
             if(getenv("SV_C015_PARITY")){
                 if(!locate_original){c015_frame_capture("locate-entry",view);locate_original=true;break;}
                 SvMapColour white=sv_map_effects_colour(sv_app_map_effects(c015_native_app),1,0,0,SV_EFFECT_MESSAGE);
@@ -284,7 +305,7 @@ static void c015_native_frame(void *context,SvAppView view)
             push_text(" ");c015_native_stage=10;
         }break;
     case 85:
-        if(interaction.selecting&&interaction.selection_x==input_selection_x+3) {
+        if(interaction.selecting&&interaction.selection_x==input_selection_x+5) {
             c015_frame_capture("input-selector-repeat-no-double",view);
             c015_key(SDLK_ESCAPE);c015_native_stage=6;
         }break;

@@ -197,13 +197,16 @@ static SvResult native_text(SvNativeInput *input,SvApp *app,const char *text)
     SDL_Event event={.type=SDL_EVENT_TEXT_INPUT};event.text.text=text;
     assert(sv_native_input(input,app,&event));return input->last_result;
 }
-static SvResult native_key(SvNativeInput *input,SvApp *app,SDL_Keycode keycode,
-    SDL_Scancode scancode,bool repeat)
+static SvResult native_key_mod(SvNativeInput *input,SvApp *app,SDL_Keycode keycode,
+    SDL_Scancode scancode,bool repeat,SDL_Keymod mod)
 {
     SDL_Event event={.type=SDL_EVENT_KEY_DOWN};event.key.key=keycode;
-    event.key.scancode=scancode;event.key.repeat=repeat;
+    event.key.scancode=scancode;event.key.repeat=repeat;event.key.mod=mod;
     assert(sv_native_input(input,app,&event));return input->last_result;
 }
+static SvResult native_key(SvNativeInput *input,SvApp *app,SDL_Keycode keycode,
+    SDL_Scancode scancode,bool repeat)
+{return native_key_mod(input,app,keycode,scancode,repeat,0);}
 static void native_input_parity(void)
 {
     assert(SDL_Init(SDL_INIT_EVENTS));
@@ -260,8 +263,26 @@ static void native_input_parity(void)
     assert(native_text(&input,app,"M")==SV_OK);expect(app,99,0);marker(app,40,20);complete(app,24);
     assert(native_text(&input,app,"s")==SV_OK);
     int x=sv_app_view(app).map_interaction.selection_x;
+    /* SDL can expose a NumLock keypad key as a printable digit. Its physical
+     * occurrence must work without an IME-generated TEXT_INPUT event. */
+    assert(native_key_mod(&input,app,SDLK_6,SDL_SCANCODE_KP_6,false,SDL_KMOD_NUM)==SV_OK);
+    assert(native_key_mod(&input,app,SDLK_6,SDL_SCANCODE_KP_6,true,SDL_KMOD_NUM)==SV_OK);
+    assert(sv_app_view(app).map_interaction.selection_x==x+2);
+    assert(native_text(&input,app,"6")==SV_WAITING);empty(app);
+    x+=2;
     assert(native_key(&input,app,SDLK_RIGHT,SDL_SCANCODE_RIGHT,true)==SV_OK);
     assert(sv_app_view(app).map_interaction.selection_x==x+1);
+    const SDL_Keycode arrows[]={SDLK_UP,SDLK_DOWN,SDLK_LEFT,SDLK_RIGHT};
+    const SDL_Scancode scans[]={SDL_SCANCODE_UP,SDL_SCANCODE_DOWN,SDL_SCANCODE_LEFT,SDL_SCANCODE_RIGHT};
+    const int dx[]={0,0,-1,1},dy[]={-1,1,0,0};
+    for(unsigned i=0;i<SDL_arraysize(arrows);++i) {
+        SvMapInteractionView before=sv_app_view(app).map_interaction;
+        assert(native_key(&input,app,arrows[i],scans[i],false)==SV_OK);
+        assert(native_key(&input,app,arrows[i],scans[i],true)==SV_OK);
+        assert(sv_app_view(app).map_interaction.selection_x==before.selection_x+2*dx[i]);
+        assert(sv_app_view(app).map_interaction.selection_y==before.selection_y+2*dy[i]);
+        empty(app); /* Selector movement never moves the character. */
+    }
     /* Bindings precede direction fallback, including a disabled command macro. */
     SDL_KeyboardEvent up={.key=SDLK_UP,.scancode=SDL_SCANCODE_UP};SvPhysicalKey physical;
     assert(sv_physical_key(&up,0,&physical));
@@ -276,9 +297,9 @@ static void native_input_parity(void)
     assert(native_key(&input,app,SDLK_S,SDL_SCANCODE_S,true)==SV_WAITING);
     assert(native_text(&input,app,"s")==SV_WAITING);
     assert(sv_app_view(app).map_interaction.selecting);
-    assert(native_key(&input,app,SDLK_6,SDL_SCANCODE_6,false)==SV_WAITING);
     x=sv_app_view(app).map_interaction.selection_x;
-    assert(native_text(&input,app,"6")==SV_OK);
+    assert(native_key(&input,app,SDLK_6,SDL_SCANCODE_6,false)==SV_OK);
+    assert(native_text(&input,app,"6")==SV_WAITING);
     assert(sv_app_view(app).map_interaction.selection_x==x+1);empty(app);
     /* Unlike locate, overview's unknown key leaves queued keyboard intact. */
     discard=sv_app_view(app).map_interaction.input_discard_sequence;

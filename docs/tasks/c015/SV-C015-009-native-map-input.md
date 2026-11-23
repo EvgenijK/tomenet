@@ -1,6 +1,6 @@
 # SV-C015-009 — полнота native map input
 
-Статус: **implemented; scoped Linux checks and visual review PASS; user acceptance pending**, 2026-11-21.
+Статус: **implemented; scoped Linux checks PASS; keyboard follow-up confirmed by user**, 2026-11-23.
 Labels: bug, ready-for-human
 
 Уточняет actual native input consumer existing outcomes
@@ -148,3 +148,36 @@ Unknown locate key публикует discard sequence и native keyboard bounda
 прошли; независимые findings закрыты. [Результаты, кадры, команды и границы](../../sv-c015-followup-evidence.md).
 Это готовность реализации данной задачи к пользовательскому просмотру,
 не canonical registration или принятие всего этапа7/21.
+
+## Comments
+
+### Ручные замечания 2026-11-22: стрелки, удержание и системная панель символов
+
+Пользователь обнаружил неработающие стрелки selector/pan, одиночный шаг при
+удержании и системные варианты символов при NumPad. Это уточнение текущей009,
+не новая работа принятого C005/C014. Прежние прямые SDL fixtures не доказывали
+отсутствие перехвата событий IME в пользовательской desktop session.
+
+Production оконный regression сначала упал на активном SDL text input в World;
+core regression отдельно упал на NumLock keypad, представленном printable digit.
+Live owner теперь отключает text input для overview/locate, сохраняя прежний
+путь вложенных requests/PAUSE и возвращая его после закрытия карты. Map adapter
+принимает printable KEY_DOWN, включая NumLock и repeat; Shift/Caps учитываются
+по действующей раскладке. Matching companion TEXT_INPUT не удваивает действие.
+
+На Linux прошли существующие core и actual application-host checks: четыре
+стрелки/повторы selector, arrow pan, NumLock keypad без TEXT_INPUT, selector60→65
+от пяти принятых occurrences, Shift+M close, восстановление text mode и прежние
+prefix/request/pause/flush cases. Финальные native кадры лично просмотрены,
+сопоставлены с сохранённым browser reference; layout/rendering не менялись.
+[Команды, RED/GREEN, кадры и ограничения](../../../.scratch/sv-c015-native-input-2026-11-22/report.md).
+Xvfb не воспроизводит пользовательский IME: исчезновение именно его popup и
+реальное удержание в desktop session остаются ручной проверкой. Новый scope
+не получает полной canonical/пользовательской приёмки от этих checks.
+
+### Пользовательская проверка 2026-11-23
+
+Пользователь подтвердил: стрелки и удержание работают, системная панель
+символов больше не появляется. Keyboard follow-up принят. Отдельное замечание
+о координатах сектора (Бри32,32 отображается как40,32) требует самостоятельного
+исправления текущего C015; эта запись не означает принятие всего этапа.
