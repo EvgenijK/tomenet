@@ -65,6 +65,16 @@ SvResult sv_map_interaction_tick(SvMapInteraction *m,SvOverview *overview,
         if(result!=SV_OK)return result;
         m->view.pending=false;changed(m);return SV_OK;
     }
+    /* MAP mode 0 is a world map on wilderness sectors. The local surface
+     * there uses only the current main-map viewport; do not request or label
+     * the server's world reply as local. An earlier reply still drains in
+     * SvOverview after close, independently of this local presentation. */
+    if(m->pending_action==SV_MAP_OPEN_LOCAL && sv_hud_has(&hud,SV_HUD_DEPTH) &&
+       hud.depth.z==0 && !hud.depth.town) {
+        sv_overview_close(overview,m->view.generation);
+        m->view.overview=true;m->view.mode=0;m->view.pending=false;clear_selection(m);
+        context_changed(m);return SV_OK;
+    }
     result=sv_overview_can_request(overview,m->view.generation);
     if(result!=SV_OK)return result;
     unsigned mode=m->pending_action==SV_MAP_OPEN_WORLD?1:
@@ -101,6 +111,9 @@ SvResult sv_map_interaction_action(SvMapInteraction *m,SvOverview *overview,
     }
     (void)sv_map_interaction_tick(m,overview,protocol,hud,rows);
     if(m->view.pending)return SV_BUSY;
+    bool viewport=m->view.overview && m->view.mode==0 && !v->open;
+    if(viewport && (action==SV_MAP_SELECT_TOGGLE || action==SV_MAP_SELECT_CELL ||
+       action==SV_MAP_DIRECTION || action==SV_MAP_RECENTER))return SV_WAITING;
     if(action==SV_MAP_SELECT_TOGGLE||action==SV_MAP_SELECT_CELL) {
         if(!m->view.overview||!v->ready||(!m->view.mode&&hud.depth.town)||!v->marker.available)return SV_WAITING;
         if(action==SV_MAP_SELECT_TOGGLE && m->view.selecting)clear_selection(m);

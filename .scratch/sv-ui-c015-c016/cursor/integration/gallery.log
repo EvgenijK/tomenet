@@ -1,0 +1,2 @@
+SV test display: {"DISPLAY": ":2", "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "x11", "SDL_VIDEO_DRIVER": "x11", "SV_TEST_DISPLAY": "virtual", "virtualScreen": "1920x1080x24"}
+SV cursor preview: 8 frames, 12 cursor forms; result=0

@@ -13,7 +13,7 @@ typedef struct SvCredentialInput {
     int stage; /* Active editor: account (0), password (1). */
     int focus; /* Account, password, reveal, submit, back. */
     size_t cursor[2], anchor[2];
-    bool reveal, account_checked;
+    bool reveal, account_checked, submit_pending;
     uint64_t generation;
     SvVaultRequest *lookup;
     bool restored_password, incompatible_password, clipboard_unavailable;
@@ -41,7 +41,7 @@ SvCredentialAction sv_credentials_submit(SvCredentialInput *input);
 SvCredentialAction sv_credentials_cancel(SvCredentialInput *input);
 void sv_credentials_begin(SvCredentialInput *input, SvEndpoint *endpoint,
                           char account[80], char password[80]);
-void sv_credentials_poll(SvCredentialInput *input);
+SvCredentialAction sv_credentials_poll(SvCredentialInput *input);
 void sv_credentials_status(const SvCredentialInput *input, char out[180]);
 SvCredentialAction sv_credentials_event(SvCredentialInput *input, const SDL_Event *event);
 void sv_credentials_end(SvCredentialInput *input);

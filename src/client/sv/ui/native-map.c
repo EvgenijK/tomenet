@@ -1,4 +1,5 @@
 #include "ui/native-map.h"
+#include "ui/cursor.h"
 #include "login/ui/scale.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,7 +17,7 @@ struct SvNativeMap {
     SvResourceFilter filter;
     uint32_t palette[16];
     uint64_t font_generation,sound_sequence;
-    bool focused,focus_visible,sound_notice;
+    bool focused,sound_notice;
 };
 static bool flag(const SvSettingsOptions *o,const char *name)
 { int slot=sv_settings_option_slot(name);return o&&slot>=0&&o->values[slot]; }
@@ -79,11 +80,6 @@ static bool background(void *context,SDL_FRect area)
     SvMapRenderProvider provider={.context=n,.visual=visual,.colour=colour,.overlay=overlay,.direct=direct};
     if(!sv_map_renderer_draw(n->map_renderer,n->renderer,map,&n->geometry,n->map_font,
         n->font_generation,n->filter,n->palette,&provider))return false;
-    if(n->focused&&n->focus_visible&&!n->hud.character_open) {
-        SDL_FRect focus={(float)n->geometry.bounds.x+.5f,(float)n->geometry.bounds.y+.5f,
-            n->geometry.bounds.w-1.f,n->geometry.bounds.h-1.f};
-        if(!SDL_SetRenderDrawColor(n->renderer,80,238,235,204)||!SDL_RenderRect(n->renderer,&focus))return false;
-    }
     SDL_FRect rim={area.x-1,area.y-1,area.w+2,area.h+2};
     return SDL_SetRenderDrawColor(n->renderer,115,101,65,255)&&SDL_RenderRect(n->renderer,&rim);
 }
@@ -116,7 +112,7 @@ static bool foreground(void *context,SvAppView view)
         sv_overview_ui_draw(n->overview,n->app,n->renderer,n->text_font,n->map_font,
             n->graphics,view,ui_scale,n->filter);
 }
-bool sv_native_map_draw(void *context,SvAppView view)
+static bool draw_scene(void *context,SvAppView view)
 {
     SvNativeMap *n=context;if(!n||view.generation!=sv_app_view(n->app).generation)return false;
     /* A new map primary replaces Character; closing it must not resurrect the
@@ -139,18 +135,27 @@ bool sv_native_map_draw(void *context,SvAppView view)
     }
     return true;
 }
+bool sv_native_map_draw(void *context,SvAppView view)
+{
+    SvNativeMap *n=context;if(!n)return false;
+    sv_cursor_begin(n->renderer);
+    bool ok=draw_scene(context,view);
+    bool input_prompt=view.paused || view.request.pending || view.quantity_active ||
+        view.temporary.store_open || view.temporary.document_open || view.temporary.sell_pending;
+    sv_cursor_wait(n->renderer,!input_prompt && (view.quantity_completed || view.map_interaction.pending));
+    sv_cursor_end(n->renderer);
+    return ok;
+}
 bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
 {
     if(!n||!event)return false;
     SvAppView view=sv_app_view(n->app);
     if(event->type==SDL_EVENT_RENDER_DEVICE_RESET){sv_native_map_reset(n);return true;}
     if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST||event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE){
-        if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST){n->focused=false;n->focus_visible=false;}
+        if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST){n->focused=false;}
+        n->hud.pointer_known=false;
         sv_app_map_hover(n->app,view.generation,0,0,false);
     }else if(event->type==SDL_EVENT_WINDOW_FOCUS_GAINED)n->focused=true;
-    if(event->type==SDL_EVENT_KEY_DOWN&&view.context==SV_CONTEXT_GAME&&!view.paused)
-        n->focus_visible=true;
-    if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN)n->focus_visible=false;
     if(sv_overview_ui_event(n->overview,n->app,n->renderer,event)){
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;
     }

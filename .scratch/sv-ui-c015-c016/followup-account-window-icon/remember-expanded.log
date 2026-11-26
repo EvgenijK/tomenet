@@ -1,0 +1,3 @@
+SV test display: {"DISPLAY": null, "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "dummy", "SDL_VIDEO_DRIVER": "dummy", "SV_TEST_DISPLAY": "headless"}
+SV settings: incompatible future CFG schema; using defaults, overwrite prohibited
+last confirmed account persisted; other settings and protected schema preserved

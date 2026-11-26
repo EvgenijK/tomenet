@@ -25,6 +25,8 @@
 #include "lua/reload.h"
 #include "ui/font-editor.h"
 #include "ui/native-map.h"
+#include "ui/cursor.h"
+#include "ui/window-icon.h"
 #include "settings/graphics.h"
 #include "session/map-effects.h"
 #include "login/login-view.h"
@@ -114,7 +116,6 @@ static int enter_credentials(SDL_Renderer *renderer, SvFont *font, SvEndpoint *e
         Uint64 frame_start = SDL_GetTicks();
         (void)sv_chronicle_poll(chronicle, chronicle_view);
         char status[180];
-        sv_credentials_poll(&credentials);
         sv_credentials_status(&credentials, status);
         scene.contact_status = status;
         input->text_error = credentials.text_error;
@@ -177,6 +178,11 @@ static int enter_credentials(SDL_Renderer *renderer, SvFont *font, SvEndpoint *e
                 outcome = action == SV_CREDENTIAL_ACCEPTED ? SV_CREDENTIAL_SCENE_ACCEPTED : SV_CREDENTIAL_SCENE_BACK;
                 goto done;
             }
+        }
+        /* Edits already queued by the user take precedence over an Enter
+         * waiting for the asynchronous password lookup. */
+        if(sv_credentials_poll(&credentials)==SV_CREDENTIAL_ACCEPTED) {
+            outcome=SV_CREDENTIAL_SCENE_ACCEPTED;goto done;
         }
         if (frame_limit && ++frames >= frame_limit) break;
         limit_frame(frame_start, fps);
@@ -645,6 +651,11 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
         }
         scene.contact_failed = flow_view.failed;
         scene.retry_available = flow_view.retry_available;
+        scene.blocking_wait=!flow_view.failed && !pause_text && !scene.temporary_surface_text &&
+            (flow_view.phase==SV_PREGAME_CONTACT || flow_view.phase==SV_PREGAME_AUTHENTICATING ||
+             flow_view.phase==SV_PREGAME_CHARACTER_PENDING || flow_view.phase==SV_PREGAME_PLAY_PENDING ||
+             flow_view.phase==SV_PREGAME_PLAY_ACKNOWLEDGED || flow_view.phase==SV_PREGAME_LIVE_HANDOFF ||
+             (scene.birth_view && scene.birth_view->owner==SV_BIRTH_READY));
         if (flow_view.failed) SDL_StopTextInput(window);
         if (!draw_scene(renderer, font, &flow->endpoint, input, &scene, scene.birth_viewport ? &birth_viewport : NULL)) break;
         if (flow->attempt.birth_placeholder_open && !flow->attempt.birth_placeholder_drawn) {
@@ -1175,6 +1186,7 @@ int sv_endpoint_run(SvEndpointOptions options)
     }
     if (options.width < 1024) options.width = 1024;
     if (options.height < 768) options.height = 768;
+    SDL_SetAppMetadata("TomeNET SV",NULL,"org.tomenet.sv");
     if (!SDL_Init(SDL_INIT_VIDEO) || !TTF_Init()) goto done;
     fonts=sv_font_selection_create(root,library,&config);
     if(!fonts)goto done;
@@ -1298,6 +1310,8 @@ int sv_endpoint_run(SvEndpointOptions options)
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (!options.windowed) flags |= SDL_WINDOW_FULLSCREEN;
     window = SDL_CreateWindow("TomeNET SV - Server",options.width,options.height,flags);
+    if(window && !sv_window_set_icon(window))
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,"SV window icon unavailable");
     if (!window || !sv_login_ui_set_scale(window, config.ui_scale_percent) ||
         !sv_login_ui_ignore_dpi(window, invocation.ignore_scaling)) goto done;
     float window_scale = sv_login_display_scale(window) / SDL_GetWindowPixelDensity(window);
@@ -1312,6 +1326,7 @@ int sv_endpoint_run(SvEndpointOptions options)
     options.shell.text_font_path = sv_font_resource(font);
     renderer = SDL_CreateRenderer(window,NULL);
     if (!renderer || !sv_login_shell_open_options(renderer, library, options.shell)) goto done;
+    sv_cursor_open(renderer);
     font_editor=sv_font_editor_create(fonts,root,library,&config,&map_font);
     if(!font_editor)goto done;
     map_effects=sv_map_effects_create(1,66,!strcmp(config.layout,"wide")?44:22,1);

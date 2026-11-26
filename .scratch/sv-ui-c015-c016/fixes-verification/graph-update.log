@@ -1,0 +1,16 @@
+Re-extracting code files in . (no LLM needed)...
+[graphify watch] 26329 file(s) not classified (no supported extension or shebang), skipped: .gitignore, .sv-synthetic-profile, .tomenetrc, 0-ack.bin, 0-ack.bin.reply, 0-ack.log (+26323 more)
+  warning: parallel extraction unavailable ([Errno 1] Operation not permitted); falling back to sequential.
+  AST extraction: 100/123 uncached files (81%)
+  AST extraction: 123/123 uncached files (100%)
+  warning: 264 file(s) had syntax errors and may be partially extracted: .scratch/sv-c012/existing-slots-fix-2026-11-12/before/hud-freeze2-before-reflow.c (first error at line 125, 82 symbol(s) extracted), .scratch/sv-c012/existing-slots-fix-2026-11-12/before/hud-freeze2.c (first error at line 125, 82 symbol(s) extracted), .scratch/sv-c012/existing-slots-fix-2026-11-12/before/hud.c (first error at line 97, 81 symbol(s) extracted), .scratch/sv-c014/hud/hud.before.c (first error at line 125, 83 symbol(s) extracted), .scratch/sv-c015-commit-c014-launch-2026-11-22/c014/src/client/c-birth.c (first error at line 66, 20 symbol(s) extracted) (+259 more)
+  warning: 2139 code file(s) yielded no symbols (12.99 MB) — a data file, or source this extractor models no symbols for: .scratch/login-architecture/build.py, .scratch/login-architecture/name-forbidden.py, .scratch/login-smoke-2026-11-04/build.py, .scratch/sv-b2-006-corrections/runtime-animation.py, .scratch/sv-b2-006/runtime-large-final.py (+2134 more)
+[graphify watch] community set changed since labeling (4927 saved labels, 4909 communities now; renamed 495 community(ies) by their hub). Run `graphify label` to refresh names with the LLM.
+[graphify] backed up curated graph (5 files) -> 2026-11-26/
+Graph has 111974 nodes (above 5000 limit). Building aggregated community view...
+graph.html written (aggregated: 4909 community nodes, 6223 cross-community edges)
+Tip: run with --obsidian for full node-level detail.
+[graphify watch] Rebuilt: 111974 nodes, 277821 edges, 4909 communities
+[graphify watch] graph.json, graph.html and GRAPH_REPORT.md updated in graphify-out
+Code graph updated. For doc/paper/image changes run /graphify --update in your AI assistant.
+Tip: set GEMINI_API_KEY or GOOGLE_API_KEY to use Gemini for semantic extraction.

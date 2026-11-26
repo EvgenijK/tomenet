@@ -1,4 +1,5 @@
 #include "ui/font-editor.h"
+#include "ui/cursor.h"
 #include "ui/map-renderer.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -323,6 +324,7 @@ static bool composition(SvFontEditor *e,SDL_Renderer *renderer,SDL_FRect area,fl
 bool sv_font_editor_draw(SvFontEditor *e,SDL_Renderer *renderer)
 {
     if(!e || !e->open)return false;
+    sv_cursor_begin(renderer);sv_cursor_end(renderer);
     SvFont *text=sv_font_selection_font(e->selection,SV_FONT_TEXT);
     int w,h;if(!SDL_GetCurrentRenderOutputSize(renderer,&w,&h))return false;
     float scale=SDL_GetWindowDisplayScale(SDL_GetRenderWindow(renderer));if(scale<=0)scale=1;

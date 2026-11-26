@@ -183,7 +183,10 @@ SvLoginTransition sv_login_interaction_sync(SvLoginInteraction *input)
     }
     if (state == SV_LOGIN_PLAY_ACKNOWLEDGED && !input->play_seen) {
         input->play_seen = true;
-        input->motd_complete = input->skip_motd;
+        /* Existing characters already acknowledged this setup MotD before
+         * PLAY. Birth reaches it for the first time after the reply. */
+        if (!input->selected_seen || sv_login_creating_character(input->login))
+            input->motd_complete = input->skip_motd;
         return SV_LOGIN_TRANSITION_MOTD;
     }
     return SV_LOGIN_TRANSITION_NONE;

@@ -1,0 +1,11 @@
+SV test display: {"DISPLAY": ":2", "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "x11", "SDL_VIDEO_DRIVER": "x11", "SV_TEST_DISPLAY": "virtual", "virtualScreen": "1920x1080x24"}
+local_wilderness_unexpected_output=0
+local_columns=66 rows=44
+output=99,1 size=2
+output=99,1 size=2
+overview_3_hover_enter_leave_changed=1
+output=99,0 size=2
+output=99,0 size=2
+output=98,5 size=2
+output=98,0 size=2
+PASS overview local wilderness projection, world drain, town/dungeon unchanged, hover

@@ -79,4 +79,7 @@ SvFileResult sv_settings_config_save_resources(const SvFilePath *target,
     const SvSettingsConfig *opening, const SvSettingsConfig *edited, unsigned mask,
     unsigned *saved, unsigned *conflicts);
 
+/* Persist only the last authenticated account name; never a password. */
+SvFileResult sv_settings_config_remember_account(const char *root, const char *account);
+
 #endif

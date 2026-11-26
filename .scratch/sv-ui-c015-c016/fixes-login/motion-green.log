@@ -1,0 +1,9 @@
+SV test display: {"DISPLAY": null, "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "dummy", "SDL_VIDEO_DRIVER": "dummy", "SV_TEST_DISPLAY": "headless"}
+MOTION tick=1000 render_ms=13.679 bg=1 dest=-334.6432,-39.3216,1693.2864,846.6432
+MOTION tick=31000 render_ms=12.827 bg=1 dest=-344.8192,-45.6576,1710.5664,855.2832
+MOTION tick=31001 render_ms=24.804 bg=2 dest=-344.8172,-45.6563,1710.5630,855.2815
+MOTION tick=31041 render_ms=17.513 bg=2 dest=-344.7348,-45.6050,1710.4231,855.2115
+MOTION tick=34041 render_ms=17.634 bg=2 dest=-344.6309,-45.5404,1710.2467,855.1234
+MOTION_RESULT rotation_ms=24.804 delayed_frame_jump=0.1686
+MOTION tick=64042 render_ms=28.557 bg=1 dest=-477.5335,-65.5616,2450.4844,1225.2422
+MOTION_RESIZE no_stale_main_decode=1 rotations_resumed=1

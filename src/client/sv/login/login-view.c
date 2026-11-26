@@ -21,7 +21,8 @@ void sv_login_view_prepare(SvLoginView *view, const SvPregame *pregame)
         }
     } else if (pregame->phase == SV_PREGAME_BIRTH) {
         view->birth = true;
-    } else if (pregame->phase == SV_PREGAME_MOTD) {
+    } else if (pregame->phase == SV_PREGAME_MOTD ||
+               (pregame->phase == SV_PREGAME_PLAY_PENDING && pregame->motd_size)) {
         view->motd = pregame->motd;
         view->motd_size = pregame->motd_size;
     } else if (pregame->phase == SV_PREGAME_LIVE_HANDOFF) {

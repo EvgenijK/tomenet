@@ -1272,6 +1272,15 @@ errors; avoid using the ambient SDL error as a universal status channel.
 with a deliberately stale nonfatal SDL error, plus a real renderer startup
 failure. No additional suite or legacy/common change is implied.
 
+**Повторное подтверждение2026-11-26:** в текущем
+`src/client/sv/login/native-run.c` после корректно показанного PLAY timeout
+финальный logger выводит устаревшую ошибку texture. Адресное наблюдение настоящих
+SDL вызовов показало0 ошибок render/alpha/blend; последний новый SDL error
+создан `SDL_DestroyTexture(NULL)` в `settings/graphics.c:sv_graphics_reset_renderer`
+при cleanup attempt. Соединение закрыто, preparation не передан. Это не
+подтверждение ошибки жизни async texture. Исправление общей диагностики остаётся
+отдельным; [trace](../.scratch/sv-ui-c015-c016/fixes-login/texture-timeout-observe.log).
+
 ## Character overview reorder bindings
 
 **Status:** proposed; outside the current overview paint/layout correction.
@@ -2074,3 +2083,54 @@ identity/runtime/complete готовы, deferred3/18. Сохранённая с�
 
 **Необходимые проверки:** production first-session, exact framing/ownership,
 retained order и отсутствие повторного применения; объём согласовать заранее.
+
+## SV-IMP-014 — Полный локальный обзор wilderness вне полученного viewport
+
+**Проблема:** `MAP mode 0` вне города/подземелья возвращает wilderness map,
+а не локальную карту сектора. SV может достоверно показать только уже полученный
+main-map viewport; неполученные клетки локальной территории клиенту неизвестны.
+
+**Затронутый код:** `src/server/cave.c:do_cmd_view_map`,
+`src/client/sv/input/map-interaction.c`, `src/client/sv/ui/overview.c`,
+SV protocol/session overview producers.
+
+**Предложение:** если понадобится полный локальный обзор wilderness сектора,
+отдельно согласовать совместимое расширение запроса/ответа с сервером и fallback
+на текущий полученный viewport. Не переименовывать глобальный ответ в локальный
+и не менять существующий wire mode для legacy.
+
+**Статус:** выявлено2026-11-26 при исправлении
+[пункта12](../.scratch/sv-ui-c015-c016/issues/12-local-minimap-outside-town.md).
+Отложено; текущий UI fix реализует локальную проекцию полученного viewport.
+Изменения сервера/legacy и расширение протокола в эту задачу не входят.
+
+**Необходимые проверки:** при отдельном согласовании — negotiation/fallback,
+точность локальных данных и границ обзора, город/подземелье/wilderness,
+partial-reply drain и смена поколения через production-путь. Объём проверок
+согласовать до реализации.
+
+## SV-IMP-015 — Регистрация desktop metadata в переносимом Linux-пакете
+
+**Проблема:** `tools/package_sv_linux.sh` формирует переносимый binary/lib пакет,
+но не включает регистрацию desktop entry/иконки. В рабочем checkout иконка
+панели уже подключена через SDL app ID `org.tomenet.sv` и пользовательскую
+регистрацию; установленный из будущего пакета клиент тоже должен иметь
+совпадающие desktop metadata, особенно в Wayland.
+
+**Затронутый код:** `tools/package_sv_linux.sh`,
+`tools/install_sv_desktop.py`, `src/client/sv/login/native-run.c`,
+`src/client/tomenet4.png`.
+
+**Предложение:** отдельно адаптировать регистрацию к финальной структуре
+Linux-пакета и переносу его каталога; включить штатную PNG и соответствующий
+desktop entry без зависимости от checkout. Сохранить пользовательскую установку
+и единый app ID, не устанавливать файлы глобально без отдельного решения.
+
+**Статус:** выявлено2026-11-26 при [пункте16](../.scratch/sv-ui-c015-c016/issues/16-standard-window-icon.md).
+Регистрация текущего checkout реализована; shipping package adaptation отложена
+и не включена в текущие три правки интерфейса.
+
+**Необходимые проверки:** при отдельной реализации — установка из пакета,
+перемещение каталога, Exec/library paths и icon lookup, соответствие app ID,
+сохранность существующих пользовательских desktop entries. Объём согласовать
+перед расширением packaging checks.

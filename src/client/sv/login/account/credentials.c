@@ -8,6 +8,8 @@ static void wipe(void *memory, size_t size)
     while (size--) *bytes++ = 0;
 }
 
+static void lookup_password(SvCredentialInput *input);
+
 void sv_credentials_begin(SvCredentialInput *input, SvEndpoint *endpoint,
                           char account[80], char password[80])
 {
@@ -15,25 +17,28 @@ void sv_credentials_begin(SvCredentialInput *input, SvEndpoint *endpoint,
                                  .password = password, .generation = SDL_GetTicksNS()};
     input->cursor[0] = input->anchor[0] = strlen(account);
     input->cursor[1] = input->anchor[1] = strlen(password);
+    if(account[0])sv_credentials_focus(input,1);
 }
 
 void sv_credentials_end(SvCredentialInput *input)
 {
     sv_vault_cancel(&input->lookup);
     input->reveal = false;
+    input->submit_pending = false;
 }
 
 static void manual_edit(SvCredentialInput *input)
 {
+    input->submit_pending = false;
     if (!input->lookup && !input->restored_password) return;
     sv_vault_cancel(&input->lookup);
     input->restored_password = false;
     input->vault_status = "Manual password entered; it will be saved after account confirmation.";
 }
 
-void sv_credentials_poll(SvCredentialInput *input)
+SvCredentialAction sv_credentials_poll(SvCredentialInput *input)
 {
-    if (!input->lookup) return;
+    if (!input->lookup) return SV_CREDENTIAL_EDITING;
     size_t count = 0;
     SvVaultResult result = sv_vault_poll(&input->lookup, input->generation,
                                          input->password, 15, &count);
@@ -46,11 +51,16 @@ void sv_credentials_poll(SvCredentialInput *input)
             input->restored_password = true;
             input->cursor[1] = input->anchor[1] = count;
             input->vault_status = "Stored password loaded. Enter connects; edit to correct it.";
+            bool submit=input->submit_pending;
+            input->submit_pending=false;
+            return submit?sv_credentials_submit(input):SV_CREDENTIAL_EDITING;
         }
     } else if (result == SV_VAULT_MISSING)
         input->vault_status = "No saved password. Enter one manually.";
     else if (result != SV_VAULT_PENDING)
         input->vault_status = "Vault unavailable or invalid; enter a password for this session.";
+    if(result!=SV_VAULT_PENDING)input->submit_pending=false;
+    return SV_CREDENTIAL_EDITING;
 }
 
 void sv_credentials_status(const SvCredentialInput *input, char out[180])
@@ -107,6 +117,7 @@ static void lookup_password(SvCredentialInput *input)
 void sv_credentials_focus(SvCredentialInput *input, int focus)
 {
     if (focus < 0 || focus > 4) return;
+    input->submit_pending = false;
     input->focus = focus;
     if (focus < 2) {
         input->stage = focus;
@@ -136,6 +147,7 @@ SvCredentialAction sv_credentials_submit(SvCredentialInput *input)
     }
     if (!input->password[0]) {
         sv_credentials_focus(input, 1);
+        input->submit_pending = input->lookup != NULL;
         return SV_CREDENTIAL_EDITING;
     }
     if (input->text_error == SV_TEXT_ENCODING_ERROR) return SV_CREDENTIAL_EDITING;
@@ -150,6 +162,7 @@ SvCredentialAction sv_credentials_submit(SvCredentialInput *input)
 
 static void account_edited(SvCredentialInput *input)
 {
+    input->submit_pending = false;
     sv_vault_cancel(&input->lookup);
     ++input->generation;
     input->account_checked = false;
@@ -296,6 +309,7 @@ SvCredentialAction sv_credentials_event(SvCredentialInput *input, const SDL_Even
         return SV_CREDENTIAL_EDITING;
     }
     bool accept = key == SDLK_RETURN || key == SDLK_KP_ENTER;
+    if(!accept)input->submit_pending=false;
     if (input->focus >= 2) {
         if (accept || key == SDLK_SPACE) {
             if (input->focus == 2) sv_credentials_toggle_reveal(input);

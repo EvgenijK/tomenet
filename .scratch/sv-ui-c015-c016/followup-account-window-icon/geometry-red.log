@@ -1,0 +1,2 @@
+SV test display: {"DISPLAY": null, "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "dummy", "SDL_VIDEO_DRIVER": "dummy", "SV_TEST_DISPLAY": "headless"}
+character profile_top=136.88 resists_top=206.32 fixed=0

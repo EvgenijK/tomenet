@@ -21,7 +21,7 @@ typedef struct {
 #define C(k,f,d,choices) {k,offsetof(SvSettingsConfig,f),sizeof(((SvSettingsConfig *)0)->f),CHOICE,0,0,0,d "|" choices}
 static const Field fields[] = {
     N("svSchemaVersion",schema_version,1,INT_MAX,1),
-    S("nick",nick,"PLAYER"), S("name",name,""), S("meta",meta,"meta.tomenet.eu"),
+    S("nick",nick,""), S("name",name,""), S("meta",meta,"meta.tomenet.eu"),
     S("server",server,""), S("realname",realname,"PLAYER"), S("path",path,""),
     N("port",port,1,65535,18348), F("fullauto",fullauto,0), N("fps",fps,0,INT_MAX,100),
     C("svLayout",layout,"wide","small"), C("svWindowMode",window_mode,"fullscreen","window"),

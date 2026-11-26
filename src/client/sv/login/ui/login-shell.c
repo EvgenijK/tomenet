@@ -1,4 +1,5 @@
 #include "login/ui/scale.h"
+#include "ui/cursor.h"
 #include "ui/font.h"
 /* D shell, derived from tomenet_interface/login.html in the external UX prototype.
  * Source commit: 1bb2d5d45b9001bf2a6f2084f78184c29a73fca7. See docs/evidence/sv-login/PROVENANCE.md. */
@@ -16,6 +17,14 @@
 
 #define SHELL_PROPERTY "sv.login.shell"
 #define TEXT_CACHE_SIZE 128
+typedef struct {
+    SDL_Thread *thread;
+    SDL_AtomicInt ready;
+    SDL_Surface *surface;
+    char path[8192], error[256];
+    int output_width, output_height, lower, count;
+    float scale;
+} BackgroundLoad;
 typedef struct {
     SDL_Texture *texture;
     char value[256];
@@ -39,7 +48,15 @@ typedef struct {
     unsigned current, previous;
     Uint64 elapsed, last, frame, rotation;
     bool reduced;
+    BackgroundLoad *next_background;
 } Shell;
+static void close_background_load(BackgroundLoad *load)
+{
+    if(!load)return;
+    if(load->thread)SDL_WaitThread(load->thread,NULL);
+    SDL_DestroySurface(load->surface);
+    SDL_free(load);
+}
 static const char *const backgrounds[] = {
     "cirith_ungol_ascii_seed06.png",
     "cloud_planes_ascii_seed14.png",
@@ -65,6 +82,7 @@ static void SDLCALL close_shell(void *unused, void *value)
 {
     (void)unused;
     Shell *s=value;
+    close_background_load(s->next_background);
     for (int i=0;i<2;++i) SDL_DestroyTexture(s->background[i]);
     for (int i=0;i<6;++i)for(int state=0;state<2;++state) SDL_DestroyTexture(s->icons[i][state]);
     for (int i=0;i<2;++i) SDL_DestroyTexture(s->doors[i]);
@@ -101,11 +119,9 @@ static void background_box(SDL_Surface *source,SDL_Surface *target,int radius,bo
         }
     }
 }
-static void background_kernel(SDL_Renderer *r,int width,int height,int *lower,int *low_count)
+static void background_kernel_size(int width,int height,int w,int h,float scale,
+                                   int *lower,int *low_count)
 {
-    int w=width,h=height;
-    SDL_GetCurrentRenderOutputSize(r,&w,&h);
-    float scale=sv_login_ui_scale(SDL_GetRenderWindow(r));
     if(scale<=0)scale=1;
     float fit=SDL_max((float)w/width,(float)h/height)*1.1024f;
     /* CSS 2 logical px, scaled by the 1.04 layer transform, expressed in
@@ -115,6 +131,12 @@ static void background_kernel(SDL_Renderer *r,int width,int height,int *lower,in
     if(!(*lower&1))--*lower;
     *lower=SDL_max(1,*lower);
     *low_count=(int)SDL_roundf((12*sigma*sigma-3*(*lower)*(*lower)-12*(*lower)-9)/(-4*(*lower)-4));
+}
+static void background_kernel(SDL_Renderer *r,int width,int height,int *lower,int *low_count)
+{
+    int w=width,h=height;
+    SDL_GetCurrentRenderOutputSize(r,&w,&h);
+    background_kernel_size(width,height,w,h,sv_login_ui_scale(SDL_GetRenderWindow(r)),lower,low_count);
 }
 static bool filter_background(SDL_Surface *surface,int lower,int low_count)
 {
@@ -134,10 +156,8 @@ static bool filter_background(SDL_Surface *surface,int lower,int low_count)
     SDL_DestroySurface(scratch);
     return true;
 }
-static SDL_Texture *load_filtered_image(SDL_Renderer *r,Shell *s,const char *name,int *lower,int *count)
+static SDL_Surface *decode_image(const char *path)
 {
-    char path[8192];
-    SDL_snprintf(path,sizeof(path),"%s/%s",s->directory,name);
     png_image png={0}; png.version=PNG_IMAGE_VERSION;
     if (!png_image_begin_read_from_file(&png,path)) {
         SDL_SetError("B2 background unavailable: %s",path); return NULL;
@@ -149,6 +169,45 @@ static SDL_Texture *load_filtered_image(SDL_Renderer *r,Shell *s,const char *nam
         SDL_SetError("B2 background decode failed: %s",path); return NULL;
     }
     png_image_free(&png);
+    return surface;
+}
+static int SDLCALL prepare_background(void *opaque)
+{
+    BackgroundLoad *load=opaque;
+    SDL_Surface *surface=decode_image(load->path);
+    if(surface) {
+        background_kernel_size(surface->w,surface->h,load->output_width,
+            load->output_height,load->scale,&load->lower,&load->count);
+        if(!filter_background(surface,load->lower,load->count)) {
+            SDL_DestroySurface(surface);surface=NULL;
+        }
+    }
+    load->surface=surface;
+    if(!surface)SDL_strlcpy(load->error,SDL_GetError(),sizeof(load->error));
+    SDL_SetAtomicInt(&load->ready,1);
+    return 0;
+}
+static bool queue_background(SDL_Renderer *r,Shell *s)
+{
+    if(s->reduced || s->next_background)return true;
+    BackgroundLoad *load=SDL_calloc(1,sizeof(*load));
+    if(!load)return false;
+    SDL_snprintf(load->path,sizeof(load->path),"%s/%s",s->directory,backgrounds[(s->current+1)%19]);
+    if(!SDL_GetCurrentRenderOutputSize(r,&load->output_width,&load->output_height)) {
+        SDL_free(load);return false;
+    }
+    load->scale=sv_login_ui_scale(SDL_GetRenderWindow(r));
+    load->thread=SDL_CreateThread(prepare_background,"sv-login-background",load);
+    if(!load->thread) {SDL_free(load);return false;}
+    s->next_background=load;
+    return true;
+}
+static SDL_Texture *load_filtered_image(SDL_Renderer *r,Shell *s,const char *name,int *lower,int *count)
+{
+    char path[8192];
+    SDL_snprintf(path,sizeof(path),"%s/%s",s->directory,name);
+    SDL_Surface *surface=decode_image(path);
+    if(!surface)return NULL;
     if(lower) {
         background_kernel(r,surface->w,surface->h,lower,count);
         if(!filter_background(surface,*lower,*count)) {SDL_DestroySurface(surface);return NULL;}
@@ -166,6 +225,7 @@ bool sv_login_shell_reset(SDL_Renderer *r)
 {
     Shell *s=SDL_GetPointerProperty(SDL_GetRendererProperties(r),SHELL_PROPERTY,NULL);
     if (!s) return true;
+    close_background_load(s->next_background);s->next_background=NULL;
     for(int i=0;i<2;++i) {SDL_DestroyTexture(s->background[i]);s->background[i]=NULL;}
     for(int i=0;i<6;++i)for(int state=0;state<2;++state) {SDL_DestroyTexture(s->icons[i][state]);s->icons[i][state]=NULL;}
     for(unsigned i=0;i<TEXT_CACHE_SIZE;++i) {
@@ -186,7 +246,7 @@ bool sv_login_shell_reset(SDL_Renderer *r)
         s->doors[i]=load_image(r,s,i?"server-door-open.png":"server-door.png");
         if(!s->doors[i])return false;
     }
-    return s->background[0]!=NULL;
+    return s->background[0]!=NULL && queue_background(r,s);
 }
 bool sv_login_shell_open_options(SDL_Renderer *r,const char *library,
                                 SvLoginShellOptions options)
@@ -561,7 +621,8 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
     Uint64 now=SDL_GetTicks(),delta=now-s->last;s->last=now;
     SDL_Window *window=SDL_GetRenderWindow(r);
     if (SDL_GetWindowFlags(window)&(SDL_WINDOW_HIDDEN|SDL_WINDOW_MINIMIZED))return true;
-    if (!s->reduced) s->elapsed+=delta;
+    /* Decorative flight must not jump through a long suspended/blocked frame. */
+    if (!s->reduced) s->elapsed+=SDL_min(delta,50);
     s->frame=s->elapsed/100;
     for(int layer=0;layer<2;++layer)if(s->background[layer]) {
         float tw,th;
@@ -573,13 +634,29 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
             SDL_DestroyTexture(s->background[layer]);s->background[layer]=next;
         }
     }
-    if (!s->reduced && s->elapsed-s->rotation>=30000) {
+    if (!s->reduced && s->elapsed-s->rotation>=30000 &&
+        s->next_background && SDL_GetAtomicInt(&s->next_background->ready)) {
         int lower=s->background_lower[0],count=s->background_count[0];
-        SDL_Texture *next=image(r,s,(s->current+1)%19,0);
-        if (!next) return false;
-        SDL_DestroyTexture(s->background[1]);s->background[1]=s->background[0];
-        s->background_lower[1]=lower;s->background_count[1]=count;
-        s->background[0]=next;s->previous=s->current;s->current=(s->current+1)%19;s->rotation=s->elapsed;
+        BackgroundLoad *load=s->next_background;
+        if(!load->surface)return SDL_SetError("B2 background preparation failed: %s",load->error);
+        int wanted_lower,wanted_count;
+        background_kernel(r,load->surface->w,load->surface->h,&wanted_lower,&wanted_count);
+        if(wanted_lower!=load->lower || wanted_count!=load->count) {
+            /* Resize/DPI changed during preparation. Keep flying the current
+             * image while a replacement is filtered for the new geometry. */
+            close_background_load(load);s->next_background=NULL;
+            if(!queue_background(r,s))return false;
+        } else {
+            SDL_Texture *next=SDL_CreateTextureFromSurface(r,load->surface);
+            if (!next) return false;
+            SDL_SetTextureScaleMode(next,SDL_SCALEMODE_LINEAR);
+            s->background_lower[0]=load->lower;s->background_count[0]=load->count;
+            close_background_load(load);s->next_background=NULL;
+            SDL_DestroyTexture(s->background[1]);s->background[1]=s->background[0];
+            s->background_lower[1]=lower;s->background_count[1]=count;
+            s->background[0]=next;s->previous=s->current;s->current=(s->current+1)%19;s->rotation=s->elapsed;
+            if(!queue_background(r,s))return false;
+        }
     }
     int w,h;if (!SDL_GetCurrentRenderOutputSize(r,&w,&h))return false;
     float scale=sv_login_ui_scale(window);if(scale<=0)scale=1;
@@ -617,6 +694,10 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
     for(int i=0;!name_entry && i<6;++i) {
         bool hover=input && input->hover_link==(size_t)i && endpoint->phase!=SV_ENDPOINT_MANUAL;
         SvLoginRect bounds=sv_login_link_rect(l,(size_t)i);
+        if(endpoint->phase!=SV_ENDPOINT_MANUAL) {
+            SvLoginRect hit=sv_login_link_hit(l,(size_t)i);
+            sv_cursor_interactive(r,(SDL_FRect){hit.x*scale,hit.y*scale,hit.w*scale,hit.h*scale});
+        }
         if(hover)bounds.x+=2;
         SDL_FRect icon={bounds.x*scale,bounds.y*scale,bounds.w*scale,bounds.h*scale};
         if(!SDL_RenderTexture(r,s->icons[i][hover?1:0],NULL,&icon))return false;
@@ -624,6 +705,8 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
                               hover?(SDL_Color){230,220,191,255}:(SDL_Color){170,169,151,255}))return false;
     }
     if(endpoint->phase == SV_ENDPOINT_LIST || endpoint->phase == SV_ENDPOINT_MANUAL) {
+    if(endpoint->phase==SV_ENDPOINT_LIST)
+        sv_cursor_interactive(r,(SDL_FRect){l.manual.x*scale,l.manual.y*scale,l.manual.w*scale,l.manual.h*scale});
     if(!server_shortcuts(r,s,l,scale,endpoint->server_count,input && (input->hover_manual || input->list_focus_manual)))return false;
     /* Rows reach both horizontal list edges. Round outward and retain the
      * one-output-pixel antialias fringe instead of clipping their borders. */
@@ -635,6 +718,8 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
     if(!endpoint->server_count)ok=text(r,s,"No server list available.",l.list.x+12,l.list.y+14,14,scale,muted);
     for(size_t i=l.first;ok && i<endpoint->server_count && i<l.first+l.rows;++i) {
         SvLoginRect row=sv_login_row(l,i),door=sv_login_server_door(row);
+        if(endpoint->phase==SV_ENDPOINT_LIST)
+            sv_cursor_interactive(r,(SDL_FRect){row.x*scale,row.y*scale,row.w*scale,row.h*scale});
         const SvServer *server=&endpoint->servers[i];
         bool selected=i==endpoint->selected;
         bool hover=input && input->hover==i;

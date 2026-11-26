@@ -1,0 +1,6 @@
+SV test display: {"DISPLAY": null, "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "dummy", "SDL_VIDEO_DRIVER": "dummy", "SV_TEST_DISPLAY": "headless"}
+character profile_top=136.88 resists_top=136.88 fixed=1
+character resize/scale=100 normal_top=206.69 resist_top=206.69 restored=1
+character resize/scale=100 normal_top=131.40 resist_top=131.40 restored=1
+character resize/scale=150 normal_top=137.79 resist_top=137.79 restored=1
+character resize/scale=150 normal_top=87.60 resist_top=87.60 restored=1

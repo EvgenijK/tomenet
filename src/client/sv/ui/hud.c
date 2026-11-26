@@ -1,4 +1,5 @@
 #include "ui/hud.h"
+#include "ui/cursor.h"
 #define CLIENT_SIDE
 #include "../../../common/defines.h"
 #include "ui/message-text.h"
@@ -93,12 +94,24 @@ static void prepare_status_formats(SvHudPresentation *p,const SvHud *h)
     /* No fractional bit is supplied for historical max XP. */
     p->experience_maximum_fraction=span>0?SDL_clamp(((double)e->maximum-e->previous)/span,0.,1.):e->maximum>=upper?1:0;
 }
+/* PKT_MP uses this signed sentinel for classes without a mana resource.
+ * Keep it in the session model; only its presentation is nonnumeric. */
+static bool resource_numeric(const SvHud *h,int field)
+{
+    return sv_hud_has(h,(SvHudField)field)&&
+        (field!=SV_HUD_MANA||(h->mana.maximum!=-9999&&h->mana.current!=-9999));
+}
+static bool pointer_hit(const SvHudPresentation *p,float s,float x,float y,float w,float h)
+{return p->pointer_known&&p->pointer_x>=x*s&&p->pointer_x<(x+w)*s&&p->pointer_y>=y*s&&p->pointer_y<(y+h)*s;}
 static void prepare_rows(SvHudPresentation *p,const SvHud *h)
 {
     p->row_count=0;
     const SvHudResource *v[]={&h->hp,&h->mana,&h->stamina};
     const char *labels[]={"Health","Mana","Stamina"};
-    for(int i=0;i<3;++i)row(p,labels[i],sv_hud_has(h,(SvHudField)i),"%d / %d%s%s",v[i]->current,v[i]->maximum,v[i]->boosted?"  boosted":"",v[i]->bar?"  bar":"");
+    for(int i=0;i<3;++i){
+        if(sv_hud_has(h,(SvHudField)i)&&!resource_numeric(h,i)){row(p,labels[i],true,"--");colour_last(p,muted);}
+        else row(p,labels[i],sv_hud_has(h,(SvHudField)i),"%d / %d%s%s",v[i]->current,v[i]->maximum,v[i]->boosted?"  boosted":"",v[i]->bar?"  bar":"");
+    }
     char safe[SV_STATUS_TEXT];source_text(h->sanity.label,safe);
     row(p,"Sanity",sv_hud_has(h,SV_HUD_SANITY),"%s",safe);if(sv_hud_has(h,SV_HUD_SANITY))formatted_last(p,h->sanity.label);if(sv_hud_has(h,SV_HUD_SANITY))colour_last(p,term_colour(h->sanity.attribute));
     if(sv_hud_has(h,SV_HUD_SANITY)&&!h->sanity.numeric_available)row(p,"Sanity values",true,"Not supplied by this server version");
@@ -588,7 +601,7 @@ static bool character_content(SvHudPresentation *p,SDL_Renderer *r,SvFont *f,SvA
     DRAW(pair(r,f,s,x+padding,at+6*step+em*1.08f,left_col,"Status","--",muted,em));
     integer(val,sizeof(val),h->currency.carried);DRAW(pair(r,f,s,x+padding,at+7*step+em*1.08f,left_col,"Gold",sv_hud_has(h,SV_HUD_CURRENCY)?val:"--",(SDL_Color){0,255,0,255},em));
     const char *resource_names[]={"HP","MP","Stamina"};const SvHudResource *resources[]={&h->hp,&h->mana,&h->stamina};
-    for(int i=0;i<3;++i){snprintf(val,sizeof(val),"%d / %d",resources[i]->current,resources[i]->maximum);DRAW(pair(r,f,s,right,overview_top+(i==2?3:i)*step,right_col,resource_names[i],sv_hud_has(h,(SvHudField)i)?val:"--",resources[i]->current>=resources[i]->maximum?(SDL_Color){0,255,0,255}:resources[i]->current>resources[i]->maximum/10?gold:red,em));}
+    for(int i=0;i<3;++i){bool numeric=resource_numeric(h,i);snprintf(val,sizeof(val),"%d / %d",resources[i]->current,resources[i]->maximum);DRAW(pair(r,f,s,right,overview_top+(i==2?3:i)*step,right_col,resource_names[i],numeric?val:"--",!numeric?muted:resources[i]->current>=resources[i]->maximum?(SDL_Color){0,255,0,255}:resources[i]->current>resources[i]->maximum/10?gold:red,em));}
     DRAW(pair(r,f,s,right,overview_top+2*step,right_col,"Sanity",p->rows[3].value,p->rows[3].colour,em));
     DRAW(line(r,s,right,overview_top+4*step+em*.35f,right+right_col,overview_top+4*step+em*.35f,(SDL_Color){54,47,30,255}));
     static const char *stat_names[]={"STR","INT","WIS","DEX","CON","CHR"};
@@ -740,60 +753,34 @@ static bool xp_drained(SDL_Renderer *r,float s,float x,float y,float w,float h)
     for(int row=0;row<rows;++row){float t=rows>1?(float)row/(rows-1):0;HudRgb c=rgb(gradient(stops,3,t));if(t<.30f)c=over(c,(SDL_Color){255,241,158,71},1-t/.3f);c=over(c,(SDL_Color){0,0,0,77},SDL_expf(-(1-t)*(1-t)*h*h/32));float jag=t<.21f?3-2*t/.21f:t<.43f?1+2*(t-.21f)/.22f:t<.61f?3-3*(t-.43f)/.18f:t<.79f?3*(t-.61f)/.18f:3-2*(t-.79f)/.21f;SDL_FRect band={(x+jag)*s,y*s+row,SDL_max(0,(w-jag)*s),1};if(!SDL_SetRenderDrawColor(r,c.r,c.g,c.b,245)||!SDL_RenderFillRect(r,&band))return false;}
     return true;
 }
-typedef struct {
-    SDL_Texture *texture;
-    uint64_t generation,revision,redraw,font_revision;
-    SvFont *font;
-    int width,height,left_width,right_width,widget_scroll;
-    unsigned preferences;
-    uint64_t pulse_bucket;
-    float scale,left_scale;
-} HudBackdrop;
-static bool character_backdrop(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view)
+/* Match overview: composite a dim layer over the freshly drawn live scene.
+ * No framebuffer readback/cache: weather and colour effects keep every frame. */
+static bool modal_backdrop(SDL_Renderer *r,int width,int height)
 {
-    SDL_PropertiesID properties=SDL_GetRendererProperties(r);const char *key="sv.hud.character-backdrop";
-    const SvHudPreferences *prefs=&p->preferences;unsigned signature=((unsigned)p->character_page<<14)|prefs->small|(prefs->solid<<1)|(prefs->graphics<<2)|(prefs->experience_bar<<3)|(prefs->linear_stats<<4);
-    for(int i=0;i<4;++i)signature|=prefs->bar[i]<<(5+i);for(int i=0;i<5;++i)signature|=prefs->huge[i]<<(9+i);
-    bool animated=false;for(int i=0;i<SV_HUD_CONDITION_COUNT;++i){const SvHudCondition *condition=&p->conditions[i];if(condition->active&&(condition->critical||condition->severity>=3)){animated=true;break;}}
-    /* The native pulse has 16 phases per 1.25s half-cycle. Refresh the blurred
-     * backdrop at 10Hz only while such a tile is active; static scenes retain
-     * their cache. Animation must not freeze when the primary opens. */
-    uint64_t pulse_bucket=animated?SDL_GetTicks()/100:0;
-    HudBackdrop *cache=SDL_GetPointerProperty(properties,key,NULL);
-    if(!cache){cache=SDL_calloc(1,sizeof(*cache));if(!cache)return false;if(!SDL_SetPointerPropertyWithCleanup(properties,key,cache,raster_cache_free,NULL))return false;}
-    if(!cache->texture||cache->generation!=view.generation||cache->revision!=view.revision||cache->redraw!=view.redraw_revision||cache->font!=font||cache->font_revision!=p->font_revision||cache->width!=p->width||cache->height!=p->height||cache->scale!=p->scale||cache->left_scale!=p->left_scale||cache->left_width!=p->left_width||cache->right_width!=p->right_width||cache->widget_scroll!=p->widget_scroll||cache->preferences!=signature||cache->pulse_bucket!=pulse_bucket){
-        /* Only the already drawn production scene is sampled. This is a UI
-         * effect cache, never a reference bitmap or a second scene renderer. */
-        SDL_Surface *read=SDL_RenderReadPixels(r,NULL);if(!read)return false;
-        SDL_Surface *surface=SDL_ConvertSurface(read,SDL_PIXELFORMAT_RGBA32);SDL_DestroySurface(read);if(!surface)return false;
-        size_t count=(size_t)surface->w*surface->h;
-        float *source=SDL_malloc(count*sizeof(float)),*temporary=SDL_malloc(count*sizeof(float)),*blurred=SDL_malloc(count*sizeof(float));
-        bool ok=source&&temporary&&blurred;
-        for(int channel=0;ok&&channel<3;++channel){
-            for(int y=0;y<surface->h;++y){const unsigned char *row=(const unsigned char*)surface->pixels+y*surface->pitch;for(int x=0;x<surface->w;++x)source[(size_t)y*surface->w+x]=row[x*4+channel];}
-            ok=blur_text_alpha(source,temporary,blurred,surface->w,surface->h,1.5f*p->scale);
-            if(ok)for(int y=0;y<surface->h;++y){unsigned char *row=(unsigned char*)surface->pixels+y*surface->pitch;for(int x=0;x<surface->w;++x)row[x*4+channel]=(Uint8)SDL_roundf(blurred[(size_t)y*surface->w+x]);}
-        }
-        SDL_free(source);SDL_free(temporary);SDL_free(blurred);
-        if(ok)for(int y=0;y<surface->h;++y){unsigned char *row=(unsigned char*)surface->pixels+y*surface->pitch;for(int x=0;x<surface->w;++x){unsigned char *pixel=row+x*4;float gray=.2126f*pixel[0]+.7152f*pixel[1]+.0722f*pixel[2];for(int c=0;c<3;++c){float saturated=gray+(pixel[c]-gray)*.72f;pixel[c]=(Uint8)SDL_roundf(saturated*.24f+(c==1?2:c==2?1:0)*.76f);}pixel[3]=255;}}
-        SDL_Texture *texture=ok?SDL_CreateTextureFromSurface(r,surface):NULL;SDL_DestroySurface(surface);if(!texture)return false;
-        if(cache->texture)SDL_DestroyTexture(cache->texture);
-        *cache=(HudBackdrop){texture,view.generation,view.revision,view.redraw_revision,p->font_revision,font,p->width,p->height,p->left_width,p->right_width,p->widget_scroll,signature,pulse_bucket,p->scale,p->left_scale};
-    }
-    SDL_FRect target={0,0,p->width,p->height};return SDL_RenderTexture(r,cache->texture,NULL,&target);
+    SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);
+    if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))return false;
+    bool ok=fill(r,1,0,0,width,height,(SDL_Color){0,2,1,194});
+    return SDL_SetRenderDrawBlendMode(r,old)&&ok;
 }
-static bool character_head(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,float s,float x,float y,float width,bool primary)
+static bool character_head(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,float s,float x,float y,float width,bool primary,bool enabled)
 {
     float height=primary?38:30;
     if(!fill(r,s,x,y,width,height,(SDL_Color){8,11,8,255}))return false;
     SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);for(int j=0;j<(int)height;++j)if(!fill(r,s,x,y+j,width,1,(SDL_Color){141,112,55,(Uint8)(41*SDL_max(0,1-j/(height*.7f)))})){SDL_SetRenderDrawBlendMode(r,old);return false;}SDL_SetRenderDrawBlendMode(r,old);
     if(!line(r,s,x,y+height-1,x+width,y+height-1,(SDL_Color){141,113,56,255})||!tracked_text(r,font,s,x+13,y+(primary?10:9),"CHARACTER",(SDL_Color){228,196,83,255},primary?13:10,.09f))return false;
+    float title_width=primary?0:width-151;
+    if(!primary&&enabled&&pointer_hit(p,s,x-1,y-1,title_width+1,height)){
+        SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
+        bool ok=fill(r,s,x,y,title_width,height-1,(SDL_Color){206,171,86,34});SDL_SetRenderDrawBlendMode(r,blend);if(!ok)return false;
+    }
     if(!primary){
         const char *labels[]={"PROFILE / SKILLS","RESISTS"};const float widths[]={98,50};float tx=x+width-151;
         for(int i=0;i<2;++i){float tab_width=widths[i];
             if(!line(r,s,tx,y,tx,y+height,(SDL_Color){58,49,27,255}))return false;
             if((p->character_page==SV_HUD_CHARACTER_RESISTS)==(i==1)){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);bool ok=fill(r,s,tx,y,tab_width,height,(SDL_Color){174,137,62,20});SDL_SetRenderDrawBlendMode(r,blend);if(!ok||!line(r,s,tx,y+height-1,tx+tab_width,y+height-1,(SDL_Color){157,122,53,255}))return false;}
-            int tw,th;if(!sv_font_measure(font,labels[i],8,s,&tw,&th,false)||!text(r,font,s,tx+(tab_width-tw/s)/2,y+(height-th/s)/2,labels[i],((p->character_page==SV_HUD_CHARACTER_RESISTS)==(i==1))?(SDL_Color){255,255,0,255}:muted,8))return false;
+            bool hovered=enabled&&pointer_hit(p,s,tx,y-1,tab_width,height);
+            if(hovered){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);bool ok=fill(r,s,tx,y,tab_width,height-1,(SDL_Color){206,171,86,42});SDL_SetRenderDrawBlendMode(r,blend);if(!ok)return false;}
+            int tw,th;if(!sv_font_measure(font,labels[i],8,s,&tw,&th,false)||!text(r,font,s,tx+(tab_width-tw/s)/2,y+(height-th/s)/2,labels[i],((p->character_page==SV_HUD_CHARACTER_RESISTS)==(i==1))?(SDL_Color){255,255,0,255}:hovered?ink:muted,8))return false;
             tx+=tab_width;
         }
         return true;
@@ -805,15 +792,20 @@ static bool character_head(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,flo
     for(int i=0;i<3;++i){float tx=start+i*tab_width;
         if(!line(r,s,tx,y,tx,y+height,(SDL_Color){58,49,27,255}))return false;
         if(i==(int)p->character_page){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);bool ok=fill(r,s,tx,y,tab_width,height,(SDL_Color){161,126,48,24});SDL_SetRenderDrawBlendMode(r,blend);if(!ok||!line(r,s,tx,y+height-2,tx+tab_width,y+height-2,(SDL_Color){200,157,64,255}))return false;}
-        int tw,th;float points=primary?9:8;if(!sv_font_measure(font,labels[i],points,s,&tw,&th,false)||!text(r,font,s,tx+(tab_width-tw/s)/2,y+(height-th/s)/2,labels[i],i==(int)p->character_page?(SDL_Color){240,202,90,255}:muted,points))return false;
+        bool hovered=enabled&&pointer_hit(p,s,tx,y,tab_width,height);
+        if(hovered){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);bool ok=fill(r,s,tx,y,tab_width,height-2,(SDL_Color){206,171,86,42});SDL_SetRenderDrawBlendMode(r,blend);if(!ok)return false;}
+        int tw,th;float points=primary?9:8;if(!sv_font_measure(font,labels[i],points,s,&tw,&th,false)||!text(r,font,s,tx+(tab_width-tw/s)/2,y+(height-th/s)/2,labels[i],i==(int)p->character_page?(SDL_Color){240,202,90,255}:hovered?ink:muted,points))return false;
     }
     if(primary){float dx=x+width-close-dump;if(!line(r,s,dx,y,dx,y+height,(SDL_Color){58,49,27,255})||!text(r,font,s,dx+17,y+15,"DUMP",(SDL_Color){88,89,80,255},9)||!line(r,s,x+width-close,y,x+width-close,y+height,(SDL_Color){58,49,27,255}))return false;
-        float cx=x+width-close/2,cy=y+height/2;SDL_Color cross={170,169,159,255};if(!line(r,s,cx-4,cy-4,cx+4,cy+4,cross)||!line(r,s,cx+4,cy-4,cx-4,cy+4,cross))return false;}
+        bool hovered=enabled&&pointer_hit(p,s,x+width-close,y,close,height);
+        if(hovered&&!fill(r,s,x+width-close+1,y+1,close-2,height-2,(SDL_Color){63,53,31,255}))return false;
+        float cx=x+width-close/2,cy=y+height/2;SDL_Color cross=hovered?(SDL_Color){244,221,154,255}:(SDL_Color){170,169,159,255};if(!line(r,s,cx-4,cy-4,cx+4,cy+4,cross)||!line(r,s,cx+4,cy-4,cx-4,cy+4,cross))return false;}
     return true;
 }
 bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float display_scale,uint64_t font_revision,SvHudBackground background,void *context,SvHudForeground foreground,void *foreground_context)
 {
     int w,h;if(!SDL_GetCurrentRenderOutputSize(r,&w,&h)||!sv_hud_prepare(p,view,prefs,w,h,display_scale,font_revision))return false;
+    bool controls_available=view.active&&view.context==SV_CONTEXT_GAME&&!view.request.pending&&!view.paused&&!view.quantity_active&&!view.temporary.store_open&&!view.temporary.document_open&&!view.map_interaction.overview&&!view.map_interaction.locate;
     bool compact=w/display_scale<=1400,expanded=!prefs.small&&(prefs.huge[0]||prefs.huge[1]||prefs.huge[3]);
     float primary_scale=p->scale,s=p->left_scale;
     HudExtra extra;float extra_height=0;
@@ -874,7 +866,7 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
     float armour_y=at+(wide_sanity?9:24);DRAW(icon(r,s,x,armour_y,18,SV_HUD_ICON_ARMOUR,(SDL_Color){184,194,189,255}));DRAW(text(r,font,s,x+30,armour_y+2,"Armor",(SDL_Color){212,201,178,255},14));snprintf(val,sizeof(val),"%d %+d%s",v->armour.base,v->armour.bonus,v->armour.unknown?" ?":"");if(!v->armour.bonus)snprintf(val,sizeof(val),"%d%s",v->armour.base,v->armour.unknown?" ?":"");DRAW(right_text(r,font,s,left-x,armour_y+2,sv_hud_has(v,SV_HUD_ARMOUR)?val:"--",p->rows[12].colour,14));at+=sanity_height+(wide_sanity?7:0);
     const SvHudResource *resources[]={&v->hp,&v->mana,&v->stamina};const char *names[]={"Health","Mana","Stamina"};
     int ordinary=3-(expanded&&prefs.huge[0])-(expanded&&prefs.huge[1]);float stamina_extra=prefs.huge[2]?12:0,resource_pad=expanded?4:9,resource_height=ordinary*38-4+resource_pad*2-(expanded?0:9)+stamina_extra;DRAW(block_card(r,s,pad,at,left-2*pad,resource_height));int visible=0;
-    for(int i=0;i<3;++i){if(expanded&&i<2&&prefs.huge[i])continue;float yy=at+resource_pad+visible++*38;bool available=sv_hud_has(v,(SvHudField)i),bar=prefs.bar[i]||resources[i]->bar||prefs.huge[i];float bar_height=34+(i==2?stamina_extra:0);DRAW(enamel_kind(r,s,x,yy,width,bar_height,available&&bar?resources[i]->current:0,resources[i]->maximum,i+1,prefs.solid));DRAW(overlay_text(r,font,font_revision,s,x+9,yy+(bar_height-16)/2,names[i],(SDL_Color){238,231,214,255},14,4));snprintf(val,sizeof(val),"%d / %d%s",resources[i]->current,resources[i]->maximum,resources[i]->boosted?" +":"");DRAW(right_overlay_text(r,font,font_revision,s,left-x-7,yy+(bar_height-14)/2,available?val:"--",(SDL_Color){238,231,214,255},12,4));}at+=resource_height;
+    for(int i=0;i<3;++i){if(expanded&&i<2&&prefs.huge[i])continue;float yy=at+resource_pad+visible++*38;bool available=resource_numeric(v,i),bar=prefs.bar[i]||resources[i]->bar||prefs.huge[i];float bar_height=34+(i==2?stamina_extra:0);DRAW(enamel_kind(r,s,x,yy,width,bar_height,available&&bar?resources[i]->current:0,resources[i]->maximum,i+1,prefs.solid));DRAW(overlay_text(r,font,font_revision,s,x+9,yy+(bar_height-16)/2,names[i],(SDL_Color){238,231,214,255},14,4));snprintf(val,sizeof(val),"%d / %d%s",resources[i]->current,resources[i]->maximum,resources[i]->boosted?" +":"");DRAW(right_overlay_text(r,font,font_revision,s,left-x-7,yy+(bar_height-14)/2,available?val:"--",available?(SDL_Color){238,231,214,255}:muted,12,4));}at+=resource_height;
     DRAW(block_card(r,s,pad,at,left-2*pad,39));bool tracking=sv_hud_has(v,SV_HUD_MONSTER)&&v->monster.attribute;if(tracking)DRAW(enamel_kind(r,s,pad+7,at+8,left-2*pad-14,23,v->monster.health,10,4,true));else DRAW(inactive_enemy(r,s,pad+7,at+8,left-2*pad-14,23));at+=39;
     DRAW(block_card(r,s,pad,at,left-2*pad,34));DRAW(icon(r,s,x,at+7,20,SV_HUD_ICON_STATUS_SPEED,term_colour(sv_hud_has(v,SV_HUD_DEPTH)&&v->depth.no_tele?TERM_L_DARK:v->speed_boosted?TERM_L_BLUE:v->speed>0?TERM_L_GREEN:v->speed<0?TERM_L_UMBER:TERM_WHITE)));DRAW(text(r,font,s,x+30,at+10,"Speed",(SDL_Color){201,190,168,255},13));snprintf(val,sizeof(val),"%s %+d%s%s",v->speed>0?"Fast":v->speed<0?"Slow":"Normal",v->speed,v->speed_boosted?" +":"",sv_hud_has(v,SV_HUD_DEPTH)&&v->depth.no_tele?" No-Tele":"");DRAW(right_text(r,font,s,left-x,at+10,sv_hud_has(v,SV_HUD_SPEED)?val:"--",term_colour(sv_hud_has(v,SV_HUD_DEPTH)&&v->depth.no_tele?TERM_L_DARK:v->speed_boosted?TERM_L_BLUE:v->speed>0?TERM_L_GREEN:v->speed<0?TERM_L_UMBER:TERM_WHITE),12));at+=34;
     DRAW(block_card(r,s,pad,at,left-2*pad,34));DRAW(icon(r,s,x,at+7,20,SV_HUD_ICON_STATUS_BPR,term_colour(v->blows.attribute)));DRAW(text(r,font,s,x+30,at+10,"Blows / Round",(SDL_Color){201,190,168,255},13));source_text(v->blows.label,val);if(!*val){if(v->blows.value==255)snprintf(val,sizeof(val),"Wraith");
@@ -910,32 +902,36 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
         const int map[]={1,3,0};
         for(int i=0;i<3;++i){int k=map[i];bool enabled=prefs.huge[k];if(!enabled)continue;int current=k==3?v->sanity.current:resources[k]->current,maximum=k==3?v->sanity.maximum:resources[k]->maximum;float xx=x+column++*(cw+8);
             DRAW(wide_ground(r,s,xx,yy,cw,bar_height,k));DRAW(rim(r,s,xx-2,yy-2,cw+4,bar_height+4,(SDL_Color){63,68,61,255}));DRAW(rim(r,s,xx-1,yy-1,cw+2,bar_height+2,(SDL_Color){23,26,22,255}));DRAW(rim(r,s,xx,yy,cw,bar_height,(SDL_Color){113,97,62,255}));
-            bool available=k==3?sv_hud_has(v,SV_HUD_SANITY)&&v->sanity.numeric_available:sv_hud_has(v,(SvHudField)k);
+            bool available=k==3?sv_hud_has(v,SV_HUD_SANITY)&&v->sanity.numeric_available:resource_numeric(v,k);
             if(available){float fraction=maximum>0?(float)current/maximum:0;fraction=SDL_clamp(fraction,0,1);SDL_Color top_colour=k==0?(SDL_Color){255,73,61,255}:k==1?(SDL_Color){57,140,255,255}:(SDL_Color){125,240,68,255};SDL_Color middle=k==0?(SDL_Color){237,17,13,255}:k==1?(SDL_Color){7,89,239,255}:(SDL_Color){55,197,35,255};SDL_Color bottom=k==0?(SDL_Color){169,7,5,255}:k==1?(SDL_Color){2,45,183,255}:(SDL_Color){19,141,22,255};HudStop stops[]={{0,top_colour},{.54,middle},{1,bottom}};int rows=(int)SDL_ceilf((bar_height-2)*fraction*s);
                 for(int band=0;band<rows;++band){float t=rows>1?(float)band/(rows-1):0;SDL_Color tint=gradient(stops,3,t);SDL_FRect stripe={(xx+1)*s,(yy+bar_height-1)*s-rows+band,(cw-2)*s,1};DRAW(SDL_SetRenderDrawColor(r,tint.r,tint.g,tint.b,255)&&SDL_RenderFillRect(r,&stripe));}
                 DRAW(wide_reflection(r,s,xx+1,yy+bar_height-1-(bar_height-2)*fraction,cw-2,(bar_height-2)*fraction));
                 if(!prefs.solid&&maximum>100)for(int tick=100;tick<maximum;tick+=100){float tick_y=yy+bar_height-(float)tick/maximum*bar_height;DRAW(line(r,s,xx+7,tick_y,xx+cw-7,tick_y,(SDL_Color){48,55,40,255}));}}
             float badge_width=SDL_min(74,cw-8),bx=xx+(cw-badge_width)/2,by=yy+(bar_height-37)/2;
-            DRAW(wide_badge(r,s,bx,by,badge_width,37));integer(val,sizeof(val),current);DRAW(sv_font_measure(font,available?val:"--",13,s,&tw,&th,false));DRAW(text(r,font,s,xx+(cw-tw/s)/2,by+5,available?val:"--",(SDL_Color){255,253,243,255},13));integer(other,sizeof(other),maximum);snprintf(val,sizeof(val),"/ %s",other);DRAW(sv_font_measure(font,available?val:"",8,s,&tw,&th,false));DRAW(text(r,font,s,xx+(cw-tw/s)/2,by+24,available?val:"",(SDL_Color){170,169,159,255},8));
+            DRAW(wide_badge(r,s,bx,by,badge_width,37));integer(val,sizeof(val),current);DRAW(sv_font_measure(font,available?val:"--",13,s,&tw,&th,false));DRAW(text(r,font,s,xx+(cw-tw/s)/2,by+5,available?val:"--",available?(SDL_Color){255,253,243,255}:muted,13));integer(other,sizeof(other),maximum);snprintf(val,sizeof(val),"/ %s",other);DRAW(sv_font_measure(font,available?val:"",8,s,&tw,&th,false));DRAW(text(r,font,s,xx+(cw-tw/s)/2,by+24,available?val:"",(SDL_Color){170,169,159,255},8));
             if(prefs.graphics&&enabled)DRAW(rim(r,s,xx-2,yy-2,cw+4,bar_height+4,gold));}
     }
     if(prefs.huge[4]&&sv_hud_has(v,SV_HUD_STUN)&&v->stun)DRAW(rim(r,s,5,5,left-10,lh-10,v->stun>100?red:gold));
     float shortcut_width=(left-22)/3,shortcut_x=7+shortcut_width+4,shortcut_y=lh-49;
     DRAW(card(r,s,1,lh-101,left-2,100));p->shortcut=(SDL_FRect){shortcut_x*s,shortcut_y*s,shortcut_width*s,42*s};
-    DRAW(fill(r,s,shortcut_x,shortcut_y,shortcut_width,42,(SDL_Color){11,14,12,255}));DRAW(rim(r,s,shortcut_x,shortcut_y,shortcut_width,42,(SDL_Color){103,85,47,255}));DRAW(icon(r,s,shortcut_x+(shortcut_width-20)/2,shortcut_y+9,20,SV_HUD_ICON_CHARACTER,(SDL_Color){185,183,170,255}));DRAW(text(r,font,s,shortcut_x+shortcut_width-8,shortcut_y+31,"C",(SDL_Color){212,183,88,255},8));
+    bool shortcut_hover=controls_available&&!p->character_open&&pointer_hit(p,s,shortcut_x,shortcut_y,shortcut_width,42);
+    DRAW(fill(r,s,shortcut_x,shortcut_y,shortcut_width,42,shortcut_hover?(SDL_Color){38,33,21,255}:(SDL_Color){11,14,12,255}));DRAW(rim(r,s,shortcut_x,shortcut_y,shortcut_width,42,shortcut_hover?(SDL_Color){223,189,99,255}:(SDL_Color){103,85,47,255}));DRAW(icon(r,s,shortcut_x+(shortcut_width-20)/2,shortcut_y+9,20,SV_HUD_ICON_CHARACTER,shortcut_hover?(SDL_Color){240,219,157,255}:(SDL_Color){185,183,170,255}));DRAW(text(r,font,s,shortcut_x+shortcut_width-8,shortcut_y+31,"C",(SDL_Color){212,183,88,255},8));
     if(tooltip[0]&&!p->character_open){DRAW(sv_font_measure(font,tooltip,11,s,&tw,&th,false));float ty=tooltip_y;if(ty+30>lh)ty=lh-30;DRAW(forged(r,s,left+6,ty,tw/s+20,28));DRAW(text(r,font,s,left+16,ty+7,tooltip,ink,11));}
     DRAW(rim(r,s,left+3,3,lw-left-7,lh-6,(SDL_Color){74,62,37,255}));
     if(!prefs.small){float rw=p->right_width*display_scale/s,rx=lw-rw,wh=SDL_max(72,SDL_roundf((lh-12)*.30f)),wy=lh-6-wh;
         DRAW(forged(r,s,rx,0,rw,lh));DRAW(card(r,s,rx+6,wy,rw-12,wh));DRAW(rim(r,s,rx+6,wy,rw-12,wh,(SDL_Color){94,80,51,255}));
-        DRAW(character_head(p,r,font,s,rx+7,wy+1,rw-14,false));DRAW(character_content(p,r,font,view,rx+7,wy+31,rw-14,wh-32,false,&p->widget_scroll));
+        DRAW(character_head(p,r,font,s,rx+7,wy+1,rw-14,false,controls_available&&!p->character_open));DRAW(character_content(p,r,font,view,rx+7,wy+31,rw-14,wh-32,false,&p->widget_scroll));
         p->widget=(SDL_FRect){(rx+6)*s,wy*s,(rw-12)*s,wh*s};
     }else p->widget=(SDL_FRect){0};
     left=left*s/primary_scale;s=primary_scale;p->scale=s;lw=w/s;lh=h/s;
-    if(p->character_open&&!view.request.pending&&!view.paused){float available=lw-left-28,modal_width=SDL_min(918,lw*.54f);if(modal_width>available)modal_width=available;float modal_height=p->character_page==SV_HUD_CHARACTER_RESISTS?SDL_min(387.359375f,lh-28):SDL_clamp(lh*.6578f,300,lh-28),px=SDL_max(left+14,(lw-modal_width)/2),py=(lh-modal_height)/2;p->primary=(SDL_FRect){px,py,modal_width,modal_height};
-        DRAW(character_backdrop(p,r,font,view));
+    if(p->character_open&&!view.request.pending&&!view.paused&&!view.quantity_active&&!view.temporary.store_open&&!view.temporary.document_open){float available=lw-left-28,modal_width=SDL_min(918,lw*.54f);if(modal_width>available)modal_width=available;float base_height=SDL_clamp(lh*.6578f,300,lh-28),modal_height=p->character_page==SV_HUD_CHARACTER_RESISTS?SDL_min(387.359375f,lh-28):base_height,px=SDL_max(left+14,(lw-modal_width)/2),py=SDL_min((lh-base_height)/2,lh-14-modal_height);p->primary=(SDL_FRect){px,py,modal_width,modal_height};
+        DRAW(modal_backdrop(r,w,h));
         DRAW(forged(r,s,px,py,modal_width,modal_height));DRAW(rim(r,s,px,py,modal_width,modal_height,(SDL_Color){154,123,61,255}));DRAW(rim(r,s,px+2,py+2,modal_width-4,modal_height-4,(SDL_Color){9,12,9,255}));DRAW(rim(r,s,px+3,py+3,modal_width-6,modal_height-6,(SDL_Color){99,105,95,255}));
-        DRAW(character_panel(r,s,px+1,py+39,modal_width-2,modal_height-40));DRAW(character_head(p,r,font,s,px+1,py+1,modal_width-2,true));DRAW(character_content(p,r,font,view,px+1,py+39,modal_width-2,modal_height-40,true,&p->scroll));if(p->dump_notice){float nw=SDL_min(440,modal_width),ny=SDL_max(0,py-31);DRAW(forged(r,s,px+modal_width-nw,ny,nw,28));DRAW(text(r,font,s,px+modal_width-nw+9,ny+8,"DUMP unavailable: character export is not implemented",muted,10));}}
+        DRAW(character_panel(r,s,px+1,py+39,modal_width-2,modal_height-40));DRAW(character_head(p,r,font,s,px+1,py+1,modal_width-2,true,controls_available));DRAW(character_content(p,r,font,view,px+1,py+39,modal_width-2,modal_height-40,true,&p->scroll));if(p->dump_notice){float nw=SDL_min(440,modal_width),ny=SDL_max(0,py-31);DRAW(forged(r,s,px+modal_width-nw,ny,nw,28));DRAW(text(r,font,s,px+modal_width-nw+9,ny+8,"DUMP unavailable: character export is not implemented",muted,10));}}
     if(foreground)DRAW(foreground(foreground_context,view));
+    /* An open overview already dimmed this same live scene. Suspended
+     * Character is not drawn behind a server-owned dialog. */
+    if(!view.map_interaction.overview&&(view.request.pending||view.temporary.store_open||view.temporary.document_open))DRAW(modal_backdrop(r,w,h));
     if(view.temporary.store_open||view.temporary.document_open){
         bool document=view.temporary.document_open;float py=document&&view.temporary.store_open?220:70;
         char title[SV_STATUS_TEXT];source_text(document?view.temporary.document_text:view.temporary.store_text,title);
@@ -954,6 +950,7 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
         if(extended){
             char hint[160],draft[SV_STATUS_TEXT];
             if(view.request_draft.editable){
+                if(view.active && !view.paused)sv_cursor_text(r,(SDL_FRect){(left+38)*s,137*s,(lw-left-66)*s,30*s});
                 source_text(view.request_draft.text,draft);DRAW(fill(r,s,left+38,137,lw-left-66,30,(SDL_Color){7,10,8,255}));
                 DRAW(clipped_text(r,font,s,left+47,145,lw-left-84,draft,ink,12));
             }
@@ -967,6 +964,24 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
             if(view.request_draft.hint[0])DRAW(clipped_text(r,font,s,left+38,212,lw-left-66,view.request_draft.hint,gold,11));
         }
     }
+    /* Match the currently available Character click regions. Overlays that
+     * own input must not advertise the controls behind them as interactive. */
+    if(view.active && view.context==SV_CONTEXT_GAME && !view.request.pending &&
+       !view.paused && !view.quantity_active && !view.temporary.store_open &&
+       !view.temporary.document_open && !view.map_interaction.overview && !view.map_interaction.locate) {
+        if(p->character_open) {
+            float rx=p->primary.x+1,ry=p->primary.y+1,rw=p->primary.w-2;
+            float tw=character_tab_width(rw);
+            sv_cursor_interactive(r,(SDL_FRect){(rx+rw-96-3*tw)*p->scale,ry*p->scale,3*tw*p->scale,38*p->scale});
+            sv_cursor_interactive(r,(SDL_FRect){(rx+rw-38)*p->scale,ry*p->scale,38*p->scale,38*p->scale});
+            /* DUMP currently explains its unavailability instead of exporting. */
+            sv_cursor_unavailable(r,(SDL_FRect){(rx+rw-96)*p->scale,ry*p->scale,58*p->scale,38*p->scale});
+        } else {
+            sv_cursor_interactive(r,p->shortcut);
+            SDL_FRect header=p->widget;header.h=30*p->left_scale;
+            sv_cursor_interactive(r,header);
+        }
+    }
 #undef DRAW
     return true;
 }
@@ -976,6 +991,8 @@ bool sv_hud_draw(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView vie
 { return sv_hud_draw_scene(p,r,font,view,prefs,scale,revision,NULL,NULL); }
 bool sv_hud_event(SvHudPresentation *p,SvAppView view,const SDL_Event *event)
 {
+    if(!p)return false;
+    if(event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE||event->type==SDL_EVENT_WINDOW_FOCUS_LOST){p->pointer_known=false;return false;}
     if(!p||!p->valid||p->generation!=view.generation||!view.active)return false;
     if(view.context!=SV_CONTEXT_GAME||view.request.pending||view.paused||view.quantity_active||view.temporary.store_open||view.temporary.document_open)return false;
     if(event->type==SDL_EVENT_MOUSE_MOTION){SDL_Window *window=SDL_GetWindowFromID(event->motion.windowID);float density=window?SDL_GetWindowPixelDensity(window):1;p->pointer_known=true;p->pointer_x=event->motion.x*density;p->pointer_y=event->motion.y*density;return p->character_open;}

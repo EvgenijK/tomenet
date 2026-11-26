@@ -85,7 +85,8 @@ bool sv_native_character_command(const SDL_Event *event,SvCharacterLayout c,
         if(sv_login_contains(c.quit,x,y)) {*command=(SvLoginCommand){SV_LOGIN_COMMAND_CANCEL,0};return true;}
         return false;
     }
-    if(event->type==SDL_EVENT_KEY_DOWN && !event->key.repeat) {
+    if(event->type==SDL_EVENT_KEY_DOWN && (!event->key.repeat ||
+        event->key.key==SDLK_UP || event->key.key==SDLK_DOWN)) {
         SDL_Keycode key=event->key.key;
         if(key==SDLK_TAB) {v->focus=(v->focus+((event->key.mod&SDL_KMOD_SHIFT)?4:1))%5;return false;}
         if(key==SDLK_UP || key==SDLK_DOWN || key==SDLK_HOME || key==SDLK_END) {

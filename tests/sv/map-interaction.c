@@ -179,7 +179,7 @@ static void coordinate_layouts(void)
     const unsigned char *markers[]={byte_marker,wide_marker,offset_marker};
     const size_t sizes[]={sizeof(byte_marker),sizeof(wide_marker),sizeof(offset_marker)};
     for(unsigned i=0;i<3;++i){
-        SvApp *a=create_version(versions[i],22);depth(a,0,false);
+        SvApp *a=create_version(versions[i],22);depth(a,1,false);
         key(a,'M');expect(a,99,0);feed(a,markers[i],sizes[i]);complete(a,24);
         action(a,SV_MAP_SELECT_CELL,40,1);
         SvMapInteractionView v=sv_app_view(a).map_interaction;
@@ -319,8 +319,26 @@ static void native_input_parity(void)
     assert(sv_app_destroy(app)==SV_OK);sv_preferences_destroy(prefs);
     assert(!unlink(file)&&!rmdir(user)&&!rmdir(root));SDL_Quit();
 }
+static void wilderness_local_viewport(void)
+{
+    SvApp *a=create();depth(a,0,false);
+    action(a,SV_MAP_OPEN_LOCAL,0,0);empty(a);
+    assert(sv_app_view(a).map_interaction.overview);
+    assert(!sv_overview_view(sv_app_overview(a))->open);
+    assert(sv_app_map_action(a,generation(a),SV_MAP_SELECT_TOGGLE,0,0)==SV_WAITING);
+    assert(sv_app_map_action(a,generation(a),SV_MAP_DIRECTION,6,0)==SV_WAITING);
+    empty(a);
+    action(a,SV_MAP_OPEN_WORLD,0,0);expect(a,99,1);row(a,0);
+    action(a,SV_MAP_OPEN_LOCAL,0,0);empty(a);
+    assert(!sv_app_view(a).map_interaction.pending);
+    for(int y=1;y<46;++y)row(a,y);
+    empty(a); /* Closing the world surface retains its reply's drain boundary. */
+    action(a,SV_MAP_OPEN_WORLD,0,0);expect(a,99,1);complete(a,46);
+    action(a,SV_MAP_CLOSE,0,0);
+    assert(sv_app_destroy(a)==SV_OK);
+}
 int main(void)
 {
-    overview_selector_and_drain();pressure_suspend_and_locate();rogue_owner();coordinate_layouts();native_input_parity();
+    overview_selector_and_drain();pressure_suspend_and_locate();rogue_owner();coordinate_layouts();native_input_parity();wilderness_local_viewport();
     puts("C015 production map interactions: PASS");return 0;
 }

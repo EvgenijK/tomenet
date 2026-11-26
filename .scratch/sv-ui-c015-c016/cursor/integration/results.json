@@ -1,0 +1,27 @@
+{
+  "platform": "Linux X11 / Xvfb, software renderer; no desktop or audio",
+  "pass": [
+    "production build",
+    "12 native pointer forms / 32,40,48,64 and hotspots",
+    "48-frame animation and loop",
+    "200ms wait threshold/reset",
+    "UI-scale independence and ignore-DPI switch",
+    "login/HUD hit priority",
+    "focus/lifecycle/optional failures",
+    "8-frame production gallery",
+    "existing shell smoke",
+    "existing c011-controls"
+  ],
+  "limits": [
+    "display scales injected; physical HiDPI/Wayland not claimed",
+    "target/grab/resize gameplay intentionally not added by user instruction"
+  ],
+  "sha256": {
+    "src/client/sv/ui/cursor.c": "bfb9cfa4fd5111b5f0299f79f9082bbc00066dc2a9336103f45e5d06d0abbb1d",
+    "src/client/sv/ui/cursor.h": "a179a52aa49c7d134a89fad534869f36daf01c71b3881cb28116821e295f711f",
+    "src/client/sv/ui/cursor-gallery.c": "dd9feeecd5d42fa5bdc481dfdb27d7d487b76e7edbca32aa4ef5d30bdc5e5650",
+    "src/client/sv/ui/cursors/build.py": "88a7fb720592b4bddec96a797a3add965fa62ffd8a87e0bce7dba984b0c5950b",
+    "src/client/sv/ui/cursors/images.h": "1f09da27a4fc64f0e20bc538359e866a3b9530e980a4c9d2dffacade154773fb",
+    "src/tomenet-sv": "c87c0e4dfd9e5f500ac96fd795a3ba1e99238455c144a1fdbe865506a361f0f5"
+  }
+}

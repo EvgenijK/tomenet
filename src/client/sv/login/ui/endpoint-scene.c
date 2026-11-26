@@ -1,4 +1,5 @@
 #include "login/ui/scale.h"
+#include "ui/cursor.h"
 #include "login/ui/endpoint-scene.h"
 #include "login/login-view.h"
 #include "login/creation/birth-interaction.h"
@@ -33,6 +34,8 @@ static bool b2_hover(SDL_Renderer *r,SvLoginRect box,float scale)
 }
 static bool b2_button(SDL_Renderer *r,SvLoginRect box,const char *text,float scale,bool focused,bool enabled)
 {
+    if(enabled)sv_cursor_interactive(r,(SDL_FRect){box.x*scale,box.y*scale,box.w*scale,box.h*scale});
+    else sv_cursor_unavailable(r,(SDL_FRect){box.x*scale,box.y*scale,box.w*scale,box.h*scale});
     bool hover=enabled && b2_hover(r,box,scale);
     return b2_box(r,box,scale,(SDL_Color){31,30,13,220},false) &&
         b2_box(r,box,scale,focused?b2_gold:hover?(SDL_Color){157,140,89,255}:(SDL_Color){105,95,65,140},true) &&
@@ -40,6 +43,7 @@ static bool b2_button(SDL_Renderer *r,SvLoginRect box,const char *text,float sca
 }
 static bool b2_primary_button(SDL_Renderer *r,SvLoginRect box,const char *text,float scale,bool focused)
 {
+    sv_cursor_interactive(r,(SDL_FRect){box.x*scale,box.y*scale,box.w*scale,box.h*scale});
     return b2_box(r,box,scale,b2_hover(r,box,scale)?(SDL_Color){222,194,107,255}:b2_gold,false) &&
         b2_box(r,box,scale,focused?b2_normal:(SDL_Color){130,111,62,255},true) &&
         b2_text(r,text,box.x+(box.w-strlen(text)*7.2f)/2,box.y+(box.h-12)/2,
@@ -71,6 +75,7 @@ static bool b2_account_guide(SDL_Renderer *r,SvLoginRect guide,float scale)
 /* Game action controls use the final D 10px uppercase role with 1px tracking. */
 static bool b2_account_action(SDL_Renderer *r,SvLoginRect b,const char *value,float scale,bool focus,bool secondary)
 {
+    sv_cursor_interactive(r,(SDL_FRect){b.x*scale,b.y*scale,b.w*scale,b.h*scale});
     bool hover=b2_hover(r,b,scale);
     SDL_Color base=secondary?(SDL_Color){7,9,7,255}:hover?(SDL_Color){16,20,14,255}:(SDL_Color){8,11,8,255};
     if(!b2_box(r,b,scale,base,false))return false;
@@ -104,8 +109,9 @@ static bool b2_account_action(SDL_Renderer *r,SvLoginRect b,const char *value,fl
 /* Draft rendering deliberately bypasses the shell's retained text cache. The
  * password is borrowed only for this draw; transformed bytes are wiped. */
 static bool b2_field_style(SDL_Renderer *r,SvFont *font,SvLoginRect box,const char *bytes,
-                     size_t cursor,size_t anchor,float scale,bool active,bool secret,bool account_style)
+                     size_t cursor,size_t anchor,float scale,bool active,bool secret,bool account_style,bool editable)
 {
+    if(editable)sv_cursor_text(r,(SDL_FRect){box.x*scale,box.y*scale,box.w*scale,box.h*scale});
     if(!account_style) {
         if(!b2_box(r,box,scale,(SDL_Color){2,5,3,245},false) ||
            !b2_box(r,box,scale,active?b2_gold:b2_hover(r,box,scale)?(SDL_Color){157,140,89,255}:(SDL_Color){105,95,65,180},true))return false;
@@ -139,10 +145,10 @@ static bool b2_field_style(SDL_Renderer *r,SvFont *font,SvLoginRect box,const ch
 }
 static bool b2_field(SDL_Renderer *r,SvFont *font,SvLoginRect box,const char *bytes,
                      size_t cursor,size_t anchor,float scale,bool active,bool secret)
-{ return b2_field_style(r,font,box,bytes,cursor,anchor,scale,active,secret,false); }
+{ return b2_field_style(r,font,box,bytes,cursor,anchor,scale,active,secret,false,true); }
 static bool b2_account_field(SDL_Renderer *r,SvFont *font,SvLoginRect box,const char *bytes,
-                     size_t cursor,size_t anchor,float scale,bool active,bool secret)
-{ return b2_field_style(r,font,box,bytes,cursor,anchor,scale,active,secret,true); }
+                     size_t cursor,size_t anchor,float scale,bool active,bool secret,bool editable)
+{ return b2_field_style(r,font,box,bytes,cursor,anchor,scale,active,secret,true,editable); }
 static bool b2_status(SDL_Renderer *r,const char *message,SvLoginRect box,float scale,bool error)
 {
     if(!message)return true;
@@ -216,13 +222,13 @@ static bool b2_forms(SDL_Renderer *r,SvFont *font,const SvEndpoint *endpoint,con
            !b2_center(r,"If you don't have an account yet, just enter one of your choice. Remember",l.panel,l.panel.y+91,12,scale,b2_muted) ||
            !b2_center(r,"your name and password. Players may only own one account each at a time.",l.panel,l.panel.y+110,12,scale,b2_muted) ||
            !b2_text(r,"Name",f.account.x,f.account.y-22,11,scale,(SDL_Color){168,169,159,255}) ||
-           !b2_account_field(r,font,f.account,view.account,view.cursor[0],view.anchor[0],scale,view.focus==0,false) ||
+           !b2_account_field(r,font,f.account,view.account,view.cursor[0],view.anchor[0],scale,view.focus==0,false,true) ||
            !b2_text(r,"Password",f.password.x,f.password.y-22,11,scale,(SDL_Color){168,169,159,255}))return false;
         SvLoginRect password=f.password;
         const char *private_password=input->private_password;
         float reveal_width;
         if(!sv_login_shell_measure(r,view.reveal?"Hide":"Show",16,scale,false,&reveal_width))return false;
-        if(!b2_account_field(r,font,password,private_password?private_password:view.password_mask,view.cursor[1],view.anchor[1],scale,view.focus==1,true) ||
+        if(!b2_account_field(r,font,password,private_password?private_password:view.password_mask,view.cursor[1],view.anchor[1],scale,view.focus==1,true,true) ||
            !b2_text(r,view.reveal?"Hide":"Show",f.password.x+f.password.w-10-reveal_width,f.reveal.y+10,16,scale,
                     (view.focus==2 || b2_hover(r,f.reveal,scale))?(SDL_Color){239,211,109,255}:(SDL_Color){154,140,88,255}) ||
            !b2_account_action(r,f.submit,"LOG IN",scale,view.focus==3,false) ||
@@ -231,6 +237,7 @@ static bool b2_forms(SDL_Renderer *r,SvFont *font,const SvEndpoint *endpoint,con
            !b2_text(r,"The name may also contain numbers, spaces and these symbols: .,-'&_$%~#",f.account.x,f.submit.y+62.5f,10,scale,(SDL_Color){119,125,117,255}) ||
            !b2_text(r,"If you are new to TomeNET, this guide may prove useful:",f.account.x,f.submit.y+93,10,scale,(SDL_Color){119,125,117,255}) ||
            !b2_account_guide(r,f.guide,scale))return false;
+        sv_cursor_interactive(r,(SDL_FRect){f.reveal.x*scale,f.reveal.y*scale,f.reveal.w*scale,f.reveal.h*scale});
         if(!l.compact && !sv_login_shell_torches(r,l.panel.x+85,l.panel.x+l.panel.w-97,f.account.y-24,scale))return false;
         const char *message=view.incompatible_password?"Password contains '*' (unsupported by server).":
             view.text_error==SV_TEXT_ENCODING_ERROR?"Cannot encode that credential field byte.":
@@ -289,6 +296,7 @@ static bool b2_character_action(SDL_Renderer *r,SvLoginRect box,const char *text
                                  bool focus,bool enabled,bool primary)
 {
     if(enabled)return b2_account_action(r,box,text,scale,focus,!primary);
+    sv_cursor_unavailable(r,(SDL_FRect){box.x*scale,box.y*scale,box.w*scale,box.h*scale});
     return b2_box(r,box,scale,(SDL_Color){9,11,9,255},false) &&
         b2_box(r,box,scale,(SDL_Color){52,55,47,255},true) &&
         b2_character_text(r,text,(SvLoginRect){box.x+4,box.y+10,box.w-8,16},10,1,scale,
@@ -548,7 +556,7 @@ static bool b2_characters(SDL_Renderer *r,SvFont *font,const SvEndpoint *endpoin
            !sv_login_shell_heading(r,"Choose a name",c.name.x,stage_top,short_height?20:22,scale,(SDL_Color){238,231,212,255}) ||
            !b2_name_intro(r,(SvLoginRect){c.name.x,stage_top+(short_height?27:33),stage_width,0},scale,short_height) ||
            !b2_text(r,"Character name",c.name.x,c.name.y-19,11,scale,(SDL_Color){168,169,159,255}) ||
-           !b2_account_field(r,font,c.name,field->bytes,field->cursor,field->anchor,scale,!v->pending,false) ||
+           !b2_account_field(r,font,c.name,field->bytes,field->cursor,field->anchor,scale,!v->pending,false,!v->pending) ||
            !b2_character_action(r,c.random,"* RANDOM",scale,false,!v->pending,false) ||
            !b2_character_action(r,c.back,"BACK",scale,false,!v->pending,false) ||
            !b2_character_action(r,c.enter,"CONTINUE",scale,false,!v->pending,true) ||
@@ -795,6 +803,8 @@ static bool b2_birth_summary(SDL_Renderer *r,const SvEndpointView *input,SvBirth
 }
 static bool b2_stat_button(SDL_Renderer *r,SvLoginRect box,const char *label,float scale,bool enabled)
 {
+    sv_cursor_region(r,(SDL_FRect){box.x*scale,box.y*scale,box.w*scale,box.h*scale},
+        enabled?SV_CURSOR_INTERACTIVE:SV_CURSOR_UNAVAILABLE);
     SvLoginRect text=box;text.y+=(box.h-18)/2;text.h=18;
     return b2_box(r,box,scale,(SDL_Color){8,11,8,255},false) &&
         b2_box(r,box,scale,enabled?(SDL_Color){77,73,53,255}:(SDL_Color){46,49,43,255},true) &&
@@ -1064,7 +1074,7 @@ static bool b2_birth(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEndpoint
         b2_primary_button(r,l.warning_confirm,"Continue",scale,viewport->focus!=1);
 }
 
-bool sv_endpoint_render(SDL_Renderer *renderer, SvFont *font,
+static bool render_scene(SDL_Renderer *renderer, SvFont *font,
                         const SvEndpoint *endpoint, const SvEndpointView *input, SvEndpointRenderMetrics *metrics)
 {
     /* C is whole-window and has priority over all shell D adapters. */
@@ -1115,6 +1125,16 @@ bool sv_endpoint_render(SDL_Renderer *renderer, SvFont *font,
 }
 
 static SvEndpointFrameObserver frame_observer;
+
+bool sv_endpoint_render(SDL_Renderer *renderer, SvFont *font,
+                        const SvEndpoint *endpoint, const SvEndpointView *input, SvEndpointRenderMetrics *metrics)
+{
+    sv_cursor_begin(renderer);
+    bool ok=render_scene(renderer,font,endpoint,input,metrics);
+    sv_cursor_wait(renderer,input->blocking_wait && !input->contact_failed && !input->temporary_surface_text);
+    sv_cursor_end(renderer);
+    return ok;
+}
 
 void sv_endpoint_observe_frames(SvEndpointFrameObserver observer)
 {

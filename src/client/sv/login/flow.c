@@ -772,6 +772,10 @@ void sv_login_flow_poll(SvLoginFlow *flow)
         if (flow->attempt.state == SV_SOCKET_READY && flow->attempt.pregame.authenticated && !flow->attempt.save_started) {
             char key[SV_VAULT_KEY_CAPACITY];
             flow->attempt.save_started = true;
+            SDL_strlcpy(flow->initial_account,flow->account,sizeof(flow->initial_account));
+            if(flow->options.root && sv_settings_config_remember_account(flow->options.root,
+                    flow->account)!=SV_FILE_OK)
+                fprintf(stderr,"SV account: could not remember the confirmed account name\n");
             flow->attempt.credential_save = SV_CREDENTIAL_SAVE_PENDING;
             if (sv_vault_key(key, flow->endpoint.host, strlen(flow->endpoint.host), flow->endpoint.port,
                              flow->options.account, strlen(flow->options.account)))

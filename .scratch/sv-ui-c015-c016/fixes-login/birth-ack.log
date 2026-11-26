@@ -1,0 +1,20 @@
+SV test display: {"DISPLAY": null, "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "dummy", "SDL_VIDEO_DRIVER": "dummy", "SV_TEST_DISPLAY": "headless"}
+SV fonts: text requested=CascadiaMono-Regular.ttf effective=/tmp/sv-birth-fix-w_dtxgr4/lib/xtra/font/CascadiaMono-Regular.ttf; map requested=16x24x.pcf effective=/tmp/sv-birth-fix-w_dtxgr4/lib/xtra/font/16x24x.pcf; 
+SV map preferences: font-sv.prf missing; using server glyph identities (zero overrides)
+SV graphics requested=1/16x24sv effective=1/16x24sv generation=9347916766453250314
+SV preferences /tmp/sv-birth-fix-w_dtxgr4/lib/user/options.prf:36: Error parsing preference record
+SV preferences /tmp/sv-birth-fix-w_dtxgr4/lib/user/options.prf:37: Error parsing preference record
+SV preferences /tmp/sv-birth-fix-w_dtxgr4/lib/user/options.prf:156: Converted baseline option alias in memory
+SV preferences /tmp/sv-birth-fix-w_dtxgr4/lib/user/options.prf:200: Converted baseline option alias in memory
+SV Lua early startup: status=0 scripts=5; session open awaits decoded server features
+SV initial audio: Audio disabled by requested settings (rate=0 speakers=0 tracks=0 buffer=0)
+SV Chronicle source=https://www.tomenet.eu/legends.php?server=apac.tomenet.eu status=ready events=40 bytes=28577
+SV Chronicle source=https://www.tomenet.eu/superuniques.php?server=apac.tomenet.eu status=ready events=40 bytes=53814
+SV Chronicle source=https://www.tomenet.eu/legends.php?server=na.tomenet.eu status=ready events=40 bytes=28539
+SV Chronicle source=https://www.tomenet.eu/deaths.php?server=europe.tomenet.eu status=ready events=40 bytes=64607
+SV Chronicle source=https://www.tomenet.eu/superuniques.php?server=na.tomenet.eu status=ready events=40 bytes=53776
+SV Chronicle source=https://www.tomenet.eu/legends.php?server=europe.tomenet.eu status=ready events=40 bytes=28605
+SV Chronicle source=https://www.tomenet.eu/superuniques.php?server=europe.tomenet.eu status=ready events=40 bytes=53842
+SV Chronicle source=https://www.tomenet.eu/deaths.php?server=na.tomenet.eu status=ready events=40 bytes=65483
+SV Chronicle source=https://www.tomenet.eu/deaths.php?server=apac.tomenet.eu status=ready events=40 bytes=61820
+birth-motd: ../tests/sv/guide-motd.c:199: void *complete_peer(void *): Assertion `poll(&final_ready, 1, 800) == 1' failed.

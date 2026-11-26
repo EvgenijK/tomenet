@@ -165,12 +165,21 @@ int main(int argc, char **argv)
 
     /* SDL may expose Tab through its physical scancode or LEFT_TAB symbol. */
     sv_credentials_begin(&input,&endpoint,account,password);
+    sv_credentials_focus(&input,0);
     event=key(SDLK_UNKNOWN,0);event.key.scancode=SDL_SCANCODE_TAB;
     assert(sv_credentials_event(&input,&event)==SV_CREDENTIAL_EDITING);
     assert(input.focus==1 && input.stage==1);
     event=key(SDLK_LEFT_TAB,0);event.key.scancode=SDL_SCANCODE_TAB;
     assert(sv_credentials_event(&input,&event)==SV_CREDENTIAL_EDITING);
     assert(input.focus==0 && input.stage==0);
+    sv_credentials_end(&input);
+
+    /* A remembered identity starts ready for one-Enter confirmation. */
+    strcpy(account,"Remembered");strcpy(password,"manual");
+    sv_credentials_begin(&input,&endpoint,account,password);
+    assert(input.focus==1 && input.stage==1 && !input.lookup);
+    event=key(SDLK_RETURN,0);
+    assert(sv_credentials_event(&input,&event)==SV_CREDENTIAL_ACCEPTED);
     sv_credentials_end(&input);
 
     /* Fixed editing keys must work before SDL has a logical key mapping. */

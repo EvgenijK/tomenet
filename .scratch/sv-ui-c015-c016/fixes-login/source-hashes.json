@@ -1,0 +1,13 @@
+{
+  "src/client/sv/settings/config.c": "96acfa32bfef02b087313450a6c0789b90f66598c35580cba1c454f18e532767",
+  "src/client/sv/login/ui/login-shell.c": "74f89bc3aab8abf474bdb7f6ec1d7990c29705b848b9162809c9c937f2d7aeb5",
+  "src/client/sv/login/login-view.c": "a4e505b89863f2b4ab32aaa7f1e4f095aeccd48a286ee60db654ef5c45316eac",
+  "src/client/sv/login/characters/login-interaction.c": "c868ddb9f827fc702177881a80d71b51a693cd48d9c8b7cd7eacac1e6b35befa",
+  "src/client/sv/login/characters/native-login.c": "e740b891894e8fa7240eaa48f93150082a8ce694be7c4dd786db085eb5eb1ea6",
+  ".scratch/sv-ui-c015-c016/fixes-login/motion-trace.c": "6d18bb854867eb2cc79ead466e6a389e8227d2b99af22e5420c9fc33b9567963",
+  ".scratch/sv-ui-c015-c016/fixes-login/motd-trace.c": "abcc0b3c45bae09050956864ba558f460309e1a077e8cf5a488e928cb71141ce",
+  ".scratch/sv-ui-c015-c016/fixes-login/account-arrows.c": "8c8b0359bcde01cf65a74c5810107ebc4638c9110b0156f89d6e02fa8acf8b9e",
+  ".scratch/sv-ui-c015-c016/fixes-login/motion-trace": "bab78d6ab6b09bfdba3e6cbadc616ab0e6508058c644354164e72b065c429784",
+  ".scratch/sv-ui-c015-c016/fixes-login/motd-trace": "e681dae86023bab23af874ff6f8970f454028fb35da09ee79e048583159539d6",
+  ".scratch/sv-ui-c015-c016/fixes-login/account-arrows": "d8cf3d5b6ebb5d908d6e2052e2dc25778f54e3a4cfcd22314f9c057328969ad0"
+}

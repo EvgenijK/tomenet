@@ -1,4 +1,5 @@
 #include "ui/overview.h"
+#include "ui/cursor.h"
 #include "input/map-interaction.h"
 #include "login/ui/scale.h"
 #include "ui/message-text.h"
@@ -24,7 +25,7 @@ struct SvOverviewUi {
     SvOverviewLayout layout;
     uint64_t generation,epoch,entered_ns;
     int focus,hover_x,hover_y;
-    bool hover,open,suspended;
+    bool hover,open,suspended,viewport;
     uint64_t hint_until;
     SvOverviewGlyphs map_glyphs,key_glyphs;
     SDL_FRect key_items[16];
@@ -133,15 +134,18 @@ static bool glyph(SvOverviewGlyphs *ui,SDL_Renderer *r,SvFont *font,SvGraphics *
         SDL_RenderTexture(r,ui->glyphs[slot],NULL,&rect);
 }
 static bool button(SvOverviewUi *ui,SDL_Renderer *r,SvFont *font,SDL_FRect b,
-    const char *label,bool selected,int focus,float scale)
+    const char *label,bool selected,int focus,float scale,bool enabled)
 {
-    SDL_Color border=ui->focus==focus?(SDL_Color){224,189,84,255}:(SDL_Color){94,78,44,255};
-    return fill(r,b,selected?(SDL_Color){72,59,28,235}:(SDL_Color){7,10,7,225})&&rim(r,b,border)&&
+    float x,y,density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(r));
+    SDL_GetMouseState(&x,&y);
+    bool hover=enabled && SDL_GetMouseFocus()==SDL_GetRenderWindow(r) && inside(b,x*density,y*density);
+    SDL_Color border=ui->focus==focus?(SDL_Color){224,189,84,255}:hover?(SDL_Color){178,147,71,255}:(SDL_Color){94,78,44,255};
+    return fill(r,b,hover?(selected?(SDL_Color){91,73,33,245}:(SDL_Color){27,31,20,245}):selected?(SDL_Color){72,59,28,235}:(SDL_Color){7,10,7,225})&&rim(r,b,border)&&
         text(r,font,b.x+12*scale,b.y+7*scale,10,scale,label,
             selected?(SDL_Color){241,207,93,255}:(SDL_Color){174,178,164,255});
 }
 static bool geometry(SvOverviewUi *ui,int width,int height,float s,const SvOverviewView *v,
-    SvFont *font,SvFont *map_font,SvOverviewInformation info,bool has_notice)
+    SvFont *font,SvFont *map_font,SvOverviewInformation info,bool has_notice,int columns)
 {
     SvFontMetrics m={.width=8,.height=12};sv_font_metrics(map_font,&m);
     float margin=22*s,w=SDL_min((v&&v->world?960:990)*s,width-2*margin);
@@ -163,14 +167,14 @@ static bool geometry(SvOverviewUi *ui,int width,int height,float s,const SvOverv
     float current_height=info.current_sector_available?26*s:0;
     float notice_height=has_notice?28*s:0;
     float reserved=key_height+current_height,fixed=134*s+notice_height;
-    float body=SDL_min(w*rows/(80*aspect)+reserved,height-2*margin-fixed);
+    float body=SDL_min(w*rows/(columns*aspect)+reserved,height-2*margin-fixed);
     body=SDL_max(reserved+1,body);
     float h=body+fixed,x=(width-w)/2,y=(height-h)/2;
-    SvOverviewLayout l={.window={x,y,w,h},.body={x,y+72*s+notice_height,w,body},.columns=80,.rows=rows,.scale=s};
+    SvOverviewLayout l={.window={x,y,w,h},.body={x,y+72*s+notice_height,w,body},.columns=columns,.rows=rows,.scale=s};
     float map_height=SDL_max(1,body-reserved);
-    l.cell_width=SDL_min(w/80,map_height*aspect/rows);l.cell_height=l.cell_width/aspect;
-    l.cells=(SDL_FRect){x+(w-l.cell_width*80)/2,l.body.y+(map_height-l.cell_height*rows)/2,
-        l.cell_width*80,l.cell_height*rows};
+    l.cell_width=SDL_min(w/columns,map_height*aspect/rows);l.cell_height=l.cell_width/aspect;
+    l.cells=(SDL_FRect){x+(w-l.cell_width*columns)/2,l.body.y+(map_height-l.cell_height*rows)/2,
+        l.cell_width*columns,l.cell_height*rows};
     l.key=(SDL_FRect){x,l.body.y+map_height,w,key_height};
     l.current_sector=(SDL_FRect){x,l.key.y+key_height,w,current_height};
     if(info.full_key)for(unsigned i=0;i<SDL_arraysize(world_key);++i){
@@ -195,11 +199,20 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
         view.temporary.store_open||view.temporary.document_open||view.temporary.sell_pending;
     if(ui->suspended&&!suspended)ui->entered_ns=SDL_GetTicksNS();
     ui->suspended=suspended;
+    ui->viewport=!interaction.pending && interaction.mode==0 && (!v || !v->open);
+    SvOverviewView local={0};
+    if(ui->viewport){
+        SvMapIndicator self=sv_map_indicator(sv_app_map(app),SV_MAP_SELF);
+        local=(SvOverviewView){.generation=view.generation,.open=true,.ready=true,
+            .rows=(unsigned)sv_map_rows(sv_app_map(app)),
+            .marker={.available=self.visible,.x=self.x,.y=self.y,.glyph='@',.attribute=1}};
+        v=&local;
+    }
     SvOverviewView presentation=v?*v:(SvOverviewView){0};
-    if(!v||!v->open)presentation.world=interaction.mode==1||(view.hud.depth.z==0&&!view.hud.depth.town);
+    if(!v||!v->open)presentation.world=interaction.mode==1;
     int width,height;if(!SDL_GetRenderOutputSize(r,&width,&height))return false;
     SvOverviewInformation info=sv_overview_information(v,&view.hud);
-    if(!geometry(ui,width,height,scale,&presentation,font,map_font,info,view.notice[0]!=0))return false;
+    if(!geometry(ui,width,height,scale,&presentation,font,map_font,info,view.notice[0]!=0,ui->viewport?SV_MAP_COLUMNS:SV_OVERVIEW_COLUMNS))return false;
     SvOverviewLayout *l=&ui->layout;const SvMapEffects *effects=sv_app_map_effects(app);
     SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
     bool ok=fill(r,(SDL_FRect){0,0,width,height},(SDL_Color){0,2,1,194})&&sv_hud_surface(r,l->window,scale)&&
@@ -207,9 +220,9 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
         fill(r,(SDL_FRect){l->window.x,l->window.y,l->window.w,38*scale},(SDL_Color){8,11,8,240})&&
         text(r,font,l->window.x+13*scale,l->window.y+12*scale,12,scale,
             presentation.world?"WILDERNESS MAP":"LOCAL MINI-MAP",(SDL_Color){228,196,83,255})&&
-        button(ui,r,font,l->close,"x",false,3,scale)&&
-        button(ui,r,font,l->local,"Local",interaction.mode==0,1,scale)&&
-        button(ui,r,font,l->world,"World",interaction.mode==1,2,scale)&&
+        button(ui,r,font,l->close,"x",false,3,scale,!suspended&&!interaction.pending)&&
+        button(ui,r,font,l->local,"Local",interaction.mode==0,1,scale,!suspended&&!interaction.pending)&&
+        button(ui,r,font,l->world,"World",interaction.mode==1,2,scale,!suspended&&!interaction.pending)&&
         fill(r,l->body,(SDL_Color){0,0,0,255});
     /* Session/local feedback belongs to this surface while it is open. Reserve
      * its own band so a notice cannot overlap the title, controls or map. */
@@ -223,14 +236,14 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
     SDL_Rect oldclip;bool clipped=SDL_RenderClipEnabled(r);SDL_GetRenderClipRect(r,&oldclip);
     SDL_Rect clip={(int)l->body.x,(int)l->body.y,(int)l->body.w,(int)l->body.h};SDL_SetRenderClipRect(r,&clip);
     if(ok&&v&&v->ready){
-        for(int y=0;ok&&y<l->rows;++y)for(int x=0;ok&&x<80;++x){const SvMapCell *cell=sv_overview_cell(map,x,y);
+        for(int y=0;ok&&y<l->rows;++y)for(int x=0;ok&&x<l->columns;++x){const SvMapCell *cell=ui->viewport?sv_map_cell(sv_app_map(app),x,y):sv_overview_cell(map,x,y);
             if(!cell)continue;SDL_FRect b=cell_rect(l,x,y);
             SvMapColour tc=sv_map_effects_colour(sv_app_map_effects(app),cell->terrain.attribute,x,y,SV_EFFECT_AUXILIARY);
             SvMapColour fc=sv_map_effects_colour(sv_app_map_effects(app),cell->foreground.attribute,x,y,SV_EFFECT_AUXILIARY);
             ok=fill(r,b,rgb(cell->background_rgb))&&glyph(&ui->map_glyphs,r,map_font,graphics,&cell->terrain,b,(SDL_Color){tc.r,tc.g,tc.b,255},filter)&&
                 glyph(&ui->map_glyphs,r,map_font,graphics,&cell->foreground,b,(SDL_Color){fc.r,fc.g,fc.b,255},filter);
         }
-        if(ok&&v->marker.available&&v->marker.x>=0&&v->marker.x<80&&v->marker.y>=0&&v->marker.y<l->rows){
+        if(ok&&v->marker.available&&v->marker.x>=0&&v->marker.x<l->columns&&v->marker.y>=0&&v->marker.y<l->rows){
             SDL_FRect b=cell_rect(l,v->marker.x,v->marker.y);
             bool blink=(SDL_GetTicks()/100)%6<3;l->marker_blink=blink;
             SvMapVisual player={.glyph=blink?'@':v->marker.glyph,.attribute=blink?1:v->marker.attribute,.present=true};
@@ -283,7 +296,7 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
             info.x+ui->hover_x-v->marker.x,info.y-ui->hover_y+v->marker.y);
     else if(ui->hover&&v&&v->ready&&!v->world)
         SDL_snprintf(status,sizeof(status),"Map cell %d, %d",ui->hover_x,ui->hover_y);
-    else SDL_strlcpy(status,interaction.pending?"Map transition pending...":v&&v->ready?"Complete server map":"Receiving server map",sizeof(status));
+    else SDL_strlcpy(status,ui->viewport?"Current viewport":interaction.pending?"Map transition pending...":v&&v->ready?"Complete server map":"Receiving server map",sizeof(status));
     SDL_FRect status_area={l->window.x+6*scale,status_y,l->window.w-12*scale,34*scale};
     ok=ok&&fill(r,(SDL_FRect){l->window.x,status_y,l->window.w,34*scale},(SDL_Color){7,9,7,255})&&
         clipped_text(r,font,status_area,
@@ -292,13 +305,19 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
     if(ok&&distance[0]){int width,height;ok=sv_font_measure(font,status,10,scale,&width,&height,false);
         if(ok)ok=clipped_text(r,font,status_area,l->window.x+12*scale+width,status_y+10*scale,
             10,scale,distance,effect_colour(effects,interaction.distance_attribute,0,0,SV_EFFECT_AUXILIARY));}
-    bool selector_eligible=interaction.mode==1||!view.hud.depth.town;
-    char help[160];SDL_snprintf(help,sizeof(help),"%s%s5 / Space / r player | M / Esc close",
-        presentation.world?"Directions pan | ":"",selector_eligible?"s selector | ":"");
+    bool selector_eligible=!ui->viewport && (interaction.mode==1||!view.hud.depth.town);
+    char help[160];SDL_snprintf(help,sizeof(help),"%s%s%sM / Esc close",
+        presentation.world?"Directions pan | ":"",selector_eligible?"s selector | ":"",
+        ui->viewport?"":"5 / Space / r player | ");
     ok=ok&&fill(r,(SDL_FRect){l->window.x,status_y+34*scale,l->window.w,28*scale},(SDL_Color){5,7,5,255})&&
         centered_text(r,font,(SDL_FRect){l->window.x+6*scale,status_y+34*scale,l->window.w-12*scale,28*scale},
             9,scale,help,(SDL_Color){112,118,111,255})&&
         rim(r,l->window,(SDL_Color){154,123,61,255});
+    if(!suspended && !interaction.pending){
+        sv_cursor_interactive(r,l->close);
+        sv_cursor_interactive(r,l->local);
+        sv_cursor_interactive(r,l->world);
+    }
     SDL_SetRenderDrawBlendMode(r,old);return ok;
 }
 bool sv_overview_ui_locate(SvOverviewUi *ui,SvAppView view,SDL_Renderer *r,SvFont *font,SDL_FRect b,float s,const SvMapEffects *effects)
@@ -347,18 +366,18 @@ bool sv_overview_ui_event(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,const SDL_
     float x=(event->type==SDL_EVENT_MOUSE_MOTION?event->motion.x:event->button.x)*density;
     float y=(event->type==SDL_EVENT_MOUSE_MOTION?event->motion.y:event->button.y)*density;
     const SvOverviewView *map=sv_overview_view(sv_app_overview(app));
-    ui->hover=event->type==SDL_EVENT_MOUSE_MOTION&&map&&map->ready&&inside(ui->layout.cells,x,y);
+    ui->hover=event->type==SDL_EVENT_MOUSE_MOTION&&(ui->viewport||(map&&map->ready))&&inside(ui->layout.cells,x,y);
     if(ui->hover){
         ui->hover_x=(x-ui->layout.cells.x)/ui->layout.cell_width;
         ui->hover_y=(y-ui->layout.cells.y)/ui->layout.cell_height;
-        ui->hover=pointer_cell(map,ui->hover_x,ui->hover_y);
+        ui->hover=ui->viewport||pointer_cell(map,ui->hover_x,ui->hover_y);
     }
     if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event->button.button==SDL_BUTTON_LEFT){
         SvMapAction a;bool dispatch=true;
         if(inside(ui->layout.close,x,y)||!inside(ui->layout.window,x,y)){a=SV_MAP_CLOSE;ui->focus=3;}
         else if(inside(ui->layout.local,x,y)){a=SV_MAP_OPEN_LOCAL;ui->focus=1;}
         else if(inside(ui->layout.world,x,y)){a=SV_MAP_OPEN_WORLD;ui->focus=2;}
-        else if(map&&map->ready&&inside(ui->layout.cells,x,y)){
+        else if(!ui->viewport&&map&&map->ready&&inside(ui->layout.cells,x,y)){
             int sx=(x-ui->layout.cells.x)/ui->layout.cell_width;
             int sy=(y-ui->layout.cells.y)/ui->layout.cell_height;
             if(pointer_cell(map,sx,sy)){

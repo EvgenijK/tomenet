@@ -1,0 +1,66 @@
+SV test display: {"DISPLAY": ":2", "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "x11", "SDL_VIDEO_DRIVER": "x11", "SV_TEST_DISPLAY": "virtual", "virtualScreen": "1920x1080x24"}
+SV test display: window manager=/usr/bin/xfwm4
+SV settings schema=1 diagnostics=0 unsupported=0 writable=1 ui_scale=100 layout=wide fps=100
+SV settings roots user=/tmp/tomenet-sv-smoke-k5q2w54c/endpoint private=/tmp/tomenet-sv-smoke-k5q2w54c/endpoint/sv library=/home/svechnik/Projects/tomenet_modern_client/lib
+SV audio requested sound=sound subset=1 music=music subset=1 rate=44100 tracks=32 buffer=1024 cache=1
+SV audio effective counts=4/0 sound=None (basic alert effects only) version=1.0 music=None version=1.0 sound_config=/home/svechnik/Projects/tomenet_modern_client/lib/xtra/sound/sound.cfg.default music_config=/home/svechnik/Projects/tomenet_modern_client/lib/xtra/music/music.cfg.default
+SV startup text requested=CascadiaMono-Regular.ttf effective=/home/svechnik/Projects/tomenet_modern_client/lib/xtra/font/CascadiaMono-Regular.ttf
+SV startup window fullscreen=0 ui_scale=100 ignore_dpi=0 renderer=software
+SV endpoint selection incomplete; no contact attempted
+SV fonts: text requested=CascadiaMono-Regular.ttf effective=/home/svechnik/Projects/tomenet_modern_client/lib/xtra/font/CascadiaMono-Regular.ttf; map requested=16x24x.pcf effective=/home/svechnik/Projects/tomenet_modern_client/lib/xtra/font/16x24x.pcf; 
+SV map preferences: font-sv.prf missing; using server glyph identities (zero overrides)
+SV graphics requested=1/16x24sv effective=1/16x24sv generation=3627607064758148312
+SV preferences /home/svechnik/Projects/tomenet_modern_client/lib/user/options.prf:36: Error parsing preference record
+SV preferences /home/svechnik/Projects/tomenet_modern_client/lib/user/options.prf:37: Error parsing preference record
+SV preferences /home/svechnik/Projects/tomenet_modern_client/lib/user/options.prf:156: Converted baseline option alias in memory
+SV preferences /home/svechnik/Projects/tomenet_modern_client/lib/user/options.prf:200: Converted baseline option alias in memory
+SV Lua early startup: status=0 scripts=5; session open awaits decoded server features
+SV initial audio: Audio initialized (rate=44100 speakers=2 tracks=32 buffer=1024)
+SV startup preferences: cancelling 180 retained effects at application close
+SV startup/render failed: Refusing existing unmarked profile root; choose a new directory; no terminal fallback
+SV startup build=linux-bafdc534e11c1a7cb47f synthetic=true windows=1 video=x11 renderer=software fullscreen=true ui_scale=100 output=1920x1080 display_scale=1.000
+SV runtime architecture=amd64 pointer_bits=64 sdl=3004018 sdl_ttf=3002002 freetype=2.14.3
+SV profile identity=TomenetGame/tomenet override=/tmp/tomenet-sv-smoke-k5q2w54c/scenario settings=/tmp/tomenet-sv-smoke-k5q2w54c/scenario/sv/tomenet.cfg writes=none
+SV text requested=CascadiaMono-Regular.ttf effective=/home/svechnik/Projects/tomenet_modern_client/lib/xtra/font/CascadiaMono-Regular.ttf profile=sv-shell-ascii-v1
+SV HP peer queued server_version=4.7.0.2.0.2 maximum=100 current=50 boosted=1 bar=1 drain=1
+SV exit submitted_frames=3 session_active=1
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/scenario/xtra/font/CascadiaMono-Regular.ttf; trying declared fallback
+SV startup build=linux-bafdc534e11c1a7cb47f synthetic=true windows=1 video=x11 renderer=software fullscreen=false ui_scale=100 output=1024x768 display_scale=1.000
+SV runtime architecture=amd64 pointer_bits=64 sdl=3004018 sdl_ttf=3002002 freetype=2.14.3
+SV profile identity=TomenetGame/tomenet override=/tmp/tomenet-sv-smoke-k5q2w54c/scenario settings=/tmp/tomenet-sv-smoke-k5q2w54c/scenario/sv/tomenet.cfg writes=none
+SV text requested=CascadiaMono-Regular.ttf effective=/home/svechnik/Projects/tomenet_modern_client/lib/xtra/font/CascadiaMono-Regular.ttf profile=sv-shell-ascii-v1
+SV HP peer queued server_version=4.7.0.2.0.2 maximum=100 current=50 boosted=1 bar=1 drain=1
+SV exit submitted_frames=3 session_active=1
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/scenario/xtra/font/CascadiaMono-Regular.ttf; trying declared fallback
+SV startup build=linux-bafdc534e11c1a7cb47f synthetic=true windows=1 video=x11 renderer=software fullscreen=false ui_scale=100 output=1024x768 display_scale=1.000
+SV runtime architecture=amd64 pointer_bits=64 sdl=3004018 sdl_ttf=3002002 freetype=2.14.3
+SV profile identity=TomenetGame/tomenet override=/tmp/tomenet-sv-smoke-k5q2w54c/scenario settings=/tmp/tomenet-sv-smoke-k5q2w54c/scenario/sv/tomenet.cfg writes=none
+SV text requested=CascadiaMono-Regular.ttf effective=/home/svechnik/Projects/tomenet_modern_client/lib/xtra/font/CascadiaMono-Regular.ttf profile=sv-shell-ascii-v1
+SV HP peer queued server_version=4.7.0.2.0.2 maximum=100 current=50 boosted=1 bar=1 drain=1
+SV review build=linux-bafdc534e11c1a7cb47f video=x11 renderer=software output=1024x768 logical=1024.000x768.000 display_scale=1.000
+SV exit submitted_frames=3 session_active=1
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/scenario/xtra/font/CascadiaMono-Regular.ttf; trying declared fallback
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/scenario/xtra/font/CascadiaMono-Regular.ttf; trying declared fallback
+SV startup/render failed: sv-nonexistent-renderer not available; no terminal fallback
+SV startup build=linux-bafdc534e11c1a7cb47f synthetic=true windows=1 video=x11 renderer=software fullscreen=true ui_scale=100 output=1920x1080 display_scale=1.000
+SV runtime architecture=amd64 pointer_bits=64 sdl=3004018 sdl_ttf=3002002 freetype=2.14.3
+SV profile identity=TomenetGame/tomenet override=/tmp/tomenet-sv-smoke-k5q2w54c/scenario settings=/tmp/tomenet-sv-smoke-k5q2w54c/scenario/sv/tomenet.cfg writes=none
+SV text requested=CascadiaMono-Regular.ttf effective=/home/svechnik/Projects/tomenet_modern_client/lib/xtra/font/CascadiaMono-Regular.ttf profile=sv-shell-ascii-v1
+SV HP peer queued server_version=4.7.0.2.0.2 maximum=100 current=50 boosted=1 bar=1 drain=1
+SV exit submitted_frames=3 session_active=1
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/scenario/xtra/font/CascadiaMono-Regular.ttf; trying declared fallback
+SV startup build=linux-bafdc534e11c1a7cb47f synthetic=true windows=1 video=x11 renderer=software fullscreen=false ui_scale=100 output=1024x768 display_scale=1.000
+SV runtime architecture=amd64 pointer_bits=64 sdl=3004018 sdl_ttf=3002002 freetype=2.14.3
+SV profile identity=TomenetGame/tomenet override=/tmp/tomenet-sv-smoke-k5q2w54c/scenario settings=/tmp/tomenet-sv-smoke-k5q2w54c/scenario/sv/tomenet.cfg writes=none
+SV text requested=CascadiaMono-Regular.ttf effective=/tmp/tomenet-sv-smoke-k5q2w54c/fallback-lib/xtra/font/16x24x.pcf profile=sv-shell-ascii-v1
+SV HP peer queued server_version=4.7.0.2.0.2 maximum=100 current=50 boosted=1 bar=1 drain=1
+SV exit submitted_frames=3 session_active=1
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/scenario/xtra/font/CascadiaMono-Regular.ttf; trying declared fallback
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/fallback-lib/xtra/font/CascadiaMono-Regular.ttf; trying declared fallback
+SV effective text font fallback: /tmp/tomenet-sv-smoke-k5q2w54c/fallback-lib/xtra/font/16x24x.pcf; requested selection retained
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/scenario/xtra/font/CascadiaMono-Regular.ttf; trying declared fallback
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/missing-lib/xtra/font/CascadiaMono-Regular.ttf; trying declared fallback
+SV text font unavailable: /tmp/tomenet-sv-smoke-k5q2w54c/missing-lib/xtra/font/16x24x.pcf; trying declared fallback
+SV fatal text resource failure: requested and bundled fallback fonts unavailable
+SV startup/render failed: Couldn't open /tmp/tomenet-sv-smoke-k5q2w54c/missing-lib/xtra/font/CascadiaMono-Regular.ttf: No such file or directory; no terminal fallback
+PASS: isolated shell, window/defaults, software, resources and failures; environment=Linux

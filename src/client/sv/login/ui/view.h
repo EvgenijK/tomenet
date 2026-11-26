@@ -16,6 +16,7 @@ typedef struct {
     const char *private_password; /* Reveal only: never retained/cached. */
     bool contact_failed, retry_available;
     bool preparation_identity; /* Accepted identity on the post-MOTD preparation surface. */
+    bool blocking_wait; /* An actual in-flight operation; never an input prompt. */
     size_t hover, hover_link;
     bool hover_enter, hover_manual, list_focus_manual;
     int manual_focus;

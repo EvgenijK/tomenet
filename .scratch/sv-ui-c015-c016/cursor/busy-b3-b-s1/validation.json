@@ -1,0 +1,48 @@
+{
+  "combination": "B ring + S1 blue steel arrow",
+  "hotspot40": [
+    4,
+    3
+  ],
+  "frames": 24,
+  "frame_ms": 80,
+  "ring_B_unchanged": true,
+  "arrow_S1_unchanged": true,
+  "pngs": {
+    "32": {
+      "hotspot": [
+        3,
+        2
+      ],
+      "all_frames_have_margin": true
+    },
+    "40": {
+      "hotspot": [
+        4,
+        3
+      ],
+      "all_frames_have_margin": true
+    },
+    "48": {
+      "hotspot": [
+        5,
+        4
+      ],
+      "all_frames_have_margin": true
+    },
+    "64": {
+      "hotspot": [
+        6,
+        5
+      ],
+      "all_frames_have_margin": true
+    },
+    "200": {
+      "hotspot": [
+        20,
+        15
+      ],
+      "all_frames_have_margin": true
+    }
+  }
+}

@@ -4,6 +4,7 @@
 #include <string.h>
 
 typedef struct { const char *key; size_t offset, capacity; unsigned bit; } ResourceField;
+#define ACCOUNT_FIELD (1u<<9)
 #define STR(k,f,b) {k,offsetof(SvSettingsConfig,f),sizeof(((SvSettingsConfig *)0)->f),b}
 #define NUM(k,f,b) {k,offsetof(SvSettingsConfig,f),0,b}
 static const ResourceField resources[]={
@@ -11,7 +12,8 @@ static const ResourceField resources[]={
     STR("svTextProfile",text_profile,SV_CONFIG_TEXT_PROFILE), STR("svMapProfile",map_profile,SV_CONFIG_MAP_PROFILE),
     STR("svGraphicsFilter",graphics_filter,SV_CONFIG_GRAPHICS_FILTER), STR("svPcfFilter",pcf_filter,SV_CONFIG_PCF_FILTER),
     NUM("graphicsForceOutline",graphics_force_outline,SV_CONFIG_OUTLINE),
-    NUM("graphics",graphics,SV_CONFIG_GRAPHICS), STR("graphic_tiles",graphic_tiles,SV_CONFIG_TILESET)
+    NUM("graphics",graphics,SV_CONFIG_GRAPHICS), STR("graphic_tiles",graphic_tiles,SV_CONFIG_TILESET),
+    STR("nick",nick,ACCOUNT_FIELD)
 };
 #undef STR
 #undef NUM
@@ -121,5 +123,23 @@ SvFileResult sv_settings_config_save_resources(const SvFilePath *target,
 end:
     sv_file_publish_cancel(&op);
     free(bytes);
+    return result;
+}
+
+SvFileResult sv_settings_config_remember_account(const char *root,const char *account)
+{
+    SvFilePath path;
+    if(!account || !*account || strlen(account)>=80 ||
+       !sv_file_path(&path,root,"sv/tomenet.cfg",SV_FILE_PROFILE))return SV_FILE_INVALID;
+    SvSettingsConfig opening;
+    sv_settings_config_defaults(&opening);
+    SvSettingsConfigResult loaded=sv_settings_config_load(&opening,path.path);
+    if((loaded!=SV_SETTINGS_CONFIG_OK && loaded!=SV_SETTINGS_CONFIG_MISSING) ||
+       !opening.overwrite_allowed){sv_settings_config_dispose(&opening);return SV_FILE_INVALID;}
+    SvSettingsConfig edited=opening;
+    strcpy(edited.nick,account);
+    SvFileResult result=sv_settings_config_save_resources(&path,&opening,&edited,
+        ACCOUNT_FIELD,NULL,NULL);
+    sv_settings_config_dispose(&opening);
     return result;
 }

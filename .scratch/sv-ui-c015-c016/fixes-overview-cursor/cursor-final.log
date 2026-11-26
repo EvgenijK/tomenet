@@ -1,0 +1,6 @@
+SV test display: {"DISPLAY": ":2", "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "x11", "SDL_VIDEO_DRIVER": "x11", "SV_TEST_DISPLAY": "virtual", "virtualScreen": "1920x1080x24"}
+cold_unavailable_hover_ns=23059403 new_cursor_handles=0 immediate_change=1
+warm_unavailable_frame_ns=15789548
+SV test display: {"DISPLAY": ":2", "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "x11", "SDL_VIDEO_DRIVER": "x11", "SV_TEST_DISPLAY": "virtual", "virtualScreen": "1920x1080x24"}
+cold_unavailable_hover_ns=15984986 new_cursor_handles=0 immediate_change=1
+warm_unavailable_frame_ns=15825593
