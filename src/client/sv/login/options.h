@@ -117,6 +117,7 @@ typedef struct {
     /* Application data is borrowed for the runner lifetime. Attempts clone it
      * without replaying its one-shot effects. */
     const SvPreferences *preferences;
+    struct SvMessageHistory *message_history; /* Borrowed process-lifetime recall. */
     const SvMapFont *map_font;
     int graphics_mode;
     const char *graphics_tiles; /* Borrowed effective name from prepared owner. */

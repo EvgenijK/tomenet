@@ -57,7 +57,7 @@ typedef struct {
     SvHudPreferences preferences;
     SvHudRow rows[SV_HUD_ROWS];
     size_t row_count;
-    SDL_FRect shortcut, primary, widget;
+    SDL_FRect shortcut, primary, widget, messages;
 } SvHudPresentation;
 SvHudPreferences sv_hud_preferences(const SvSettingsConfig *, const SvSettingsOptions *);
 /* Pure derived presentation: holds copies, never takes effects or sends commands. */
@@ -72,12 +72,14 @@ typedef bool (*SvHudForeground)(void *, SvAppView);
 bool sv_hud_draw_scene(SvHudPresentation *, SDL_Renderer *, SvFont *, SvAppView,
     SvHudPreferences, float display_scale, uint64_t font_revision,
     SvHudBackground background, void *context);
-/* Optional primary surface after HUD, before server-request/temporary dialogs. */
+/* Live foreground layers after HUD, below Character's backdrop and server dialogs. */
 bool sv_hud_draw_scene_layered(SvHudPresentation *,SDL_Renderer *,SvFont *,SvAppView,
     SvHudPreferences,float display_scale,uint64_t font_revision,
     SvHudBackground,void *,SvHudForeground,void *);
 /* Existing forged theme for another native primary surface; area is output pixels. */
 bool sv_hud_surface(SDL_Renderer *, SDL_FRect area, float output_scale);
+/* Inset widget material used by Character and the permanent message feed. */
+bool sv_hud_widget_surface(SDL_Renderer *,SDL_FRect area,float output_scale);
 /* Caller routes events here only in ordinary game input. Pending requests retain ownership. */
 bool sv_hud_event(SvHudPresentation *, SvAppView, const SDL_Event *);
 #endif

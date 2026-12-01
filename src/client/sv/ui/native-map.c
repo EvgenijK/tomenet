@@ -11,7 +11,9 @@ struct SvNativeMap {
     SvGraphics *graphics;
     SvMapRenderer *map_renderer;
     SvOverviewUi *overview;
+    SvMessagesUi *messages;
     SvMapGeometry geometry;
+    SDL_FRect map_area;
     SvHudPresentation hud;
     SvHudPreferences preferences;
     SvResourceFilter filter;
@@ -41,8 +43,8 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
     if(!app||!r||!text||!map||!config)return NULL;
     SvNativeMap *n=calloc(1,sizeof(*n));if(!n)return NULL;
     n->app=app;n->renderer=r;n->text_font=text;n->map_font=map;n->graphics=graphics;
-    n->map_renderer=sv_map_renderer_create();n->overview=sv_overview_ui_create();
-    if(!n->map_renderer||!n->overview){sv_native_map_destroy(n);return NULL;}
+    n->map_renderer=sv_map_renderer_create();n->overview=sv_overview_ui_create();n->messages=sv_messages_ui_create();
+    if(!n->map_renderer||!n->overview||!n->messages){sv_native_map_destroy(n);return NULL;}
     n->preferences=sv_hud_preferences(config,options);
     n->filter=sv_resource_filter(config->pcf_filter,SV_RESOURCE_NEAREST);
     memcpy(n->palette,config->palette,sizeof(n->palette));n->font_generation=1;n->focused=true;
@@ -50,9 +52,9 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
     return n;
 }
 void sv_native_map_reset(SvNativeMap *n)
-{if(n){sv_map_renderer_reset(n->map_renderer);sv_overview_ui_reset(n->overview);sv_graphics_reset_renderer(n->graphics);}}
+{if(n){sv_map_renderer_reset(n->map_renderer);sv_overview_ui_reset(n->overview);sv_graphics_reset_renderer(n->graphics);sv_messages_ui_reset(n->messages);}}
 void sv_native_map_destroy(SvNativeMap *n)
-{if(n){sv_map_renderer_destroy(n->map_renderer);sv_overview_ui_destroy(n->overview);free(n);}}
+{if(n){sv_map_renderer_destroy(n->map_renderer);sv_overview_ui_destroy(n->overview);sv_messages_ui_destroy(n->messages);free(n);}}
 static int visual(void *context,SDL_Renderer *r,const SvMapVisual *v,const SDL_FRect *rect,SDL_Color colour)
 {SvNativeMap *n=context;return sv_graphics_draw(n->graphics,r,v->glyph,rect,colour,(SDL_Color){0,0,0,255});}
 static SDL_Color colour(void *context,unsigned char attribute,int x,int y,bool terrain)
@@ -76,6 +78,7 @@ static bool background(void *context,SDL_FRect area)
     float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
     SDL_FRect logical={area.x/scale,area.y/scale,area.w/scale,area.h/scale};
     if(!sv_map_geometry(&n->geometry,logical,scale,sv_map_rows(map),font.width,font.height))return false;
+    n->map_area=area;
     if(!SDL_SetRenderDrawColor(n->renderer,0,0,0,255)||!SDL_RenderFillRect(n->renderer,&area))return false;
     SvMapRenderProvider provider={.context=n,.visual=visual,.colour=colour,.overlay=overlay,.direct=direct};
     if(!sv_map_renderer_draw(n->map_renderer,n->renderer,map,&n->geometry,n->map_font,
@@ -110,7 +113,8 @@ static bool foreground(void *context,SvAppView view)
     return sv_overview_ui_locate(n->overview,view,n->renderer,n->text_font,
         (SDL_FRect){n->geometry.bounds.x,n->geometry.bounds.y,n->geometry.bounds.w,n->geometry.bounds.h},ui_scale,sv_app_map_effects(n->app))&&
         sv_overview_ui_draw(n->overview,n->app,n->renderer,n->text_font,n->map_font,
-            n->graphics,view,ui_scale,n->filter);
+            n->graphics,view,ui_scale,n->filter)&&
+        sv_messages_ui_draw(n->messages,n->app,n->renderer,n->text_font,view,n->hud.messages,n->map_area,ui_scale,n->hud.character_open);
 }
 static bool draw_scene(void *context,SvAppView view)
 {
@@ -156,6 +160,10 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         n->hud.pointer_known=false;
         sv_app_map_hover(n->app,view.generation,0,0,false);
     }else if(event->type==SDL_EVENT_WINDOW_FOCUS_GAINED)n->focused=true;
+    if(!n->hud.character_open&&sv_messages_ui_event(n->messages,n->app,n->renderer,event)){
+        if(sv_messages_ui_open(n->messages))n->hud.character_open=false;
+        sv_app_map_hover(n->app,view.generation,0,0,false);return true;
+    }
     if(sv_overview_ui_event(n->overview,n->app,n->renderer,event)){
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;
     }
@@ -190,3 +198,10 @@ SvResult sv_native_map_tick(SvNativeMap *n,uint64_t now)
 }
 const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *n){return n?&n->geometry:NULL;}
 const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *n){return n?sv_overview_ui_layout(n->overview):NULL;}
+
+bool sv_native_map_message_text_input(const SvNativeMap *n)
+{return n&&sv_messages_ui_open(n->messages);}
+const SvMessagesLayout *sv_native_map_messages_layout(const SvNativeMap *n)
+{return n?sv_messages_ui_layout(n->messages):NULL;}
+const SvRecall *sv_native_map_recall(const SvNativeMap *n)
+{return n?sv_messages_ui_recall(n->messages):NULL;}

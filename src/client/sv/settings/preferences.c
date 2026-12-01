@@ -513,6 +513,8 @@ static bool apply_option(SvPreferences *p,const SvPreferenceContext *ctx,
                           const char *name,bool value,const SvFilePath *source,unsigned line)
 {
     int slots[2]; size_t count=0;
+    unsigned char previous[SV_SETTINGS_OPTION_COUNT];
+    memcpy(previous,p->options.values,sizeof(previous));
     unsigned before=p->options.aliases;
     if (!sv_settings_option_apply_record(&p->options,name,value,slots,&count)) return false;
     if (before!=p->options.aliases)
@@ -524,7 +526,7 @@ static bool apply_option(SvPreferences *p,const SvPreferenceContext *ctx,
         if (i==0 && !add_keymap_record(p,(SvPreferenceKeymapRecord){
                 .kind=SV_PREF_KEYMAP_OPTION,.rogue=p->options.values[i]!=0})) return false;
         if (!add_effect(p,(SvPreferenceEffect){.kind=SV_PREF_OPTION,.option_slot=i,
-                .option_value=p->options.values[i]!=0,.in_game=ctx->in_game,
+                .option_value=p->options.values[i]!=0,.option_previous=previous[i]!=0,.in_game=ctx->in_game,
                 .generation=ctx->generation,.source=*source,.line=line},NULL,0)) return false;
     }
     return true;

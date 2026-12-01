@@ -392,6 +392,11 @@ static bool character_panel(SDL_Renderer *r,float s,float x,float y,float w,floa
     for(int i=0;ok&&i<(int)SDL_ceilf(w*s);++i){float t=i/(w*s);SDL_Color c=t<.24f?(SDL_Color){190,201,195,(Uint8)(11*(1-t/.24f))}:t<.73f?(SDL_Color){0,0,0,(Uint8)(59*(t-.24f)/.49f)}:(SDL_Color){0,0,0,(Uint8)(59*(1-(t-.73f)/.27f))};SDL_FRect band={x*s+i,y*s,1,h*s};ok=SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)&&SDL_RenderFillRect(r,&band);}
     SDL_SetRenderDrawBlendMode(r,old);return ok;
 }
+bool sv_hud_widget_surface(SDL_Renderer *r,SDL_FRect area,float scale)
+{
+    return r&&scale>0&&card(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale)&&
+        rim(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale,(SDL_Color){94,80,51,255});
+}
 static bool block_card(SDL_Renderer *r,float s,float x,float y,float w,float h)
 {
     if(!card(r,s,x,y,w,h))return false;
@@ -825,6 +830,8 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
         float map_left=p->left_width*display_scale+6*display_scale;
         float map_right=w-(prefs.small?0:p->right_width*display_scale)-6*display_scale;
         SDL_FRect area={map_left,6*display_scale,SDL_max(1,map_right-map_left),h-12*display_scale};
+        p->messages=(SDL_FRect){0};
+        if(prefs.small){float band=84*primary_scale; p->messages=(SDL_FRect){area.x,area.y,area.w,band};area.y+=band+5*display_scale;area.h=SDL_max(1,area.h-band-5*display_scale);}
         if(!background(context,area))return false;
     }
     const SvHud *v=&view.hud;char val[SV_HUD_ROW_TEXT],other[80],tooltip[160]={0};float tooltip_y=0;
@@ -919,16 +926,18 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
     if(tooltip[0]&&!p->character_open){DRAW(sv_font_measure(font,tooltip,11,s,&tw,&th,false));float ty=tooltip_y;if(ty+30>lh)ty=lh-30;DRAW(forged(r,s,left+6,ty,tw/s+20,28));DRAW(text(r,font,s,left+16,ty+7,tooltip,ink,11));}
     DRAW(rim(r,s,left+3,3,lw-left-7,lh-6,(SDL_Color){74,62,37,255}));
     if(!prefs.small){float rw=p->right_width*display_scale/s,rx=lw-rw,wh=SDL_max(72,SDL_roundf((lh-12)*.30f)),wy=lh-6-wh;
-        DRAW(forged(r,s,rx,0,rw,lh));DRAW(card(r,s,rx+6,wy,rw-12,wh));DRAW(rim(r,s,rx+6,wy,rw-12,wh,(SDL_Color){94,80,51,255}));
+        DRAW(forged(r,s,rx,0,rw,lh));DRAW(sv_hud_widget_surface(r,(SDL_FRect){(rx+6)*s,wy*s,(rw-12)*s,wh*s},s));
         DRAW(character_head(p,r,font,s,rx+7,wy+1,rw-14,false,controls_available&&!p->character_open));DRAW(character_content(p,r,font,view,rx+7,wy+31,rw-14,wh-32,false,&p->widget_scroll));
         p->widget=(SDL_FRect){(rx+6)*s,wy*s,(rw-12)*s,wh*s};
+        p->messages=(SDL_FRect){(rx+6)*s,6*s,(rw-12)*s,(wy-12)*s};
     }else p->widget=(SDL_FRect){0};
     left=left*s/primary_scale;s=primary_scale;p->scale=s;lw=w/s;lh=h/s;
+    /* Permanent feeds belong to the live scene below Character's backdrop. */
+    if(foreground)DRAW(foreground(foreground_context,view));
     if(p->character_open&&!view.request.pending&&!view.paused&&!view.quantity_active&&!view.temporary.store_open&&!view.temporary.document_open){float available=lw-left-28,modal_width=SDL_min(918,lw*.54f);if(modal_width>available)modal_width=available;float base_height=SDL_clamp(lh*.6578f,300,lh-28),modal_height=p->character_page==SV_HUD_CHARACTER_RESISTS?SDL_min(387.359375f,lh-28):base_height,px=SDL_max(left+14,(lw-modal_width)/2),py=SDL_min((lh-base_height)/2,lh-14-modal_height);p->primary=(SDL_FRect){px,py,modal_width,modal_height};
         DRAW(modal_backdrop(r,w,h));
         DRAW(forged(r,s,px,py,modal_width,modal_height));DRAW(rim(r,s,px,py,modal_width,modal_height,(SDL_Color){154,123,61,255}));DRAW(rim(r,s,px+2,py+2,modal_width-4,modal_height-4,(SDL_Color){9,12,9,255}));DRAW(rim(r,s,px+3,py+3,modal_width-6,modal_height-6,(SDL_Color){99,105,95,255}));
         DRAW(character_panel(r,s,px+1,py+39,modal_width-2,modal_height-40));DRAW(character_head(p,r,font,s,px+1,py+1,modal_width-2,true,controls_available));DRAW(character_content(p,r,font,view,px+1,py+39,modal_width-2,modal_height-40,true,&p->scroll));if(p->dump_notice){float nw=SDL_min(440,modal_width),ny=SDL_max(0,py-31);DRAW(forged(r,s,px+modal_width-nw,ny,nw,28));DRAW(text(r,font,s,px+modal_width-nw+9,ny+8,"DUMP unavailable: character export is not implemented",muted,10));}}
-    if(foreground)DRAW(foreground(foreground_context,view));
     /* An open overview already dimmed this same live scene. Suspended
      * Character is not drawn behind a server-owned dialog. */
     if(!view.map_interaction.overview&&(view.request.pending||view.temporary.store_open||view.temporary.document_open))DRAW(modal_backdrop(r,w,h));
@@ -999,6 +1008,7 @@ bool sv_hud_event(SvHudPresentation *p,SvAppView view,const SDL_Event *event)
     if(event->type==SDL_EVENT_KEY_DOWN&&!event->key.repeat){
         if(event->key.key==SDLK_C&&(event->key.mod&SDL_KMOD_SHIFT)&&!(event->key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT|SDL_KMOD_GUI))){p->character_open=true;return true;}
         if(p->character_open&&event->key.key==SDLK_ESCAPE){p->character_open=false;p->dump_notice=false;return true;}
+        if(p->character_open&&event->key.key==SDLK_H&&!(event->key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT|SDL_KMOD_GUI))){character_select(p,(SvHudCharacterPage)((p->character_page+1)%SV_HUD_CHARACTER_COUNT));return true;}
         if(p->character_open&&(event->key.key==SDLK_PAGEDOWN||event->key.key==SDLK_PAGEUP||event->key.key==SDLK_DOWN||event->key.key==SDLK_UP)){
             int delta=event->key.key==SDLK_PAGEDOWN?320:event->key.key==SDLK_PAGEUP?-320:event->key.key==SDLK_DOWN?24:-24;p->scroll=SDL_clamp(p->scroll+delta,0,p->scroll_max);return true;}
     }

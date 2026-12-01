@@ -186,3 +186,17 @@ Trace: `obligation.network.confirm.result`, `.lifecycle`, `.allocation-checks`
 переоткрывают принятый C008 автоматически. Evidence backlink служит трассировке,
 а не gate C008. Linux обязателен, Windows/MinGW/Wine deferred; расширение проверок
 согласуется по AGENTS. C053 этим решением не принят и остаётся planned.
+
+## Comments
+
+### Caller C016: history/query contexts — review2026-11-30
+
+На действительном macro runtime связать оба history owners C016005/008,
+Find/Mark/regex query006 и late chat/copy/export/capture continuations. Сохранить
+source normal/hybrid suppression и caller queue/flush policy без универсального
+сброса/разрешения всех macros. Ctrl+P и applicable Ctrl+O внутри истории — paging,
+а не global opener; текст query не превращается в gameplay/macro command.
+Cancel/child return остаются у живого parent; stale token не продолжает новый
+просмотр/сессию. Переиспользовать минимальный runtime context flow этой задачи,
+без отдельного history macro harness. C016 native context seam не принимает
+полный C053 caller evidence автоматически.

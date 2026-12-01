@@ -107,3 +107,16 @@ C003 уже принят пользователем 2026-11-09. Эти резу�
 блокируют и не переоткрывают C003 автоматически. Evidence можно добавить в
 сводку C003 для трассировки, но это не prerequisite уже состоявшейся приёмки.
 Canonical runtime registration C003 остаётся отдельным workflow.
+
+## Comments
+
+### Caller C016: Ctrl+T из истории — review2026-11-30
+
+Подключить capture из обоих C016 readers через тот же native capture/publication
+owner. Снимать актуальную видимую историю с её scroll/offset/search presentation,
+а не скрытый gameplay, весь retained ring или legacy Term. Использовать
+действующую native PNG/BMP policy, не восстанавливать старый XHTML формат.
+Успех/cancel/error возвращает к тому же живому history parent без повторного
+Find, opener, notes/clone или gameplay action. Stale completion не меняет новую
+сессию/last-success reference. Добавить только недостающий actual caller case
+в общий capture flow; прежние C016 review images не принимают этот outcome.

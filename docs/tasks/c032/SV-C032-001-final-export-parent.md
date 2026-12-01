@@ -70,3 +70,17 @@ C003 уже принят пользователем 2026-11-09. Эти резу�
 блокируют и не переоткрывают C003 автоматически. Evidence можно добавить в
 сводку C003 для трассировки, но это не prerequisite уже состоявшейся приёмки.
 Canonical runtime registration C003 остаётся отдельным workflow.
+
+## Comments
+
+### Caller C016: история из final review — review2026-11-30
+
+В production final-review owner подключить применимый по baseline history child
+C016005/008: использовать уже retained semantic source после закрытия transport,
+сохранить правильный normal/important kind и parent token. Закрытие history или
+отмена её query возвращает живому final-review parent по его исходной input/
+queue policy; не запускает shutdown/export повторно и не открывает gameplay.
+Account/relog invalidates continuation, surviving source освобождается после
+реального завершения владельцев. Это history child в дополнение к уже описанному
+export child, без второго history implementation. Actual post-death caller
+проверяется минимальным flow C032, ранний C016 seam не является этим evidence.

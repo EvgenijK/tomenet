@@ -1,8 +1,11 @@
 #include "app.h"
 #include "protocol/protocol.h"
 #include "input/key-encoding.h"
+#include "session/message-policy.h"
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
+#include <stdio.h>
 typedef struct SvAppOperation {
     struct SvAppOperation *parent;
     void (*fallback)(void *);
@@ -34,11 +37,123 @@ struct SvApp {
     bool command_pending, master_commands;
     SvPresentationObserver observer;
     SvMessageSink message_sink;
+    SvMessageHistory *message_history;
+    SvSettingsOptions message_options;
+    char message_account[80];
+    char message_character[SV_CONTACT_NAME_CAPACITY];
+    SvMessageReactions message_reactions;
+    SvMessageReactionState message_reaction_state;
+    int stamp_hour, stamp_minute;
     SvControlSink control_sink;
     unsigned pending_pauses;
     uint64_t input_started_ns, input_sequence;
 };
 static SvResult accepts(const SvApp *app, uint64_t generation);
+static void fail_session(SvApp *, SvResult);
+static bool message_option(const SvApp *app,const char *name)
+{
+    int slot=sv_settings_option_slot(name);
+    return slot>=0 && app->message_options.values[slot];
+}
+static void message_topline(SvApp *app,const SvMessage *message)
+{
+    size_t offset=message->length>=2 && message->bytes[0]==255 && message->bytes[1]==255?2:0;
+    if((offset && message_option(app,"topline_first")) || message_option(app,"topline_no_msg") ||
+       app->view.request.pending || app->quantity.active || app->view.paused)return;
+    app->view.message_topline_visible=false;
+    app->view.message_topline=(SvMessage){0};
+    if(message->length==1 && message->bytes[0]==255)return;
+    if(offset<message->length && message->bytes[offset]==252)++offset;
+    if(offset<message->length && message->bytes[offset]==253)++offset;
+    if(offset<message->length && message->bytes[offset]==254)++offset;
+    app->view.message_topline=*message;
+    app->view.message_topline.length=message->length-offset;
+    memmove(app->view.message_topline.bytes,message->bytes+offset,message->length-offset+1);
+    app->view.message_topline_visible=message->length>offset;
+}
+static void message_sink(SvApp *app,const SvMessage *message,const SvMessage *wire)
+{
+    int ok=1;
+    if(app->message_sink.deliver_source)ok=app->message_sink.deliver_source(
+        app->message_sink.context,app->view.generation,message,wire);
+    else if(app->message_sink.deliver)ok=app->message_sink.deliver(
+        app->message_sink.context,app->view.generation,message);
+    if(!ok)app->view.executor_failed=1;
+}
+static SvResult consume_messages(SvApp *app,const SvMessage *wire)
+{
+    if(!app->message_history)return SV_OK;
+    SvMessage message;
+    SvResult result;
+    while((result=sv_session_peek_message(app->session,&message))==SV_OK) {
+        result=sv_message_history_append(app->message_history,app->view.generation,&message);
+        if(result!=SV_OK)return result;
+        message_topline(app,&message);
+        message_sink(app,&message,wire);
+        result=sv_session_take_message(app->session,&message);
+        if(result!=SV_OK)return result;
+    }
+    return result==SV_WAITING?SV_OK:result;
+}
+/* Match Receive_message's ASCII-only, first-occurrence name lookup and word
+ * boundaries. Protocol text is bytes; locale case folding must not recode it. */
+static unsigned char ascii_lower(unsigned char c)
+{ return c>='A'&&c<='Z'?(unsigned char)(c+'a'-'A'):c; }
+static unsigned char *name_match(unsigned char *text,const char *name,size_t start)
+{
+    size_t length=strlen(name),size=strlen((char *)text);
+    if(!length || start>size || length>size-start)return NULL;
+    for(size_t i=start;i+length<=size;++i) {
+        size_t j=0;
+        while(j<length && ascii_lower(text[i+j])==ascii_lower((unsigned char)name[j]))++j;
+        if(j!=length)continue;
+        unsigned char before=i?text[i-1]:0,after=text[i+length];
+        return ((before>='a'&&before<='z')||(after>='a'&&after<='z'))?NULL:text+i;
+    }
+    return NULL;
+}
+static bool message_name_policy(SvApp *app,SvMessage *message)
+{
+    if(message->local || message->length<=2 ||
+       (!message_option(app,"highlight_chat")&&!message_option(app,"highbeep_chat")))return false;
+    unsigned char *text=message->bytes,*sender=(unsigned char *)strchr((char *)text,'[');
+    unsigned char *irc=(unsigned char *)strstr((char *)text,"(IRC)");
+    if(!sender || sender>text+7+(irc && irc<=text+7?9:0) ||
+       (sender>text && sender[-1]=='g') ||
+       (ascii_lower(text[2])!=text[2] || (text[2]>='a'&&text[2]<='z')))return false;
+    SvCharacterIdentity identity=sv_session_identity(app->session);
+    if(!identity.name[0])strcpy(identity.name,app->message_character);
+    char name[SV_CONTACT_NAME_CAPACITY];
+    strcpy(name,identity.name);
+    char *suffix=sv_message_roman_suffix(name,NULL);
+    if(suffix && suffix>name)suffix[-1]=0;
+    const char *character=name;
+    /* identity.name is not present until the server identity has arrived. */
+    size_t start=0;
+    unsigned char *end=(unsigned char *)strchr((char *)sender,']');
+    if(end && (size_t)(end-sender)<=80) {
+        char exact[81];size_t n=(size_t)(end-sender-1);
+        memcpy(exact,sender+1,n);exact[n]=0;
+        if(strcmp(exact,identity.name))start=(size_t)(end-text);
+    }
+    unsigned char *by_character=name_match(text,character,start);
+    unsigned char *by_account=name_match(text,app->message_account,0);
+    unsigned char *match=by_character;
+    size_t length=by_character?strlen(character):0;
+    if(by_account && (!match || by_account<match)){match=by_account;length=strlen(app->message_account);}
+    unsigned char *group=(unsigned char *)strchr((char *)sender+1,'(');
+    if(!match || match<=sender+2 || (group && group<=sender+3 && match<=group+6))return false;
+    if(message_option(app,"highlight_chat") && message->length<SV_MESSAGE_BYTES-4) {
+        unsigned char colour='w';
+        for(unsigned char *p=text;p<match;++p)if(*p==255 && p+1<match)colour=*++p;
+        size_t offset=(size_t)(match-text);
+        memmove(match+length+4,match+length,message->length-offset-length+1);
+        memmove(match+2,match,length);
+        match[0]=255;match[1]='R';match[length+2]=255;match[length+3]=colour;
+        message->length+=4;
+    }
+    return message_option(app,"highbeep_chat");
+}
 static void map_context(SvApp *app)
 {
     app->view.map_interaction=app->map_input.view;
@@ -88,11 +203,97 @@ SvResult sv_app_observe(SvApp *app, SvPresentationObserver observer)
     app->observer = observer;
     return SV_OK;
 }
+SvResult sv_app_clear_message_topline(SvApp *app,uint64_t generation,bool macro_prompt)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    if(!macro_prompt || !message_option(app,"keep_topline")) {
+        app->view.message_topline_visible=false;
+        app->view.message_topline=(SvMessage){0};
+    }
+    return SV_OK;
+}
 SvResult sv_app_set_message_sink(SvApp *app, SvMessageSink sink)
 {
     if (app->busy) return SV_BUSY;
     if (app->message_sink.reset) app->message_sink.reset(app->message_sink.context);
     app->message_sink = sink;
+    return SV_OK;
+}
+SvResult sv_app_set_message_history(SvApp *app,SvMessageHistory *history)
+{
+    if(!app)return SV_INVALID;
+    if(app->busy)return SV_BUSY;
+    SvMessage pending;
+    if(app->session && sv_session_peek_message(app->session,&pending)==SV_OK)return SV_BUSY;
+    app->message_history=history;
+    return SV_OK;
+}
+SvMessageHistory *sv_app_message_history(const SvApp *app)
+{ return app?app->message_history:NULL; }
+SvResult sv_app_message_options(SvApp *app,const SvSettingsOptions *options,const char *account)
+{
+    if(!app || !options || (account && strlen(account)>=sizeof(app->message_account)))return SV_INVALID;
+    if(app->busy)return SV_BUSY;
+    app->message_options=*options;
+    if(account)strcpy(app->message_account,account);
+    if(app->message_sink.options)app->message_sink.options(app->message_sink.context,
+        message_option(app,"clone_to_stdout"),message_option(app,"clone_to_file"));
+    return SV_OK;
+}
+SvResult sv_app_set_message_reactions(SvApp *app,SvMessageReactions reactions)
+{
+    if(!app)return SV_INVALID;
+    if(app->busy)return SV_BUSY;
+    app->message_reactions=reactions;return SV_OK;
+}
+static SvResult local_message(SvApp *app,const unsigned char *bytes,size_t length)
+{
+    if(!bytes || length>=SV_MESSAGE_BYTES || memchr(bytes,0,length))return SV_INVALID;
+    SvChange decoded={.kind=SV_CHANGE_MESSAGE,.message={.length=length,.local=true}};
+    memcpy(decoded.message.bytes,bytes,length);
+    SvSessionChange change=sv_session_apply(app->session,&decoded);
+    if(change.result!=SV_OK)return change.result;
+    decoded.message.sequence=sv_session_messages(app->session).revision;
+    if(!app->message_history){message_topline(app,&decoded.message);message_sink(app,&decoded.message,NULL);}
+    SvResult result=consume_messages(app,NULL);
+    if(result!=SV_OK)return result;
+    app->view.messages=sv_session_messages(app->session);
+    app->view.hud=sv_session_hud(app->session);
+    app->view.hud.generation=app->view.generation;
+    publish(app,SV_PRESENT_MESSAGE,now(app),decoded.message.sequence,
+        length && bytes[0]==253);
+    return SV_OK;
+}
+static SvResult reaction_local_message(void *context,const unsigned char *bytes,size_t length)
+{ return local_message(context,bytes,length); }
+SvResult sv_app_local_message(SvApp *app,uint64_t generation,const unsigned char *bytes,size_t length)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    app->busy=1;result=local_message(app,bytes,length);app->busy=0;
+    if(result!=SV_OK)fail_session(app,result);
+    return result;
+}
+SvResult sv_app_message_time(SvApp *app,uint64_t generation,time_t wall_time)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    if(!app->message_history || !message_option(app,"time_stamp_chat"))return SV_OK;
+    struct tm *date=localtime(&wall_time);
+    if(!date)return SV_INVALID;
+    int hour=date->tm_hour,minute=date->tm_min;
+    if(hour!=app->stamp_hour || (minute==30 && app->stamp_minute!=30)) {
+        if(app->stamp_hour!=-1) {
+            unsigned char text[80];
+            int length=snprintf((char *)text,sizeof(text),"\374\376\377y[%04d/%02d/%02d - %02d:%02dh]",
+                date->tm_year+1900,date->tm_mon+1,date->tm_mday,date->tm_hour,date->tm_min);
+            if(length<0 || (size_t)length>=sizeof(text))return SV_INVALID;
+            result=sv_app_local_message(app,generation,text,(size_t)length);
+            if(result!=SV_OK)return result;
+        }
+        app->stamp_hour=hour;app->stamp_minute=minute;
+    }
     return SV_OK;
 }
 SvResult sv_app_set_control_sink(SvApp *app, SvControlSink sink)
@@ -128,6 +329,9 @@ static void release_session(SvApp *app)
     app->view.context = SV_CONTEXT_GAME;
     app->view.active = 0;
     app->view.messages = (SvMessages){0};
+    app->view.message_topline=(SvMessage){0};app->view.message_topline_visible=false;
+    app->message_reaction_state=(SvMessageReactionState){0};
+    app->message_character[0]=0;
     app->view.notice[0]=0;
     app->view.ping = (SvPingTelemetry){0};
     app->view.identity = (SvCharacterIdentity){0};
@@ -158,6 +362,8 @@ SvApp *sv_app_create(SvAlertSink sink)
     if (app) {
         app->sink = sink;
         app->allow_paging = true;
+        sv_settings_options_defaults(&app->message_options);
+        app->stamp_hour=app->stamp_minute=-1;
         app->view.reason = SV_CLOSED;
         sv_keymap_init(&app->keymap, false);
     }
@@ -218,11 +424,16 @@ SvResult sv_app_frame(SvApp *app, uint64_t generation, uint64_t now_ms)
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
     sv_flush_frame(&app->flush, now_ms);
-    return SV_OK;
+    return sv_app_message_time(app,generation,time(NULL));
 }
 SvAppView sv_app_view(const SvApp *app)
 {
     SvAppView view = app->view;
+    view.message_audio_pending=app->message_reaction_state.message_audio_pending;
+    view.idle_audio_pending=app->message_reaction_state.idle_audio_pending;
+    view.message_page_sequence=app->message_reaction_state.message_page_sequence;
+    view.idle_audio_sequence=app->message_reaction_state.idle_audio_sequence;
+    view.insanity_death=app->message_reaction_state.insanity_death;
     view.quantity_active = app->quantity.active;
     view.quantity_completed = app->quantity.completed;
     view.roguelike=app->keymap.rogue;
@@ -326,7 +537,10 @@ const SvContactSetup *sv_app_character_setup(const SvApp *app, uint64_t generati
 SvResult sv_app_set_identity_name(SvApp *app, uint64_t generation, const char *name)
 {
     SvResult result = accepts(app, generation);
-    return result == SV_OK ? sv_session_set_identity_name(app->session, name) : result;
+    if(result!=SV_OK)return result;
+    result=sv_session_set_identity_name(app->session,name);
+    if(result==SV_OK)strcpy(app->message_character,name);
+    return result;
 }
 SvResult sv_app_execute_redraw(SvApp *app, uint64_t generation)
 {
@@ -894,6 +1108,9 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         bool recovered = step.result == SV_RECOVERED;
         if(decoded.kind==SV_CHANGE_TEMPORARY && decoded.temporary.kind==SV_TEMP_PAGE &&
            !app->allow_paging)decoded.temporary.kind=SV_TEMP_NONE;
+        SvMessage original={0};bool page=false;
+        if(decoded.kind==SV_CHANGE_MESSAGE)original=decoded.message;
+        if(decoded.kind==SV_CHANGE_MESSAGE)page=message_name_policy(app,&decoded.message);
         uint64_t started = now(app); /* Complete decode, before apply/effects/UI. */
         SvSessionChange change = sv_session_apply(app->session, &decoded);
         step.result = change.result;
@@ -904,13 +1121,21 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         app->change_pending=false;app->pending_change_bytes=0;
         ++step.processed;
         if (step.result != SV_OK) { fail_session(app, step.result); break; }
-        if (decoded.kind == SV_CHANGE_MESSAGE && app->message_sink.deliver) {
+        if (decoded.kind == SV_CHANGE_MESSAGE && !app->message_history) {
             SvMessage message = decoded.message;
             message.sequence = change.message_occurrence;
-            if (!app->message_sink.deliver(app->message_sink.context,
-                                           app->view.generation, &message))
-                app->view.executor_failed = 1; /* Optional file effect, keep playing. */
+            message_topline(app,&message);
+            message_sink(app,&message,message.local?NULL:&original);
         }
+        step.result=consume_messages(app,decoded.kind==SV_CHANGE_MESSAGE&&!decoded.message.local?&original:NULL);
+        if(step.result!=SV_OK){fail_session(app,step.result);break;}
+        SvMessageReactionContext reactions={
+            .session=app->session,.generation=app->view.generation,.options=&app->message_options,
+            .history_enabled=app->message_history!=NULL,.recipients=app->message_reactions,
+            .state=&app->message_reaction_state,.emit_local=reaction_local_message,.emit_context=app};
+        step.result=sv_message_reactions_apply(&reactions,&decoded,
+            decoded.kind==SV_CHANGE_MESSAGE&&!decoded.message.local?&original:NULL,change,page);
+        if(step.result!=SV_OK){fail_session(app,step.result);break;}
         if (decoded.kind == SV_CHANGE_CONFIRM) {
             step.result = sv_input_confirm(&app->input, decoded.confirmed_command);
             if (step.result == SV_EVENT_OVERFLOW) { fail_session(app, step.result); break; }

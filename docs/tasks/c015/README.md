@@ -217,3 +217,11 @@ canonical registration и пользовательская приёмка ост
 hover. Задачи001–011 приняты в проверенных границах;012 сохраняет диагностическую
 неопределённость. Late-owner scope и canonical registration не получают автоматического
 PASS. Новые дефекты принятого C015 оформляются в текущем этапе.
+
+## C016 message consumer — 2026-11-30
+
+[C016 evidence](../../sv-c016-evidence.md): history открывается поверх живого
+overview и возвращает тот же parent в actual local-server r9/r10. Минимальный
+production core interleaves messages/clear с overview burst, selector,
+request/pause и shifted locate: parent/offsets сохранены, лишних MAP/LOCATE и
+sink replay нет. Это проверка consumer C016, не переоткрытие принятого C015.

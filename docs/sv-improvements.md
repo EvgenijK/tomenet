@@ -1896,6 +1896,15 @@ MOTD acknowledgement и лимитом кадров; renderer regression не п
 реальная ошибка и frame-limit exit различаются; минимальный production probe
 использует прежние ресурсы без новой visual matrix. Проверки согласовать отдельно.
 
+**Дополнительное наблюдение C016 — 2026-11-30:** в локальном server run
+`.scratch/sv-c016-implementation/real-server/r3/client-stderr.log` первичный
+отказ — переполнение auxiliary map queue при normal22 cleanup; последующее
+`Parameter 'texture' is invalid` появляется при teardown и не является причиной
+отказа. Та же диагностика воспроизводится вызовом `SDL_DestroyTexture(NULL)`;
+существующий `ui/overview.c` также содержит такие cleanup вызовы. В новом
+`ui/messages.c` NULL-destroy исключён. Расширить отдельное улучшение на overview
+cleanup и сохранение первичной ошибки startup; статус остального recorded.
+
 
 ## C012 planning: устаревшая ссылка gameplay layout
 
@@ -2134,3 +2143,52 @@ desktop entry без зависимости от checkout. Сохранить п
 перемещение каталога, Exec/library paths и icon lookup, соответствие app ID,
 сохранность существующих пользовательских desktop entries. Объём согласовать
 перед расширением packaging checks.
+
+## SV-IMP-016 — Безопасная regex-подсветка legacy message recall
+
+**Проблема:** legacy normal/important highlight повторно вызывает regcomp для
+mark без проверки результата; mode может наследоваться от предыдущего regex
+search. Invalid mark в этом mode не имеет корректно проверенной compiled regex.
+В normal recall также сохранён FIXME о поиске при bundled repetitions.
+
+**Затронутый код:** `src/client/c-xtra2.c:do_cmd_messages`,
+`do_cmd_messages_important` (highlight regcomp около284/702; поиск около396).
+
+**Предложение:** отдельно улучшить валидацию/lifetime compiled regex в legacy
+и исследовать поиск bundled repetitions, сохраняя поведение при корректном
+запросе. Улучшение направления поиска/next-match требует отдельного решения.
+SV-перенос006 обязан безопасно владеть regex ресурсами без воспроизведения
+ошибок памяти; это не разрешение менять согласованную matching semantics.
+
+**Статус:** обнаружено при source review C0162026-11-30; legacy исправление
+отложено, в реализацию текущего этапа не входит. Код не менялся.
+
+**Необходимые проверки:** при отдельной реализации — valid/invalid mark после
+regex search, cancel/reset и repeated text через production legacy reader;
+объём заранее согласовать. Отдельная broad suite не назначается этой записью.
+
+## SV-IMP-017 — Локализовать частные правила сообщений и статусов в SV
+
+**Проблема:** `sv_app_step` распознаёт конкретные тексты lamp/vegetable,
+форматирует Martyr и выбирает idle notices. Изменение такого правила требует
+править центральный decode/apply loop. Это расходится с границей ответственности
+из ADR-0003; функциональная ошибка этим review не подтверждена.
+
+**Затронутый код:** `src/client/sv/app.c:1126–1164`, SV message/status reactions;
+`docs/adr/0003-explicit-module-connections.md`.
+
+**Предложение:** при отдельной работе с этими правилами скрыть matching и
+форматирование за небольшим SV-local интерфейсом ответственного модуля.
+Сохранить порядок complete input → reaction → следующий input, effective options
+и named idle recipient. Общий или legacy слой не вводить ради этой правки.
+
+**Статус:** выявлено2026-12-01 при повторном review C016, первоначально отложено
+как неблокирующий организационный долг. Последующим прямым поручением
+пользователя включено в отдельную постановку
+[SV-C016-013](tasks/c016/SV-C016-013-message-status-reactions.md) и реализовано.
+Правила вынесены в `messages/reactions.h`; scoped Linux production проверки
+и независимый review прошли. [Итог](tasks/c016/review-fixes-2026-12-01.md).
+
+**Необходимые проверки:** существующие production message checks для packet
+lamp, local/partial input, Martyr same-value occurrences, idle disposition и
+порядка доставки; расширение проверок согласовать отдельно.

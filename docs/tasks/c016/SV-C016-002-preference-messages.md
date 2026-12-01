@@ -1,7 +1,7 @@
 # SV-C016-002 — Реальная доставка load-time messages
 
-Статус: planned, 2026-11-09.
-Labels: enhancement
+Статус: accepted — пользователь принял текущий проверенный Linux scope, 2026-12-01.
+Labels: enhancement, ready-for-agent
 Тип: обязательная поздняя интеграция принятого C004; не новые capability IDs.
 
 C016 подключает `#:` preference effects к настоящему normal/chat presentation
@@ -65,3 +65,49 @@ C004 IDs, conditions и девять obligations остаются в [snapshot](
 Не создавать новый harness, general fault framework или полную visual matrix.
 Изменения SV-local; соблюдать main-thread ownership, явные связи и generation
 lifetime из ADR-0002/0003/0005/0006. Это план: реализация и PASS этой связки не заявлены.
+
+## Comments
+
+### Уточнение ingress — 2026-11-27
+
+Baseline `#:` идёт прямо в `c_msg_print`, обходя `Receive_message`. Общий local
+route сохраняет history/clone disposition, но не должен автоматически запускать
+packet-only private-note continuation или `HCMSG_LIGHT_FAINT` reactions.
+Transport source и local source различимы в semantic ingress, без повторного
+decoding уже подготовленных payload. Новый startup/native host C014 уже существует;
+использовать его lifecycle, не возвращаться к историческому LIVE_HANDOFF-only пути.
+
+### Production recipient — 2026-11-30
+
+`login/preparation.c` доставляет application и character `SV_PREF_MESSAGE` через
+`sv_app_local_message` до live adoption. Подтверждение меняет только original
+source/index bitmap сообщения; ACTION/OPTION и action queue сохраняются другим
+recipients. Application bitmap переживает retry в application-owned flow.
+`SV_PREF_OPTION.option_previous` позволяет восстановить исходные значения и
+пройти ordered batch: clone flags до/после # выполняются в исходном порядке,
+а не по одному итоговому snapshot. Общий parser или `clear_effects` для этого
+не дублируются/не вызываются.
+
+Local ingress сохраняет prepared marker253/colour/literal braces, history и clone;
+packet-only notes/name/lamp reactions не выполняются. [Core check](../../../.scratch/sv-c016/ingress-core/README.md)
+пропустил настоящие загруженные PRF payloads через production local ingress и
+проверил normal/chat bytes, сохранность соседних OPTION/ACTION и queue. Actual
+startup/application/character caller проверяет финальный native прогон основного
+агента; это evidence отдельно от этого core результата. C044/C052/C054 explicit
+load/reload callers по-прежнему своим этапам.
+
+## Итоговая интеграционная проверка — 2026-11-30
+
+[Общий evidence C016](../../sv-c016-evidence.md): final actual local server
+r9 small/OpenGL и r10 wide/software —16 steps, exit0, sourceChangedDuringRun=[];
+production core с ASan/UBSan/LeakSanitizer PASS. Application/character #:
+ровно по одному occurrence, clone flags off/on/off дают только среднюю запись;
+непотреблённый executable action сохранён. Проверены history/query, filters,
+resize и возврат к живому overview/gameplay parent. Поздние callers и границы
+registry/пользовательской приёмки остаются явными в отчёте.
+
+## Приёмка пользователя — 2026-12-01
+
+Задача принята в составе C016: [решение](../../sv-stage-c016-acceptance.md).
+Поздние consumers и canonical registration сохраняют отдельные границы.
+Предыдущий статус перед приёмкой: implemented — local recipient и ordered preparation delivery; финальное native evidence отдельно, 2026-11-30.

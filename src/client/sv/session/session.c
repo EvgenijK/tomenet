@@ -192,6 +192,21 @@ SvResult sv_session_take_status_effect(SvSession *s, SvStatusEffect *out)
     --s->status_effect_count;
     return SV_OK;
 }
+SvResult sv_session_ack_status_effect(SvSession *s,uint64_t sequence)
+{
+    if(!s || !sequence)return SV_INVALID;
+    for(size_t i=0;i<s->status_effect_count;++i) {
+        size_t at=(s->status_effect_head+i)%SV_STATUS_EFFECT_CAPACITY;
+        if(s->status_effects[at].sequence!=sequence)continue;
+        for(size_t j=i;j+1<s->status_effect_count;++j)
+            s->status_effects[(s->status_effect_head+j)%SV_STATUS_EFFECT_CAPACITY]=
+                s->status_effects[(s->status_effect_head+j+1)%SV_STATUS_EFFECT_CAPACITY];
+        size_t last=(s->status_effect_head+s->status_effect_count-1)%SV_STATUS_EFFECT_CAPACITY;
+        memset(&s->status_effects[last],0,sizeof(s->status_effects[last]));
+        --s->status_effect_count;return SV_OK;
+    }
+    return SV_STALE;
+}
 static SvResult apply_hud(SvSession *s, const SvHudUpdate *update)
 {
     if ((unsigned)update->field >= SV_HUD_FIELD_COUNT || update->field == SV_HUD_HP)
@@ -312,6 +327,13 @@ SvResult sv_session_take_message(SvSession *s, SvMessage *message)
     --s->count;
     return SV_OK;
 }
+SvResult sv_session_peek_message(const SvSession *s, SvMessage *message)
+{
+    if (!s || !message) return SV_INVALID;
+    if (!s->count) return SV_WAITING;
+    *message = s->pending[s->head];
+    return SV_OK;
+}
 SvMessages sv_session_messages(const SvSession *s) { return s->messages; }
 
 SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
@@ -366,7 +388,13 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         applied.result=s->overview?sv_overview_apply(s->overview,s->map_generation,&change->overview):SV_INVALID;break;
     case SV_CHANGE_RENDERING:
         applied.result=s->effects?sv_map_effects_apply(s->effects,s->map_generation,&change->rendering):SV_INVALID;break;
-    case SV_CHANGE_HUD: applied.result = apply_hud(s, &change->hud); break;
+    case SV_CHANGE_HUD: {
+        uint64_t before=s->status_effect_sequence;
+        applied.result=apply_hud(s,&change->hud);
+        if(applied.result==SV_OK && s->status_effect_sequence!=before)
+            applied.status_occurrence=s->status_effect_sequence;
+        break;
+    }
     case SV_CHANGE_HP:
         if (s->revision == UINT64_MAX || s->hud.revision == UINT64_MAX)
             applied.result = SV_EVENT_OVERFLOW;
@@ -411,7 +439,7 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
                 text="The server reported a macro failure.";
             }
             if(text[0]) {
-                SvMessage message={.length=strlen(text)};
+                SvMessage message={.length=strlen(text),.local=true};
                 memcpy(message.bytes,text,message.length+1);
                 applied.result=apply_message(s,&message);
                 if(applied.result!=SV_OK)break;

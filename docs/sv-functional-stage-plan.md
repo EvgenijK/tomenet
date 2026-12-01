@@ -36,6 +36,30 @@ Canonical allocation/statuses сохранены.
 Для chat/capture/macros/audio добавлены конкретные map integrations в принимающие
 C016/C028/C061/C053/C055 задачи. Evidence2026-11-20 сохраняет прежние scoped границы.
 
+C016: [состав этапа и задачи001–013](tasks/c016/README.md),
+[baseline, production seams и вопросы](tasks/c016/source-contract.md),
+[planning snapshot 9 outcomes / 28 obligations](tasks/c016/coverage.json).
+2026-11-27 подготовлен полный план live feed, recall/important и интеграций;
+код не изменён, runtime PASS и пользовательская приёмка не заявлены.
+2026-11-30 пользователь согласовал одну панель All/Chat/No chat и истории
+Ctrl+P (все) / Ctrl+O (чат + важные) в оформлении макета. Последующим решением
+того же дня: логику поиска legacy сохранить и встроить в окно истории нового
+интерфейса. Q1/Q2 закрыты; реализация этим решением не заявлена.
+[Review трёх агентов](tasks/c016/stage-distribution.md) закрепил распределение:
+010 — одна постоянная панель; истории/поиск остаются005/006/008. Late callers
+уточнены в C028/C029/C032/C042/C053/C055/C061, option UI — C044/C045/C047/C049.
+2026-11-30: согласованный scope реализован агентами; [итоговый evidence](sv-c016-evidence.md)
+фиксирует Linux core ASan/UBSan/LeakSanitizer и actual local-server r9/r10
+(small/OpenGL, wide/software, по16 SDL steps). Независимый review завершён,
+найденный normal22 status-row cleanup исправлен в C016. Поздние callers сохраняют
+свои pending границы; canonical registration и пользовательская приёмка отдельно.
+
+2026-12-01: [C016 и реализованные задачи001–013 приняты пользователем](sv-stage-c016-acceptance.md),
+включая четыре режима обеих surfaces, финальные UI/input fixes и исправления
+R1/N1 после независимой перепроверки. [Итог проверок](tasks/c016/review-fixes-2026-12-01.md).
+Поздние audio/chat/export/final-review/copy/macro/capture callers остаются своим
+этапам; canonical registration автоматически не меняется.
+
 ## Найденные доработки принятых этапов
 
 Решение пользователя2026-11-21: в уже принятые этапы новые работы не добавляются.
@@ -168,7 +192,7 @@ obligations и registry статусы сохранены.
 | C006 | [План C006](tasks/c006/README.md) | FI-01: effective map font и reporting |
 | C007 | [План C007](tasks/c007/README.md) | FI-02: effective graphics и reporting |
 | C014 | [План C014](tasks/c014/README.md) | FI-06: quit/relog parent и independent input-history save |
-| C016 | [План C016](tasks/c016/README.md) | FI-03: full recall и occurrence-safe notes/clone |
+| C016 | [План C016](tasks/c016/README.md) | Live/recall/important, FI-03 notes/clone, preference messages и C012 notifications |
 | C028 | [План C028](tasks/c028/README.md) | FI-04: accepted chat input и account history |
 | C029 | [План C029](tasks/c029/README.md) | FI-05/06: реальные exports и exit-log child |
 | C032 | [План C032](tasks/c032/README.md) | FI-07: final-review/tomb callers |

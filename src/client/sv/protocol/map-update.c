@@ -87,9 +87,10 @@ SvResult sv_map_decode(const int version[6],const SvMapDecodeConfig *config,
 #undef NEED
     /* server/cave.c prt_map clears old map artifacts on the terminal status
      * row before PR_EXTRA redraws typed status values. Native HUD has no such
-     * raster row. Normalize only the confirmed single-mask big-map form;
-     * this is not a general rule for blanks outside the map. */
-    update.legacy_status_clear=config->graphics==1 && config->rows==SV_MAP_BIG_ROWS &&
+     * raster row. Normalize the confirmed single-mask form for both viewport
+     * heights: prt_map uses screen_hgt, including normal22's cleanup row23.
+     * This is not a general rule for blanks outside the map. */
+    update.legacy_status_clear=config->graphics==1 &&
         !update.row && !update.direct && !update.two_mask && !update.cells[0].self &&
         update.y==config->rows+SCREEN_PAD_TOP &&
         update.x>=SCREEN_PAD_LEFT && update.x<SV_MAP_COLUMNS &&

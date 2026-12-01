@@ -321,6 +321,9 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
         pending->active=false;return SV_WAITING;
     }
     SvResult result=p->native_input.last_result;
+    if(result==SV_OK&&(view.context==SV_CONTEXT_GAME||view.context==SV_CONTEXT_LOCATE)&&
+       !(pending->event.type==SDL_EVENT_KEY_DOWN&&pending->event.key.key==SDLK_R&&(pending->event.key.mod&SDL_KMOD_CTRL)))
+        (void)sv_app_clear_message_topline(p->app,view.generation,false);
     if(sv_app_view(p->app).map_interaction.epoch!=view.map_interaction.epoch)
         p->native_input.since_ns=SDL_GetTicksNS();
     if(result==SV_BACKPRESSURE||result==SV_BUSY)p->native_input.latch=latch;
@@ -352,13 +355,13 @@ static bool take_lifecycle_quit(void *context,SDL_Event *event)
     }
     return true;
 }
-static bool live_text_input(SDL_Window *window,SvAppView view)
+static bool live_text_input(SDL_Window *window,SvAppView view,SvNativeMap *map)
 {
     /* Overview/locate are command owners, not text editors. An active IME
      * can capture arrows and turn held keypad digits into character choices.
      * Suspended requests, quantity fields and PAUSE retain their text path. */
     bool command=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE;
-    bool text=!command||view.paused;
+    bool text=!command||view.paused||sv_native_map_message_text_input(map);
     if(SDL_TextInputActive(window)==text)return true;
     return text?SDL_StartTextInput(window):SDL_StopTextInput(window);
 }
@@ -389,7 +392,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
     SDL_FlushEvents(SDL_EVENT_MOUSE_MOTION,SDL_EVENT_MOUSE_WHEEL);
     /* Rebind freshness/deadlines at the actual handoff. No effects are replayed. */
     if(sv_native_controls_bind(&p->controls,p->app)!=SV_OK)return 1;
-    if(!live_text_input(native->window,sv_app_view(p->app)))return 1;
+    if(!live_text_input(native->window,sv_app_view(p->app),native->map))return 1;
     unsigned char output[32*1024];size_t output_size=0,output_at=0;
     SvLiveNativePending pending_event={0};
     bool quit=false;int submitted=0,result=0;
@@ -400,7 +403,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
         Uint64 started=SDL_GetTicks();SDL_Event event;
         /* PollEvent may be deferred by output pressure. Pump the native queue
          * so lifecycle gestures still arrive while a gameplay event is held. */
-        if(!live_text_input(native->window,sv_app_view(p->app))){result=1;break;}
+        if(!live_text_input(native->window,sv_app_view(p->app),native->map)){result=1;break;}
         SDL_PumpEvents();
         SvInputStep dispatched=sv_app_dispatch_input(p->app,16);
         if(dispatched.result!=SV_OK&&dispatched.result!=SV_BACKPRESSURE){result=1;break;}
@@ -419,13 +422,14 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
         }
         while(!pending_event.active&&!quit){
             /* A previous event may have opened/closed the map or its child. */
-            if(!live_text_input(native->window,sv_app_view(p->app))){result=1;break;}
+            if(!live_text_input(native->window,sv_app_view(p->app),native->map)){result=1;break;}
             if(!SDL_PollEvent(&event))break;
             if(event.type==SDL_EVENT_QUIT||event.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED){
                 p->control.end=SV_LIVE_EXIT;quit=true;break;
             }
             if(event.type==SDL_EVENT_KEY_DOWN && event.key.key==SDLK_Q &&
-               (event.key.mod&SDL_KMOD_CTRL) && !event.key.repeat){
+               (event.key.mod&SDL_KMOD_CTRL) && !event.key.repeat &&
+               !(sv_native_map_recall(native->map)&&sv_native_map_recall(native->map)->open)){
                 p->control.end=sv_live_user_quit_policy(flow->options.retry_login_disabled);
                 quit=true;break;
             }
@@ -444,8 +448,14 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
                 p->native_input.latch=0;p->native_input.paired_keypad_text=0;p->native_input.repeated_text=false;
                 (void)sv_app_cancel_map_entry(p->app,view.generation);
             }
+            const SvRecall *message_owner=sv_native_map_recall(native->map);
+            bool history_open=message_owner&&message_owner->open;
+            SvRecallQuery query=message_owner?message_owner->query:SV_RECALL_QUERY_NONE;
             if(sv_native_map_event(native->map,&event)){
-                if(sv_app_view(p->app).map_interaction.epoch!=view.map_interaction.epoch)
+                message_owner=sv_native_map_recall(native->map);
+                bool message_boundary=message_owner&&(history_open!=message_owner->open||query!=message_owner->query);
+                if(message_boundary){p->native_input.latch=0;p->native_input.paired_keypad_text=0;p->native_input.repeated_text=false;}
+                if(message_boundary||sv_app_view(p->app).map_interaction.epoch!=view.map_interaction.epoch)
                     p->native_input.since_ns=SDL_GetTicksNS();
                 continue;
             }
@@ -1090,6 +1100,7 @@ static int live_reason_surface(SDL_Renderer *renderer,SvFont *font,SvEndpoint *e
 int sv_endpoint_run(SvEndpointOptions options)
 {
     SvSessionPreparation *automatic_preparation=NULL;
+    SvMessageHistory *owned_message_history=NULL;
     bool automatic_live=(options.startup_argc>0||options.live_application)&&!options.preparation;
     if(automatic_live){options.preparation=&automatic_preparation;options.live_map=true;}
     SvLoginFlow *flow = NULL;
@@ -1122,6 +1133,7 @@ int sv_endpoint_run(SvEndpointOptions options)
     int result = 1;
     bool first_run = true;
     bool fixture_window = options.windowed != 0;
+    if(!options.message_history){owned_message_history=sv_message_history_create();options.message_history=owned_message_history;if(!owned_message_history)goto done;}
     if (!root) {
         root = SDL_getenv("TOMENET_SDL3_USER_PATH");
         if (!root || !*root) {
@@ -1581,6 +1593,7 @@ done:
     sv_settings_invocation_clear_password(&invocation);
     SvSessionPreparation *retained=options.preparation?*options.preparation:NULL;
     if(retained) {
+        retained->owned_message_history=owned_message_history;owned_message_history=NULL;
         retained->owns_lua=true;lua=NULL;
         SvPreparationNative *native=retained->native_owner;
         if(native) {
@@ -1625,5 +1638,6 @@ done:
     if(automatic_preparation){
         sv_session_preparation_destroy(automatic_preparation);
     }
+    sv_message_history_destroy(owned_message_history);
     return result;
 }

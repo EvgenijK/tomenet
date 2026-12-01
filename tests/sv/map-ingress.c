@@ -231,37 +231,41 @@ static void failure_and_reset(void)
 static void legacy_status_row_cleanup(void)
 {
     const int version[]={4,9,3,0,2,0};
-    SvApp *a=open_map(version,2,1,44);
+    for(unsigned viewport=0;viewport<2;++viewport) {
+    int rows=viewport?44:22;
+    SvApp *a=open_map(version,2,1,rows);
     uint64_t generation=sv_app_view(a).generation;
-    packet(a,cell(CHAR,13,44,2,false,'M',5,0,0));
+    packet(a,cell(CHAR,13,rows,2,false,'M',5,0,0));
     Packet speed={{42,0,10},3};packet(a,speed);
     SvHud hud=sv_app_view(a).hud;
-    SvMapCell bottom=*at(a,0,43);
+    SvMapCell bottom=*at(a,0,rows-1);
     uint64_t revision=sv_map_revision(sv_app_map(a));
-    for(int x=13;x<66;++x)packet(a,cell(CHAR,x,45,2,false,' ',0,0,0));
+    for(int x=13;x<66;++x)packet(a,cell(CHAR,x,rows+1,2,false,' ',0,0,0));
     SvMapUpdate aux;
     assert(sv_app_take_map_aux(a,generation,&aux)==SV_WAITING);
-    assert(!memcmp(&bottom,at(a,0,43),sizeof(bottom)));
+    assert(!memcmp(&bottom,at(a,0,rows-1),sizeof(bottom)));
     assert(sv_map_revision(sv_app_map(a))==revision);
     SvHud after=sv_app_view(a).hud;assert(!memcmp(&hud,&after,sizeof(hud)));
     /* Nearby display data, direct writes and self markers remain mandatory. */
-    Packet other[]={cell(CHAR,13,45,2,false,'X',0,0,0),
-        cell(CHAR,13,45,2,false,' ',1,0,0),
-        cell(CHAR,12,45,2,false,' ',0,0,0),
-        cell(CHAR,66,45,2,false,' ',0,0,0),
-        cell(DIRECT,13,45,2,false,' ',0,0,0),
-        cell(CHAR,13,45,2,false,' ',128,0,0),
-        row(2,false,false,45,' ',0,0,false)};
+    Packet other[]={cell(CHAR,13,rows+1,2,false,'X',0,0,0),
+        cell(CHAR,13,rows+1,2,false,' ',1,0,0),
+        cell(CHAR,12,rows+1,2,false,' ',0,0,0),
+        cell(CHAR,66,rows+1,2,false,' ',0,0,0),
+        cell(DIRECT,13,rows+1,2,false,' ',0,0,0),
+        cell(CHAR,13,rows+1,2,false,' ',128,0,0),
+        row(2,false,false,rows+1,' ',0,0,false)};
     for(unsigned i=0;i<sizeof(other)/sizeof(other[0]);++i) {
         packet(a,other[i]);
         assert(sv_app_take_map_aux(a,generation,&aux)==SV_OK);
         assert(!aux.legacy_status_clear && aux.sequence==55+i);
     }
     close_app(a);
-    /* Unconfirmed render modes and the smaller viewport keep their old route. */
-    for(unsigned variant=0;variant<3;++variant) {
-        a=open_map(version,2,variant==0?2:variant==1?0:1,variant==2?22:44);
-        packet(a,cell(CHAR,13,variant==2?23:45,2,variant==0,' ',0,'T',6));
+    }
+    /* Unconfirmed render modes keep their original mandatory route. */
+    for(unsigned variant=0;variant<2;++variant) {
+        SvApp *a=open_map(version,2,variant==0?2:0,44);
+        SvMapUpdate aux;
+        packet(a,cell(CHAR,13,45,2,variant==0,' ',0,'T',6));
         assert(sv_app_take_map_aux(a,sv_app_view(a).generation,&aux)==SV_OK);
         assert(!aux.legacy_status_clear);
         close_app(a);

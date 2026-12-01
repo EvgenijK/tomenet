@@ -10,6 +10,9 @@
 #include "input/map-interaction.h"
 #include "protocol/protocol.h"
 #include "ui/flush-policy.h"
+#include "messages/history.h"
+#include "messages/reactions.h"
+#include <time.h>
 typedef struct SvApp SvApp;
 typedef struct {
     uint64_t generation;
@@ -18,6 +21,11 @@ typedef struct {
     char notice[160]; /* Local semantic notice; never routed to game-message sinks. */
     SvHud hud;
     SvMessages messages;
+    SvMessage message_topline;
+    bool message_topline_visible;
+    bool message_audio_pending, idle_audio_pending;
+    uint64_t message_page_sequence, idle_audio_sequence;
+    bool insanity_death; /* Receive_message vegetable marker; C032 consumes. */
     SvPingTelemetry ping;
     SvCharacterIdentity identity;
     SvTitle title;
@@ -76,8 +84,25 @@ typedef struct {
     void *context;
     int (*deliver)(void *context, uint64_t generation, const SvMessage *message);
     void (*reset)(void *context);
+    void (*options)(void *context, bool clone_console, bool clone_file);
+    /* Wire bytes precede Receive_message formatting; NULL denotes local print.
+     * A sink implementing this replaces deliver, it is never called twice. */
+    int (*deliver_source)(void *, uint64_t, const SvMessage *, const SvMessage *wire);
 } SvMessageSink;
 SvResult sv_app_set_message_sink(SvApp *app, SvMessageSink sink);
+/* Borrowed process owner, retained across session replacement. Binding enables
+ * the mandatory history consumer: each applied occurrence is acknowledged once.
+ * Bind before receiving messages; a legacy undrained queue returns BUSY. */
+SvResult sv_app_set_message_history(SvApp *, SvMessageHistory *);
+SvMessageHistory *sv_app_message_history(const SvApp *);
+SvResult sv_app_message_options(SvApp *, const SvSettingsOptions *, const char *account);
+/* Local c_msg_print ingress. No packet-only notes/lamp/name reactions. */
+SvResult sv_app_local_message(SvApp *, uint64_t generation, const unsigned char *, size_t);
+/* Ordinary input clears the brief caption; C053 may preserve a macro-owned
+ * prompt when keep_topline is enabled. Never clears history or panel sources. */
+SvResult sv_app_clear_message_topline(SvApp *, uint64_t generation, bool macro_prompt);
+SvResult sv_app_set_message_reactions(SvApp *, SvMessageReactions);
+SvResult sv_app_message_time(SvApp *, uint64_t generation, time_t wall_time);
 SvResult sv_app_notice(SvApp *,uint64_t generation,const char *notice);
 SvResult sv_app_set_reporting_audio(SvApp *app, uint64_t generation,
                                     const SvSettingsAudioSnapshot *audio);

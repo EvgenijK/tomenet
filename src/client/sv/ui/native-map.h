@@ -4,6 +4,7 @@
 #include "ui/map-renderer.h"
 #include "settings/graphics.h"
 #include "ui/overview.h"
+#include "ui/messages.h"
 typedef struct SvNativeMap SvNativeMap;
 /* Apply effective local options exactly once, before the first network
  * map/effect input. Reapplying the base palette would reset server colours. */
@@ -20,6 +21,9 @@ void sv_native_map_reset(SvNativeMap *);
 bool sv_native_map_draw(void *,SvAppView);
 bool sv_native_map_event(SvNativeMap *,const SDL_Event *);
 SvResult sv_native_map_tick(SvNativeMap *,uint64_t now_ms);
+bool sv_native_map_message_text_input(const SvNativeMap *);
+const SvMessagesLayout *sv_native_map_messages_layout(const SvNativeMap *);
+const SvRecall *sv_native_map_recall(const SvNativeMap *);
 const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *);
 const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *);
 #endif

@@ -62,7 +62,8 @@ static bool failure(SvMessageFiles *files, SvMessageFileFailure kind)
     if (files->notice) files->notice(files->notice_context, kind);
     return false;
 }
-static int deliver(void *context, uint64_t generation, const SvMessage *message)
+static int deliver_source(void *context, uint64_t generation, const SvMessage *message,
+    const SvMessage *wire)
 {
     SvMessageFiles *files = context;
     if (!message || message->length >= SV_MESSAGE_BYTES) return 0;
@@ -70,10 +71,10 @@ static int deliver(void *context, uint64_t generation, const SvMessage *message)
         reset(files);
         files->generation = generation;
     }
-    const unsigned char *raw = message->bytes;
-    size_t length = message->length;
-    bool note = (length >= 16 && !memcmp(raw + 6, "Note from ", 10)) ||
-                (files->got_note && length >= 3 && raw[2] == ' ');
+    const unsigned char *raw = wire?wire->bytes:message->bytes;
+    size_t length = wire?wire->length:message->length;
+    bool note = wire && !message->local && ((length >= 16 && !memcmp(raw + 6, "Note from ", 10)) ||
+                (files->got_note && length >= 3 && raw[2] == ' '));
     bool ok = true;
     if (note) {
         /* Intentionally use the previous chain state even for another header,
@@ -96,7 +97,8 @@ static int deliver(void *context, uint64_t generation, const SvMessage *message)
                 ok = failure(files, SV_MESSAGE_FILE_NOTES);
         }
     }
-    files->got_note = note; /* Also advance after disk failure, as baseline. */
+    if (wire && !message->local) files->got_note = note; /* Local prints never enter Receive_message. */
+    raw=message->bytes;length=message->length; /* c_msg_print sees formatted text. */
     /* Receive_message's clear-topline sentinel never reaches c_msg_print(text). */
     if (length == 1 && raw[0] == 255) return ok;
     size_t offset = 0;
@@ -116,7 +118,12 @@ static int deliver(void *context, uint64_t generation, const SvMessage *message)
         ok = failure(files, SV_MESSAGE_FILE_CLONE);
     return ok;
 }
+static void configure(void *context, bool console, bool file)
+{ sv_message_files_options(context,console,file); }
+static int deliver(void *context,uint64_t generation,const SvMessage *message)
+{ return deliver_source(context,generation,message,message&&!message->local?message:NULL); }
 SvMessageSink sv_message_files_sink(SvMessageFiles *files)
 {
-    return (SvMessageSink){files, deliver, reset};
+    return (SvMessageSink){.context=files,.deliver=deliver,.reset=reset,
+        .options=configure,.deliver_source=deliver_source};
 }

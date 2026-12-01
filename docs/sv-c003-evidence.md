@@ -222,3 +222,12 @@ source/binary metadata находятся в указанной сводке. C0
 source/export child остаётся pending; его publication/return не объявляется
 проверенным. Принятая C003 не переоткрывается, canonical allocation/statuses
 не изменяются.
+
+## C016 actual consumer — 2026-11-30
+
+[C016](sv-c016-evidence.md) добавляет настоящий history-bound drain и scoped
+production file evidence: packet raw notes до highlight, clone после форматирования,
+continuing burst131, exact bytes/order, отсутствие replay при read/redraw/relog.
+Native actual preference consumer проверен на локальном сервере (r9/r10), clone
+flags off/on/off. C029 export caller остаётся pending; исходная пользовательская
+приёмка C003 не переоткрывается, canonical registration не менялась.

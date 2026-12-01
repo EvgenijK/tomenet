@@ -658,7 +658,7 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         /* Baseline recovery also reports the dropped type to the player.
          * Publish it with the successful recovery, never on a capacity retry. */
         change->kind = SV_CHANGE_MESSAGE;
-        change->message = (SvMessage){0};
+        change->message = (SvMessage){.local=true};
         change->message.length = (size_t)snprintf((char *)change->message.bytes,
             sizeof(change->message.bytes),
             "\377RReceived unknown packet type (%d, %d), dropping",

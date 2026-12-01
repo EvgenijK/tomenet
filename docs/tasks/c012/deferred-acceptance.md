@@ -60,3 +60,10 @@ small/UI150 и expanded fitting. [C014 evidence](../../sv-c014-evidence.md)
 историческое peer/visual evidence и ограничения отдельных server/compile ветвей
 сохранены. Остальные DA-02–05/07–10 остаются у своих consumers. Canonical runtime
 statuses и приёмка полных поздних этапов не повышаются автоматически.
+
+## C016 consumer evidence — 2026-11-30
+
+DA-09: [C016 evidence](../../sv-c016-evidence.md) подтверждает production Martyr
+same-value occurrences и message/history route. Idle recipient/result и selective
+ack проверены core; actual C055 mute остаётся pending, без выдуманных уведомлений.
+Это scoped late evidence, не новая пользовательская приёмка всего C012.

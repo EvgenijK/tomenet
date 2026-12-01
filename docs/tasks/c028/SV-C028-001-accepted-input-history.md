@@ -113,3 +113,18 @@ C003 уже принят пользователем 2026-11-09. Эти резу�
 блокируют и не переоткрывают C003 автоматически. Evidence можно добавить в
 сводку C003 для трассировки, но это не prerequisite уже состоявшейся приёмки.
 Canonical runtime registration C003 остаётся отдельным workflow.
+
+## Comments
+
+### Caller C016: `:` из истории — review2026-11-30
+
+Подключить тот же chat editor/history/send/cancel к `:` из обоих C016 readers
+(Ctrl+P все / Ctrl+O чат+важные), см. C016005/008. Parent сохраняет kind,
+position/horizontal offset, query/mark/mode и generation/interaction token.
+Submit/cancel возвращает в тот же живой просмотр, не закрывает его и не
+повторяет Find, history opening, file effects или gameplay actions. Не вводить
+chat-only history сообщений вместо important source. Chat input history —
+C003/C028, recall Find/Mark — C016; одно не заменяет другое. Применимые item/
+local/slash transformations остаются общему C028 dispatcher. Нужен только
+actual recall caller в существующем minimal flow, без отдельной suite;
+caller macro policy связывается с C053, а закрытый parent не воскрешается.

@@ -85,6 +85,7 @@ typedef struct {
     bool chat, in_game;
     int option_slot;
     bool option_value;
+    bool option_previous; /* Restores the starting state for ordered recipients. */
     /* ACTION requires parse_macro=true, sleep semaphore=false,
      * macro_missing_item=0 and abort_prompt=false before runtime consumption. */
     uint64_t generation;

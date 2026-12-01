@@ -8,6 +8,7 @@ struct SvLoginFlow;
 struct SvSessionPreparation {
     struct SvLoginFlow *owner;
     SvApp *app;
+    SvMessageHistory *owned_message_history; /* Only for a moved native return. */
     SvLiveControl control;
     SvMessageFiles message_files;
     bool message_file_failed;

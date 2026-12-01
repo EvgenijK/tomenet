@@ -26,6 +26,8 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
         (flow->options.preferences && !p->application) ||
         sv_app_open(p->app,sv_login_version(flow->attempt.login))!=SV_OK) goto fail;
     uint64_t app_generation=sv_app_view(p->app).generation;
+    if(flow->options.message_history &&
+       sv_app_set_message_history(p->app,flow->options.message_history)!=SV_OK)goto fail;
     if (sv_app_set_character_setup(p->app,app_generation,
         sv_contact_socket_setup(flow->attempt.connection))!=SV_OK) goto fail;
     const SvPreferences *character=flow->attempt.preferences;
@@ -55,6 +57,9 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
         if(slot>=0)clone_file=options->values[slot];
     }
     sv_message_files_options(&p->message_files,clone_console,clone_file);
+    SvSettingsOptions default_options;
+    if(!options){sv_settings_options_defaults(&default_options);options=&default_options;}
+    if(sv_app_message_options(p->app,options,flow->account)!=SV_OK)goto fail;
     if(flow->attempt.history_load_failed && sv_app_notice(p->app,sv_app_view(p->app).generation,
         "Account history could not be loaded; its file will not be replaced.")!=SV_OK)goto fail;
     if(character && sv_app_keymap_preferences(p->app,character,&p->keymap_cursor,true)!=SV_OK)goto fail;
@@ -117,6 +122,36 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
             p->acked[source]=flow->application_acked;p->borrowed_application_acked=true;
         } else p->acked[source]=calloc(p->effect_count[source]?p->effect_count[source]:1,1);
         if(!p->acked[source])goto fail;
+    }
+    /* Replay only this recipient's original ordered load occurrences. Recover
+     * the pre-load option state from the recorded previous values; applying
+     * the final snapshot to every #: would give earlier messages later flags. */
+    if(flow->options.message_history) {
+        for(unsigned source=0;source<2;++source) {
+            const SvPreferences *prefs=source?character:p->application;
+            if(!prefs)continue;
+            SvSettingsOptions current=*sv_preferences_options(prefs);
+            for(size_t i=p->effect_count[source];i>0;--i) {
+                const SvPreferenceEffect *effect=sv_preferences_effect(prefs,i-1);
+                if(effect->kind==SV_PREF_OPTION && effect->option_slot>=0 &&
+                   effect->option_slot<SV_SETTINGS_OPTION_COUNT)
+                    current.values[effect->option_slot]=effect->option_previous;
+            }
+            if(sv_app_message_options(p->app,&current,flow->account)!=SV_OK)goto fail;
+            for(size_t i=0;i<p->effect_count[source];++i) {
+                const SvPreferenceEffect *effect=sv_preferences_effect(prefs,i);
+                if(effect->kind==SV_PREF_OPTION) {
+                    if(effect->option_slot<0 || effect->option_slot>=SV_SETTINGS_OPTION_COUNT)goto fail;
+                    current.values[effect->option_slot]=effect->option_value;
+                    if(sv_app_message_options(p->app,&current,flow->account)!=SV_OK)goto fail;
+                    /* Other option recipients still own their acknowledgement. */
+                } else if(effect->kind==SV_PREF_MESSAGE && !p->acked[source][i]) {
+                    if(sv_app_local_message(p->app,app_generation,effect->bytes,effect->size)!=SV_OK)goto fail;
+                    p->acked[source][i]=1;
+                }
+            }
+        }
+        if(sv_app_message_options(p->app,options,flow->account)!=SV_OK)goto fail;
     }
     return p;
 fail:
@@ -184,6 +219,7 @@ void sv_session_preparation_destroy(SvSessionPreparation *p)
     SvLoginFlow *flow=p->owner;
     if(flow) { flow->preparation=NULL;sv_login_flow_destroy(flow); }
     sv_app_destroy(p->app);
+    sv_message_history_destroy(p->owned_message_history);
     sv_preferences_destroy(p->application);sv_startup_ins_destroy(p->inscriptions);
     if(!p->borrowed_application_acked)free(p->acked[0]);
     free(p->acked[1]);

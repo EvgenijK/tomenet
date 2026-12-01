@@ -17,6 +17,7 @@ typedef struct {
     uint64_t sequence; /* Session-local occurrence identity, never deduplicated. */
     size_t length;
     unsigned char bytes[SV_MESSAGE_BYTES]; /* Original field, including NUL. */
+    bool local; /* c_msg_print ingress; excludes Receive_message-only reactions. */
 } SvMessage;
 typedef struct {
     uint64_t revision;
@@ -74,6 +75,7 @@ typedef struct {
     SvStatusChange status;
     uint64_t message_occurrence; /* Zero denotes a cleared feed. */
     int message_chat;
+    uint64_t status_occurrence; /* Zero unless this input appended body/idle work. */
 } SvSessionChange;
 /* Session owns the map/effects; borrowed views expire on reset/close.
  * Configure once before applying map inputs; no protocol/resource dependency. */
@@ -93,9 +95,13 @@ SvSessionChange sv_session_apply(SvSession *session, const SvChange *change);
 SvStatus sv_session_status(const SvSession *session);
 SvHud sv_session_hud(const SvSession *session);
 SvResult sv_session_take_status_effect(SvSession *, SvStatusEffect *);
+/* A named synchronous recipient acknowledges only the occurrence it applied;
+ * unrelated body/form work remains ordered in the same bounded queue. */
+SvResult sv_session_ack_status_effect(SvSession *, uint64_t sequence);
 /* Bounded mandatory delivery and a separate short live feed (not full recall).
  * Taking an event acknowledges its delivery; drawing the feed never takes events. */
 SvResult sv_session_take_message(SvSession *session, SvMessage *message);
+SvResult sv_session_peek_message(const SvSession *, SvMessage *);
 SvMessages sv_session_messages(const SvSession *session);
 SvKeyRequest sv_session_request(const SvSession *session);
 SvControlState sv_session_controls(const SvSession *session);

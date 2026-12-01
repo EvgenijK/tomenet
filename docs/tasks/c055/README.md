@@ -6,6 +6,7 @@
 | Задача | Результат |
 |---|---|
 | [SV-C055-001](SV-C055-001-map-audio-shortcuts.md) | Ctrl-C/N и Ctrl-X/V overview, invalid-input bell locate через live audio owner с applicable gates и сохранением map parent |
+| [SV-C055-002](SV-C055-002-message-audio-callers.md) | Message attention, bell поиска в истории и actual idle mute disposition для C016 |
 
 Caller [C015](../c015/README.md) обязателен задаче 001; startup pack load и
 предыдущие scoped map checks не подтверждают audio shortcuts.

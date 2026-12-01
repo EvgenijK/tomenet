@@ -81,3 +81,16 @@ C003 уже принят пользователем 2026-11-09. Эти резу�
 блокируют и не переоткрывают C003 автоматически. Evidence можно добавить в
 сводку C003 для трассировки, но это не prerequisite уже состоявшейся приёмки.
 Canonical runtime registration C003 остаётся отдельным workflow.
+
+## Comments
+
+### Caller C016: `f/F` и источник important export — review2026-11-30
+
+Подключить `f/F` из обоих C016 readers через существующий export child с
+возвратом к тому же kind/position/search state после success/cancel/error.
+Уточнение работы1: `dump_messages_aux(mode1)` фильтрует marked254 из **MAIN**
+source (`c-xtra2.c:1045–1058`), а UI Ctrl+O читает отдельный important ring,
+включающий chat. Не экспортировать готовую important UI projection вместо
+MAIN source и не терять occurrence/repetition order. C016001 даёт bounded
+snapshot/lifetime, C029 formatter/publication доказывает actual bytes.
+Это один поздний caller к общей задаче, без новой export suite.
