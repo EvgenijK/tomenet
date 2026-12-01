@@ -807,6 +807,148 @@ static bool character_head(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,flo
         float cx=x+width-close/2,cy=y+height/2;SDL_Color cross=hovered?(SDL_Color){244,221,154,255}:(SDL_Color){170,169,159,255};if(!line(r,s,cx-4,cy-4,cx+4,cy+4,cross)||!line(r,s,cx+4,cy-4,cx-4,cy+4,cross))return false;}
     return true;
 }
+typedef struct {size_t begin[160],end[160],count;} RequestLines;
+static RequestLines request_lines(const unsigned char *value,size_t length,size_t columns)
+{
+    RequestLines lines={0};if(!columns)columns=1;
+    for(size_t begin=0;begin<length&&lines.count<SDL_arraysize(lines.begin);){
+        size_t end=SDL_min(length,begin+columns),next;
+        for(size_t i=begin;i<end;++i)if(value[i]=='\n'||value[i]=='\r'){end=i;break;}
+        next=end;
+        if(end<length&&value[end]!='\n'&&value[end]!='\r'){
+            size_t space=end;while(space>begin&&value[space]!=' ')--space;
+            if(space>begin)end=next=space;
+        }
+        lines.begin[lines.count]=begin;lines.end[lines.count++]=end;
+        while(next<length&&(value[next]==' '||value[next]=='\n'||value[next]=='\r'))++next;
+        begin=next>begin?next:begin+1;
+    }
+    return lines;
+}
+/* Request fields contain encoded game bytes. Render glyph IDs directly, as
+ * the message/history surfaces do, rather than interpreting them as UTF-8. */
+static bool request_glyphs(SDL_Renderer *r,SvFont *font,const unsigned char *value,
+    const unsigned char *colours,size_t length,float x,float y,int cw,int ch,SDL_Color base)
+{
+    if(!length)return true;
+    SDL_Surface *row=SDL_CreateSurface((int)length*cw,ch,SDL_PIXELFORMAT_RGBA32);if(!row)return false;
+    bool ok=SDL_ClearSurface(row,0,0,0,0);
+    for(size_t i=0;ok&&i<length;++i){
+        SDL_Color colour=colours&&colours[i]!=1?term_colour(colours[i]):base;
+        SDL_Surface *glyph=sv_font_render_glyph(font,value[i],cw,ch,colour,NULL);
+        SDL_Rect dest={(int)i*cw,0,cw,ch};
+        ok=glyph&&SDL_BlitSurface(glyph,NULL,row,&dest);SDL_DestroySurface(glyph);
+    }
+    SDL_Texture *texture=ok?SDL_CreateTextureFromSurface(r,row):NULL;SDL_DestroySurface(row);
+    SDL_FRect dest={x,y,(float)length*cw,ch};
+    ok=texture&&SDL_RenderTexture(r,texture,NULL,&dest);SDL_DestroyTexture(texture);return ok;
+}
+static size_t request_prompt(const unsigned char *raw,unsigned char *glyph,unsigned char *colours)
+{
+    unsigned char colour=1,first=1,previous=1;bool initial=true;size_t count=0;
+    const char *palette="dwsorgbuDWvyRGBU";
+    for(size_t i=0;i<SV_REQUEST_BYTES&&raw[i];++i){unsigned char c=raw[i];
+        if(c>=252&&c<=254)continue;
+        if(c==255){if(++i==SV_REQUEST_BYTES||!(c=raw[i]))break;
+            if(c==255)c='{';
+            else if(c=='-'){previous=colour;colour=first;continue;}
+            else if(c=='.'){unsigned char swap=colour;colour=previous;previous=swap;continue;}
+            else if(c=='%')continue;
+            else {const char *found=strchr(palette,c);if(found){previous=colour;colour=(unsigned char)(found-palette);if(initial)first=colour;continue;}}}
+        initial=false;glyph[count]=c;colours[count++]=colour;
+    }return count;
+}
+static bool request_button(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
+    SDL_FRect box,const char *label,bool primary,bool enabled,float s)
+{
+    bool hover=enabled&&p->pointer_known&&p->pointer_x>=box.x&&p->pointer_x<box.x+box.w&&
+        p->pointer_y>=box.y&&p->pointer_y<box.y+box.h;
+    SDL_Color edge=enabled?(hover?gold:primary?(SDL_Color){165,132,62,255}:(SDL_Color){100,88,57,255}):muted;
+    if(!fill(r,1,box.x,box.y,box.w,box.h,hover?(SDL_Color){55,47,27,255}:(SDL_Color){9,14,10,255})||
+       !rim(r,1,box.x,box.y,box.w,box.h,edge))return false;
+    int w,h;if(!sv_font_measure(font,label,11,s,&w,&h,false))return false;
+    if(enabled)sv_cursor_interactive(r,box);
+    return text(r,font,1,box.x+(box.w-w)/2,box.y+(box.h-h)/2,label,enabled?ink:muted,11*s);
+}
+static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
+    SvAppView view,float ui_scale,int width,int height)
+{
+    SvServerRequest q=view.request;SvServerRequestDraft draft=view.request_draft;
+    unsigned char prompt[SV_REQUEST_BYTES],colours[SV_REQUEST_BYTES];size_t length=request_prompt(q.prompt,prompt,colours);
+    char hint[160];
+    if(q.kind==SV_REQUEST_AMOUNT){
+        if(q.maximum<0)SDL_strlcpy(hint,"Amount: 0 or more. Letters: all; k/M/G factors. Esc: send 0.",sizeof(hint));
+        else snprintf(hint,sizeof(hint),"Amount: 0 to %d. Letters: all; k/M/G factors. Esc: send 0.",q.maximum);
+    }else if(q.kind==SV_REQUEST_NUMBER)
+        snprintf(hint,sizeof(hint),"Number: %d to %d. Initial: %d. Esc: send 0.",q.minimum,q.maximum,q.initial);
+    else if(q.kind==SV_REQUEST_STRING)SDL_strlcpy(hint,"Up to 79 game-text bytes. Enter: send; Esc: cancel.",sizeof(hint));
+    else if(q.kind==SV_REQUEST_CONFIRM)SDL_strlcpy(hint,q.default_choice==1?
+        "Default YES: Enter / Esc / other keys mean Yes; N means No.":q.default_choice?
+        "Default NO: Enter / Esc / other keys mean No; Y means Yes.":
+        "Choose Y or N. Enter and Esc keep this request open.",sizeof(hint));
+    else SDL_strlcpy(hint,q.kind==SV_REQUEST_KEY?"Press a key to answer. Esc: cancel.":"Esc: decline this request.",sizeof(hint));
+    SvFontMetrics metrics;if(!sv_font_metrics(font,&metrics))return false;
+    float s=SDL_min(ui_scale,SDL_min(width/400.f,height/360.f)),bw=0,bh=0,pad=0,line_height=0,small_line=0;
+    int cw=1,ch=1,sw=1,sh=1;RequestLines question={0},rules={0},feedback={0};
+    for(int pass=0;pass<4;++pass){
+        pad=18*s;bw=SDL_min(640*s,width-24*s);
+        cw=SDL_max(1,(int)SDL_roundf(metrics.width*s*14/18));ch=SDL_max(1,(int)SDL_roundf(metrics.height*s*14/18));
+        sw=SDL_max(1,(int)SDL_roundf(metrics.width*s*10/18));sh=SDL_max(1,(int)SDL_roundf(metrics.height*s*10/18));
+        line_height=ch+5*s;small_line=sh+4*s;
+        question=request_lines(prompt,length,(size_t)SDL_max(1,(int)((bw-2*pad)/cw)));
+        rules=request_lines((const unsigned char*)hint,strlen(hint),(size_t)SDL_max(1,(int)((bw-2*pad)/sw)));
+        feedback=request_lines((const unsigned char*)draft.hint,strlen(draft.hint),(size_t)SDL_max(1,(int)((bw-2*pad)/sw)));
+        bh=54*s+SDL_max(1,question.count)*line_height+(draft.editable?ch+30*s:8*s)+
+            rules.count*small_line+(feedback.count?feedback.count*small_line+8*s:0)+60*s;
+        if(bh<=height-24*s)break;
+        s*=SDL_max(.1f,(height-24*s)/bh);
+    }
+    SDL_FRect box={(width-bw)/2,(height-bh)/2,bw,bh};SvHudRequestLayout previous=p->request;
+    SvHudRequestLayout layout={.generation=view.generation,.sequence=q.sequence,.valid=true,
+        .editable=draft.editable,.confirm=q.kind==SV_REQUEST_CONFIRM,.window=box,.cell_width=cw,.cell_height=ch,.scale=s};
+    bool same=previous.valid&&previous.generation==layout.generation&&previous.sequence==layout.sequence&&
+        previous.window.x==box.x&&previous.window.y==box.y&&previous.window.w==box.w&&previous.window.h==box.h;
+    layout.entered_ns=same?previous.entered_ns:SDL_GetTicksNS();
+    if(!sv_hud_surface(r,box,s)||!fill(r,1,box.x+s,box.y+s,box.w-2*s,36*s,(SDL_Color){8,11,8,255})||
+       !line(r,1,box.x+2*s,box.y+37*s,box.x+box.w-2*s,box.y+37*s,(SDL_Color){141,113,56,255})||
+       !text(r,font,s,box.x/s+pad/s,box.y/s+12,"SERVER REQUEST",gold,12))return false;
+    float y=box.y+49*s;
+    for(size_t i=0;i<question.count;++i){size_t begin=question.begin[i];
+        if(!request_glyphs(r,font,prompt+begin,colours+begin,question.end[i]-begin,box.x+pad,y,cw,ch,ink))return false;
+        y+=line_height;
+    }
+    if(!question.count)y+=line_height;
+    bool enabled=view.active&&!view.paused;
+    if(draft.editable){
+        layout.editor=(SDL_FRect){box.x+pad,y+7*s,box.w-2*pad,ch+16*s};
+        SDL_FRect b=layout.editor;size_t columns=(size_t)SDL_max(1,(int)((b.w-16*s)/cw));
+        size_t cursor=SDL_min(draft.cursor,draft.length),anchor=SDL_min(draft.anchor,draft.length);
+        size_t first=cursor>=columns?cursor-columns+1:0;layout.first=first;
+        size_t end=SDL_min(draft.length,first+columns),a=SDL_min(cursor,anchor),z=SDL_max(cursor,anchor);
+        if(!fill(r,1,b.x,b.y,b.w,b.h,(SDL_Color){3,7,5,255})||!rim(r,1,b.x,b.y,b.w,b.h,enabled?gold:muted))return false;
+        if(z>a&&z>first&&a<end){size_t begin=SDL_max(first,a),finish=SDL_min(end,z);
+            if(!fill(r,1,b.x+8*s+(begin-first)*cw,b.y+8*s,(finish-begin)*cw,ch,(SDL_Color){59,72,49,255}))return false;}
+        if(!request_glyphs(r,font,(const unsigned char*)draft.text+first,NULL,end-first,b.x+8*s,b.y+8*s,cw,ch,ink))return false;
+        if(enabled){
+            sv_cursor_text(r,b);
+            if(!fill(r,1,b.x+8*s+(cursor-first)*cw,b.y+6*s,SDL_max(1,s),ch+4*s,gold))return false;
+        }
+        y=b.y+b.h+12*s;
+    }else y+=8*s;
+    for(size_t i=0;i<rules.count;++i){size_t begin=rules.begin[i];
+        if(!request_glyphs(r,font,(const unsigned char*)hint+begin,NULL,rules.end[i]-begin,box.x+pad,y,sw,sh,muted))return false;y+=small_line;}
+    if(feedback.count)y+=8*s;
+    for(size_t i=0;i<feedback.count;++i){size_t begin=feedback.begin[i];
+        if(!request_glyphs(r,font,(const unsigned char*)draft.hint+begin,NULL,feedback.end[i]-begin,box.x+pad,y,sw,sh,gold))return false;y+=small_line;}
+    float button_width=SDL_min(132*s,(box.w-2*pad-12*s)/2),button_y=box.y+box.h-46*s;
+    layout.cancel=(SDL_FRect){box.x+box.w-pad-button_width,button_y,button_width,30*s};
+    if(draft.editable||layout.confirm){
+        layout.accept=layout.cancel;layout.accept.x-=button_width+12*s;
+        if(!request_button(p,r,font,layout.accept,layout.confirm?"Yes":"Send",!layout.confirm||q.default_choice==1,enabled,s)||
+           !request_button(p,r,font,layout.cancel,layout.confirm?"No":q.kind==SV_REQUEST_STRING?"Cancel":"Cancel (0)",layout.confirm&&q.default_choice&&q.default_choice!=1,enabled,s))return false;
+    }else if(!request_button(p,r,font,layout.cancel,"Cancel",false,enabled,s))return false;
+    p->request=layout;return true;
+}
 bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float display_scale,uint64_t font_revision,SvHudBackground background,void *context,SvHudForeground foreground,void *foreground_context)
 {
     int w,h;if(!SDL_GetCurrentRenderOutputSize(r,&w,&h)||!sv_hud_prepare(p,view,prefs,w,h,display_scale,font_revision))return false;
@@ -951,28 +1093,8 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
             view.temporary.sell_pending?"Sale is not confirmed. Esc or N: decline.":"Store actions are not available yet. Esc: leave store.";
         DRAW(clipped_text(r,font,s,left+38,py+75,lw-left-66,hint,muted,11));
     }
-    if(view.request.pending){
-        char prompt[SV_STATUS_TEXT],bounded[SV_REQUEST_BYTES+1];memcpy(bounded,view.request.prompt,SV_REQUEST_BYTES);bounded[SV_REQUEST_BYTES]=0;source_text(bounded,prompt);
-        bool extended=view.request.kind!=SV_REQUEST_KEY;float height=extended?206:92;
-        DRAW(forged(r,s,left+24,70,lw-left-36,height));DRAW(text(r,font,s,left+38,82,"SERVER REQUEST",gold,14));
-        DRAW(clipped_text(r,font,s,left+38,110,lw-left-66,prompt,ink,12));
-        if(extended){
-            char hint[160],draft[SV_STATUS_TEXT];
-            if(view.request_draft.editable){
-                if(view.active && !view.paused)sv_cursor_text(r,(SDL_FRect){(left+38)*s,137*s,(lw-left-66)*s,30*s});
-                source_text(view.request_draft.text,draft);DRAW(fill(r,s,left+38,137,lw-left-66,30,(SDL_Color){7,10,8,255}));
-                DRAW(clipped_text(r,font,s,left+47,145,lw-left-84,draft,ink,12));
-            }
-            if(view.request.kind==SV_REQUEST_AMOUNT||view.request.kind==SV_REQUEST_NUMBER){
-                if(view.request.kind==SV_REQUEST_AMOUNT&&view.request.maximum<0)snprintf(hint,sizeof(hint),"Minimum 0. Enter: send number. Esc: keep request open.");
-                else snprintf(hint,sizeof(hint),"Range %d to %d. Enter: send. Esc: keep open.",view.request.kind==SV_REQUEST_AMOUNT?0:view.request.minimum,view.request.maximum);
-            } else if(view.request.kind==SV_REQUEST_STRING)snprintf(hint,sizeof(hint),"Enter: send text. Esc: cancel.");
-            else if(view.request.kind==SV_REQUEST_CONFIRM)snprintf(hint,sizeof(hint),view.request.default_choice==1?"Y: yes. N or Esc: no. Enter: yes.":view.request.default_choice==2?"Y: yes. N or Esc: no. Enter: no.":"Y: yes. N or Esc: no.");
-            else snprintf(hint,sizeof(hint),"Esc: decline this request.");
-            DRAW(clipped_text(r,font,s,left+38,183,lw-left-66,hint,muted,11));
-            if(view.request_draft.hint[0])DRAW(clipped_text(r,font,s,left+38,212,lw-left-66,view.request_draft.hint,gold,11));
-        }
-    }
+    if(view.request.pending)DRAW(request_child(p,r,font,view,primary_scale,w,h));
+    else p->request.valid=false;
     /* Match the currently available Character click regions. Overlays that
      * own input must not advertise the controls behind them as interactive. */
     if(view.active && view.context==SV_CONTEXT_GAME && !view.request.pending &&
@@ -998,6 +1120,44 @@ bool sv_hud_draw_scene(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppVi
 {return sv_hud_draw_scene_layered(p,r,font,view,prefs,scale,revision,background,context,NULL,NULL);}
 bool sv_hud_draw(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float scale,uint64_t revision)
 { return sv_hud_draw_scene(p,r,font,view,prefs,scale,revision,NULL,NULL); }
+static bool request_hit(SDL_FRect b,float x,float y)
+{return b.w>0&&b.h>0&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;}
+bool sv_hud_request_event(SvHudPresentation *p,SvApp *app,SDL_Renderer *renderer,
+    const SDL_Event *event,SvResult *result)
+{
+    if(result)*result=SV_WAITING;
+    if(!p||!app||!event||!renderer)return false;
+    SvAppView view=sv_app_view(app);
+    if(event->type==SDL_EVENT_WINDOW_RESIZED||event->type==SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED){p->request.valid=false;return false;}
+    if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST||event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE){p->pointer_known=false;return false;}
+    bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
+        event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
+    if(!view.request.pending||!pointer)return false;
+    /* A pending server child owns pointer gestures even before its first draw
+     * and while paused; none can activate controls on a suspended parent. */
+    SvHudRequestLayout *layout=&p->request;
+    if(view.paused||!layout->valid||layout->generation!=view.generation||layout->sequence!=view.request.sequence||
+       (event->common.timestamp&&event->common.timestamp<layout->entered_ns))return true;
+    float density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(renderer));
+    if(event->type==SDL_EVENT_MOUSE_MOTION){p->pointer_known=true;p->pointer_x=event->motion.x*density;p->pointer_y=event->motion.y*density;return true;}
+    if(event->type!=SDL_EVENT_MOUSE_BUTTON_DOWN||event->button.button!=SDL_BUTTON_LEFT)return true;
+    float x=event->button.x*density,y=event->button.y*density;p->pointer_known=true;p->pointer_x=x;p->pointer_y=y;
+    SvResult r=SV_WAITING;
+    if(request_hit(layout->accept,x,y))r=layout->confirm?
+        sv_app_key(app,view.generation,view.request.sequence,'y'):
+        sv_app_request_edit(app,view.generation,view.request.sequence,SV_EDIT_ACCEPT);
+    else if(request_hit(layout->cancel,x,y))r=layout->confirm?
+        sv_app_key(app,view.generation,view.request.sequence,'n'):
+        sv_app_key(app,view.generation,view.request.sequence,27);
+    else if(layout->editable&&request_hit(layout->editor,x,y)){
+        size_t at=layout->first+(size_t)SDL_max(0,(int)SDL_floorf((x-layout->editor.x-8*layout->scale)/layout->cell_width+.5f));
+        at=SDL_min(at,view.request_draft.length);
+        r=sv_app_request_edit(app,view.generation,view.request.sequence,SV_EDIT_HOME);
+        for(size_t i=0;r==SV_OK&&i<at;++i)r=sv_app_request_edit(app,view.generation,view.request.sequence,SV_EDIT_RIGHT);
+    }
+    if(result)*result=r;
+    return true;
+}
 bool sv_hud_event(SvHudPresentation *p,SvAppView view,const SDL_Event *event)
 {
     if(!p)return false;

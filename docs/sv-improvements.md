@@ -2019,6 +2019,19 @@ draw/cleanup старых textures, прежние icons/scale; scoped Linux pro
   REQUEST_STR использует79 wirebytes; legacy/shared файлы не менялись.
 - Статус: выявлено при реализации41 temporary handlers; отложено за пределами
   текущей задачи, не блокирует её scoped результат.
+  При подготовке [C017003](tasks/c017/SV-C017-003-string-request.md)2026-12-01
+  три агента подтвердили расхождение: активная ветка `Packet_printf` может
+  остановиться на80 bytes без NUL, это не корректное truncate79.
+  Безопасная SV editor/disposition вынесена в [Q1](tasks/c017/questions.md);
+  legacy/shared исправление остаётся отдельной отложенной работой.
+  Дополнительная сверка receiver2026-12-01: текущий `Packet_scanf` потребляет
+  те же80 bytes и принудительно ставит NUL вместо последнего. Для этой пары
+  source показывает silent truncation до79, а не обязательный рассинхрон;
+  отсутствие NUL на wire само по себе не доказывает повреждение следующего
+  packet. Runtime воспроизведение не выполнялось.
+  Последующим решением пользователя2026-12-01 Q1 закрыт: поле STR в SV
+  ограничивается79 байтами игровой кодировки, NUL дополнительно. Это решение
+  для SV; legacy/shared исправление остаётся отложенным.
 - Необходимые проверки при отдельной реализации: границы79/80/159 bytes,
   кодировка, точный NUL и отсутствие повреждения следующего packet; пользовательские
   submit/cancel и совместимость версий клиента/сервера.
@@ -2192,3 +2205,24 @@ regex search, cancel/reset и repeated text через production legacy reader;
 **Необходимые проверки:** существующие production message checks для packet
 lamp, local/partial input, Martyr same-value occurrences, idle disposition и
 порядка доставки; расширение проверок согласовать отдельно.
+
+## SV-IMP-018 — Не перекрывать overview постоянной панелью сообщений
+
+**Проблема:** actual-server image review C017 показал, что постоянный feed
+рисуется поверх правой части overview и скрывает клетки после возврата из
+server request. Сам message ingress и восстановление interaction исправны.
+
+**Затронутый код:** `src/client/sv/ui/native-map.c:foreground`,
+`src/client/sv/ui/messages.c:sv_messages_ui_draw`, hidden panel filter regions.
+
+**Предложение:** при overview скрывать только permanent feed и его pointer
+regions; отдельная history/query остаётся над overview, request child — над
+parent. Не менять retention и не переоткрывать приёмку C016.
+
+**Статус:** найдено и исправлено в текущем
+[C017005/006](tasks/c017/SV-C017-005-abort-continuations.md)2026-12-01.
+Финальные результаты повторной проверки — в [evidence](sv-c017-evidence.md).
+
+**Необходимые проверки:** тот же scoped actual-server software/OpenGL flow
+с возвратом в overview; адресный native capture скрытой панели, отсутствия
+stale hits и открытия/закрытия history поверх overview. Новая suite не нужна.

@@ -26,4 +26,5 @@ const SvMessagesLayout *sv_native_map_messages_layout(const SvNativeMap *);
 const SvRecall *sv_native_map_recall(const SvNativeMap *);
 const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *);
 const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *);
+const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *);
 #endif

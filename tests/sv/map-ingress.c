@@ -526,6 +526,87 @@ static void temporary_effects_and_surfaces(void)
         !sv_app_view(a).temporary.store_open && !sv_app_view(a).temporary.document_open);
     close_app(a);
 }
+static void c017_abort_and_retry(void)
+{
+    unsigned char out[2048],abort=188;
+    /* A request abort is one primitive ESC, not universal completion. */
+    for(unsigned type=185;type<=187;type++)for(unsigned mode=0;mode<(type==187?3u:1u);mode++) {
+        SvApp *a=ti_app();TiFrame f=ti_request(type);
+        if(type==187)f.bytes[f.size-1]=(unsigned char)mode;
+        ti_receive(a,&abort,1,1); /* No pending owner. */
+        ti_receive(a,f.bytes,f.size,1);SvAppView v=sv_app_view(a);
+        ti_receive(a,&abort,1,1);
+        if(type==187&&mode==0) {
+            assert(sv_app_view(a).request.pending&&!sv_app_view(a).request.aborted);
+            assert(!ti_output(a,out,sizeof(out)));
+            assert(sv_app_step(a,32).processed==0&&sv_app_view(a).request.pending);
+            assert(sv_app_key(a,v.generation,v.request.sequence,'n')==SV_OK);
+        }
+        size_t n=ti_output(a,out,sizeof(out));
+        assert(n==(type==186?7u:9u)&&out[0]==type);
+        assert(out[4]==(unsigned char)(type==185?101:type==186?103:104));
+        if(type==186)assert(out[5]==27&&!out[6]);
+        else assert(!out[5]&&!out[6]&&!out[7]&&out[8]==(type==187&&mode==1));
+        assert(!sv_app_view(a).request.pending);
+        assert(sv_app_key(a,v.generation,v.request.sequence,'y')==SV_STALE);
+        assert(sv_app_destroy(a)==SV_OK);
+    }
+    /* Selectors share storage but are outside legacy request_pending. */
+    SvApp *a=ti_app();TiFrame f=ti_request(61);ti_receive(a,f.bytes,f.size,1);
+    SvAppView v=sv_app_view(a);ti_receive(a,&abort,1,1);
+    assert(sv_app_view(a).request.pending&&!sv_app_view(a).request.aborted);
+    assert(sv_app_key(a,v.generation,v.request.sequence,27)==SV_OK);
+    assert(!ti_output(a,out,sizeof(out)));
+    /* An abort supersedes an uncommitted answer while output is full. */
+    size_t queued=0;
+    while(sv_app_send_ping(a,v.generation)==SV_OK){queued+=15;assert(queued<sizeof(out));}
+    f=ti_request(218);ti_receive(a,f.bytes,f.size,1);v=sv_app_view(a);
+    assert(sv_app_request_text(a,v.generation,v.request.sequence,"5")==SV_OK);
+    assert(sv_app_request_edit(a,v.generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_BACKPRESSURE);
+    const unsigned char controls[]={58,188,11};ti_receive(a,controls,sizeof(controls),3);
+    assert(sv_app_view(a).paused&&sv_app_view(a).request.pending);
+    assert(ti_output(a,out,sizeof(out))==queued);
+    assert(sv_app_step(a,32).processed==0);
+    assert(!sv_app_view(a).request.pending&&sv_app_view(a).paused);
+    assert(ti_output(a,out,sizeof(out))==9&&out[0]==218&&out[4]==102);
+    assert(!out[5]&&!out[6]&&!out[7]&&!out[8]);
+    assert(!sv_app_step(a,32).processed&&!ti_output(a,out,sizeof(out)));
+    assert(sv_app_ack_pause(a,v.generation,sv_app_view(a).pause_sequence)==SV_OK);
+    ti_receive(a,f.bytes,f.size,1);
+    assert(sv_app_view(a).request.sequence!=v.request.sequence);
+    assert(sv_app_request_text(a,v.generation,v.request.sequence,"9")==SV_STALE);
+    assert(sv_app_destroy(a)==SV_OK);
+    /* Draining output after ingress must not let retry overtake buffered ABORT. */
+    a=ti_app();queued=0;uint64_t generation=sv_app_view(a).generation;
+    while(sv_app_send_ping(a,generation)==SV_OK){queued+=15;assert(queued<sizeof(out));}
+    ti_receive(a,f.bytes,f.size,1);v=sv_app_view(a);
+    assert(sv_app_request_text(a,generation,v.request.sequence,"5")==SV_OK);
+    assert(sv_app_request_edit(a,generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_BACKPRESSURE);
+    const unsigned char buffered[]={11,188};
+    assert(sv_app_receive(a,generation,buffered,sizeof(buffered))==SV_OK);
+    assert(ti_output(a,out,sizeof(out))==queued);
+    assert(sv_app_request_edit(a,generation,v.request.sequence,SV_EDIT_ACCEPT)==SV_BACKPRESSURE);
+    assert(!ti_output(a,out,sizeof(out)));
+    assert(sv_app_step(a,1).processed==1&&sv_app_view(a).request.pending);
+    assert(!ti_output(a,out,sizeof(out)));
+    assert(sv_app_step(a,32).processed==1&&!sv_app_view(a).request.pending);
+    assert(ti_output(a,out,sizeof(out))==9&&!out[8]);
+    assert(sv_app_destroy(a)==SV_OK);
+    /* CFR default is absent on the exact protocol boundary. */
+    const int boundary[]={4,5,6,0,0,1};
+    a=sv_app_create((SvAlertSink){0});assert(a&&sv_app_open(a,boundary)==SV_OK);
+    f=ti_request(187);f.bytes[f.size-1]=11;ti_receive(a,f.bytes,f.size,2);
+    v=sv_app_view(a);assert(!v.request.default_choice);
+    ti_receive(a,&abort,1,1);assert(sv_app_view(a).request.pending);
+    assert(sv_app_key(a,v.generation,v.request.sequence,'y')==SV_OK);
+    assert(ti_output(a,out,sizeof(out))==9&&out[8]==1);
+    assert(sv_app_destroy(a)==SV_OK);
+    /* A second concurrent request exhausts the single-owner capacity explicitly. */
+    a=ti_app();f=ti_request(185);ti_receive(a,f.bytes,f.size,1);
+    assert(sv_app_receive(a,sv_app_view(a).generation,f.bytes,f.size)==SV_OK);
+    assert(sv_app_step(a,32).result==SV_EVENT_OVERFLOW&&!sv_app_view(a).active);
+    assert(sv_app_destroy(a)==SV_OK);
+}
 int main(void)
 {
     split_widths();rows_and_retention();ordered_controls();effects_backpressure();failure_and_reset();
@@ -535,6 +616,7 @@ int main(void)
     sv_test_temporary_passive();
     sv_test_temporary_collections();
     sv_test_temporary_interactive();
+    c017_abort_and_retry();
     temporary_effects_and_surfaces();
     puts("C013 production map ingress: PASS (width/RLE/two-mask/atomic/order/backpressure/reset)");
     return 0;

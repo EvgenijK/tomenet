@@ -60,6 +60,27 @@ R1/N1 после независимой перепроверки. [Итог пр
 Поздние audio/chat/export/final-review/copy/macro/capture callers остаются своим
 этапам; canonical registration автоматически не меняется.
 
+C017: [состав этапа и задачи001–007](tasks/c017/README.md),
+[baseline и production seams](tasks/c017/source-contract.md),
+[planning snapshot9 outcomes /27 obligations](tasks/c017/coverage.json).
+2026-12-01 три агента проанализировали canonical scope, legacy semantics и
+текущий SV. Подготовлены задачи для AMT/NUM/STR/CFR, REQUEST_ABORT и native
+parent/input integration. [Q1 закрыт](tasks/c017/questions.md) решением
+пользователя2026-12-01: поле STR ограничено79 байтами игровой кодировки;
+открытых продуктовых вопросов нет. Остальная семантика определена baseline.
+На момент подготовки код и тесты ещё не менялись, runtime evidence не заявлялся.
+
+Позднее2026-12-01 C017 реализован агентами: [итоговое evidence](sv-c017-evidence.md)
+фиксирует Linux core ASan/UBSan/LeakSanitizer, native child/input review и actual
+local-server software/OpenGL (по16 запросов, exact-once replies и server
+ID/type consumption, без source drift). Независимые findings по BP/ABORT order
+и Ctrl+Q/input ownership исправлены. Найденный feed/overview overlap закрыт
+в C017005/006 и повторно проверен на final software r4/OpenGL r5; финальный
+review без actionable замечаний.
+STR поле79 bytes сохраняет решение Q1; late gameplay/macro callers и canonical
+registration остаются отдельно. [C017 и задачи001–007 приняты пользователем](sv-stage-c017-acceptance.md)
+2026-12-01 после просмотра текущего клиента.
+
 ## Найденные доработки принятых этапов
 
 Решение пользователя2026-11-21: в уже принятые этапы новые работы не добавляются.

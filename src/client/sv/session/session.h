@@ -118,6 +118,8 @@ SvTemporaryData sv_session_temporary_data(const SvSession *);
 void sv_session_ping_sent(SvSession *session);
 SvPingTelemetry sv_session_ping(const SvSession *session);
 SvResult sv_session_complete_request(SvSession *session, uint64_t sequence);
+/* Consume the one-shot ESC interruption without completing a strict CFR. */
+SvResult sv_session_consume_request_abort(SvSession *session, uint64_t sequence);
 SvTemporarySurfaces sv_session_temporary(const SvSession *);
 SvResult sv_session_close_temporary(SvSession *,uint64_t sequence,bool document);
 SvResult sv_session_decline_sell(SvSession *,uint64_t store_sequence);

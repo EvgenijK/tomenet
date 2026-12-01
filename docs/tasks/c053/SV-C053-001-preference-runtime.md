@@ -160,6 +160,17 @@ ticket не требуется. Backlinks: [C015](../c015/README.md),
 [locate](../c015/SV-C015-004-locate.md). Статус planned и прежнее evidence
 сохраняются; arbitrary macro runtime/PASS этим уточнением не заявлены.
 
+## Generic request caller C017 — подготовка2026-12-01
+
+С [C017005](../c017/SV-C017-005-abort-continuations.md) принять actual expanded
+macro input для AMT/NUM/STR/CFR через их production interactions, сохранив
+primitive-specific defaults/cancel/abort и flush/completion/queue policy.
+Проверить wait/pause/output pressure и возврат к живому caller без stale tail
+и повторного submit. C017 даёт request owners и continuation seam; полный
+macro runtime и его end-to-end evidence остаются этой задаче C053.
+Использовать существующий необходимый core минимум, без отдельной новой suite;
+status/ownership C053 и canonical allocation этим уточнением не меняются.
+
 ## Интеграция принятого C008 — решение 2026-11-09
 
 [C008 и задачи 001–004 приняты](../../sv-stage-c008-acceptance.md) в текущих

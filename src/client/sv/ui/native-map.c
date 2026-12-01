@@ -20,6 +20,7 @@ struct SvNativeMap {
     uint32_t palette[16];
     uint64_t font_generation,sound_sequence;
     bool focused,sound_notice;
+    SvResult request_result;
 };
 static bool flag(const SvSettingsOptions *o,const char *name)
 { int slot=sv_settings_option_slot(name);return o&&slot>=0&&o->values[slot]; }
@@ -52,7 +53,7 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
     return n;
 }
 void sv_native_map_reset(SvNativeMap *n)
-{if(n){sv_map_renderer_reset(n->map_renderer);sv_overview_ui_reset(n->overview);sv_graphics_reset_renderer(n->graphics);sv_messages_ui_reset(n->messages);}}
+{if(n){sv_map_renderer_reset(n->map_renderer);sv_overview_ui_reset(n->overview);sv_graphics_reset_renderer(n->graphics);sv_messages_ui_reset(n->messages);n->hud.request.valid=false;}}
 void sv_native_map_destroy(SvNativeMap *n)
 {if(n){sv_map_renderer_destroy(n->map_renderer);sv_overview_ui_destroy(n->overview);sv_messages_ui_destroy(n->messages);free(n);}}
 static int visual(void *context,SDL_Renderer *r,const SvMapVisual *v,const SDL_FRect *rect,SDL_Color colour)
@@ -110,11 +111,15 @@ static bool foreground(void *context,SvAppView view)
     SvNativeMap *n=context;
     float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
     float ui_scale=scale*(n->preferences.ui_scale_percent>0?n->preferences.ui_scale_percent/100.f:1);
+    /* Overview is a full primary and can cross the persistent right panel.
+     * Keep its complete grid visible; the live history owner still draws its
+     * separate surface above overview, below a server request child. */
+    SDL_FRect panel=view.map_interaction.overview?(SDL_FRect){0}:n->hud.messages;
     return sv_overview_ui_locate(n->overview,view,n->renderer,n->text_font,
         (SDL_FRect){n->geometry.bounds.x,n->geometry.bounds.y,n->geometry.bounds.w,n->geometry.bounds.h},ui_scale,sv_app_map_effects(n->app))&&
         sv_overview_ui_draw(n->overview,n->app,n->renderer,n->text_font,n->map_font,
             n->graphics,view,ui_scale,n->filter)&&
-        sv_messages_ui_draw(n->messages,n->app,n->renderer,n->text_font,view,n->hud.messages,n->map_area,ui_scale,n->hud.character_open);
+        sv_messages_ui_draw(n->messages,n->app,n->renderer,n->text_font,view,panel,n->map_area,ui_scale,n->hud.character_open);
 }
 static bool draw_scene(void *context,SvAppView view)
 {
@@ -160,11 +165,17 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         n->hud.pointer_known=false;
         sv_app_map_hover(n->app,view.generation,0,0,false);
     }else if(event->type==SDL_EVENT_WINDOW_FOCUS_GAINED)n->focused=true;
-    if(!n->hud.character_open&&sv_messages_ui_event(n->messages,n->app,n->renderer,event)){
+    bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
+        event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
+    bool covered_feed=view.map_interaction.overview&&!sv_messages_ui_open(n->messages)&&pointer;
+    if(!n->hud.character_open&&!covered_feed&&sv_messages_ui_event(n->messages,n->app,n->renderer,event)){
         if(sv_messages_ui_open(n->messages))n->hud.character_open=false;
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;
     }
     if(sv_overview_ui_event(n->overview,n->app,n->renderer,event)){
+        sv_app_map_hover(n->app,view.generation,0,0,false);return true;
+    }
+    if(sv_hud_request_event(&n->hud,n->app,n->renderer,event,&n->request_result)){
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;
     }
     if(view.map_interaction.overview||view.map_interaction.locate){
@@ -186,6 +197,8 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
 SvResult sv_native_map_tick(SvNativeMap *n,uint64_t now)
 {
     if(!n)return SV_INVALID;
+    if(n->request_result!=SV_OK&&n->request_result!=SV_WAITING&&n->request_result!=SV_STALE&&
+       n->request_result!=SV_BUSY&&n->request_result!=SV_BACKPRESSURE)return n->request_result;
     SvMapEffects *e=sv_app_map_effects(n->app);SvWeatherSound sound;
     /* C055 playback is optional and not active in this host. Consume every
      * occurrence explicitly so a bounded audio queue cannot freeze visuals. */
@@ -198,6 +211,7 @@ SvResult sv_native_map_tick(SvNativeMap *n,uint64_t now)
 }
 const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *n){return n?&n->geometry:NULL;}
 const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *n){return n?sv_overview_ui_layout(n->overview):NULL;}
+const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *n){return n?&n->hud.request:NULL;}
 
 bool sv_native_map_message_text_input(const SvNativeMap *n)
 {return n&&sv_messages_ui_open(n->messages);}

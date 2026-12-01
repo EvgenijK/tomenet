@@ -158,6 +158,15 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     input->latch = 0;
     if(view.request.pending&&sv_server_request_editable(view.request.kind)) {
         SvEditKey edit;bool control=(physical.modifiers&SDL_KMOD_CTRL)!=0;
+        /* askfor_aux uses Ctrl+L for clipboard input; Ctrl+V remains its
+         * legacy Home binding. Paste is bulk editor content, so a literal
+         * backquote must not become the post-inkey Escape gesture. */
+        if(control&&!(physical.modifiers&(SDL_KMOD_SHIFT|SDL_KMOD_ALT|SDL_KMOD_GUI))&&physical.key==SDLK_L){
+            char *clipboard=SDL_GetClipboardText();
+            input->last_result=clipboard?sv_app_request_paste(app,view.generation,
+                view.request.sequence,clipboard):SV_INVALID;
+            SDL_free(clipboard);return true;
+        }
         switch(physical.key) {
         case SDLK_ESCAPE:edit=SV_EDIT_CANCEL;break;
         case SDLK_RETURN:case SDLK_KP_ENTER:edit=SV_EDIT_ACCEPT;break;

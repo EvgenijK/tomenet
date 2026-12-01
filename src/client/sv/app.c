@@ -702,15 +702,39 @@ static SvResult deliver_reply(SvApp *app, SvKeyReply reply)
     }
     return sv_session_complete_request(app->session, reply.sequence);
 }
-static SvResult refresh_request(SvApp *app)
+static SvResult deliver_server_reply(SvApp *app)
+{
+    SvServerRequest request=sv_session_request(app->session);
+    if(!app->server_input.reply_ready)return SV_OK;
+    if(!request.pending || request.kind==SV_REQUEST_KEY ||
+       request.sequence!=app->server_input.sequence || request.kind!=app->server_input.kind)
+        return SV_STALE;
+    SvResult result=sv_protocol_request_reply(app->protocol,&app->server_input.reply);
+    if(result!=SV_OK) {
+        if(result!=SV_BACKPRESSURE)fail_session(app,result);
+        return result;
+    }
+    return sv_session_complete_request(app->session,request.sequence);
+}
+static SvResult refresh_request(SvApp *app,bool allow_reply)
 {
     SvKeyReply reply;
     app->view.request = sv_session_request(app->session);
-    if(app->view.request.pending&&app->view.request.aborted&&app->view.request.kind!=SV_REQUEST_KEY) {
-        /* Server abort has already invalidated its request_id. Never turn an
-         * aborted number/confirmation into a synthetic gameplay answer. */
-        SvResult cleared=sv_session_complete_request(app->session,app->view.request.sequence);
-        if(cleared!=SV_OK)return cleared;
+    if(app->view.request.pending&&app->view.request.kind!=SV_REQUEST_KEY) {
+        SvServerRequest current=app->view.request;
+        bool interrupted=current.aborted!=0;
+        current.aborted=0;
+        sv_server_input_sync(&app->server_input,current);
+        if(app->view.request.aborted) {
+            SvResult interrupted=sv_server_input_abort(&app->server_input,app->view.request);
+            if(interrupted!=SV_OK)return interrupted;
+            interrupted=sv_session_consume_request_abort(app->session,current.sequence);
+            if(interrupted!=SV_OK)return interrupted;
+        }
+        /* Retain an accepted result until atomic enqueue. Output pressure must
+         * not stop incoming updates or hide a later server ABORT. */
+        SvResult delivered=allow_reply||interrupted?deliver_server_reply(app):SV_OK;
+        if(delivered!=SV_OK&&delivered!=SV_BACKPRESSURE)return delivered;
         app->view.request=sv_session_request(app->session);
     }
     sv_server_input_sync(&app->server_input,app->view.request);
@@ -726,6 +750,7 @@ static SvResult refresh_request(SvApp *app)
     map_context(app);
     return SV_OK;
 }
+static SvResult request_edit_result(SvApp *,uint64_t,SvResult);
 SvResult sv_app_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned char key)
 {
     uint64_t started = now(app);
@@ -734,23 +759,14 @@ SvResult sv_app_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned
     if (app->view.paused) return SV_BUSY;
     if(app->view.request.kind!=SV_REQUEST_KEY) {
         if(!app->view.request.pending||sequence!=app->view.request.sequence)return SV_STALE;
-        result=sv_server_input_key(&app->server_input,app->view.request,key);
-        if(result!=SV_OK)return result;
-        if(app->server_input.reply_ready) {
-            result=sv_protocol_request_reply(app->protocol,&app->server_input.reply);
-            if(result!=SV_OK)return result;
-            result=sv_session_complete_request(app->session,sequence);
-            if(result!=SV_OK)return result;
-        }
-        result=refresh_request(app);
-        if(result==SV_OK)publish(app,SV_PRESENT_INPUT,started,sequence,1);
-        return result;
+        return request_edit_result(app,sequence,
+            sv_server_input_key(&app->server_input,app->view.request,key));
     }
     SvKeyReply reply;
     result = sv_input_key(&app->input, sv_session_request(app->session), sequence, key, &reply);
     if (result != SV_OK) return result;
     result = deliver_reply(app, reply);
-    if (result == SV_OK) result = refresh_request(app);
+    if (result == SV_OK) result = refresh_request(app,true);
     if (result == SV_OK) publish(app, SV_PRESENT_INPUT, started, sequence, !reply.cancelled);
     return result;
 }
@@ -758,12 +774,14 @@ static SvResult request_edit_result(SvApp *app,uint64_t sequence,SvResult result
 {
     if(result!=SV_OK)return result;
     if(app->server_input.reply_ready) {
-        result=sv_protocol_request_reply(app->protocol,&app->server_input.reply);
-        if(result!=SV_OK)return result;
-        result=sv_session_complete_request(app->session,sequence);
+        app->view.request_draft=sv_server_input_view(&app->server_input);
+        /* Retained SDL events can retry before the host's next app step.
+         * They must not overtake an ABORT already waiting in ingress. */
+        if(app->change_pending||sv_protocol_pending(app->protocol))return SV_BACKPRESSURE;
+        result=deliver_server_reply(app);
         if(result!=SV_OK)return result;
     }
-    result=refresh_request(app);
+    result=refresh_request(app,true);
     if(result==SV_OK)publish(app,SV_PRESENT_INPUT,now(app),sequence,1);
     return result;
 }
@@ -780,6 +798,13 @@ SvResult sv_app_request_edit(SvApp *app,uint64_t generation,uint64_t sequence,Sv
     if(app->view.paused)return SV_BUSY;
     if(!app->view.request.pending||app->view.request.sequence!=sequence)return SV_STALE;
     return request_edit_result(app,sequence,sv_server_input_edit(&app->server_input,app->view.request,key));
+}
+SvResult sv_app_request_paste(SvApp *app,uint64_t generation,uint64_t sequence,const char *text)
+{
+    SvResult r=accepts(app,generation);if(r!=SV_OK)return r;
+    if(app->view.paused)return SV_BUSY;
+    if(!app->view.request.pending||app->view.request.sequence!=sequence)return SV_STALE;
+    return request_edit_result(app,sequence,sv_server_input_paste(&app->server_input,app->view.request,text));
 }
 SvResult sv_app_close_temporary(SvApp *app,uint64_t generation,uint64_t sequence,bool document)
 {
@@ -1063,7 +1088,7 @@ SvInputStep sv_app_dispatch_input(SvApp *app, size_t budget)
         if (result == SV_WAITING) break;
         if (result == SV_STALE) { ++step.stale; continue; }
         if (result == SV_OK) result = deliver_reply(app, reply);
-        if (result == SV_OK) result = refresh_request(app);
+        if (result == SV_OK) result = refresh_request(app,true);
         if (result != SV_OK) { step.result = result; break; }
         publish(app, SV_PRESENT_INPUT, app->input_started_ns, reply.sequence, !reply.cancelled);
         app->input_sequence = app->input_started_ns = 0;
@@ -1084,12 +1109,15 @@ SvStep sv_app_step(SvApp *app, size_t budget)
     }
     app->busy = 1;
     if (app->view.request.aborted) {
-        step.result = refresh_request(app);
+        uint64_t completed_sequence=app->view.request.sequence;
+        step.result = refresh_request(app,false);
         if (step.result != SV_OK) {
             step.pending_bytes = sv_protocol_pending(app->protocol);
             app->busy = 0;
             return step;
         }
+        if(completed_sequence&&!app->view.request.pending)
+            publish(app,SV_PRESENT_INPUT,now(app),completed_sequence,0);
     }
     while (step.processed < budget) {
         SvChange decoded;
@@ -1160,7 +1188,7 @@ SvStep sv_app_step(SvApp *app, size_t budget)
             ++app->view.flush_sequence;
             app->view.flush_due_ms = sv_flush_request(&app->flush);
         }
-        step.result = refresh_request(app);
+        step.result = refresh_request(app,false);
         if (step.result != SV_OK) break;
         app->view.status = change.status.after;
         app->view.hud = sv_session_hud(app->session);
@@ -1201,6 +1229,18 @@ SvStep sv_app_step(SvApp *app, size_t budget)
             fail_session(app, SV_INVALID); step.result = SV_INVALID; break;
         }
         if (recovered) { step.result = SV_RECOVERED; break; }
+    }
+    /* Decode buffered events before retrying an uncommitted typed answer:
+     * a received ABORT must get its chance to replace that answer. A partial
+     * packet cannot hold the answer indefinitely; a budgeted complete tail
+     * is serviced on the next pass before retry. */
+    if((step.result==SV_OK||step.result==SV_WAITING)&&app->server_input.reply_ready&&
+       (step.processed<budget||!sv_protocol_pending(app->protocol))) {
+        uint64_t completed_sequence=app->view.request.sequence;
+        SvResult refreshed=refresh_request(app,true);
+        if(refreshed!=SV_OK)step.result=refreshed;
+        else if(completed_sequence&&!app->view.request.pending)
+            publish(app,SV_PRESENT_INPUT,now(app),completed_sequence,0);
     }
     step.pending_bytes = app->protocol ? sv_protocol_pending(app->protocol)+app->pending_change_bytes : 0;
     app->busy = 0;

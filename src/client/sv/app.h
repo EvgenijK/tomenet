@@ -177,6 +177,7 @@ SvResult sv_app_take_confirmation(SvApp *app, uint64_t generation,
 SvResult sv_app_end_confirmation(SvApp *app, uint64_t generation, uint64_t owner);
 SvResult sv_app_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned char key);
 SvResult sv_app_request_text(SvApp *,uint64_t generation,uint64_t sequence,const char *);
+SvResult sv_app_request_paste(SvApp *,uint64_t generation,uint64_t sequence,const char *);
 SvResult sv_app_request_edit(SvApp *,uint64_t generation,uint64_t sequence,SvEditKey);
 /* User-only close. The sequence identifies the surface observed by the input
  * owner; a server close invalidates it without emitting an echo. */

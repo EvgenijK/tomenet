@@ -392,6 +392,9 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
     if(u->generation!=v.generation){sv_recall_close(&u->recall);u->goto_query=false;u->scroll_drag=false;u->generation=v.generation;}
     if(!prepare(u,app,r,font,scale))return false;
     u->layout.panel=panel;u->layout.suspended=suspended(v)||obscured;
+    /* A covering primary may omit only the feed, retaining this history
+     * owner. Retire its old pointer regions along with the panel rectangle. */
+    if(panel.w<1||panel.h<1)memset(u->layout.filters,0,sizeof(u->layout.filters));
     if(u->layout.suspended){u->input_suspended=true;u->scroll_drag=false;}
     else if(u->input_suspended){if(u->recall.open)input_boundary(u);u->input_suspended=false;}
     panel_sync(u,h);

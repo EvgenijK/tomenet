@@ -36,6 +36,16 @@ typedef enum {
     SV_HUD_CHARACTER_PROFILE, SV_HUD_CHARACTER_SKILLS, SV_HUD_CHARACTER_RESISTS,
     SV_HUD_CHARACTER_COUNT
 } SvHudCharacterPage;
+/* Output-pixel geometry of the currently presented request child. Its identity
+ * and timestamp fence prevent pointer events from selecting a replacement. */
+typedef struct {
+    uint64_t generation, sequence, entered_ns;
+    bool valid, editable, confirm;
+    SDL_FRect window, editor, accept, cancel;
+    int cell_width, cell_height;
+    size_t first;
+    float scale;
+} SvHudRequestLayout;
 typedef struct {
     uint64_t generation, revision, redraw_revision;
     bool valid, character_open, pointer_known, widths_selected;
@@ -58,6 +68,7 @@ typedef struct {
     SvHudRow rows[SV_HUD_ROWS];
     size_t row_count;
     SDL_FRect shortcut, primary, widget, messages;
+    SvHudRequestLayout request;
 } SvHudPresentation;
 SvHudPreferences sv_hud_preferences(const SvSettingsConfig *, const SvSettingsOptions *);
 /* Pure derived presentation: holds copies, never takes effects or sends commands. */
@@ -82,4 +93,8 @@ bool sv_hud_surface(SDL_Renderer *, SDL_FRect area, float output_scale);
 bool sv_hud_widget_surface(SDL_Renderer *,SDL_FRect area,float output_scale);
 /* Caller routes events here only in ordinary game input. Pending requests retain ownership. */
 bool sv_hud_event(SvHudPresentation *, SvAppView, const SDL_Event *);
+/* Pointer actions use the same production interaction as native keyboard
+ * input. BACKPRESSURE retains the core result; the app tick retries it. */
+bool sv_hud_request_event(SvHudPresentation *,SvApp *,SDL_Renderer *,
+    const SDL_Event *,SvResult *);
 #endif

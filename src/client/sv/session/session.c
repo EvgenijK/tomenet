@@ -415,7 +415,12 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         s->request.pending = 1; s->request.aborted = 0;
         break;
     case SV_CHANGE_REQUEST_ABORT:
-        if (s->request.pending) s->request.aborted = 1;
+        /* Legacy request_pending belongs only to generic server requests.
+         * Selectors share storage here, but have their own cancellation. */
+        if (s->request.pending &&
+            (s->request.kind == SV_REQUEST_KEY || s->request.kind == SV_REQUEST_AMOUNT ||
+             s->request.kind == SV_REQUEST_NUMBER || s->request.kind == SV_REQUEST_STRING ||
+             s->request.kind == SV_REQUEST_CONFIRM)) s->request.aborted = 1;
         break;
     case SV_CHANGE_TEMPORARY:
         switch(change->temporary.kind) {
@@ -525,6 +530,12 @@ SvResult sv_session_complete_request(SvSession *s, uint64_t sequence)
 {
     if (!s->request.pending || s->request.sequence != sequence) return SV_STALE;
     s->request = (SvKeyRequest){0};
+    return SV_OK;
+}
+SvResult sv_session_consume_request_abort(SvSession *s, uint64_t sequence)
+{
+    if (!s->request.pending || s->request.sequence != sequence) return SV_STALE;
+    s->request.aborted = 0;
     return SV_OK;
 }
 SvTemporarySurfaces sv_session_temporary(const SvSession *s)
