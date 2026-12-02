@@ -279,7 +279,7 @@ static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
 typedef struct {
     SDL_Event event;
     char text[256];
-    uint64_t generation,request,pause,epoch,map_epoch;
+    uint64_t generation,request,pause,epoch,map_epoch,target_epoch;
     uint64_t store_sequence,document_sequence;
     SvInputContext context;
     bool active,paused,store_open,document_open,sell_pending;
@@ -288,7 +288,9 @@ static bool live_request_boundary(SvSessionPreparation *p,SvAppView before)
 {
     SvAppView after=sv_app_view(p->app);
     if((bool)before.request.pending==(bool)after.request.pending&&
-       before.request.sequence==after.request.sequence)return false;
+       before.request.sequence==after.request.sequence&&
+       before.target_interaction.epoch==after.target_interaction.epoch&&
+       before.target_interaction.active==after.target_interaction.active)return false;
     p->native_input.latch=0;p->native_input.paired_keypad_text=0;
     p->native_input.repeated_text=false;p->native_input.since_ns=SDL_GetTicksNS();
     return true;
@@ -314,6 +316,7 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
         pending->sell_pending=view.temporary.sell_pending;
         pending->epoch=p->native_input.since_ns;pending->active=true;
         pending->map_epoch=view.map_interaction.epoch;
+        pending->target_epoch=view.target_interaction.epoch;
     }
     if(view.generation!=pending->generation || view.context!=pending->context ||
        (view.request.pending?view.request.sequence:0)!=pending->request ||
@@ -323,7 +326,8 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
        view.temporary.document_open!=pending->document_open ||
        view.temporary.sell_pending!=pending->sell_pending ||
        (bool)view.paused!=pending->paused || view.pause_sequence!=pending->pause ||
-       p->native_input.since_ns!=pending->epoch||view.map_interaction.epoch!=pending->map_epoch){pending->active=false;return SV_STALE;}
+       p->native_input.since_ns!=pending->epoch||view.map_interaction.epoch!=pending->map_epoch||
+       view.target_interaction.epoch!=pending->target_epoch){pending->active=false;return SV_STALE;}
     SDL_Keymod latch=p->native_input.latch;
     p->native_input.map_entry_only=true;
     if(!sv_native_input(&p->native_input,p->app,&pending->event)){
@@ -334,7 +338,8 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
     if(result==SV_OK&&(view.context==SV_CONTEXT_GAME||view.context==SV_CONTEXT_LOCATE)&&
        !(pending->event.type==SDL_EVENT_KEY_DOWN&&pending->event.key.key==SDLK_R&&(pending->event.key.mod&SDL_KMOD_CTRL)))
         (void)sv_app_clear_message_topline(p->app,view.generation,false);
-    if(sv_app_view(p->app).map_interaction.epoch!=view.map_interaction.epoch)
+    if(sv_app_view(p->app).map_interaction.epoch!=view.map_interaction.epoch||
+       sv_app_view(p->app).target_interaction.epoch!=view.target_interaction.epoch)
         p->native_input.since_ns=SDL_GetTicksNS();
     if(result==SV_BACKPRESSURE||result==SV_BUSY)p->native_input.latch=latch;
     else pending->active=false;
@@ -358,16 +363,16 @@ static bool live_input_result(SvResult result)
 }
 static bool live_request_owns_control(SvAppView view)
 {
-    return view.request.pending&&(view.request.kind==SV_REQUEST_KEY||
-        view.request.kind==SV_REQUEST_CONFIRM||sv_server_request_editable(view.request.kind));
+    return view.target_interaction.active||(view.request.pending&&(view.request.kind==SV_REQUEST_KEY||
+        view.request.kind==SV_REQUEST_CONFIRM||sv_server_request_editable(view.request.kind)));
 }
-typedef struct { bool quit;uint64_t since_ns; } SvLiveQuit;
+typedef struct { bool quit; } SvLiveQuit;
 static bool take_lifecycle_quit(void *context,SDL_Event *event)
 {
     SvLiveQuit *quit=context;
     if(event->type==SDL_EVENT_KEY_DOWN && event->key.key==SDLK_Q &&
        (event->key.mod&SDL_KMOD_CTRL) && !event->key.repeat) {
-        if(!event->common.timestamp||event->common.timestamp>=quit->since_ns)quit->quit=true;
+        quit->quit=true;
         return false;
     }
     return true;
@@ -377,8 +382,8 @@ static bool live_text_input(SDL_Window *window,SvAppView view,SvNativeMap *map)
     /* Overview/locate are command owners, not text editors. An active IME
      * can capture arrows and turn held keypad digits into character choices.
      * Suspended requests, quantity fields and PAUSE retain their text path. */
-    bool command=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE;
-    bool text=!command||view.paused||sv_native_map_message_text_input(map);
+    bool command=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||view.target_interaction.active;
+    bool text=!command||view.paused||view.request.pending||view.quantity_active||sv_native_map_message_text_input(map);
     if(SDL_TextInputActive(window)==text)return true;
     return text?SDL_StartTextInput(window):SDL_StopTextInput(window);
 }
@@ -407,6 +412,9 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
     /* Mouse events queued for a previous surface cannot own this map. Keep
      * window/quit events serviceable; do not change the global pregame helper. */
     SDL_FlushEvents(SDL_EVENT_MOUSE_MOTION,SDL_EVENT_MOUSE_WHEEL);
+    /* Retire the previous surface's keys before accepting lifecycle commands.
+     * Fresh native keyboard timestamps need not share SDL_GetTicksNS's clock. */
+    sv_pregame_input_boundary();
     /* Rebind freshness/deadlines at the actual handoff. No effects are replayed. */
     if(sv_native_controls_bind(&p->controls,p->app)!=SV_OK)return 1;
     if(!live_text_input(native->window,sv_app_view(p->app),native->map))return 1;
@@ -430,7 +438,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
         /* A retained input leaves later gestures queued in SDL. Window close
          * remains serviceable while network/output capacity is unavailable. */
         if(pending_event.active){
-            SvLiveQuit keyboard_quit={.since_ns=p->native_input.since_ns};
+            SvLiveQuit keyboard_quit={0};
             if(!live_request_owns_control(sv_app_view(p->app)))
                 SDL_FilterEvents(take_lifecycle_quit,&keyboard_quit);
             if(keyboard_quit.quit) {
@@ -449,7 +457,6 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
             }
             if(event.type==SDL_EVENT_KEY_DOWN && event.key.key==SDLK_Q &&
                (event.key.mod&SDL_KMOD_CTRL) && !event.key.repeat &&
-               (!event.common.timestamp||event.common.timestamp>=p->native_input.since_ns)&&
                !live_request_owns_control(sv_app_view(p->app))&&
                !(sv_native_map_recall(native->map)&&sv_native_map_recall(native->map)->open)){
                 p->control.end=sv_live_user_quit_policy(flow->options.retry_login_disabled);
@@ -479,7 +486,8 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
                 SvAppView after=sv_app_view(p->app);
                 bool request_boundary=live_request_boundary(p,view);
                 if(message_boundary||request_boundary){p->native_input.latch=0;p->native_input.paired_keypad_text=0;p->native_input.repeated_text=false;}
-                if(message_boundary||request_boundary||after.map_interaction.epoch!=view.map_interaction.epoch)
+                if(message_boundary||request_boundary||after.map_interaction.epoch!=view.map_interaction.epoch||
+                   after.target_interaction.epoch!=view.target_interaction.epoch)
                     p->native_input.since_ns=SDL_GetTicksNS();
                 continue;
             }
@@ -488,7 +496,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
             bool redraw=event.type==SDL_EVENT_KEY_DOWN&&event.key.key==SDLK_R&&(event.key.mod&SDL_KMOD_CTRL);
             if(view.paused||view.request.pending||view.temporary.store_open||
                view.temporary.document_open||view.temporary.sell_pending||redraw||
-               view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||map_entry_event(p->app,&event)){
+               view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||view.target_interaction.active||map_entry_event(p->app,&event)){
                 SvResult accepted=live_native_input(p,&pending_event,&event);
                 if(!live_input_result(accepted)){result=1;break;}
             }
@@ -695,7 +703,11 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
              flow_view.phase==SV_PREGAME_PLAY_ACKNOWLEDGED || flow_view.phase==SV_PREGAME_LIVE_HANDOFF ||
              (scene.birth_view && scene.birth_view->owner==SV_BIRTH_READY));
         if (flow_view.failed) SDL_StopTextInput(window);
-        if (!draw_scene(renderer, font, &flow->endpoint, input, &scene, scene.birth_viewport ? &birth_viewport : NULL)) break;
+        if (!draw_scene(renderer, font, &flow->endpoint, input, &scene, scene.birth_viewport ? &birth_viewport : NULL)) {
+            fprintf(stderr,"SV contact rendering failed: %s\n",SDL_GetError());
+            flow->attempt.result=1;
+            break;
+        }
         if (flow->attempt.birth_placeholder_open && !flow->attempt.birth_placeholder_drawn) {
             flow->attempt.birth_placeholder.open_count++;
             flow->attempt.birth_placeholder.owner_mask |= 1u << (unsigned)flow->attempt.birth_placeholder_owner;
@@ -868,7 +880,10 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
             flow->preparation->view.presentation=sv_app_view(flow->preparation->app);
         }
         if (flow->attempt.finished) break;
-        if(flow->options.live_map && flow->preparation && flow->preparation->view.complete)break;
+        /* Network preparation may finish while MOTD still owns user input.
+         * Leave only after the login interaction has accepted the handoff. */
+        if(flow->options.live_map && flow->preparation && flow->preparation->view.complete &&
+           flow->attempt.result==0)break;
         if (flow->options.frames && ++frames >= flow->options.frames) break;
         limit_frame(frame_start, flow->options.fps);
     }
@@ -1619,6 +1634,10 @@ select_endpoint:
     result = 0;
 done:
     sv_settings_invocation_clear_password(&invocation);
+    /* Resource cleanup can replace SDL's error (including on NULL textures).
+     * Keep the failure which actually ended startup. */
+    char startup_error[512]={0};
+    if(result)SDL_strlcpy(startup_error,SDL_GetError(),sizeof(startup_error));
     SvSessionPreparation *retained=options.preparation?*options.preparation:NULL;
     if(retained) {
         retained->owned_message_history=owned_message_history;owned_message_history=NULL;
@@ -1644,7 +1663,7 @@ done:
     sv_settings_config_dispose(&config);
     sv_chronicle_stop(chronicle);
     sv_metaserver_stop(provider);
-    if (result) fprintf(stderr,"SV endpoint startup failed: %s\n",SDL_GetError());
+    if (result) fprintf(stderr,"SV endpoint startup failed: %s\n",startup_error);
     /* Pending startup intents never enter credential input. Their application
      * owner ends here; attempts own and cancel their separate character intents. */
     if (preferences && sv_preferences_effect_count(preferences))

@@ -10,6 +10,7 @@
 #include "session/overview.h"
 #include "session/server-request.h"
 #include "session/temporary.h"
+#include "session/target.h"
 #define SV_MESSAGE_BYTES 256
 #define SV_MESSAGE_PENDING 64
 #define SV_MESSAGE_LINES 6
@@ -55,19 +56,20 @@ typedef enum { SV_CHANGE_HP, SV_CHANGE_MESSAGE, SV_CHANGE_KEY_REQUEST,
                SV_CHANGE_CONFIRM, SV_CHANGE_PAUSE, SV_CHANGE_FLUSH,
                SV_CHANGE_PING, SV_CHANGE_IDENTITY, SV_CHANGE_HUD, SV_CHANGE_MAP, SV_CHANGE_RENDERING,
                SV_CHANGE_TITLE, SV_CHANGE_STATE, SV_CHANGE_INVENTORY_REV,
-               SV_CHANGE_TEMPORARY, SV_CHANGE_OVERVIEW } SvChangeKind;
+               SV_CHANGE_TEMPORARY, SV_CHANGE_OVERVIEW, SV_CHANGE_TARGET } SvChangeKind;
 typedef struct { int32_t rtt_ms; unsigned char index; } SvPingUpdate;
 typedef struct {
     int samples[60], latest_ms, average_ms, average_count;
 } SvPingTelemetry;
 typedef struct {
     SvChangeKind kind;
+    bool target_message; /* App supplies baseline target-history routing policy. */
     union { SvHpUpdate hp; SvMessage message; SvKeyRequest request;
             uint32_t server_flags[4]; unsigned char confirmed_command;
             SvPingUpdate ping; SvCharacterIdentity identity; SvHudUpdate hud;
             SvMapUpdate map; SvRenderingEvent rendering; SvTitleUpdate title;
             SvMovementUpdate movement; int32_t inventory_revision;
-            SvTemporaryUpdate temporary; SvOverviewUpdate overview; };
+            SvTemporaryUpdate temporary; SvOverviewUpdate overview; SvTargetInfo target; };
 } SvChange;
 typedef struct { uint32_t server_flags[4]; } SvControlState;
 typedef struct {
@@ -115,6 +117,7 @@ SvTitle sv_session_title(const SvSession *);
 SvMovementState sv_session_movement(const SvSession *);
 SvInventoryRevision sv_session_inventory_revision(const SvSession *);
 SvTemporaryData sv_session_temporary_data(const SvSession *);
+SvTargetInfo sv_session_target(const SvSession *);
 void sv_session_ping_sent(SvSession *session);
 SvPingTelemetry sv_session_ping(const SvSession *session);
 SvResult sv_session_complete_request(SvSession *session, uint64_t sequence);

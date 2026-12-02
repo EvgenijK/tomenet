@@ -40,6 +40,7 @@ struct SvSession {
     SvInventoryRevision inventory_revision;
     SvTemporaryData temporary_data;
     SvTemporarySurfaces temporary;
+    SvTargetInfo target;
 };
 SvSession *sv_session_create(void)
 {
@@ -335,12 +336,32 @@ SvResult sv_session_peek_message(const SvSession *s, SvMessage *message)
     return SV_OK;
 }
 SvMessages sv_session_messages(const SvSession *s) { return s->messages; }
+SvTargetInfo sv_session_target(const SvSession *s) { return s?s->target:(SvTargetInfo){0}; }
 
 SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
 {
     SvStatus status = sv_session_status(s);
     SvSessionChange applied = {.result = SV_OK, .status = {status, status}};
     switch (change->kind) {
+    case SV_CHANGE_TARGET: {
+        const SvTargetInfo *target=&change->target;
+        if(target->length>=sizeof(target->bytes) || target->bytes[target->length] ||
+           memchr(target->bytes,0,target->length)) {applied.result=SV_INVALID;break;}
+        if(s->target.revision==UINT64_MAX) {applied.result=SV_EVENT_OVERFLOW;break;}
+        if(change->target_message && target->length) {
+            SvMessage message={.local=true,.length=target->length};
+            memcpy(message.bytes,target->bytes,target->length+1);
+            applied.result=apply_message(s,&message);
+            if(applied.result!=SV_OK)break;
+            applied.message_occurrence=s->messages.revision;
+        }
+        SvTargetInfo next=*target;
+        next.revision=s->target.revision+1;next.available=true;
+        next.text_revision=target->length?next.revision:s->target.text_revision;
+        memcpy(next.text,target->length?target->bytes:s->target.text,sizeof(next.text));
+        s->target=next;
+        break;
+    }
     case SV_CHANGE_TITLE: {
         const char *text = change->title.text;
         if (!memchr(text, 0, sizeof(change->title.text))) {

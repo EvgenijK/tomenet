@@ -22,6 +22,7 @@ typedef struct {
     SvHud hud;
     SvMessages messages;
     SvMessage message_topline;
+    uint64_t message_topline_revision;
     bool message_topline_visible;
     bool message_audio_pending, idle_audio_pending;
     uint64_t message_page_sequence, idle_audio_sequence;
@@ -39,6 +40,7 @@ typedef struct {
     SvServerRequestDraft request_draft;
     SvTemporarySurfaces temporary;
     SvMapInteractionView map_interaction;
+    SvTargetInteractionView target_interaction;
     SvInputContext context;
     bool roguelike;
     uint32_t server_flags[4];
@@ -130,6 +132,13 @@ const SvOverview *sv_app_overview(const SvApp *);
 /* Semantic map actions share the keyboard/mouse production owner. Accepted
  * actions retain one bounded continuation through output pressure/burst drain. */
 SvResult sv_app_map_action(SvApp *,uint64_t generation,SvMapAction,int x,int y);
+/* Accepted target actions retain one bounded output through pressure. Completion
+ * is local baseline completion, never a new server acknowledgement. */
+SvResult sv_app_target_action(SvApp *,uint64_t generation,SvTargetAction,int direction);
+/* Coalesced manual pointer preview; auto ignores motion, a click enters
+ * manual and confirms only after the server reaches this cell.
+ * x=y=-1 with confirm=false cancels pointer intent without closing the mode. */
+SvResult sv_app_target_cell(SvApp *,uint64_t generation,int x,int y,bool confirm);
 SvResult sv_app_execute_map(SvApp *,uint64_t generation);
 bool sv_app_map_entry_key(const SvApp *,const unsigned char *bytes,size_t size);
 /* Live host admits only M/L and their existing C005 prefix continuations in

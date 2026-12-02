@@ -1,5 +1,6 @@
 #include "ui/native-map.h"
 #include "ui/cursor.h"
+#include "ui/message-text.h"
 #include "login/ui/scale.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,6 +22,8 @@ struct SvNativeMap {
     uint64_t font_generation,sound_sequence;
     bool focused,sound_notice;
     SvResult request_result;
+    SvTargetLayout target;
+
 };
 static bool flag(const SvSettingsOptions *o,const char *name)
 { int slot=sv_settings_option_slot(name);return o&&slot>=0&&o->values[slot]; }
@@ -53,7 +56,7 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
     return n;
 }
 void sv_native_map_reset(SvNativeMap *n)
-{if(n){sv_map_renderer_reset(n->map_renderer);sv_overview_ui_reset(n->overview);sv_graphics_reset_renderer(n->graphics);sv_messages_ui_reset(n->messages);n->hud.request.valid=false;}}
+{if(n){sv_map_renderer_reset(n->map_renderer);sv_overview_ui_reset(n->overview);sv_graphics_reset_renderer(n->graphics);sv_messages_ui_reset(n->messages);n->hud.request.valid=false;n->target.valid=false;}}
 void sv_native_map_destroy(SvNativeMap *n)
 {if(n){sv_map_renderer_destroy(n->map_renderer);sv_overview_ui_destroy(n->overview);sv_messages_ui_destroy(n->messages);free(n);}}
 static int visual(void *context,SDL_Renderer *r,const SvMapVisual *v,const SDL_FRect *rect,SDL_Color colour)
@@ -72,20 +75,93 @@ static bool overlay(void *context,int x,int y,SvMapVisual *v)
 }
 static bool direct(void *context,int x,int y,SvMapCell *cell)
 {SvNativeMap *n=context;return sv_app_map_direct(n->app,x,y,cell);}
+static float ui_scale(SvNativeMap *n)
+{
+    float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
+    return scale*(n->preferences.ui_scale_percent>0?n->preferences.ui_scale_percent/100.f:1);
+}
+static bool target_suspended(SvAppView v)
+{return v.paused||v.request.pending||v.quantity_active||v.temporary.store_open||v.temporary.document_open||v.temporary.sell_pending;}
+/* Controls overlay the existing map area; entering a targeting interaction
+ * must not change the fit or move any map cell. */
+static bool target_layout(SvNativeMap *n,SvAppView v,SDL_FRect area)
+{
+    SvTargetLayout *l=&n->target;
+    if(!v.target_interaction.active){l->valid=false;return true;}
+    float s=ui_scale(n);
+    /* Pointer cell intents have the same meaning on both sides of p. Fence
+     * owner/geometry/resume boundaries, without dropping a click queued while
+     * hover switched into manual mode before this frame was drawn. */
+    if(!l->valid||l->generation!=v.generation||
+       l->completion_sequence!=v.target_interaction.completion_sequence||
+       (l->suspended&&!target_suspended(v)))l->entered_ns=SDL_GetTicksNS();
+    l->generation=v.generation;l->epoch=v.target_interaction.epoch;
+    l->completion_sequence=v.target_interaction.completion_sequence;
+    l->valid=true;l->suspended=target_suspended(v);
+    l->frame=l->head=l->description=(SDL_FRect){0};SDL_zero(l->directions);
+    float gap=4*s,width=SDL_min(150*s,(area.w-16*s-2*gap)/3);
+    float y=area.y+area.h-32*s,x=area.x+area.w-8*s-3*width-2*gap;
+    l->toggle=(SDL_FRect){x,y,width,26*s};
+    l->confirm=(SDL_FRect){x+width+gap,y,width,26*s};
+    l->close=(SDL_FRect){x+2*(width+gap),y,width,26*s};
+    return true;
+}
 static bool background(void *context,SDL_FRect area)
 {
     SvNativeMap *n=context;const SvMap *map=sv_app_map(n->app);SvFontMetrics font;
     if(!map||!sv_font_metrics(n->map_font,&font))return false;
     float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
+    n->map_area=area;
+    if(!target_layout(n,sv_app_view(n->app),area))return false;
     SDL_FRect logical={area.x/scale,area.y/scale,area.w/scale,area.h/scale};
     if(!sv_map_geometry(&n->geometry,logical,scale,sv_map_rows(map),font.width,font.height))return false;
-    n->map_area=area;
     if(!SDL_SetRenderDrawColor(n->renderer,0,0,0,255)||!SDL_RenderFillRect(n->renderer,&area))return false;
     SvMapRenderProvider provider={.context=n,.visual=visual,.colour=colour,.overlay=overlay,.direct=direct};
     if(!sv_map_renderer_draw(n->map_renderer,n->renderer,map,&n->geometry,n->map_font,
         n->font_generation,n->filter,n->palette,&provider))return false;
     SDL_FRect rim={area.x-1,area.y-1,area.w+2,area.h+2};
     return SDL_SetRenderDrawColor(n->renderer,115,101,65,255)&&SDL_RenderRect(n->renderer,&rim);
+}
+static bool target_fill(SvNativeMap *n,SDL_FRect rect,SDL_Color c)
+{return SDL_SetRenderDrawColor(n->renderer,c.r,c.g,c.b,c.a)&&SDL_RenderFillRect(n->renderer,&rect);}
+static bool target_label(SvNativeMap *n,const char *label,SDL_FRect box,SDL_Color c,bool center)
+{
+    SDL_Surface *surface=sv_font_render_surface(n->text_font,label,12,ui_scale(n),c,false);
+    if(!surface)return false;
+    SDL_Texture *texture=SDL_CreateTextureFromSurface(n->renderer,surface);
+    SDL_FRect rect={box.x+(center?(box.w-surface->w)/2:0),box.y+(box.h-surface->h)/2,surface->w,surface->h};
+    SDL_DestroySurface(surface);
+    SDL_Rect clip={(int)box.x,(int)box.y,(int)box.w,(int)box.h};
+    bool ok=texture&&SDL_SetRenderClipRect(n->renderer,&clip)&&SDL_RenderTexture(n->renderer,texture,NULL,&rect);
+    SDL_SetRenderClipRect(n->renderer,NULL);SDL_DestroyTexture(texture);return ok;
+}
+static bool target_button(SvNativeMap *n,SDL_FRect rect,const char *label,bool enabled)
+{
+    if(!target_fill(n,rect,(SDL_Color){5,15,13,255})||
+       !SDL_SetRenderDrawColor(n->renderer,enabled?75:38,enabled?145:58,enabled?139:53,255)||
+       !SDL_RenderRect(n->renderer,&rect)||
+       !target_label(n,label,rect,enabled?(SDL_Color){177,219,207,255}:(SDL_Color){91,108,100,255},true))return false;
+    if(enabled)sv_cursor_interactive(n->renderer,rect);return true;
+}
+static bool target_draw(SvNativeMap *n,SvAppView v)
+{
+    if(!v.target_interaction.active||!n->target.valid)return true;
+    SvTargetLayout *l=&n->target;
+    if(!SDL_SetRenderDrawBlendMode(n->renderer,SDL_BLENDMODE_BLEND))return false;
+    bool enabled=!l->suspended&&!v.target_interaction.pending;
+    if(enabled)sv_cursor_region(n->renderer,(SDL_FRect){n->geometry.bounds.x,n->geometry.bounds.y,n->geometry.bounds.w,n->geometry.bounds.h},SV_CURSOR_TARGET);
+    if(!target_button(n,l->toggle,v.target_interaction.manual?"p Automatic":"p Manual",enabled)||
+       !target_button(n,l->confirm,v.target_interaction.look?(v.roguelike?"x Inspect":"l Inspect"):"t Select",enabled&&(!v.target_interaction.look||v.target_interaction.manual))||
+       !target_button(n,l->close,v.target_interaction.look?"q Close":"q Cancel",!l->suspended))return false;
+    if(v.target_interaction.look&&(v.target_interaction.pointer_visible||
+       (v.target_interaction.cursor_visible&&v.target_interaction.cell_valid))){
+        int x=v.target_interaction.pointer_visible?v.target_interaction.pointer_x:v.target_interaction.cell_x;
+        int y=v.target_interaction.pointer_visible?v.target_interaction.pointer_y:v.target_interaction.cell_y;
+        if(x>=0&&x<n->geometry.columns&&y>=0&&y<n->geometry.rows){
+            if(!sv_map_selection_draw(n->renderer,&n->geometry,x,y))return false;
+        }
+    }
+    return true;
 }
 /* Local nonfatal notices share the existing map status-text treatment. They
  * are presentation state, never server messages or file/history sink input. */
@@ -114,25 +190,26 @@ static bool foreground(void *context,SvAppView view)
     /* Overview is a full primary and can cross the persistent right panel.
      * Keep its complete grid visible; the live history owner still draws its
      * separate surface above overview, below a server request child. */
-    SDL_FRect panel=view.map_interaction.overview?(SDL_FRect){0}:n->hud.messages;
-    return sv_overview_ui_locate(n->overview,view,n->renderer,n->text_font,
+    SDL_FRect panel=view.map_interaction.overview&&!view.target_interaction.active?(SDL_FRect){0}:n->hud.messages;
+    bool overview=view.target_interaction.active||
+        (sv_overview_ui_locate(n->overview,view,n->renderer,n->text_font,
         (SDL_FRect){n->geometry.bounds.x,n->geometry.bounds.y,n->geometry.bounds.w,n->geometry.bounds.h},ui_scale,sv_app_map_effects(n->app))&&
         sv_overview_ui_draw(n->overview,n->app,n->renderer,n->text_font,n->map_font,
-            n->graphics,view,ui_scale,n->filter)&&
-        sv_messages_ui_draw(n->messages,n->app,n->renderer,n->text_font,view,panel,n->map_area,ui_scale,n->hud.character_open);
+            n->graphics,view,ui_scale,n->filter));
+    return overview&&sv_messages_ui_draw(n->messages,n->app,n->renderer,n->text_font,view,panel,n->map_area,ui_scale,n->hud.character_open)&&target_draw(n,view);
 }
 static bool draw_scene(void *context,SvAppView view)
 {
     SvNativeMap *n=context;if(!n||view.generation!=sv_app_view(n->app).generation)return false;
     /* A new map primary replaces Character; closing it must not resurrect the
      * already-replaced primary. Server requests merely suspend this owner. */
-    if(view.map_interaction.overview||view.map_interaction.locate)n->hud.character_open=false;
+    if(!view.target_interaction.active&&(view.map_interaction.overview||view.map_interaction.locate))n->hud.character_open=false;
     float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
     if(!sv_hud_draw_scene_layered(&n->hud,n->renderer,n->text_font,view,n->preferences,scale,
         n->font_generation,background,n,foreground,n))return false;
     /* Overview lays out its own feedback band; other map contexts retain the
      * ordinary notice owner. Do not paint through the overview title. */
-    if(view.notice[0]&&!view.map_interaction.overview&&
+    if(view.notice[0]&&!view.map_interaction.overview&&!view.target_interaction.active&&
        !notice(n,view.notice,scale,n->geometry.bounds.y+8+(view.paused?24*scale:0)))return false;
     if(view.paused) {
         SDL_Surface *s=sv_font_render_surface(n->text_font,"Paused - press a key to continue",12,
@@ -151,9 +228,48 @@ bool sv_native_map_draw(void *context,SvAppView view)
     bool ok=draw_scene(context,view);
     bool input_prompt=view.paused || view.request.pending || view.quantity_active ||
         view.temporary.store_open || view.temporary.document_open || view.temporary.sell_pending;
-    sv_cursor_wait(n->renderer,!input_prompt && (view.quantity_completed || view.map_interaction.pending));
+    sv_cursor_wait(n->renderer,!input_prompt && (view.quantity_completed || view.map_interaction.pending||view.target_interaction.pending));
     sv_cursor_end(n->renderer);
     return ok;
+}
+static bool target_hit(SDL_FRect r,float x,float y)
+{return r.w>0&&r.h>0&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;}
+static bool target_event(SvNativeMap *n,SvAppView v,const SDL_Event *event)
+{
+    if(!v.target_interaction.active)return false;
+    sv_app_map_hover(n->app,v.generation,0,0,false);
+    if(event->type==SDL_EVENT_WINDOW_RESIZED||event->type==SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED){
+        (void)sv_app_target_cell(n->app,v.generation,-1,-1,false);n->target.valid=false;return false;
+    }
+    bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
+        event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
+    if(!pointer)return false;
+    SvTargetLayout *l=&n->target;
+    if(!n->focused||target_suspended(v)||!l->valid||l->suspended||
+       l->generation!=v.generation||l->epoch!=v.target_interaction.epoch||
+       (event->common.timestamp&&event->common.timestamp<l->entered_ns))return true;
+    bool click=event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event->button.button==SDL_BUTTON_LEFT;
+    if(!click&&event->type!=SDL_EVENT_MOUSE_MOTION)return true;
+    SDL_Window *window=SDL_GetRenderWindow(n->renderer);
+    float density=SDL_GetWindowPixelDensity(window),scale=sv_login_display_scale(window);
+    float x=(click?event->button.x:event->motion.x)*density;
+    float y=(click?event->button.y:event->motion.y)*density;
+    if(!click&&(target_hit(l->close,x,y)||target_hit(l->toggle,x,y)||target_hit(l->confirm,x,y)))return true;
+    if(!target_hit(l->close,x,y)&&!target_hit(l->toggle,x,y)&&!target_hit(l->confirm,x,y)){
+        int cell_x,cell_y;
+        const SvMessagesLayout *messages=sv_messages_ui_layout(n->messages);
+        if(!target_hit(messages->topline,x,y)&&sv_map_hit(&n->geometry,x/scale,y/scale,&cell_x,&cell_y))
+            n->request_result=sv_app_target_cell(n->app,v.generation,cell_x,cell_y,click);
+        return true;
+    }
+    SvTargetAction action;int direction=0;bool chosen=true;
+    if(target_hit(l->close,x,y))action=SV_TARGET_CANCEL;
+    else if(v.target_interaction.pending)return true;
+    else if(target_hit(l->toggle,x,y))action=SV_TARGET_TOGGLE;
+    else if(target_hit(l->confirm,x,y)&&(!v.target_interaction.look||v.target_interaction.manual))action=SV_TARGET_CONFIRM;
+    else chosen=false;
+    if(chosen)n->request_result=sv_app_target_action(n->app,v.generation,action,direction);
+    return true;
 }
 bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
 {
@@ -163,10 +279,18 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
     if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST||event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE){
         if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST){n->focused=false;}
         n->hud.pointer_known=false;
+        if(view.target_interaction.active)(void)sv_app_target_cell(n->app,view.generation,-1,-1,false);
         sv_app_map_hover(n->app,view.generation,0,0,false);
     }else if(event->type==SDL_EVENT_WINDOW_FOCUS_GAINED)n->focused=true;
     bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
         event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
+    if(view.target_interaction.active){
+        /* Server children own their controls above the suspended map owner;
+         * hidden history/Character regions never consume a target gesture. */
+        if(sv_hud_request_event(&n->hud,n->app,n->renderer,event,&n->request_result))return true;
+        if(target_event(n,view,event))return true;
+        return false;
+    }
     bool covered_feed=view.map_interaction.overview&&!sv_messages_ui_open(n->messages)&&pointer;
     if(!n->hud.character_open&&!covered_feed&&sv_messages_ui_event(n->messages,n->app,n->renderer,event)){
         if(sv_messages_ui_open(n->messages))n->hud.character_open=false;
@@ -212,9 +336,10 @@ SvResult sv_native_map_tick(SvNativeMap *n,uint64_t now)
 const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *n){return n?&n->geometry:NULL;}
 const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *n){return n?sv_overview_ui_layout(n->overview):NULL;}
 const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *n){return n?&n->hud.request:NULL;}
+const SvTargetLayout *sv_native_map_target_layout(const SvNativeMap *n){return n?&n->target:NULL;}
 
 bool sv_native_map_message_text_input(const SvNativeMap *n)
-{return n&&sv_messages_ui_open(n->messages);}
+{return n&&!sv_app_view(n->app).target_interaction.active&&sv_messages_ui_open(n->messages);}
 const SvMessagesLayout *sv_native_map_messages_layout(const SvNativeMap *n)
 {return n?sv_messages_ui_layout(n->messages):NULL;}
 const SvRecall *sv_native_map_recall(const SvNativeMap *n)

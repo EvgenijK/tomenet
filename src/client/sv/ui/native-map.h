@@ -6,6 +6,13 @@
 #include "ui/overview.h"
 #include "ui/messages.h"
 typedef struct SvNativeMap SvNativeMap;
+/* Presented target controls use output pixels and the same interaction epoch
+ * as keyboard input. No arbitrary cell-coordinate command is implied. */
+typedef struct {
+    uint64_t generation, epoch, entered_ns, completion_sequence;
+    bool valid, suspended;
+    SDL_FRect frame, head, description, close, toggle, confirm, directions[10];
+} SvTargetLayout;
 /* Apply effective local options exactly once, before the first network
  * map/effect input. Reapplying the base palette would reset server colours. */
 SvResult sv_native_map_configure_effects(SvApp *,const SvSettingsConfig *,
@@ -27,4 +34,5 @@ const SvRecall *sv_native_map_recall(const SvNativeMap *);
 const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *);
 const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *);
 const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *);
+const SvTargetLayout *sv_native_map_target_layout(const SvNativeMap *);
 #endif

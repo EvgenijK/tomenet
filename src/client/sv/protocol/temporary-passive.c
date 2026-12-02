@@ -30,7 +30,7 @@ static SvResult text(const unsigned char *bytes, size_t available, size_t *at,
 bool sv_temporary_passive_supports(unsigned char type)
 {
     switch (type) {
-    case PKT_SPELL_INFO: case PKT_FLOOR: case PKT_TARGET_INFO: case PKT_SOUND:
+    case PKT_SPELL_INFO: case PKT_FLOOR: case PKT_SOUND:
     case PKT_ITEM_NEWEST: case PKT_BEEP: case PKT_PARTY_STATS:
     case PKT_INVEN_WIDE: case PKT_ACCOUNT_INFO: case PKT_WARNING_BEEP:
     case PKT_MUSIC_VOL: case PKT_WHATS_UNDER_YOUR_FEET: case PKT_EQUIP_WIDE:
@@ -70,14 +70,6 @@ SvResult sv_temporary_passive_decode(const int version[6], const void *data,
         NEED(size); at += size; break;
     }
     case PKT_ITEM_NEWEST_2ND: NEED(4); at += 4; break;
-    case PKT_TARGET_INFO: {
-        const int wide[6] = {4,9,0,1,0,0};
-        NEED(2); at += 2;
-        status = text(bytes, available, &at,
-            compare(version, wide) >= 0 ? MSG_LEN : MAX_CHARS, result.text);
-        result.kind = SV_TEMP_TEXT;
-        break;
-    }
     case PKT_WHATS_UNDER_YOUR_FEET: {
         const int wide[6] = {4,7,4,1,0,0};
         NEED(3); at += 3;

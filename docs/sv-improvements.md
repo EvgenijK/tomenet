@@ -2226,3 +2226,134 @@ parent. Не менять retention и не переоткрывать приё�
 **Необходимые проверки:** тот же scoped actual-server software/OpenGL flow
 с возвратом в overview; адресный native capture скрытой панели, отсутствия
 stale hits и открытия/закрытия history поверх overview. Новая suite не нужна.
+
+## SV-IMP-019 — Исследовать server TARGET_INFO при явном выборе цели
+
+**Проблема:** source review C018 обнаружил, что `target_set` инициализирует
+`flag = autotarget`, а отправка описания выбранного monster/player условна по
+`flag`. При явном hostile browsing актуальный TARGET_INFO может отсутствовать.
+Это статическое наблюдение, runtime дефект этим анализом не подтверждён.
+
+**Затронутый код:** `src/server/xtra2.c:14710` (`autotarget`, `target_set`),
+ветви `Send_target_info` около14890–14935; соответствующие `Receive_target`
+и клиентский `cmd_target`.
+
+**Предложение:** отдельно воспроизвести поведение при нескольких кандидатах,
+уточнить назначение подавления описаний и при необходимости согласовать
+исправление server browsing/рассылки. Не добавлять обязательный ACK или
+оптимистический client-side выбор в рамках C018.
+
+**Статус:** предложено отдельно2026-12-01; вне реализации C018. Сервер и
+legacy client не изменялись. Связанный контракт —
+[C018 baseline](tasks/c018/source-contract.md).
+
+**Необходимые проверки:** при отдельной работе — actual server init,
+навигация между несколькими hostile candidates, confirm/cancel и autotarget;
+проверить authoritative target identity и description, отсутствие wire и
+gameplay regressions. Объём дополнительных проверок согласовать заранее.
+
+## SV-IMP-020 — Локализовать правила target/look interaction в SV input owner
+
+**Проблема:** реализация C018 добавляет частные правила target/look в
+`app.c`: выбор действий, режимов, завершения и interpretation клавиш. Изменение
+этих правил требует знания деталей в application assembly. Standards review
+отметил это как организационное наблюдение, не подтверждённый игровой дефект.
+
+**Затронутый код:** `src/client/sv/app.c`: `pump_target`,
+`sv_app_target_action`, target/look ветка `physical_input`;
+`src/client/sv/session/target.h`, `docs/adr/0003-explicit-module-connections.md`.
+
+**Предложение:** при отдельной работе с interaction скрыть частную state machine
+за небольшим SV-local input интерфейсом; app оставить явную связь с protocol,
+session и lifecycle. Не менять behavior baseline и не выделять общий legacy
+слой ради устранения дублирования. Готовую semantic cell projection передавать
+UI, сохраняя исходные server coordinates для точного представления данных.
+
+**Статус:** предложено отдельно2026-12-01 при review C018; перенос state machine
+не включён в текущую реализацию. Адресные исправления текущих функциональных
+дефектов выполняются в C018 независимо от этой записи.
+
+**Необходимые проверки:** при отдельном переносе — существующие production core
+cases target/friendly/look, output pressure/cancel и request restoration,
+адресный native input/local-server сценарий без изменения exact wire bytes.
+Расширение проверок согласовать заранее.
+
+## SV-IMP-021 — Проверить target confirm при пустом списке кандидатов сервера
+
+**Проблема:** первый actual-server прогон C018 не смог создать hostile fixture
+на защищённой клетке Inn (`place_monster_aux` вернул8). При нуле candidates
+последующий target confirm5 всё же дал положительный `target_who`; это не было
+принято как доказательство корректного захвата. `target_set` записывает
+`target_idx[m]` при confirm без проверки непустого актуального списка.
+
+**Затронутый код:** `src/server/xtra2.c:target_set`, особенно присваивание
+`target_who/target_col/target_row` около14935; production caller `do_cmd_target`.
+Fixture failure и наблюдения сохранены в `.scratch/sv-c018/actual-server/r1/`.
+
+**Предложение:** отдельно воспроизвести confirm при пустом/устаревшем списке,
+проверить lifetime target arrays и при необходимости согласовать server fix,
+сохраняющий допустимые acquired/stationary/autotarget сценарии. Не менять
+server targeting из SV и не угадывать availability по raster карты.
+
+**Статус:** обнаружено2026-12-01 в C018; server исправление предложено отдельно,
+в текущую реализацию не включено. Scratch fixture исправляется через реальные
+server setup paths; исходный failed результат не переписывается как PASS.
+
+**Необходимые проверки:** actual server без кандидатов, с исчезнувшим между
+init/confirm кандидатом, с корректным hostile/acquired/stationary target;
+наблюдать target identity и enclosing action semantics. Объём согласовать
+перед отдельной реализацией.
+
+## SV-IMP-022 — Серверный контракт для automatic hover по доступным целям
+
+**Проблема:** пользователь2026-12-01 выбрал automatic hover по существующим
+доступным целям с игнорированием пустых клеток и без включения manual.
+Текущий protocol даёт directional target/look и один TARGET_INFO, не candidate
+list с eligibility/coordinates или select-by-cell. Explicit hostile browsing
+в `target_set` подавляет descriptions через `flag=autotarget`; glyphs карты
+не позволяют безопасно вывести targetability/identity. Простое переключение
+в manual выбирало бы stationary position и меняло требуемую семантику.
+
+**Затронутый код:** `src/server/xtra2.c:target_set`, `src/server/cmd3.c:do_cmd_look`,
+`src/server/nserver.c:Receive_target/Receive_look/Send_target_info`,
+`src/common/pack.h`, SV protocol/session/target interaction и native pointer UI.
+Связано с SV-IMP-019, но доступный список и точный выбор шире рассылки описания.
+
+**Предложение:** отдельно определить compatible opt-in contract: authoritative
+candidate identity/position/availability с generation/revision и точный запрос
+выбора, проверяемый сервером. Без поддержки старого/публичного сервера сохранять
+keyboard baseline и явный manual pointer; не изображать raster-derived
+кандидатов как проверенные сервером. Конкретный packet/negotiation design пока
+не утверждён и не реализован.
+
+**Статус:** **не выполняется по решению пользователя2026-12-01**. Пользователь
+запретил server changes и снял доработку automatic hover. Вместо неё принято:
+auto игнорирует motion, ЛКМ включает manual с click-to-inspect/confirm. Это
+реализовано в SV; manual marker latency исправлена. Extension не входит в
+текущий scope и не считается обязательным последующим улучшением.
+
+**Необходимые проверки:** сейчас серверные проверки не назначены. Только при
+новом отдельном запросе — selectable/nonselectable сущности, пустые клетки,
+исчезновение/движение/LOS между hover и confirm, stale identity,
+cancel/request/reset и совместимость со старым сервером. Объём согласовать
+перед отдельной реализацией.
+
+## SV-IMP-023 — Публикация сборки при открытом клиенте
+
+**Проблема:** `makefile.sv` копирует собранный executable поверх `tomenet-sv`
+через `cp`. Если клиент открыт для ручного просмотра, Linux возвращает
+`Text file busy`; objects и внутренний executable уже новые, а файл запуска
+остаётся старым.
+
+**Затронутый код:** `src/makefile.sv`, recipe `shell`.
+
+**Предложение:** отдельно заменить публикацию на временный файл рядом с
+назначением и атомарный rename, сохранив permissions и штатные платформенные
+правила. Не менять текущую feature ради общего build улучшения.
+
+**Статус:** предложено отдельно 2026-12-01; makefile не изменялся. Для текущего
+исправления executable опубликован атомарно вручную, открытый клиент не закрыт.
+
+**Необходимые проверки:** Linux build при запущенном старом executable, успешный
+выход make, совпадение hash опубликованного и внутреннего executable, старый
+процесс продолжает работу. Объём других платформ согласовать отдельно.

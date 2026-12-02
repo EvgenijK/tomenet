@@ -782,7 +782,7 @@ static void controls_native_gestures(void)
 #include "login/creation/birth-interaction.h"
 static struct {
     bool enabled, name_started, name_submitted, mode_confirmed, prepared_visible, motd_acknowledged;
-    unsigned submitted_owners, stat_step;
+    unsigned submitted_owners, stat_step, motd_ready_frames;
     bool stat_selected;
     unsigned rendered_owners;
 } native_birth_driver;
@@ -865,6 +865,10 @@ bool __wrap_sv_endpoint_draw(SDL_Renderer *renderer,SvFont *font,const SvEndpoin
     }
     if(login && login->motd && native_birth_driver.mode_confirmed && !native_birth_driver.motd_acknowledged) {
         assert(!view->preparation_identity);
+        /* Preparation must not tear down the MOTD owner before its user acts.
+         * Wait through an identity-ready frame instead of replying on draw. */
+        if(getenv("SV_BIRTH_MOTD_GUARD") && (!capture_identity_ready ||
+           !native_birth_driver.motd_ready_frames++))return drawn;
         native_birth_driver.motd_acknowledged=true;native_birth_key(SDLK_SPACE,0);
     }
     if(login && login->overview && !native_birth_driver.name_started) {
@@ -1823,11 +1827,19 @@ int main(int argc, char **argv)
     if(getenv("SV_C014_LIFECYCLE")||c015_native_active())options.live_application=true;
     if(c015_native_active()){options.width=getenv("SV_C015_SMALL")?1024:1932;options.height=getenv("SV_C015_SMALL")?768:1208;}
     if(peer.mode==PEER_C013)options.live_map=true;
+    if(getenv("SV_BIRTH_MOTD_GUARD"))options.live_map=true;
     if (peer.mode == PEER_RETRY || peer.mode==PEER_C010 || peer.mode>=PEER_C011) {
         options.account = "Test";
         options.password = "pw";
     }
     int result = sv_endpoint_run(options);
+    if(getenv("SV_BIRTH_MOTD_GUARD")) {
+        fprintf(stderr,"Birth MOTD handoff result=%d phase=%d\n",result,outcome.phase);
+        assert(result==0 && !prepared && outcome.phase==SV_PREGAME_LIVE_HANDOFF);
+#ifdef SV_C011_TEST_WRAPPERS
+        assert(native_birth_driver.motd_ready_frames>=2 && native_birth_driver.motd_acknowledged);
+#endif
+    }
     if(getenv("SV_C015_PLAY_SILENT")) {
         fprintf(stderr,"C015 silent PLAY result=%d prepared=%d timeoutShown=%d phase=%d reason=%s\n",
             result,prepared!=NULL,c015_play_timeout_seen,outcome.phase,outcome.reason);

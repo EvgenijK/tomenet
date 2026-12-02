@@ -140,67 +140,38 @@ static SDL_Color colour(const SvMapRenderProvider *provider,const uint32_t *pale
     if(provider && provider->colour)return provider->colour(provider->context,attr,x,y,terrain);
     return palette?rgb(palette[attr%16]):(SDL_Color){255,255,255,255};
 }
-static bool stroke(SDL_Renderer *renderer,SDL_FRect rect,SDL_Color colour)
+bool sv_map_selection_draw(SDL_Renderer *renderer,const SvMapGeometry *g,int x,int y)
 {
-    if(rect.w<=0 || rect.h<=0)return true;
-    return SDL_SetRenderDrawColor(renderer,colour.r,colour.g,colour.b,colour.a) &&
-        SDL_RenderRect(renderer,&rect);
-}
-static int radius(const SvMapGeometry *g,float logical)
-{
-    /* A shadow cannot contribute beyond the complete map clip. Bounding the
-     * loop also avoids an unbounded conversion for invalid display metadata. */
-    return (int)fminf(fmaxf(g->bounds.w,g->bounds.h),ceilf(logical*g->output_scale));
-}
-static bool outer_glow(SDL_Renderer *renderer,SDL_FRect rect,int pixels,SDL_Color colour)
-{
-    for(int i=pixels;i>0;--i) {
-        float strength=1-(float)i/(pixels+1);
-        SDL_Color faded=colour;faded.a=(Uint8)(colour.a*strength*strength);
-        SDL_FRect ring={rect.x-i,rect.y-i,rect.w+2*i,rect.h+2*i};
-        if(!stroke(renderer,ring,faded))return false;
+    SDL_FRect cell=sv_map_cell_rect(g,x,y);
+    if(!renderer || cell.w<=0 || cell.h<=0)return false;
+    int width=(int)cell.w,height=(int)cell.h,shortest=SDL_min(width,height);
+    if(shortest<3)return true; /* No space for four corners and an open centre. */
+    int thickness=(int)fminf(fmaxf(1,roundf(g->output_scale)),SDL_max(1,shortest/8));
+    int outline=shortest>=9?SDL_max(1,thickness/2):0;
+    int horizontal=SDL_max(thickness,(width-2*outline)/4);
+    int vertical=SDL_max(thickness,(height-2*outline)/4);
+    SDL_FRect strokes[8];
+    for(int row=0;row<2;++row)for(int col=0;col<2;++col) {
+        float left=cell.x+(col?width-outline-horizontal:outline);
+        float top=cell.y+(row?height-outline-thickness:outline);
+        int i=2*(row*2+col);
+        strokes[i]=(SDL_FRect){left,top,horizontal,thickness};
+        left=cell.x+(col?width-outline-thickness:outline);
+        top=cell.y+(row?height-outline-vertical:outline);
+        strokes[i+1]=(SDL_FRect){left,top,thickness,vertical};
     }
+    /* The contrast under-stroke stays within this cell; sides and centre stay
+     * open. Draw after game visuals so bright terrain cannot hide selection. */
+    if(outline)for(int i=0;i<8;++i) {
+        SDL_FRect shadow={strokes[i].x-outline,strokes[i].y-outline,
+            strokes[i].w+2*outline,strokes[i].h+2*outline};
+        if(!fill(renderer,&shadow,(SDL_Color){9,12,11,255}))return false;
+    }
+    for(int i=0;i<8;++i)if(!fill(renderer,&strokes[i],(SDL_Color){255,255,255,255}))return false;
     return true;
 }
-static bool indicator(SDL_Renderer *r,const SvMapGeometry *g,SvMapIndicator v,bool target)
-{
-    if(!v.visible)return true;
-    SDL_FRect cell=sv_map_cell_rect(g,v.x,v.y);
-    if(cell.w<=0)return false;
-    if(target) {
-        /* HTML windows.css .throw-target-cell: independent contrast outline,
-         * cyan outer glow and white inset glow. These final-pixel gradient
-         * rings approximate the soft CSS shadows; CSS pixels are not an oracle. */
-        if(!outer_glow(r,cell,radius(g,11),(SDL_Color){32,236,242,96}))return false;
-        int contrast=radius(g,1);
-        for(int i=contrast;i>0;--i) {
-            SDL_FRect ring={cell.x-i,cell.y-i,cell.w+2*i,cell.h+2*i};
-            if(!stroke(r,ring,(SDL_Color){0,26,27,255}))return false;
-        }
-        if(!fill(r,&cell,(SDL_Color){24,239,244,46}))return false;
-        int inset=radius(g,7);
-        for(int i=0;i<inset && cell.w>2*i && cell.h>2*i;++i) {
-            float strength=1-(float)i/(inset+1);
-            SDL_FRect ring={cell.x+i,cell.y+i,cell.w-2*i,cell.h-2*i};
-            if(!stroke(r,ring,(SDL_Color){255,255,255,(Uint8)(102*strength*strength)}))return false;
-        }
-        SDL_SetRenderDrawColor(r,79,252,255,255);
-        int border=(int)fminf(fminf(cell.w,cell.h),fmaxf(1,roundf(2*g->output_scale)));
-        for(int i=0;i<border && cell.w>2*i && cell.h>2*i;++i) {
-            SDL_FRect inner={cell.x+i,cell.y+i,cell.w-2*i,cell.h-2*i};
-            if(!SDL_RenderRect(r,&inner))return false;
-        }
-        /* Same HTML crosshair role, clipped to the complete map bounds. */
-        float stroke=fmaxf(1,roundf(g->output_scale*2));
-        SDL_FRect vertical={cell.x+cell.w/2-stroke/2,cell.y-7*g->output_scale,stroke,cell.h+14*g->output_scale};
-        SDL_FRect horizontal={cell.x-6*g->output_scale,cell.y+cell.h/2-stroke/2,cell.w+12*g->output_scale,stroke};
-        if(!outer_glow(r,vertical,radius(g,5),(SDL_Color){40,255,255,96}) ||
-           !outer_glow(r,horizontal,radius(g,5),(SDL_Color){40,255,255,96}))return false;
-        return fill(r,&vertical,(SDL_Color){159,255,255,255}) && fill(r,&horizontal,(SDL_Color){159,255,255,255});
-    }
-    SDL_SetRenderDrawColor(r,89,246,239,230);
-    return SDL_RenderRect(r,&cell);
-}
+static bool indicator(SDL_Renderer *r,const SvMapGeometry *g,SvMapIndicator v)
+{return !v.visible || sv_map_selection_draw(r,g,v.x,v.y);}
 bool sv_map_renderer_draw(SvMapRenderer *owner,SDL_Renderer *renderer,const SvMap *map,const SvMapGeometry *g,
     SvFont *font,uint64_t generation,SvResourceFilter filter,const uint32_t palette[16],const SvMapRenderProvider *provider)
 {
@@ -248,8 +219,8 @@ bool sv_map_renderer_draw(SvMapRenderer *owner,SDL_Renderer *renderer,const SvMa
     /* Self state is retained for its future approved HTML visual; the rejected
      * historical A/B/C sketches do not become a new native self design. */
     SvMapIndicator target=sv_map_indicator(map,SV_MAP_TARGET);
-    if(ok && !target.visible)ok=indicator(renderer,g,sv_map_indicator(map,SV_MAP_HOVER),false);
-    if(ok)ok=indicator(renderer,g,target,true);
+    if(ok && !target.visible)ok=indicator(renderer,g,sv_map_indicator(map,SV_MAP_HOVER));
+    if(ok)ok=indicator(renderer,g,target);
     SDL_SetRenderDrawColor(renderer,r,gc,b,a);SDL_SetRenderDrawBlendMode(renderer,blend);
     SDL_SetRenderScale(renderer,sx,sy);SDL_SetRenderClipRect(renderer,clipped?&oldclip:NULL);
     return ok;

@@ -607,8 +607,27 @@ static void c017_abort_and_retry(void)
     assert(sv_app_step(a,32).result==SV_EVENT_OVERFLOW&&!sv_app_view(a).active);
     assert(sv_app_destroy(a)==SV_OK);
 }
+#include "target.inc"
+static void hover_empty_map_cell(void)
+{
+    for(int rows=22;rows<=44;rows+=22) {
+        SvApp *a=open_map(current,1,1,rows);uint64_t generation=sv_app_view(a).generation;
+        packet(a,cell(CHAR,13,rows-1,1,false,'.',6,0,0));
+        packet(a,cell(CHAR,13,rows,1,false,' ',0,0,0));
+        assert(sv_app_map_hover(a,generation,0,rows-2,true)==SV_OK);
+        assert(sv_map_indicator(sv_app_map(a),SV_MAP_HOVER).visible);
+        assert(sv_app_map_hover(a,generation,0,rows-1,true)==SV_OK);
+        assert(!sv_map_indicator(sv_app_map(a),SV_MAP_HOVER).visible);
+        /* The last row remains selectable when actual map content arrives. */
+        packet(a,cell(CHAR,13,rows,1,false,'.',6,0,0));
+        assert(sv_app_map_hover(a,generation,0,rows-1,true)==SV_OK);
+        assert(sv_map_indicator(sv_app_map(a),SV_MAP_HOVER).visible);
+        close_app(a);
+    }
+}
 int main(void)
 {
+    hover_empty_map_cell();
     split_widths();rows_and_retention();ordered_controls();effects_backpressure();failure_and_reset();
     legacy_status_row_cleanup();
     temporary_social_receive_stubs();
@@ -617,6 +636,7 @@ int main(void)
     sv_test_temporary_collections();
     sv_test_temporary_interactive();
     c017_abort_and_retry();
+    sv_test_target();
     temporary_effects_and_surfaces();
     puts("C013 production map ingress: PASS (width/RLE/two-mask/atomic/order/backpressure/reset)");
     return 0;

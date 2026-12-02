@@ -227,7 +227,7 @@ bool sv_protocol_supports_packet(unsigned char type)
     case PKT_REQUEST_ABORT: case PKT_KEEPALIVE: case PKT_END: case PKT_KEYPRESS:
     case PKT_PAUSE: case PKT_FLUSH: case PKT_CONFIRM: case PKT_SFLAGS:
     case PKT_PING: case PKT_CHAR_INFO: case PKT_TITLE: case PKT_STATE:
-    case PKT_INVENTORY_REV: return true;
+    case PKT_INVENTORY_REV: case PKT_TARGET_INFO: return true;
     default: return false;
     }
 }
@@ -260,6 +260,23 @@ SvResult sv_protocol_send_locate(SvProtocol *p,uint8_t direction)
     if(sv_protocol_output_capacity(p)<2)return SV_BACKPRESSURE;
     const unsigned char bytes[2]={PKT_LOCATE,direction};
     queue_bytes(p,bytes,sizeof(bytes));return SV_OK;
+}
+static SvResult send_target_direction(SvProtocol *p,unsigned char type,int direction,bool wide)
+{
+    if(!p || direction<0 || (direction>9 && (direction<128 || direction>137)))return SV_INVALID;
+    size_t size=wide?3u:2u;
+    if(sv_protocol_output_capacity(p)<size)return SV_BACKPRESSURE;
+    unsigned char bytes[3]={type,wide?(unsigned char)(direction>>8):(unsigned char)direction,
+        (unsigned char)direction};
+    queue_bytes(p,bytes,size);return SV_OK;
+}
+SvResult sv_protocol_send_target(SvProtocol *p,int direction,bool friendly)
+{ return send_target_direction(p,friendly?PKT_TARGET_FRIENDLY:PKT_TARGET,direction,true); }
+SvResult sv_protocol_send_look(SvProtocol *p,int direction)
+{
+    const int boundary[6]={4,4,9,3,0,0};
+    if(!p)return SV_INVALID;
+    return send_target_direction(p,PKT_LOOK,direction,identity_compare(p->report_version,boundary)>0);
 }
 static bool known_baseline_packet(unsigned char type)
 {
@@ -414,6 +431,21 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         if(!consumed || consumed>available)return SV_DECODE_ERROR;
         change->kind=SV_CHANGE_OVERVIEW;p->previous_type=type;
         Sockbuf_advance(in,(int)consumed);return SV_OK;
+    }
+    if(type==PKT_TARGET_INFO) {
+        if(available<4)return SV_WAITING;
+        const int boundary[6]={4,9,0,1,0,0};
+        size_t maximum=identity_compare(p->report_version,boundary)>=0?MSG_LEN:MAX_CHARS;
+        size_t count=available-3;if(count>maximum)count=maximum;
+        const unsigned char *source=(const unsigned char *)in->ptr;
+        const unsigned char *end=memchr(source+3,0,count);
+        if(!end)return count==maximum?SV_DECODE_ERROR:SV_WAITING;
+        size_t length=(size_t)(end-source-3);
+        change->kind=SV_CHANGE_TARGET;
+        change->target_message=false;
+        change->target=(SvTargetInfo){.available=true,.x=source[1],.y=source[2],.length=length};
+        memcpy(change->target.bytes,source+3,length+1);
+        p->previous_type=type;Sockbuf_advance(in,(int)(length+4));return SV_OK;
     }
     if(sv_temporary_passive_supports(type)) {
         SvTemporaryUpdate update={0};size_t consumed=0;

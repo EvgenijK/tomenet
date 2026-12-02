@@ -85,14 +85,17 @@ int main(void)
     uint64_t underlying=frame(renderer,&g.bounds);
     assert(sv_map_set_indicator(map,7,SV_MAP_TARGET,4,3,true));
     assert(sv_map_renderer_draw(owner,renderer,map,&g,font,1,SV_RESOURCE_NEAREST,palette,NULL));
-    assert(pixel(renderer,(int)(cell.x+cell.w/2),(int)(cell.y+cell.h/2))!=0x0000ff);
+    assert(pixel(renderer,(int)(cell.x+cell.w/2),(int)(cell.y+cell.h/2))==0x0000ff);
+    assert(pixel(renderer,(int)cell.x+1,(int)cell.y+1)==0xffffff);
+    assert(pixel(renderer,(int)(cell.x+cell.w/2),(int)cell.y+1)==0x0000ff);
+    assert(pixel(renderer,(int)cell.x+1,(int)(cell.y+cell.h/2))==0x0000ff);
     uint64_t target=frame(renderer,&g.bounds);
     assert(sv_map_renderer_draw(owner,renderer,map,&g,font,1,SV_RESOURCE_NEAREST,palette,NULL));
-    assert(frame(renderer,&g.bounds)==target); /* Repaint cannot accumulate shadow alpha. */
+    assert(frame(renderer,&g.bounds)==target); /* Repaint preserves the open marker. */
     assert(sv_map_set_indicator(map,7,SV_MAP_TARGET,4,3,false));
     assert(sv_map_renderer_draw(owner,renderer,map,&g,font,1,SV_RESOURCE_NEAREST,palette,NULL));
     assert(pixel(renderer,(int)(cell.x+cell.w/2),(int)(cell.y+cell.h/2))==0x0000ff);
-    assert(frame(renderer,&g.bounds)==underlying); /* Glow removal restores every neighbour. */
+    assert(frame(renderer,&g.bounds)==underlying); /* Marker removal restores the underlying map. */
     assert(sv_map_apply(map,7,5,3,SV_MAP_TERRAIN,&update));
     assert(sv_map_set_indicator(map,7,SV_MAP_HOVER,4,3,true));
     assert(sv_map_wipe(map,7,4,3,1,1));

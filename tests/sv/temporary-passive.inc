@@ -34,7 +34,6 @@ static void sv_test_temporary_passive(void)
     const int modern[6] = {4,9,4,0,0,0};
     const unsigned char spell[20] = {48};
     const unsigned char floor[2] = {49,7};
-    const unsigned char target[] = {53,4,5,'s','i','g','h','t',0};
     const unsigned char sound[29] = {54};
     const unsigned char newest[] = {145,255,255,255,255};
     const unsigned char page[] = {161};
@@ -51,7 +50,6 @@ static void sv_test_temporary_passive(void)
     sv_test_temporary_passive_frame(modern, bytes, sizeof(bytes), kind, text, value)
     PASSIVE_FRAME(spell, SV_TEMP_NONE, "", 0);
     PASSIVE_FRAME(floor, SV_TEMP_NONE, "", 0);
-    PASSIVE_FRAME(target, SV_TEMP_TEXT, "sight", 0);
     PASSIVE_FRAME(sound, SV_TEMP_NONE, "", 0);
     PASSIVE_FRAME(newest, SV_TEMP_NONE, "", 0);
     PASSIVE_FRAME(page, SV_TEMP_PAGE, "", 0);

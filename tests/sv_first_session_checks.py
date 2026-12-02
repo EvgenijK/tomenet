@@ -53,12 +53,16 @@ def native_transfer_check(mode='c010-transfer'):
             environment.pop('SDL_AUDIO_DEVICE_SAMPLE_FRAMES', None)
         if os.getenv('SV_C011_CAPTURE_DIR'):
             Path(os.environ['SV_C011_CAPTURE_DIR']).mkdir(parents=True, exist_ok=True)
-        command = [str(binary), str(profile), str(library), mode]
+        if mode == 'c011-birth-motd':
+            environment.update(SV_C014_LIFECYCLE='1', SV_BIRTH_MOTD_GUARD='1')
+        command = [str(binary), str(profile), str(library),
+                   'c011-birth' if mode == 'c011-birth-motd' else mode]
         metadata = {'buildCommand': build, 'command': command,
             'revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
             'dirtyState': subprocess.check_output(['git', 'status', '--short'], cwd=ROOT, text=True),
             'environment': {key: environment.get(key) for key in ('SDL_VIDEODRIVER', 'SDL_VIDEO_DRIVER',
                 'SDL_AUDIO_DEVICE_SAMPLE_FRAMES', 'SV_C011_CAPTURE_DIR',
+                'SV_C014_LIFECYCLE', 'SV_BIRTH_MOTD_GUARD',
                 'SDL_RENDER_DRIVER', 'SDL_AUDIODRIVER', 'SDL_AUDIO_DRIVER', 'TOMENET_SDL3_USER_PATH',
                 'TOMENET_PATH', 'DBUS_SESSION_BUS_ADDRESS',
                 'SV_C011_NATIVE_EVIDENCE' if c011 else 'SV_C010_NATIVE_EVIDENCE',
@@ -104,7 +108,7 @@ def native_transfer_check(mode='c010-transfer'):
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--case', choices=['c010-transfer', 'c011-preparation',
     'c011-initial-repair', 'c011-transfer-failure', 'c011-startup-quit', 'c011-cancel', 'c011-retry', 'c011-controls', 'c011-birth',
-    'c011-audio-enabled', 'c011-audio-missing-pack', 'c011-audio-no-device'])
+    'c011-audio-enabled', 'c011-audio-missing-pack', 'c011-audio-no-device', 'c011-birth-motd'])
 arguments = parser.parse_args()
 from sv_test_display import configure_display
 configure_display(default='headless')

@@ -81,6 +81,32 @@ STR поле79 bytes сохраняет решение Q1; late gameplay/macro c
 registration остаются отдельно. [C017 и задачи001–007 приняты пользователем](sv-stage-c017-acceptance.md)
 2026-12-01 после просмотра текущего клиента.
 
+C018: [состав этапа и задачи001–007](tasks/c018/README.md),
+[baseline и protocol contract](tasks/c018/source-contract.md),
+[текущие production seams и UX reference](tasks/c018/implementation-seams.md),
+[planning snapshot8 outcomes /20 obligations](tasks/c018/coverage.json).
+2026-12-01 три агента проанализировали target/inspection scope и подготовили
+задачи: TARGET_INFO state, hostile/manual/cancel, friendly one-shot, look,
+parent/router lifecycle, native map UI и evidence. [Блокирующих продуктовых
+вопросов для baseline scope не обнаружено](tasks/c018/questions.md).
+Существующий Look reference задаёт оформление; demo direct-cell/cache не
+заменяют серверную семантику. Отдельное server browsing наблюдение вынесено
+в [SV-IMP-019](sv-improvements.md#sv-imp-019--исследовать-server-target-info-при-явном-выборе-цели).
+Код и тесты не изменены, runtime evidence/приёмка не заявлены;
+canonical allocation, prerequisites и statuses сохранены.
+
+Позднее2026-12-01 C018 реализован агентами: [итоговое evidence](sv-c018-evidence.md)
+фиксирует Linux default production core и ASan/UBSan/LeakSanitizer PASS,
+actual local-server с двумя SV clients: OpenGL/small/rogue r3 и
+software/wide/normal r4, lawful hostile/friendly/stationary targets, exact wire
+и server consumption, Look без движения, C017 child/resume и resize.
+Независимые Spec/Standards и image review завершены; findings закрыты,
+source/object drift отсутствует. Неуспешные fixture attempts r1/r2 сохранены.
+2026-12-02 [C018 и задачи001–007 приняты пользователем](sv-stage-c018-acceptance.md)
+после ручных исправлений и успешного входа новым персонажем. Поздние
+gameplay/chat/macro/capture callers и canonical registration остаются отдельно;
+canonical allocation/statuses не изменены.
+
 ## Найденные доработки принятых этапов
 
 Решение пользователя2026-11-21: в уже принятые этапы новые работы не добавляются.

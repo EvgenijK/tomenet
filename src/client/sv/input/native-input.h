@@ -10,6 +10,7 @@ typedef struct {
     unsigned char paired_keypad_text;
     SDL_WindowID paired_window;
     uint64_t paired_map_epoch;
+    uint64_t paired_target_epoch;
     SvInputContext paired_context;
     SvResult last_result;
 } SvNativeInput;

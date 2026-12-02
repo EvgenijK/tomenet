@@ -12,6 +12,9 @@ typedef struct {
 bool sv_map_geometry(SvMapGeometry *,SDL_FRect area,float output_scale,int rows,int font_width,int font_height);
 bool sv_map_hit(const SvMapGeometry *,float logical_x,float logical_y,int *x,int *y);
 SDL_FRect sv_map_cell_rect(const SvMapGeometry *,int x,int y);
+/* Draw an open white corner marker in output pixels, inside the cell.
+ * Shares the map transform; caller owns renderer scale/clip and draw state. */
+bool sv_map_selection_draw(SDL_Renderer *,const SvMapGeometry *,int x,int y);
 typedef struct {
     void *context;
     /* 1 drawn, 0 font path, -1 failed; graphics owner retains actual resources. */

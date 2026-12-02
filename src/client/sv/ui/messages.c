@@ -35,6 +35,9 @@ struct SvMessagesUi {
     float scale;
     MessageProjection projections[256];
     size_t next_projection;
+    uint64_t target_text_revision,target_caption_revision;
+    bool target_description_visible;
+    char target_caption[SV_MESSAGE_BYTES],target_notice[160];
 };
 static bool fill(SDL_Renderer *r,SDL_FRect a,SDL_Color c)
 {return SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)&&SDL_RenderFillRect(r,&a);}
@@ -74,7 +77,7 @@ bool sv_messages_ui_editing(const SvMessagesUi *u){return u&&u->recall.open&&(u-
 const SvMessagesLayout *sv_messages_ui_layout(const SvMessagesUi *u){return u?&u->layout:NULL;}
 const SvRecall *sv_messages_ui_recall(const SvMessagesUi *u){return u?&u->recall:NULL;}
 static bool suspended(SvAppView v)
-{return v.paused||v.request.pending||v.quantity_active||v.temporary.store_open||v.temporary.document_open||v.temporary.sell_pending;}
+{return v.paused||v.request.pending||v.target_interaction.active||v.quantity_active||v.temporary.store_open||v.temporary.document_open||v.temporary.sell_pending;}
 static bool prepare(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font,float scale)
 {
     SvFontMetrics m;if(!sv_font_metrics(font,&m))return false;
@@ -389,7 +392,7 @@ static bool draw_history(SvMessagesUi *u,const SvMessageHistory *h)
 bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font,SvAppView v,SDL_FRect panel,SDL_FRect map,float scale,bool obscured)
 {
     if(!u||!app)return false;SvMessageHistory *h=sv_app_message_history(app);if(!h)return true;
-    if(u->generation!=v.generation){sv_recall_close(&u->recall);u->goto_query=false;u->scroll_drag=false;u->generation=v.generation;}
+    if(u->generation!=v.generation){sv_recall_close(&u->recall);u->goto_query=false;u->scroll_drag=false;u->generation=v.generation;u->target_text_revision=UINT64_MAX;}
     if(!prepare(u,app,r,font,scale))return false;
     u->layout.panel=panel;u->layout.suspended=suspended(v)||obscured;
     /* A covering primary may omit only the feed, retaining this history
@@ -400,19 +403,38 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
     panel_sync(u,h);
     if(!draw_panel(u,h))return false;
     u->layout.topline=(SDL_FRect){0};
-    if(!u->recall.open&&!v.map_interaction.overview&&!v.map_interaction.locate&&!suspended(v)){
+    if((!u->recall.open||v.target_interaction.active)&&!v.map_interaction.overview&&!v.map_interaction.locate&&(!suspended(v)||v.target_interaction.active)){
         SDL_FRect bar={map.x,map.y,map.w,SDL_min(map.h,32*scale)};u->layout.topline=bar;
         if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND)||!fill(r,bar,(SDL_Color){4,7,6,184})||
            !fill(r,(SDL_FRect){bar.x,bar.y+bar.h-scale,bar.w,scale},(SDL_Color){153,126,66,158}))return false;
-        if(v.message_topline_visible){
-            const MessageVisual *caption=visual(u,(const char*)v.message_topline.bytes,false,1,UINT64_MAX-v.message_topline.sequence,v.generation);
+        if(v.message_topline_visible||v.target_interaction.active){
+            const char *source=(const char*)v.message_topline.bytes;
+            uint64_t revision=UINT64_MAX-v.message_topline_revision;
+            if(v.target_interaction.active){
+                if(u->target_text_revision!=v.target_interaction.info.text_revision||
+                   u->target_description_visible!=v.target_interaction.description_visible||strcmp(u->target_notice,v.notice)){
+                    source=v.notice[0]?v.notice:v.target_interaction.description_visible?(const char*)v.target_interaction.info.text:"";
+                    snprintf(u->target_caption,sizeof(u->target_caption),"%s",source);
+                    /* Keep raw server bytes/history intact, omitting only the
+                     * legacy keyboard help in this native presentation. */
+                    char *hint=strstr(u->target_caption,"[<dir>");
+                    if(hint){char *end=strchr(hint,']');if(end)memmove(hint,end+1,strlen(end+1)+1);}
+                    u->target_text_revision=v.target_interaction.info.text_revision;
+                    u->target_description_visible=v.target_interaction.description_visible;
+                    snprintf(u->target_notice,sizeof(u->target_notice),"%s",v.notice);++u->target_caption_revision;
+                }
+                source=u->target_caption;revision=UINT64_MAX/2-u->target_caption_revision;
+            }
+            const MessageVisual *caption=visual(u,source,false,1,revision,v.generation);
             SDL_Rect clip={(int)(bar.x+12*scale),(int)bar.y,(int)SDL_max(1,bar.w-24*scale),(int)bar.h};SDL_SetRenderClipRect(r,&clip);
             size_t cols=SDL_max(1,(int)((bar.w-24*scale)/u->panel_cell_width));
             bool ok=glyph_run(u,caption,0,SDL_min(caption->count,cols),bar.x+12*scale,bar.y+(bar.h-u->panel_cell_height)/2,u->panel_cell_width,u->panel_cell_height);
             SDL_SetRenderClipRect(r,NULL);if(!ok)return false;
         }
     }
-    if(u->recall.open&&!draw_history(u,h))return false;
+    /* Targeting exposes the map while retaining the actual history/query
+     * owner, editor and scroll for restoration after the child returns. */
+    if(u->recall.open&&!v.target_interaction.active&&!draw_history(u,h))return false;
     u->layout.open=u->recall.open;u->layout.editing=sv_messages_ui_editing(u);
     if(!u->layout.suspended){
         if(u->recall.open){for(int i=0;i<SV_MESSAGES_KIND_COUNT;++i)sv_cursor_interactive(r,u->layout.modes[i]);sv_cursor_interactive(r,u->layout.close);sv_cursor_interactive(r,u->layout.find);sv_cursor_interactive(r,u->layout.mark);sv_cursor_interactive(r,u->layout.regex);sv_cursor_interactive(r,u->layout.latest);sv_cursor_region(r,u->layout.scrollbar,u->scroll_drag?SV_CURSOR_GRABBING:SV_CURSOR_INTERACTIVE);}
@@ -494,7 +516,7 @@ static void open_history(SvMessagesUi *u,SvApp *app,const SvMessageHistory *h,Sv
 bool sv_messages_ui_event(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,const SDL_Event *e)
 {
     if(!u||!app||!e)return false;SvAppView v=sv_app_view(app);SvMessageHistory *h=sv_app_message_history(app);if(!h)return false;
-    if(u->generation!=v.generation){sv_recall_close(&u->recall);u->goto_query=false;u->scroll_drag=false;u->generation=v.generation;}
+    if(u->generation!=v.generation){sv_recall_close(&u->recall);u->goto_query=false;u->scroll_drag=false;u->generation=v.generation;u->target_text_revision=UINT64_MAX;}
     if(e->type==SDL_EVENT_RENDER_DEVICE_RESET){sv_messages_ui_reset(u);return false;}
     if(suspended(v)){u->input_suspended=true;u->scroll_drag=false;return false;}
     if(u->input_suspended){if(u->recall.open)input_boundary(u);u->input_suspended=false;}
