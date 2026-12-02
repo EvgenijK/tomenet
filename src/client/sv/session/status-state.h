@@ -47,7 +47,12 @@ typedef struct {
     SvHudDepth depth;
 } SvHud;
 /* One complete decoded change; only the selected field is consumed. */
-typedef struct { SvHudField field; SvHud values; int stat_index; } SvHudUpdate;
+typedef struct {
+    SvHudField field;
+    SvHud values;
+    int stat_index;
+    bool stun_hides_movement;
+} SvHudUpdate;
 typedef enum { SV_STATUS_BODY_EFFECT, SV_STATUS_IDLE_EFFECT } SvStatusEffectKind;
 typedef struct {
     uint64_t generation, sequence;

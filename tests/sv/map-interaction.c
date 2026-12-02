@@ -200,7 +200,7 @@ static SvResult native_text(SvNativeInput *input,SvApp *app,const char *text)
 static SvResult native_key_mod(SvNativeInput *input,SvApp *app,SDL_Keycode keycode,
     SDL_Scancode scancode,bool repeat,SDL_Keymod mod)
 {
-    SDL_Event event={.type=SDL_EVENT_KEY_DOWN};event.key.key=keycode;
+    SDL_Event event={.type=SDL_EVENT_KEY_DOWN};event.key.timestamp=1;event.key.key=keycode;
     event.key.scancode=scancode;event.key.repeat=repeat;event.key.mod=mod;
     assert(sv_native_input(input,app,&event));return input->last_result;
 }
@@ -214,15 +214,25 @@ static void native_input_parity(void)
     char root[]="/tmp/sv-map-input-XXXXXX",user[256],file[512];assert(mkdtemp(root));
     snprintf(user,sizeof(user),"%s/user",root);assert(!mkdir(user,0700));
     snprintf(file,sizeof(file),"%s/input.prf",user);FILE *out=fopen(file,"w");
-    assert(out&&fputs("Y:rogue_like_commands\n",out)>=0&&!fclose(out));
+    /* Effective bindings from pref-sdl3.prf for Ctrl+Left and Ctrl+KP_6. */
+    assert(out&&fputs("Y:rogue_like_commands\n"
+        "A:\\e\\e\\\\+4\nP:^_N_FF51\\r\n"
+        "A:\\e\\e\\\\+6\nP:^_N_FF98\\r\n",out)>=0&&!fclose(out));
     SvPreferences *prefs=sv_preferences_create(root,NULL,NULL);assert(prefs);
     SvPreferenceContext context=sv_preferences_default_context();
     assert(sv_preferences_load(prefs,SV_OPTION_SHARED,"input.prf",SV_PREF_EXPLICIT,&context).status==SV_PREF_CLEAN);
     size_t cursor=0;assert(sv_app_keymap_preferences(app,prefs,&cursor,true)==SV_OK);
     SvNativeInput input;sv_native_input_begin(&input,app);input.map_entry_only=true;
-    assert(sv_app_map_entry_key(app,(const unsigned char *)"\\",1));
+    assert(sv_app_set_input_preferences(app,generation(app),prefs)==SV_OK);
+    assert(native_key_mod(&input,app,SDLK_LEFT,SDL_SCANCODE_LEFT,false,SDL_KMOD_CTRL)==SV_OK);
+    expect(app,72,4);
+    assert(native_text(&input,app,"o")==SV_OK);
+    assert(sv_app_view(app).direction.active);empty(app);
+    assert(native_key_mod(&input,app,SDLK_KP_6,SDL_SCANCODE_KP_6,false,SDL_KMOD_CTRL)==SV_OK);
+    assert(!sv_app_view(app).direction.active);expect(app,72,6);
+    assert(native_text(&input,app,"6")==SV_WAITING);empty(app); /* no paired WALK */
+    assert(sv_app_set_input_preferences(app,generation(app),NULL)==SV_OK);
     assert(native_text(&input,app,"\\")==SV_WAITING);
-    assert(sv_app_map_entry_key(app,(const unsigned char *)"L",1));
     assert(native_text(&input,app,"L")==SV_OK);expect(app,98,5);
     assert(native_key(&input,app,SDLK_UP,SDL_SCANCODE_UP,false)==SV_OK);expect(app,98,8);
     assert(native_key(&input,app,SDLK_UP,SDL_SCANCODE_UP,true)==SV_OK);expect(app,98,8);
@@ -251,10 +261,12 @@ static void native_input_parity(void)
     SvCommand command;assert(sv_app_take_command(app,generation(app),&command)==SV_WAITING);
     assert(native_text(&input,app,"^")==SV_WAITING);
     SDL_Event focus={.type=SDL_EVENT_WINDOW_FOCUS_LOST};assert(!sv_native_input(&input,app,&focus));
+    assert(native_text(&input,app,"W")==SV_STALE);empty(app);
+    focus.type=SDL_EVENT_WINDOW_FOCUS_GAINED;assert(!sv_native_input(&input,app,&focus));
     assert(native_text(&input,app,"W")==SV_WAITING);empty(app);
     assert(native_text(&input,app,"\\")==SV_WAITING);
     assert(native_key(&input,app,SDLK_ESCAPE,SDL_SCANCODE_ESCAPE,false)==SV_OK);
-    assert(native_text(&input,app,"L")==SV_WAITING);empty(app); /* rogue L after cancellation */
+    assert(native_text(&input,app,"L")==SV_OK);expect(app,71,6); /* Rogue run after bypass cancellation. */
     SDL_Event redraw={.type=SDL_EVENT_KEY_DOWN};redraw.key.key=SDLK_R;
     redraw.key.scancode=SDL_SCANCODE_R;redraw.key.mod=SDL_KMOD_CTRL;
     assert(sv_native_input(&input,app,&redraw)&&input.last_result==SV_OK);expect(app,111,0);

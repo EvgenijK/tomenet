@@ -35,12 +35,14 @@ typedef struct {
     bool open, regex, bell, evicted, following;
     SvMessageKind kind;
     uint64_t generation, epoch, revision, anchor;
-    size_t position, count, page_lines, horizontal;
+    size_t position, count, row_count, page_lines, horizontal;
     SvRecallQuery query;
     SvRecallChild child;
     char finder[SV_HISTORY_QUERY+1], mark[SV_HISTORY_QUERY+1], error[128];
-    /* Derived index rebuilt only when history changes. No borrowed ring data. */
+    /* Derived indices rebuilt on history changes. Each row starts at an
+     * occurrence offset below SV_HISTORY_SLOTS. */
     size_t ages[SV_HISTORY_SLOTS];
+    uint16_t row_starts[SV_HISTORY_SLOTS];
 } SvRecall;
 typedef struct {
     SvHistoryMessage occurrence;
@@ -61,6 +63,10 @@ SvResult sv_recall_sync(SvRecall *,const SvMessageHistory *);
 size_t sv_recall_count_since(SvRecall *,const SvMessageHistory *,uint64_t after_id);
 SvResult sv_recall_navigate(SvRecall *,const SvMessageHistory *,SvRecallNavigation);
 SvResult sv_recall_goto(SvRecall *,const SvMessageHistory *,size_t age);
+SvResult sv_recall_set_page_lines(SvRecall *,const SvMessageHistory *,size_t lines);
+size_t sv_recall_scroll_span(const SvRecall *);
+size_t sv_recall_scroll_row(const SvRecall *);
+SvResult sv_recall_scroll_to(SvRecall *,const SvMessageHistory *,size_t row);
 /* Key is a semantic baseline byte after physical-key processing. */
 SvResult sv_recall_key(SvRecall *,const SvMessageHistory *,unsigned char key);
 SvResult sv_recall_query_begin(SvRecall *,SvRecallQuery);

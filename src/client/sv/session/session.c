@@ -13,6 +13,10 @@ struct SvSession {
     SvOverview *overview;
     SvMapEffects *effects;
     SvMapCell direct[SV_MAP_BIG_ROWS][SV_MAP_COLUMNS];
+    unsigned char redraw_fields[SV_MAP_BIG_ROWS][SV_MAP_COLUMNS];
+    int redraw_last_row;
+    uint32_t redraw_solid_glyph;
+    bool batch_self;
     uint64_t map_generation, map_sequence;
     SvMapUpdate auxiliary[SV_MAP_AUX_CAPACITY];
     size_t auxiliary_head, auxiliary_count;
@@ -89,6 +93,12 @@ SvResult sv_session_take_map_aux(SvSession *s,SvMapUpdate *out)
 }
 static bool main_cell(const SvSession *s,int x,int y)
 { return x>=13 && x<13+SV_MAP_COLUMNS && y>=1 && y<1+sv_map_rows(s->map); }
+enum { SV_REDRAW_SOLID=8 };
+static void reset_map_redraw(SvSession *s)
+{
+    s->redraw_last_row=0;
+    s->batch_self=false;
+}
 static SvResult apply_map(SvSession *s,const SvMapUpdate *u)
 {
     if(!s->map || !u->count || u->count>SV_MAP_WIRE_COLUMNS ||
@@ -113,6 +123,16 @@ static SvResult apply_map(SvSession *s,const SvMapUpdate *u)
         aux.generation=s->map_generation;aux.sequence=sequence;
         s->auxiliary[(s->auxiliary_head+s->auxiliary_count)%SV_MAP_AUX_CAPACITY]=aux;
         ++s->auxiliary_count;
+    }
+    /* A server viewport redraw starts with the first map row. Its candidate
+     * cells stay eligible through the typed status packets up to DEPTH or END,
+     * including when the same server batch spans several transport reads. */
+    if(u->row && main_cell(s,13,u->y)) {
+        if(u->y==1) {
+            memset(s->redraw_fields,0,sizeof(s->redraw_fields));
+            s->redraw_solid_glyph=u->solid_glyph;
+        }
+        if(u->y==s->redraw_last_row+1 || u->y==1)s->redraw_last_row=u->y;
     }
     for(unsigned i=0;i<u->count;i++) {
         int x=u->row?(int)i:u->x,y=u->y;
@@ -140,12 +160,44 @@ static SvResult apply_map(SvSession *s,const SvMapUpdate *u)
                 .attribute=0,.present=true};
             fields|=SV_MAP_TERRAIN;
         }
+        if(s->redraw_last_row && (!u->row || u->y==s->redraw_last_row)) {
+            unsigned char *fresh=&s->redraw_fields[y][x];
+            *fresh|=SV_MAP_FOREGROUND;
+            if(u->two_mask)*fresh|=cell->terrain.present?SV_MAP_TERRAIN:SV_REDRAW_SOLID;
+        }
         /* All coordinates/fields have been prevalidated. A complete row is
          * committed within this one owner-thread input, with no callbacks. */
         (void)sv_map_apply(s->map,s->map_generation,x,y,fields,&next);
-        if(cell->self)(void)sv_map_set_indicator(s->map,s->map_generation,SV_MAP_SELF,x,y,true);
+        if(cell->self) {
+            s->batch_self=true;
+            (void)sv_map_set_indicator(s->map,s->map_generation,SV_MAP_SELF,x,y,true);
+        }
     }
     return SV_OK;
+}
+static void replace_world_map(SvSession *s)
+{
+    if(!s->map)return;
+    SvMapIndicator self=sv_map_indicator(s->map,SV_MAP_SELF);
+    int rows=sv_map_rows(s->map);
+    bool keep_self=s->redraw_last_row && s->batch_self && self.visible &&
+        (s->redraw_fields[self.y][self.x]&SV_MAP_FOREGROUND);
+    if(!s->redraw_last_row)(void)sv_map_wipe(s->map,s->map_generation,0,0,SV_MAP_COLUMNS,rows);
+    else {
+        for(int y=0;y<rows;++y)for(int x=0;x<SV_MAP_COLUMNS;++x) {
+            unsigned fresh=s->redraw_fields[y][x];
+            SvMapCell replacement={0};
+            unsigned replace=SV_MAP_BACKGROUND | ((SV_MAP_TERRAIN|SV_MAP_FOREGROUND)&~fresh);
+            if((replace&SV_MAP_TERRAIN) && (fresh&SV_REDRAW_SOLID))
+                replacement.terrain=(SvMapVisual){.glyph=s->redraw_solid_glyph,.present=true};
+            (void)sv_map_apply(s->map,s->map_generation,x,y,replace,&replacement);
+        }
+        (void)sv_map_set_indicator(s->map,s->map_generation,SV_MAP_TARGET,0,0,false);
+        (void)sv_map_set_indicator(s->map,s->map_generation,SV_MAP_HOVER,0,0,false);
+        if(!keep_self)(void)sv_map_set_indicator(s->map,s->map_generation,SV_MAP_SELF,0,0,false);
+    }
+    memset(s->direct,0,sizeof(s->direct));
+    sv_overview_close(s->overview,s->map_generation);
 }
 SvResult sv_session_set_character_setup(SvSession *s, const SvContactSetup *setup)
 {
@@ -173,6 +225,39 @@ SvTitle sv_session_title(const SvSession *s)
 { return s ? s->title : (SvTitle){0}; }
 SvMovementState sv_session_movement(const SvSession *s)
 { return s ? s->movement : (SvMovementState){0}; }
+static SvActivityDisplay movement_display(SvMovementUpdate update)
+{
+    switch (update.paralyzed) {
+    case 0:
+        if (update.searching) return SV_ACTIVITY_SEARCHING;
+        if (update.resting) return SV_ACTIVITY_RESTING;
+        return SV_ACTIVITY_CLEAR;
+    case 2: return SV_ACTIVITY_STASIS;
+    case 3: return SV_ACTIVITY_SUSPENDED;
+    default: return SV_ACTIVITY_PARALYZED;
+    }
+}
+static void apply_stun_activity(SvMovementState *movement, int stun, bool hides_movement)
+{
+    if (!hides_movement) {
+        /* Older servers send both fields and the packets share a display slot. */
+        movement->display = stun ? SV_ACTIVITY_STUNNED : SV_ACTIVITY_CLEAR;
+        return;
+    }
+    if (stun) {
+        /* An ordinary stun frame would be suppressed during actual paralysis.
+         * Suspension is separate and can still be shown through ordinary stun. */
+        movement->current = false;
+        if (stun > 100 || movement->display != SV_ACTIVITY_SUSPENDED)
+            movement->display = SV_ACTIVITY_STUNNED;
+    } else if (movement->display == SV_ACTIVITY_STUNNED ||
+               movement->display == SV_ACTIVITY_PARALYZED ||
+               movement->display == SV_ACTIVITY_STASIS) {
+        /* Clearing stun supplies no fresh search or rest values. */
+        movement->current = false;
+        movement->display = SV_ACTIVITY_UNKNOWN;
+    }
+}
 SvInventoryRevision sv_session_inventory_revision(const SvSession *s)
 { return s ? s->inventory_revision : (SvInventoryRevision){0}; }
 SvTemporaryData sv_session_temporary_data(const SvSession *s)
@@ -384,8 +469,9 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
             applied.result = SV_EVENT_OVERFLOW; break;
         }
         s->movement = (SvMovementState){.revision = s->movement.revision + 1,
-            .available = true, .paralyzed = change->movement.paralyzed,
-            .searching = change->movement.searching, .resting = change->movement.resting};
+            .available = true, .current = true, .paralyzed = change->movement.paralyzed,
+            .searching = change->movement.searching, .resting = change->movement.resting,
+            .display = movement_display(change->movement)};
         break;
     case SV_CHANGE_INVENTORY_REV:
         /* The protocol owner preflights and queues the mandatory ACK before
@@ -412,7 +498,20 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         applied.result=s->effects?sv_map_effects_apply(s->effects,s->map_generation,&change->rendering):SV_INVALID;break;
     case SV_CHANGE_HUD: {
         uint64_t before=s->status_effect_sequence;
+        const SvHudDepth *incoming=&change->hud.values.depth, *current=&s->hud.depth;
+        bool new_location=change->hud.field==SV_HUD_DEPTH && sv_hud_has(&s->hud,SV_HUD_DEPTH) &&
+            (incoming->x!=current->x || incoming->y!=current->y || incoming->z!=current->z);
         applied.result=apply_hud(s,&change->hud);
+        if (applied.result == SV_OK && change->hud.field == SV_HUD_STUN)
+            apply_stun_activity(&s->movement, s->hud.stun, change->hud.stun_hides_movement);
+        if(applied.result==SV_OK && change->hud.field==SV_HUD_DEPTH) {
+            if(new_location) {
+                replace_world_map(s);
+                s->target=(SvTargetInfo){.revision=s->target.revision};
+                applied.location_changed=true;
+            }
+            reset_map_redraw(s);
+        }
         if(applied.result==SV_OK && s->status_effect_sequence!=before)
             applied.status_occurrence=s->status_effect_sequence;
         break;
@@ -457,15 +556,17 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
             s->temporary_data.account_available=true;
             s->temporary_data.account_flags=(int16_t)change->temporary.value;
             break;
-        case SV_TEMP_TEXT: case SV_TEMP_PAGE: case SV_TEMP_WARNING:
+        case SV_TEMP_PAGE:
+            /* Legacy paging is an audio event. Its live recipient belongs to C050. */
+            break;
+        case SV_TEMP_TEXT: case SV_TEMP_WARNING:
         case SV_TEMP_MACRO_FAILURE: case SV_TEMP_OVERVIEW:
         case SV_TEMP_EXPORT: case SV_TEMP_GUIDE: {
             if(!memchr(change->temporary.text,0,sizeof(change->temporary.text))) {
                 applied.result=SV_INVALID;break;
             }
             const char *text=change->temporary.text;
-            if(change->temporary.kind==SV_TEMP_PAGE)text="Server page received.";
-            else if(change->temporary.kind==SV_TEMP_WARNING)text="Server warning received.";
+            if(change->temporary.kind==SV_TEMP_WARNING)text="Server warning received.";
             else if(change->temporary.kind==SV_TEMP_MACRO_FAILURE) {
                 if(s->temporary_data.macro_failure_sequence==UINT64_MAX) {
                     applied.result=SV_EVENT_OVERFLOW;break;
@@ -512,8 +613,10 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         default:break;
         }
         break;
-    case SV_CHANGE_CONFIRM:
     case SV_CHANGE_NOOP:
+        if(change->batch_end)reset_map_redraw(s);
+        break;
+    case SV_CHANGE_CONFIRM:
     case SV_CHANGE_PAUSE:
     case SV_CHANGE_FLUSH: break;
     case SV_CHANGE_SERVER_FLAGS:

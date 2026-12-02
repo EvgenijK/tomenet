@@ -39,6 +39,22 @@ SvResult sv_protocol_send_ping(SvProtocol *protocol);
  * gameplay unknown-packet recovery. This reports actual decoder coverage. */
 bool sv_protocol_supports_packet(unsigned char type);
 SvResult sv_protocol_redraw(SvProtocol *protocol);
+typedef enum {
+    SV_DIRECTIONAL_NONE, SV_DIRECTIONAL_WALK, SV_DIRECTIONAL_RUN,
+    SV_DIRECTIONAL_TUNNEL, SV_DIRECTIONAL_OPEN, SV_DIRECTIONAL_CLOSE,
+    SV_DIRECTIONAL_BASH, SV_DIRECTIONAL_DISARM
+} SvDirectionalAction;
+SvResult sv_protocol_send_directional(SvProtocol *, SvDirectionalAction, int direction);
+typedef enum {
+    SV_ACTIVITY_NONE, SV_ACTIVITY_STAND, SV_ACTIVITY_STAND_ONE, SV_ACTIVITY_SEARCH,
+    SV_ACTIVITY_SEARCH_MODE, SV_ACTIVITY_REST, SV_ACTIVITY_STOP_SEARCH
+} SvActivityAction;
+SvResult sv_protocol_send_activity(SvProtocol *, SvActivityAction);
+typedef enum {
+    SV_COMMAND_CLEAR_NONE, SV_COMMAND_CLEAR_ACTIONS, SV_COMMAND_CLEAR_BUFFER
+} SvCommandClearAction;
+SvResult sv_protocol_send_command_clear(SvProtocol *, SvCommandClearAction);
+SvResult sv_protocol_send_stair(SvProtocol *, bool ascend, bool clear_buffer);
 /* Ordered, once-only two-byte map actions; BACKPRESSURE changes no output. */
 SvResult sv_protocol_send_map(SvProtocol *, uint8_t mode);
 SvResult sv_protocol_send_locate(SvProtocol *, uint8_t direction);

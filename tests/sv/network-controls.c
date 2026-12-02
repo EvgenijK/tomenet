@@ -34,22 +34,19 @@ static void pause_input_and_present(SvApp *app, SvNativeControls *controls, Draw
     const unsigned char pause = 58;
     assert(sv_app_receive(app,gen,&pause,1) == SV_OK);
     flags(app,gen,4);
-    uint64_t old = SDL_GetTicksNS();
+    SDL_Event event = text(1);
+    assert(SDL_PeepEvents(&event,1,SDL_ADDEVENT,0,0)==1);
     assert(sv_native_controls_step(controls,app,16).processed == 3);
     assert(state->draws == 1 && state->flags[0] == 3);
     assert(sv_app_view(app).server_flags[0] == 4 && sv_app_view(app).paused);
     assert(sv_app_view(app).request.pending);
-    SDL_Event event = text(old);
-    assert(sv_native_input(controls->input,app,&event));
-    assert(controls->input->last_result == SV_STALE && sv_app_view(app).paused);
+    assert(!SDL_HasEvent(SDL_EVENT_TEXT_INPUT));
     assert(sv_app_dispatch_input(app,1).dispatched == 0);
-    SDL_Delay(1);
-    event = text(SDL_GetTicksNS());
+    assert(SDL_PeepEvents(&event,1,SDL_ADDEVENT,0,0)==1);
     assert(sv_native_input(controls->input,app,&event));
     assert(controls->input->last_result == SV_OK && !sv_app_view(app).paused);
     assert(sv_app_view(app).request.pending); /* acknowledgement is not its answer */
-    assert(sv_native_input(controls->input,app,&event));
-    assert(controls->input->last_result == SV_STALE);
+    assert(!SDL_HasEvent(SDL_EVENT_TEXT_INPUT));
     unsigned char output[32];
     assert(sv_app_take_output(app,gen,output,sizeof(output)).result == SV_WAITING);
     /* A quantity draft survives pause and acknowledgement cannot edit it. */
@@ -60,7 +57,6 @@ static void pause_input_and_present(SvApp *app, SvNativeControls *controls, Draw
     assert(sv_app_quantity_text(app,gen,"12") == SV_OK);
     assert(sv_app_receive(app,gen,&pause,1) == SV_OK);
     assert(sv_native_controls_step(controls,app,1).processed == 1);
-    SDL_Delay(1); event = text(SDL_GetTicksNS());
     assert(sv_native_input(controls->input,app,&event) && controls->input->last_result == SV_OK);
     SvQuantity quantity = sv_app_quantity_view(app,gen);
     assert(quantity.active && !strcmp(quantity.field.bytes,"12"));
@@ -70,12 +66,11 @@ static void pause_input_and_present(SvApp *app, SvNativeControls *controls, Draw
     assert(sv_app_receive(app,gen,pauses,sizeof(pauses)) == SV_OK);
     assert(sv_native_controls_step(controls,app,16).processed == 2);
     uint64_t sequence = sv_app_view(app).pause_sequence;
-    SDL_Delay(1); event = text(SDL_GetTicksNS());
+    assert(SDL_PeepEvents(&event,1,SDL_ADDEVENT,0,0)==1);
     assert(sv_native_input(controls->input,app,&event));
     assert(sv_app_view(app).paused && sv_app_view(app).pause_sequence == sequence+1);
     assert(sv_app_ack_pause(app,gen,sequence) == SV_STALE);
-    assert(sv_native_input(controls->input,app,&event) && controls->input->last_result == SV_STALE);
-    SDL_Delay(1); event = text(SDL_GetTicksNS());
+    assert(!SDL_HasEvent(SDL_EVENT_TEXT_INPUT));
     assert(sv_native_input(controls->input,app,&event) && !sv_app_view(app).paused);
 }
 static void flush_submission_and_pacing(SvApp *app, SvNativeControls *controls, Draw *state)

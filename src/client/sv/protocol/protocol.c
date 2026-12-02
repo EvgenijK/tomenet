@@ -247,6 +247,80 @@ SvResult sv_protocol_redraw(SvProtocol *p)
     queue_bytes(p, bytes, sizeof(bytes));
     return SV_OK;
 }
+SvResult sv_protocol_send_directional(SvProtocol *p,SvDirectionalAction action,int direction)
+{
+    if(!p||direction<1||direction>11)return SV_INVALID;
+    unsigned char packet;
+    switch(action) {
+    case SV_DIRECTIONAL_WALK: packet=PKT_WALK;break;
+    case SV_DIRECTIONAL_RUN: packet=PKT_RUN;break;
+    case SV_DIRECTIONAL_TUNNEL: packet=PKT_TUNNEL;break;
+    case SV_DIRECTIONAL_OPEN: packet=PKT_OPEN;break;
+    case SV_DIRECTIONAL_CLOSE: packet=PKT_CLOSE;break;
+    case SV_DIRECTIONAL_BASH: packet=PKT_BASH;break;
+    case SV_DIRECTIONAL_DISARM: packet=PKT_DISARM;break;
+    default:return SV_INVALID;
+    }
+    if(sv_protocol_output_capacity(p)<2)return SV_BACKPRESSURE;
+    const unsigned char bytes[2]={packet,(unsigned char)direction};
+    queue_bytes(p,bytes,sizeof(bytes));
+    return SV_OK;
+}
+static SvResult send_commands(SvProtocol *p, bool clear_buffer,
+                              const unsigned char *packets, size_t count)
+{
+    if (sv_protocol_output_capacity(p) < count + clear_buffer) return SV_BACKPRESSURE;
+    if (clear_buffer) {
+        const unsigned char clear = PKT_CLEAR_BUFFER;
+        queue_bytes(p, &clear, 1);
+    }
+    if (count) queue_bytes(p, packets, count);
+    return SV_OK;
+}
+static bool supports_clear_actions(const SvProtocol *p)
+{
+    const int clear_actions_after[6] = {4,4,5,10,0,0};
+    return identity_compare(p->report_version, clear_actions_after) > 0;
+}
+SvResult sv_protocol_send_command_clear(SvProtocol *p, SvCommandClearAction action)
+{
+    if (!p) return SV_INVALID;
+    switch (action) {
+    case SV_COMMAND_CLEAR_ACTIONS: {
+        const unsigned char packet = PKT_CLEAR_ACTIONS;
+        if (!supports_clear_actions(p)) return SV_OK;
+        return send_commands(p, false, &packet, 1);
+    }
+    case SV_COMMAND_CLEAR_BUFFER:
+        return send_commands(p, true, NULL, 0);
+    default:
+        return SV_INVALID;
+    }
+}
+SvResult sv_protocol_send_stair(SvProtocol *p, bool ascend, bool clear_buffer)
+{
+    if (!p) return SV_INVALID;
+    const unsigned char packet = ascend ? PKT_GO_UP : PKT_GO_DOWN;
+    return send_commands(p, clear_buffer, &packet, 1);
+}
+SvResult sv_protocol_send_activity(SvProtocol *p, SvActivityAction action)
+{
+    if (!p) return SV_INVALID;
+    unsigned char packet;
+    switch (action) {
+    case SV_ACTIVITY_STAND: packet = PKT_STAND; break;
+    case SV_ACTIVITY_STAND_ONE: packet = PKT_STAND_ONE; break;
+    case SV_ACTIVITY_SEARCH: packet = PKT_SEARCH; break;
+    case SV_ACTIVITY_SEARCH_MODE: packet = PKT_SEARCH_MODE; break;
+    case SV_ACTIVITY_REST: packet = PKT_REST; break;
+    case SV_ACTIVITY_STOP_SEARCH:
+        /* Discard the queued search before it can re-arm the active repeat. */
+        packet = PKT_CLEAR_ACTIONS;
+        return send_commands(p, true, &packet, supports_clear_actions(p) ? 1 : 0);
+    default: return SV_INVALID;
+    }
+    return send_commands(p, false, &packet, 1);
+}
 SvResult sv_protocol_send_map(SvProtocol *p,uint8_t mode)
 {
     if(!p || !p->map_configured || (mode&~0x1fu))return SV_INVALID;
@@ -505,6 +579,7 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         if(result==SV_WAITING && (size_t)in->len==SV_PROTOCOL_CAPACITY)return SV_INPUT_OVERFLOW;
         if(result!=SV_OK)return result;
         change->kind=SV_CHANGE_NOOP;
+        change->batch_end=false;
         p->previous_type=type;
         Sockbuf_advance(in,(int)consumed);
         return SV_OK;
@@ -561,6 +636,7 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         if (sv_protocol_output_capacity(p) < size) return SV_BACKPRESSURE;
         if (size) queue_bytes(p, packet, size);
         change->kind = SV_CHANGE_NOOP;
+        change->batch_end = false;
         p->previous_type = type;
         Sockbuf_advance(in, 1);
         return SV_OK;
@@ -609,6 +685,7 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
     case PKT_END:
     case PKT_KEYPRESS:
         change->kind = SV_CHANGE_NOOP;
+        change->batch_end = type == PKT_END;
         p->previous_type = type;
         Sockbuf_advance(in, 1);
         return SV_OK;
@@ -654,6 +731,7 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
             reply[1] = 1;
             p->output.len += (int)size;
             change->kind = SV_CHANGE_NOOP;
+            change->batch_end = false;
         } else {
             const unsigned char *fields = (const unsigned char *)in->ptr + 2;
             uint32_t id = ((uint32_t)fields[0] << 24) | ((uint32_t)fields[1] << 16) |

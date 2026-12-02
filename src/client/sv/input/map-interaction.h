@@ -30,6 +30,7 @@ typedef struct {
     uint64_t marker_revision;
 } SvMapInteraction;
 void sv_map_interaction_reset(SvMapInteraction *, uint64_t generation);
+void sv_map_interaction_location_changed(SvMapInteraction *);
 void sv_map_interaction_sync(SvMapInteraction *, const SvOverview *, SvHud);
 SvResult sv_map_interaction_action(SvMapInteraction *, SvOverview *, SvProtocol *,
     SvHud hud, int map_rows, SvMapAction, int x, int y);

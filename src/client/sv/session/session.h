@@ -45,10 +45,17 @@ typedef struct {
     bool available, ghost, winner;
     char text[SV_STATUS_TEXT];
 } SvTitle;
+typedef enum {
+    SV_ACTIVITY_UNKNOWN, SV_ACTIVITY_CLEAR, SV_ACTIVITY_SEARCHING, SV_ACTIVITY_RESTING,
+    SV_ACTIVITY_PARALYZED, SV_ACTIVITY_STASIS, SV_ACTIVITY_SUSPENDED, SV_ACTIVITY_STUNNED
+} SvActivityDisplay;
 typedef struct {
+    /* Revision and values record the last complete movement-state packet.
+     * Current is false while these values may be hidden by server policy. */
     uint64_t revision;
-    bool available;
+    bool available, current;
     int16_t paralyzed, searching, resting;
+    SvActivityDisplay display;
 } SvMovementState;
 typedef struct { int32_t value; bool available; } SvInventoryRevision;
 typedef enum { SV_CHANGE_HP, SV_CHANGE_MESSAGE, SV_CHANGE_KEY_REQUEST,
@@ -64,6 +71,7 @@ typedef struct {
 typedef struct {
     SvChangeKind kind;
     bool target_message; /* App supplies baseline target-history routing policy. */
+    bool batch_end; /* PKT_END is a silent boundary between server redraws. */
     union { SvHpUpdate hp; SvMessage message; SvKeyRequest request;
             uint32_t server_flags[4]; unsigned char confirmed_command;
             SvPingUpdate ping; SvCharacterIdentity identity; SvHudUpdate hud;
@@ -78,6 +86,7 @@ typedef struct {
     uint64_t message_occurrence; /* Zero denotes a cleared feed. */
     int message_chat;
     uint64_t status_occurrence; /* Zero unless this input appended body/idle work. */
+    bool location_changed; /* A complete DEPTH replaced known world coordinates. */
 } SvSessionChange;
 /* Session owns the map/effects; borrowed views expire on reset/close.
  * Configure once before applying map inputs; no protocol/resource dependency. */
@@ -112,7 +121,7 @@ SvResult sv_session_set_character_setup(SvSession *session, const SvContactSetup
 const SvContactSetup *sv_session_character_setup(const SvSession *session);
 SvResult sv_session_set_identity_name(SvSession *, const char *accepted_name);
 SvCharacterIdentity sv_session_identity(const SvSession *);
-/* Semantic data only; future sheet/movement consumers own presentation/actions.
+/* Semantic data only; sheet and movement consumers own presentation/actions.
  * The inventory revision confirms receipt, not availability of inventory slots. */
 SvTitle sv_session_title(const SvSession *);
 SvMovementState sv_session_movement(const SvSession *);

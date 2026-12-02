@@ -70,10 +70,10 @@ static void c005_gameplay(void)
     uint64_t generation = sv_app_view(app).generation;
     SvCommand command;
     unsigned char output[SV_PROTOCOL_CAPACITY];
-    assert(game_key(app, generation, '4') == SV_OK);
+    assert(game_key(app, generation, 'i') == SV_OK);
     assert(game_key(app, generation, 'J') == SV_BACKPRESSURE);
     assert(sv_app_take_command(app, generation, &command) == SV_OK);
-    assert(command.command == ';' && command.direction == 4);
+    assert(command.command == 'i' && command.direction == 0);
     assert(sv_app_take_command(app, generation, &command) == SV_WAITING);
     assert(game_key(app, generation, 'J') == SV_OK);
     SvOutput packet = sv_app_take_output(app, generation, output, sizeof(output));
@@ -88,8 +88,8 @@ static void c005_gameplay(void)
     assert(sv_app_keymap_preferences(app, preferences, &cursor, false) == SV_OK);
     sv_preferences_destroy(preferences);
     assert(game_key(app, generation, 'h') == SV_OK);
-    assert(sv_app_take_command(app, generation, &command) == SV_OK);
-    assert(command.command == ';' && command.direction == 4);
+    packet = sv_app_take_output(app, generation, output, sizeof(output));
+    assert(packet.result == SV_OK && packet.size == 2 && output[0] == 70 && output[1] == 4);
     assert(game_key(app, generation, 'X') == SV_OK);
     packet = sv_app_take_output(app, generation, output, sizeof(output));
     assert(packet.result == SV_OK && packet.size == 2 && output[1] == 'X');
@@ -114,8 +114,8 @@ static void c005_gameplay(void)
     assert(game_key(app, generation, 13) == SV_OK);
     assert(game_key(app, generation, '-') == SV_OK);
     assert(game_key(app, generation, 10) == SV_OK);
-    assert(sv_app_take_command(app, generation, &command) == SV_OK);
-    assert(command.command == '+' && command.direction == 2);
+    packet = sv_app_take_output(app, generation, output, sizeof(output));
+    assert(packet.result == SV_OK && packet.size == 2 && output[0] == 72 && output[1] == 2);
     assert(game_key(app, generation, '`') == SV_OK);
     assert(sv_app_take_output(app, generation, output, sizeof(output)).result == SV_WAITING);
     assert(game_key(app, generation, '\\') == SV_WAITING);
@@ -144,11 +144,14 @@ static void c005_gameplay(void)
     assert(!sv_native_input(&native, app, &event));
     event.type = SDL_EVENT_WINDOW_RESIZED;
     assert(!sv_native_input(&native, app, &event));
+    event.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+    assert(!sv_native_input(&native, app, &event));
     event = (SDL_Event){.type = SDL_EVENT_KEY_DOWN};
     event.key.key = SDLK_ESCAPE; event.key.scancode = SDL_SCANCODE_ESCAPE;
     assert(sv_native_input(&native, app, &event) && native.last_result == SV_OK);
     assert(game_key(app, generation, 'h') == SV_OK);
-    assert(sv_app_take_command(app, generation, &command) == SV_OK && command.command == ';');
+    packet = sv_app_take_output(app, generation, output, sizeof(output));
+    assert(packet.result == SV_OK && packet.size == 2 && output[0] == 70 && output[1] == 4);
 
     assert(sv_app_begin_quantity(app, generation, 3, 5000, false) == SV_OK);
     const unsigned char f1[] = {31,'_','F','F','B','E',13};
@@ -208,8 +211,8 @@ static void c005_gameplay(void)
     assert(sv_app_open(app, version) == SV_OK);
     next = sv_app_view(app).generation;
     assert(game_key(app, next, 'h') == SV_OK);
-    assert(sv_app_take_command(app, next, &command) == SV_OK);
-    assert(command.command == ';' && command.direction == 4);
+    packet = sv_app_take_output(app, next, output, sizeof(output));
+    assert(packet.result == SV_OK && packet.size == 2 && output[0] == 70 && output[1] == 4);
     assert(sv_app_close(app) == SV_OK);
     assert(game_key(app, next, 'Z') == SV_CLOSED);
     assert(sv_app_destroy(app) == SV_OK);

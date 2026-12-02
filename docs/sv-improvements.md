@@ -1349,7 +1349,8 @@ before expanding the existing checks. Legacy/common changes are not implied.
   `input/pregame-events.h`, endpoint/run и native birth/endpoint.
 - Предложение: отдельный audit gameplay input ownership и queue boundaries;
   не переносить flush/отмену без проверки pending game interaction/macros.
-- Статус: предложено, вне текущего pregame follow-up.
+- Статус: исправлено для клавиатуры нативной игровой сессии и PAUSE,
+  2026-12-02. [Контракт игровых горячих клавиш](sv-architecture.md#игровые-горячие-клавиши).
 - Проверки: минимальный production gameplay input с fresh old-clock events,
   queued retired-owner commands, macros, held/repeat keys, close/callback events.
 
@@ -1841,6 +1842,19 @@ native checks на production object closure с их существующим te
 **Статус:** recorded, 2026-11-10. Focused `--case c010-transfer` в SV-C010-006
 использует конкретный make target с production objects; старые modes в этой
 задаче не запускались и не получают PASS от нового case.
+
+2026-12-02, SV-C020-001. На исходной ревизии воспроизведён сбой линковки
+`tests/sv_request_checks.py` из-за отсутствующих в его списке зависимостей
+`sv_server_request_editable` и `sv_map_interaction_reset`. Для проверки C005
+собран тот же `tests/sv/requests.c` с объектами production из `src/makefile.sv`
+через временную цель. Восстановление штатного runner остаётся открытым.
+
+2026-12-02, проверка `c011-controls`. В исходной и исправленной ревизиях
+проверки показа и подтверждения PAUSE проходят. Сценарий позже падает на
+`sv_session_preparation_pending` для уже обработанного preference message.
+В `tests/sv/first-session.c` нужно отдельно сверить этот assert с текущим
+владельцем C016. Проверить порядок однократной доставки сообщений и сохранение
+очереди остальных preference effects в существующем сценарии. Статус открыт.
 
 **Необходимые проверки:** для каждого отдельно перенесённого runner — точный
 link closure/flags и только его согласованные production scenarios на Linux;
@@ -2423,3 +2437,40 @@ direction reply. Отдельно проверить обычное ожидан
 На Linux создать backpressure, принять target command, освободить output без
 входящего пакета и проверить один повтор через штатный игровой цикл, включая
 отмену и смену поколения.
+
+## SV-IMP-028 — Проверить остановку уже отложенного автоповтора
+
+При `PKT_CLEAR_ACTIONS` сервер сбрасывает `command_rep` до вызова
+`disturb`. Отложенный `SEARCH` или `TUNNEL` остаётся в очереди и при
+следующей обработке может заново включить повтор через `always_repeat`.
+[Прерывание](../src/server/nserver.c#L14612) ·
+[Копание](../src/server/nserver.c#L12031) ·
+[Поиск](../src/server/nserver.c#L12912)
+
+Статус — воспроизведено 2026-12-02 на локальном TomeNET `4.9.4.0.0.0`
+в двух Linux-профилях. `PKT_CLEAR_ACTIONS` сбросил `command_rep` с 84
+на 0 и оставил `SEARCH` в очереди. При восстановлении энергии сразу после
+обработчика сервер выполнил этот `SEARCH` и снова установил `command_rep=84`.
+Клиент отправил один `PKT_SEARCH` до нажатия Space. Улучшение остаётся
+открытым. Проверить возможность отменять только отложенный повтор,
+сохраняя обычные команды, режим поиска и отдельное действие `)`.
+[Задача C020-005](tasks/c020/SV-C020-005-command-interrupt.md) ·
+[Normal, software](../.scratch/sv-c020/interrupt-local/r7/results.json) ·
+[Roguelike, OpenGL](../.scratch/sv-c020/interrupt-local/r8/results.json)
+
+## SV-IMP-029 — Учитывать Num Lock в привязках цифровой клавиатуры
+
+Legacy SDL3 кодирует большинство клавиш цифрового блока по-разному в
+зависимости от Num Lock. В 003 для штатного подбора добавили два варианта
+кода KP5. Для остальных клавиш цифрового блока SV по-прежнему использует
+один код на клавишу, поэтому разные пользовательские привязки для двух
+состояний могут не сработать.
+[Legacy кодировщик](../src/client/main-sdl3.c#L1067) ·
+[Кодировщик SV](../src/client/sv/input/key-encoding.c#L32) ·
+[Штатные привязки](../lib/user/pref-sdl3.prf#L19)
+
+Для отдельной правки разрешать привязки обоих вариантов с учётом Num Lock
+через общий кодировщик. На Linux сверить фактические коды SDL для разных
+положений Num Lock и модификаторов, включая пользовательскую перенастройку.
+Проверить однократное действие при паре KEY_DOWN и TEXT_INPUT и сохранить
+штатные маршруты движения, бега и копания. Статус — предложено 2026-12-02.

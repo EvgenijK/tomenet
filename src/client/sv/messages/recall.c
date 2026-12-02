@@ -35,6 +35,32 @@ static void set_anchor(SvRecall *recall,const SvMessageHistory *history)
     SvHistoryMessage message;
     recall->anchor=read_at(recall,history,recall->position,&message)?message.id:0;
 }
+size_t sv_recall_scroll_span(const SvRecall *recall)
+{
+    return recall->row_count>recall->page_lines?recall->row_count-recall->page_lines:0;
+}
+static size_t row_at(const SvRecall *recall,size_t position)
+{
+    size_t first=0,last=recall->row_count;
+    while(first+1<last) {
+        size_t mid=first+(last-first)/2;
+        if(recall->row_starts[mid]<=position)first=mid;
+        else last=mid;
+    }
+    return first;
+}
+size_t sv_recall_scroll_row(const SvRecall *recall)
+{
+    return row_at(recall,recall->position);
+}
+static void set_row(SvRecall *recall,const SvMessageHistory *history,size_t row)
+{
+    size_t span=sv_recall_scroll_span(recall);
+    if(row>span)row=span;
+    recall->position=recall->row_count?recall->row_starts[row]:0;
+    recall->following=row==0;
+    set_anchor(recall,history);
+}
 SvResult sv_recall_sync(SvRecall *recall,const SvMessageHistory *history)
 {
     if(!recall||!history)return SV_INVALID;
@@ -42,13 +68,17 @@ SvResult sv_recall_sync(SvRecall *recall,const SvMessageHistory *history)
     uint64_t revision=sv_message_history_revision(history);
     if(recall->revision==revision)return SV_OK;
     uint64_t anchor=recall->following?0:recall->anchor;
-    recall->count=0;
+    recall->count=recall->row_count=0;
     bool retained=false;
+    uint64_t previous_text=0;
     size_t count=sv_message_history_count(history,recall->kind);
     for(size_t age=0;age<count;++age) {
         SvHistoryMessage message;
         if(sv_message_history_read(history,recall->kind,age,&message)!=SV_OK)return SV_INVALID;
         if(!visible(recall->kind,&message))continue;
+        if(!recall->count||recall->kind!=SV_MESSAGES_ALL||previous_text!=message.text_identity)
+            recall->row_starts[recall->row_count++]=(uint16_t)recall->count;
+        previous_text=message.text_identity;
         recall->ages[recall->count]=age;
         if(message.id==anchor){recall->position=recall->count;retained=true;}
         ++recall->count;
@@ -58,7 +88,7 @@ SvResult sv_recall_sync(SvRecall *recall,const SvMessageHistory *history)
         if(anchor)recall->evicted=true;
     }
     recall->revision=revision;
-    set_anchor(recall,history);
+    set_row(recall,history,sv_recall_scroll_row(recall));
     return SV_OK;
 }
 size_t sv_recall_count_since(SvRecall *recall,const SvMessageHistory *history,uint64_t after_id)
@@ -91,30 +121,42 @@ void sv_recall_close(SvRecall *recall)
 SvResult sv_recall_goto(SvRecall *recall,const SvMessageHistory *history,size_t position)
 {
     SvResult result=sv_recall_sync(recall,history);if(result!=SV_OK)return result;
-    recall->position=recall->count?(position<recall->count?position:recall->count-1):0;
-    recall->following=recall->position==0;
-    set_anchor(recall,history);return SV_OK;
+    set_row(recall,history,row_at(recall,position));return SV_OK;
+}
+SvResult sv_recall_set_page_lines(SvRecall *recall,const SvMessageHistory *history,size_t lines)
+{
+    if(!recall||!lines||lines>SV_HISTORY_PAGE_MAX)return SV_INVALID;
+    recall->page_lines=lines;
+    SvResult result=sv_recall_sync(recall,history);if(result!=SV_OK)return result;
+    size_t row=sv_recall_scroll_row(recall);
+    if(row>sv_recall_scroll_span(recall))set_row(recall,history,row);
+    return SV_OK;
+}
+SvResult sv_recall_scroll_to(SvRecall *recall,const SvMessageHistory *history,size_t row)
+{
+    SvResult result=sv_recall_sync(recall,history);if(result!=SV_OK)return result;
+    set_row(recall,history,row);return SV_OK;
 }
 SvResult sv_recall_navigate(SvRecall *recall,const SvMessageHistory *history,SvRecallNavigation action)
 {
     SvResult result=sv_recall_sync(recall,history);if(result!=SV_OK)return result;
-    size_t before=recall->position,position=before,delta;
+    size_t before=sv_recall_scroll_row(recall),row=before,delta;
     recall->bell=false;
     switch(action) {
-    case SV_RECALL_OLDER_LINE: if(position+1<recall->count)++position;break;
-    case SV_RECALL_NEWER_LINE: if(position)--position;break;
-    case SV_RECALL_OLDER_TEN: if(position+10<recall->count)position+=10;break;
-    case SV_RECALL_NEWER_TEN: position=position>=10?position-10:0;break;
-    case SV_RECALL_OLDER_PAGE: if(position+recall->page_lines<recall->count)position+=recall->page_lines;break;
-    case SV_RECALL_NEWER_PAGE: delta=recall->page_lines;position=position>=delta?position-delta:0;break;
-    case SV_RECALL_OLDEST: position=recall->count>recall->page_lines?recall->count-recall->page_lines:0;break;
-    case SV_RECALL_NEWEST: position=0;break;
+    case SV_RECALL_OLDER_LINE: ++row;break;
+    case SV_RECALL_NEWER_LINE: if(row)--row;break;
+    case SV_RECALL_OLDER_TEN: row+=10;break;
+    case SV_RECALL_NEWER_TEN: row=row>=10?row-10:0;break;
+    case SV_RECALL_OLDER_PAGE: row+=recall->page_lines;break;
+    case SV_RECALL_NEWER_PAGE: delta=recall->page_lines;row=row>=delta?row-delta:0;break;
+    case SV_RECALL_OLDEST: row=sv_recall_scroll_span(recall);break;
+    case SV_RECALL_NEWEST: row=0;break;
     case SV_RECALL_LEFT: recall->horizontal=recall->horizontal>=40?recall->horizontal-40:0;return SV_OK;
     case SV_RECALL_RIGHT: if(recall->horizontal+40<160)recall->horizontal+=40;return SV_OK;
     default:return SV_INVALID;
     }
-    recall->position=position;recall->following=position==0;
-    recall->bell=position==before;set_anchor(recall,history);return SV_OK;
+    set_row(recall,history,row);
+    recall->bell=sv_recall_scroll_row(recall)==before;return SV_OK;
 }
 SvResult sv_recall_query_begin(SvRecall *recall,SvRecallQuery query)
 {
@@ -164,14 +206,13 @@ SvResult sv_recall_query_submit(SvRecall *recall,const SvMessageHistory *history
             match=!regexec(&regex,text,1,&range,0)&&range.rm_so>=0&&range.rm_eo>range.rm_so;
         } else match=literal(text,query);
         if(!match)continue;
-        size_t context=(recall->page_lines-1)*9/12;
-        recall->position=at>context?at-context:0;
-        recall->following=recall->position==0;
+        size_t context=(recall->page_lines-1)*9/12,row=row_at(recall,at);
+        set_row(recall,history,row>context?row-context:0);
         strcpy(recall->mark,query);found=true;break;
     }
     if(kind==SV_RECALL_REGEX)regfree(&regex);
     recall->regex=kind==SV_RECALL_REGEX;recall->bell=!found;
-    set_anchor(recall,history);return found?SV_OK:SV_WAITING;
+    return found?SV_OK:SV_WAITING;
 }
 SvResult sv_recall_key(SvRecall *recall,const SvMessageHistory *history,unsigned char key)
 {

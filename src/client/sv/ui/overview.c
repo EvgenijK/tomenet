@@ -38,7 +38,8 @@ SvOverviewInformation sv_overview_information(const SvOverviewView *v,const SvHu
     SvOverviewInformation info={0};
     if(v&&hud&&v->generation==hud->generation&&v->open&&v->ready&&v->world&&
         v->marker.available&&sv_hud_has(hud,SV_HUD_DEPTH)){
-        info.current_sector_available=true;info.x=hud->depth.x;info.y=hud->depth.y;
+        info.current_sector_available=true;info.sector_known=hud->depth.x!=127;
+        info.x=hud->depth.x;info.y=hud->depth.y;info.sector_colour=hud->depth.sector_colour;
         info.full_key=v->rows==SV_OVERVIEW_BIG_ROWS;
     }
     return info;
@@ -271,9 +272,10 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
             interaction.selecting?"@ player    [ ] selected sector":v->marker.available?"@ player":"",
             (SDL_Color){168,173,165,255});
         if(ok&&info.current_sector_available){char current[80];
-            SDL_snprintf(current,sizeof(current),"Your Sector (%d, %d)",info.x,info.y);
+            if(info.sector_known)SDL_snprintf(current,sizeof(current),"Your Sector (%d, %d)",info.x,info.y);
+            else SDL_strlcpy(current,"Your Sector (??, ?" "?)",sizeof(current));
             ok=centered_text(r,font,l->current_sector,10,scale,current,
-                effect_colour(effects,1,0,0,SV_EFFECT_AUXILIARY));
+                effect_colour(effects,info.sector_colour,0,0,SV_EFFECT_AUXILIARY));
         }
     }else if(ok){
         const char *message=v&&v->receiving?"Loading mini-map data...":"Waiting for mini-map data...";
@@ -285,11 +287,13 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
     float status_y=l->body.y+l->body.h;char status[256],distance[32]="";
     if(ui->hint_until>SDL_GetTicks())SDL_strlcpy(status,"Map request busy - try again",sizeof(status));
     else if(interaction.selecting){
-        SDL_snprintf(status,sizeof(status),"Selector %d, %d   Offset %+d, %+d   Dist ",
+        if(info.sector_known)SDL_snprintf(status,sizeof(status),"Selector %d, %d   Offset %+d, %+d   Dist ",
             interaction.world_x,interaction.world_y,interaction.offset_x,interaction.offset_y);
+        else SDL_snprintf(status,sizeof(status),"Offset %+d, %+d   Dist ",
+            interaction.offset_x,interaction.offset_y);
         SDL_snprintf(distance,sizeof(distance),"%d",interaction.distance);
     }
-    else if(ui->hover&&info.current_sector_available)
+    else if(ui->hover&&info.sector_known)
         /* Hover uses the same marker-relative world coordinates as selector;
          * wire cell indices include padding and run north-to-south. */
         SDL_snprintf(status,sizeof(status),"Sector %d, %d",

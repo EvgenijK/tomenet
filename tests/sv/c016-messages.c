@@ -64,9 +64,9 @@ static void interactions_and_search(void)
     assert(sv_recall_rows(r,h,rows,3)==2&&!strcmp(rows[0].text,"latest"));
     assert(sv_recall_query_begin(r,SV_RECALL_FIND)==SV_OK);
     assert(sv_recall_query_submit(r,h,r->epoch,"NEEDLE")==SV_OK);
-    assert(r->position==4&&!strcmp(r->mark,"NEEDLE")&&!r->regex);
+    assert(r->position==3&&!strcmp(r->mark,"NEEDLE")&&!r->regex);
     assert(sv_recall_query_begin(r,SV_RECALL_FIND)==SV_OK);
-    assert(sv_recall_query_submit(r,h,r->epoch,"NEEDLE")==SV_OK&&r->position==4);
+    assert(sv_recall_query_submit(r,h,r->epoch,"NEEDLE")==SV_OK&&r->position==3);
     assert(sv_recall_query_begin(r,SV_RECALL_REGEX)==SV_OK);
     assert(sv_recall_query_submit(r,h,r->epoch,"[")==SV_RECOVERED);
     assert(r->error[0]&&!r->regex&&!strcmp(r->mark,"NEEDLE"));
@@ -75,7 +75,7 @@ static void interactions_and_search(void)
     assert(sv_recall_query_submit(r,h,r->epoch,"Need.e")==SV_OK&&r->regex);
     assert(sv_recall_query_begin(r,SV_RECALL_MARK)==SV_OK);
     assert(sv_recall_query_submit(r,h,r->epoch,"^old")==SV_OK&&r->regex);
-    assert(sv_recall_rows(r,h,rows,3)==1&&rows[0].highlighted);
+    assert(sv_recall_rows(r,h,rows,3)==2&&rows[1].highlighted);
     assert(sv_recall_query_begin(r,SV_RECALL_FIND)==SV_OK);sv_recall_query_cancel(r);
     assert(!r->finder[0]&&!strcmp(r->mark,"^old")&&r->open);
     assert(sv_recall_query_begin(r,SV_RECALL_MARK)==SV_OK);sv_recall_query_cancel(r);
@@ -91,7 +91,7 @@ static void interactions_and_search(void)
     assert(sv_recall_goto(r,h,0)==SV_OK);
     assert(sv_recall_query_begin(r,SV_RECALL_FIND)==SV_OK);
     assert(sv_recall_query_submit(r,h,r->epoch,"")==SV_OK);
-    assert(r->position==r->count-1&&!r->mark[0]&&!r->regex);
+    assert(r->position==r->count-r->page_lines&&!r->mark[0]&&!r->regex);
     assert(sv_recall_goto(r,h,0)==SV_OK);
     assert(sv_recall_query_begin(r,SV_RECALL_FIND)==SV_OK);
     assert(sv_recall_query_submit(r,h,r->epoch,"rRed")==SV_OK); /* raw colour bytes count */
@@ -111,25 +111,37 @@ static void interactions_and_search(void)
     assert(sv_recall_open(r,h,SV_MESSAGES_ALL,8,2)==SV_OK);
     assert(sv_recall_goto(r,h,r->count-1)==SV_OK);
     for(size_t i=0;i<SV_HISTORY_SLOTS;++i)add(h,"flood");
-    assert(sv_recall_sync(r,h)==SV_OK&&r->evicted&&r->position==r->count-1);
+    assert(sv_recall_sync(r,h)==SV_OK&&r->evicted&&r->following);
     free(r);sv_message_history_destroy(h);
 }
 static void navigation_and_formatted_rows(void)
 {
     SvMessageHistory *h=sv_message_history_create();SvRecall *r=calloc(1,sizeof(*r));assert(h&&r);
+    for(size_t i=0;i<4;++i)add(h,"Target selected.");
+    for(size_t i=0;i<8;++i)add(h,"oldest");
+    add(h,"latest");
+    assert(sv_recall_open(r,h,SV_MESSAGES_ALL,7,4)==SV_OK);
+    assert(sv_recall_navigate(r,h,SV_RECALL_OLDER_LINE)==SV_OK);
+    SvRecallRow rows[4];
+    assert(r->following&&!sv_recall_scroll_span(r));
+    assert(sv_recall_rows(r,h,rows,4)==2&&!strcmp(rows[0].text,"latest")&&rows[1].repetitions==8);
+    sv_message_history_destroy(h);h=sv_message_history_create();assert(h);
     for(size_t i=0;i<24;++i){char text[32];snprintf(text,sizeof(text),"line %zu",i);add(h,text);}
     assert(sv_recall_open(r,h,SV_MESSAGES_ALL,7,4)==SV_OK);
     assert(sv_recall_key(r,h,16)==SV_OK&&r->position==4);
     assert(sv_recall_key(r,h,'+')==SV_OK&&r->position==14);
     assert(sv_recall_key(r,h,'g')==SV_OK&&r->position==20);
     assert(sv_recall_key(r,h,'G')==SV_OK&&r->position==0);
-    assert(sv_recall_goto(r,h,999)==SV_OK&&r->position==23);
-    assert(sv_recall_key(r,h,'2')==SV_OK&&r->position==22);
+    assert(sv_recall_goto(r,h,999)==SV_OK&&r->position==20);
+    assert(sv_recall_key(r,h,'8')==SV_OK&&r->position==20&&r->bell);
+    assert(sv_recall_set_page_lines(r,h,6)==SV_OK&&r->position==18);
+    assert(sv_recall_set_page_lines(r,h,4)==SV_OK&&r->position==18);
+    assert(sv_recall_key(r,h,'2')==SV_OK&&r->position==17);
     char coloured[96];memset(coloured,'z',sizeof(coloured));
     coloured[0]=(char)255;coloured[1]='r';coloured[sizeof(coloured)-1]=0;
     add(h,coloured);assert(sv_recall_goto(r,h,0)==SV_OK);
     assert(sv_recall_key(r,h,'6')==SV_OK&&r->horizontal==40);
-    SvRecallRow rows[4];assert(sv_recall_rows(r,h,rows,4)==4&&rows[0].initial_color==4);
+    assert(sv_recall_rows(r,h,rows,4)==4&&rows[0].initial_color==4);
     assert(!strcmp(rows[0].text,coloured+40));
     coloured[1]='f';add(h,coloured);assert(sv_recall_goto(r,h,0)==SV_OK);
     assert(sv_recall_rows(r,h,rows,4)==4&&rows[0].initial_color==18);

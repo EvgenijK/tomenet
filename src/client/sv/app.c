@@ -29,6 +29,10 @@ struct SvApp {
     unsigned operation_depth;
     SvInputRouter input;
     SvInputBindings bindings;
+    const SvPreferences *input_preferences;
+    unsigned char input_macro[5];
+    size_t input_macro_at, input_macro_size;
+    uint64_t input_macro_request;
     SvKeymap keymap;
     SvMapInteraction map_input;
     SvTargetAction target_pending_action;
@@ -40,9 +44,13 @@ struct SvApp {
     int target_pointer_x,target_pointer_y,target_pointer_from_x,target_pointer_from_y;
     uint64_t target_pointer_revision,target_pointer_deadline,target_manual_revision;
     bool target_message_mode, suppress_message_topline, target_cancel_pending;
+    uint64_t target_topline_revision;
     uint64_t direction_sequence, direction_target_completion;
     SvDirectionResult direction_result;
     bool direction_blocked;
+    SvDirectionalAction pending_directional;
+    int pending_directional_value;
+    SvCommandClearAction pending_command_clear;
     SvQuantity quantity;
     SvServerRequestInput server_input;
     SvCommand command;
@@ -62,10 +70,17 @@ struct SvApp {
 };
 static SvResult accepts(const SvApp *app, uint64_t generation);
 static void fail_session(SvApp *, SvResult);
+static SvResult pump_input_macro(SvApp *app);
 static bool message_option(const SvApp *app,const char *name)
 {
     int slot=sv_settings_option_slot(name);
     return slot>=0 && app->message_options.values[slot];
+}
+static bool input_option(const SvApp *app, const char *name)
+{
+    int slot = sv_settings_option_slot(name);
+    const SvSettingsOptions *options = sv_preferences_options(app->input_preferences);
+    return slot >= 0 && (options ? options : &app->message_options)->values[slot];
 }
 static void message_topline(SvApp *app,const SvMessage *message)
 {
@@ -254,9 +269,41 @@ static void complete_direction_target(SvApp *app)
     app->view.direction.targeting=false;
     complete_direction(app,target->cancelled?0:5);
 }
+static SvResult pump_directional_packet(SvApp *app)
+{
+    if(app->pending_directional==SV_DIRECTIONAL_NONE)return SV_OK;
+    SvResult result=sv_protocol_send_directional(app->protocol,app->pending_directional,
+        app->pending_directional_value);
+    if(result==SV_OK)app->pending_directional=SV_DIRECTIONAL_NONE;
+    return result;
+}
+static SvResult pump_command_clear(SvApp *app)
+{
+    if (app->pending_command_clear == SV_COMMAND_CLEAR_NONE) return SV_OK;
+    SvResult result = sv_protocol_send_command_clear(app->protocol, app->pending_command_clear);
+    if (result == SV_OK) app->pending_command_clear = SV_COMMAND_CLEAR_NONE;
+    return result;
+}
+static SvResult pump_gameplay_packets(SvApp *app)
+{
+    SvResult result = pump_directional_packet(app);
+    return result == SV_OK ? pump_command_clear(app) : result;
+}
 static SvResult pump_direction(SvApp *app,bool buffered_partial,bool start)
 {
     SvDirectionView *direction=&app->view.direction;
+    if(direction->command!=SV_DIRECTIONAL_NONE&&direction->ready) {
+        if(direction_input_busy(app))return SV_WAITING;
+        if(!app->direction_result.cancelled) {
+            app->pending_directional=direction->command;
+            app->pending_directional_value=app->direction_result.direction;
+        }
+        *direction=(SvDirectionView){0};
+        map_context(app);
+        /* The choice is consumed; only its packet waits for output space. */
+        SvResult result=pump_directional_packet(app);
+        return result==SV_BACKPRESSURE?SV_OK:result;
+    }
     if(direction->server&&direction->ready) {
         if(!app->direction_result.cancelled) {
             if(direction_input_busy(app)||app->change_pending||
@@ -271,6 +318,7 @@ static SvResult pump_direction(SvApp *app,bool buffered_partial,bool start)
         return SV_OK;
     }
     if(!start||direction->sequence||app->direction_blocked||app->command_pending||
+       app->pending_directional!=SV_DIRECTIONAL_NONE||
        direction_input_busy(app)||app->change_pending||
        (!buffered_partial&&sv_protocol_pending(app->protocol))||
        !sv_session_take_direction_request(app->session))return SV_WAITING;
@@ -340,6 +388,34 @@ static SvResult pump_map(SvApp *app)
         result=sv_map_interaction_tick(&app->map_input,overview,app->protocol,
             sv_session_hud(app->session),sv_map_rows(sv_session_map(app->session)));
     map_context(app);return result;
+}
+static void retire_location_context(SvApp *app)
+{
+    sv_map_interaction_location_changed(&app->map_input);
+    SvTargetInteractionView *target=&app->view.target_interaction;
+    bool cancelled=target->active||target->pending;
+    *target=(SvTargetInteractionView){.generation=target->generation,
+        .revision=target->revision+1,.epoch=target->epoch+1,
+        .completion_sequence=target->completion_sequence+cancelled,
+        .input_discard_sequence=target->input_discard_sequence,.cancelled=cancelled};
+    app->target_cancel_pending=app->target_message_mode=app->target_step_wait=false;
+    app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+    app->target_manual_ready=false;
+    app->view.notice[0]=0;
+    if(app->target_topline_revision && app->target_topline_revision==app->view.message_topline_revision) {
+        app->view.message_topline_visible=false;
+        app->view.message_topline=(SvMessage){0};
+    }
+    app->target_topline_revision=0;
+    /* A local choice refers to the previous map. A live server direction
+     * request can still own its own input unless its target was cancelled. */
+    if(!app->view.direction.server || app->view.direction.targeting) {
+        app->view.direction=(SvDirectionView){0};
+        app->direction_result=(SvDirectionResult){0};
+    }
+    app->pending_directional=SV_DIRECTIONAL_NONE;
+    app->keymap.prefix=0;
+    map_context(app);
 }
 static uint64_t now(SvApp *app)
 {
@@ -483,10 +559,15 @@ static void release_session(SvApp *app)
     app->direction_result=(SvDirectionResult){0};
     app->direction_sequence=app->direction_target_completion=0;
     app->direction_blocked=false;
+    app->pending_directional=SV_DIRECTIONAL_NONE;
+    app->pending_command_clear = SV_COMMAND_CLEAR_NONE;
+    app->input_preferences=NULL;
+    app->input_macro_at=app->input_macro_size=0;
     app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
     app->target_message_mode=app->suppress_message_topline=false;
     app->target_cancel_pending=false;
     app->target_start_revision=0;
+    app->target_topline_revision=0;
     app->keymap.prefix = app->keymap.last_direction = 0;
     sv_quantity_reset(&app->quantity);
     memset(&app->server_input,0,sizeof(app->server_input));
@@ -508,6 +589,7 @@ static void release_session(SvApp *app)
     app->view.identity = (SvCharacterIdentity){0};
     app->view.title = (SvTitle){0};
     app->view.movement = (SvMovementState){0};
+    app->view.menu_search_requested = false;
     app->view.inventory_revision = (SvInventoryRevision){0};
     app->view.temporary_data = (SvTemporaryData){0};
     app->view.hud = (SvHud){0};
@@ -655,6 +737,31 @@ SvResult sv_app_map_action(SvApp *app,uint64_t generation,SvMapAction action,int
     if(revision!=app->map_input.view.revision)publish(app,SV_PRESENT_MAP,now(app),0,1);
     return result;
 }
+SvResult sv_app_activity_action(SvApp *app, uint64_t generation, SvActivityAction action)
+{
+    SvResult result = accepts(app, generation);
+    if (result != SV_OK) return result;
+    if (app->view.context != SV_CONTEXT_GAME || app->view.direction.sequence ||
+        app->direction_blocked || app->command_pending || app->input_macro_size ||
+        direction_input_busy(app)) return SV_BUSY;
+    if (app->pending_directional != SV_DIRECTIONAL_NONE) return SV_BACKPRESSURE;
+    result = pump_command_clear(app);
+    if (result != SV_OK) return result;
+    return sv_protocol_send_activity(app->protocol, action);
+}
+SvResult sv_app_menu_search(SvApp *app, uint64_t generation)
+{
+    if (!app) return SV_INVALID;
+    bool stop = app->view.menu_search_requested;
+    SvResult result = sv_app_activity_action(app, generation,
+        stop ? SV_ACTIVITY_STOP_SEARCH : SV_ACTIVITY_SEARCH);
+    if (result != SV_OK) return result;
+
+    app->view.menu_search_requested = !stop && input_option(app, "always_repeat");
+    if (stop || app->view.menu_search_requested)
+        publish(app, SV_PRESENT_INPUT, now(app), 0, 1);
+    return SV_OK;
+}
 static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction action,int direction,bool pointer)
 {
     SvResult result=accepts(app,generation);if(result!=SV_OK)return result;
@@ -741,7 +848,8 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
 }
 SvResult sv_app_target_action(SvApp *app,uint64_t generation,SvTargetAction action,int direction)
 {return target_action(app,generation,action,direction,false);}
-SvResult sv_app_begin_direction(SvApp *app,uint64_t generation,int preset,uint64_t *sequence)
+static SvResult begin_direction(SvApp *app,uint64_t generation,int preset,
+                                SvDirectionalAction command,uint64_t *sequence)
 {
     SvResult result=accepts(app,generation);
     if(result!=SV_OK)return result;
@@ -749,12 +857,16 @@ SvResult sv_app_begin_direction(SvApp *app,uint64_t generation,int preset,uint64
     if(app->view.direction.sequence||app->command_pending||direction_input_busy(app))return SV_BUSY;
     if(app->direction_sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
     *sequence=++app->direction_sequence;
-    app->view.direction=(SvDirectionView){.sequence=*sequence};
+    app->view.direction=(SvDirectionView){.sequence=*sequence,.command=command};
     if(preset)complete_direction(app,preset);
     else app->view.message_topline_visible=false;
     map_context(app);
     publish(app,SV_PRESENT_INPUT,now(app),*sequence,!preset);
     return SV_OK;
+}
+SvResult sv_app_begin_direction(SvApp *app,uint64_t generation,int preset,uint64_t *sequence)
+{
+    return begin_direction(app,generation,preset,SV_DIRECTIONAL_NONE,sequence);
 }
 SvResult sv_app_take_direction(SvApp *app,uint64_t generation,uint64_t sequence,
                                SvDirectionResult *selected)
@@ -763,7 +875,8 @@ SvResult sv_app_take_direction(SvApp *app,uint64_t generation,uint64_t sequence,
     if(result!=SV_OK)return result;
     if(!selected)return SV_INVALID;
     SvDirectionView *direction=&app->view.direction;
-    if(!sequence||direction->sequence!=sequence||direction->server)return SV_STALE;
+    if(!sequence||direction->sequence!=sequence||direction->server||
+       direction->command!=SV_DIRECTIONAL_NONE)return SV_STALE;
     if(!direction->ready)return SV_WAITING;
     if(direction_input_busy(app))return SV_BUSY;
     *selected=app->direction_result;
@@ -908,6 +1021,12 @@ SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
 {
     SvResult result=accepts(app,generation);
     if(result!=SV_OK)return result;
+    result=pump_gameplay_packets(app);
+    if(result!=SV_OK&&result!=SV_BACKPRESSURE)return result;
+    if(result==SV_OK&&app->input_macro_size) {
+        result=pump_input_macro(app);
+        if(result!=SV_OK&&result!=SV_BACKPRESSURE&&result!=SV_BUSY)return result;
+    }
     if(app->target_step_wait){
         if(!app->target_step_deadline)app->target_step_deadline=time_ms+2000;
         if(time_ms>=app->target_step_deadline){
@@ -921,7 +1040,7 @@ SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
     map_context(app);target_marker(app);
     if(pointer!=SV_OK&&pointer!=SV_WAITING&&pointer!=SV_BUSY&&pointer!=SV_BACKPRESSURE)return pointer;
     /* Production frames can drain output without receiving another packet. */
-    if(app->view.direction.targeting&&app->view.target_interaction.pending) {
+    if((app->view.direction.targeting||app->input_macro_size)&&app->view.target_interaction.pending) {
         SvResult target=pump_target(app,false);
         if(target==SV_OK)publish(app,SV_PRESENT_INPUT,now(app),0,0);
         else if(target!=SV_WAITING&&target!=SV_BACKPRESSURE)return target;
@@ -1024,6 +1143,12 @@ SvResult sv_app_keymap_preferences(SvApp *app, const SvPreferences *preferences,
     sv_keymap_preferences(&app->keymap, preferences, cursor);
     if (rebuild) sv_keymap_rebuild(&app->keymap);
     return SV_OK;
+}
+SvResult sv_app_set_input_preferences(SvApp *app,uint64_t generation,const SvPreferences *preferences)
+{
+    SvResult result=accepts(app,generation);
+    if(result==SV_OK)app->input_preferences=preferences;
+    return result;
 }
 SvResult sv_app_set_master_commands(SvApp *app, uint64_t generation, bool enabled)
 {
@@ -1346,7 +1471,7 @@ SvResult sv_app_bind_physical(SvApp *app, const unsigned char *bytes, size_t siz
 static bool local_command(const SvApp *app, unsigned char command)
 {
     if (command == ']') return app->master_commands;
-    if (command && strchr(" )+;.,gMLsSR<>ocBDied$wtxkK{}HjqrauzFEAfvbGmU*(lIC~|'@#?:P_pWVQ=\"%&h/!", command))
+    if (command && strchr("+;.,gMLsSR<>ocBDied$wtxkK{}HjqrauzFEAfvbGmU*(lIC~|'@#?:P_pWVQ=\"%&h/!", command))
         return true;
     switch (command) {
     case 7: case 15: case 16: case 17: case 18: case 19: case 20:
@@ -1364,7 +1489,7 @@ static SvResult physical_key(const SvApp *app,const unsigned char *bytes,size_t 
         sv_input_physical_match(&app->bindings,bytes,size,prompt,key,&match):
         sv_input_physical(&app->bindings,bytes,size,prompt,key);
     if(map_active&&match==SV_PHYSICAL_BLOCKED)return SV_WAITING;
-    if(result==SV_WAITING&&map_active&&match==SV_PHYSICAL_UNMATCHED&&
+    if(!app->input_preferences&&result==SV_WAITING&&map_active&&match==SV_PHYSICAL_UNMATCHED&&
        size>2&&bytes[0]==31&&bytes[1]=='_') {
         int direction=0;
         switch(sv_physical_symbol(bytes,size)) {
@@ -1376,26 +1501,11 @@ static SvResult physical_key(const SvApp *app,const unsigned char *bytes,size_t 
         case 0xff9c:case 0xff57:direction=1;break;
         case 0xff55:case 0xff9a:direction=9;break;
         case 0xff56:case 0xff9b:direction=3;break;
-        case 0xff9d:direction=5;break;
+        case 0xff9d:case 0xffb5:direction=5;break;
         }
         if(direction){*key=(unsigned char)('0'+direction);result=SV_OK;}
     }
     return result;
-}
-bool sv_app_map_entry_key(const SvApp *app,const unsigned char *bytes,size_t size)
-{
-    if(!app||!app->view.active||app->view.request.pending||app->view.paused||
-       app->view.target_interaction.pending||
-       app->view.context!=SV_CONTEXT_GAME||app->view.temporary.store_open||
-       app->view.temporary.document_open||app->view.temporary.sell_pending)return false;
-    unsigned char key;
-    if(physical_key(app,bytes,size,false,false,false,&key)!=SV_OK)return false;
-    if(app->keymap.prefix)return true;
-    SvKeymap map=app->keymap;SvCommand command;
-    SvResult result=sv_keymap_key(&map,key,&command);
-    return (result==SV_WAITING&&map.prefix)||
-        (result==SV_OK&&(command.command=='M'||command.command=='L'||
-            command.command=='*'||command.command=='('||command.command=='l'));
 }
 SvResult sv_app_cancel_map_entry(SvApp *app,uint64_t generation)
 {
@@ -1403,7 +1513,36 @@ SvResult sv_app_cancel_map_entry(SvApp *app,uint64_t generation)
     if(result==SV_OK)app->keymap.prefix=0;
     return result;
 }
-static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key, bool map_entry_only)
+static SvDirectionalAction directional_action(unsigned char command)
+{
+    switch(command) {
+    case ';':return SV_DIRECTIONAL_WALK;
+    case '.':return SV_DIRECTIONAL_RUN;
+    case '+':return SV_DIRECTIONAL_TUNNEL;
+    case 'o':return SV_DIRECTIONAL_OPEN;
+    case 'c':return SV_DIRECTIONAL_CLOSE;
+    case 'B':return SV_DIRECTIONAL_BASH;
+    case 'D':return SV_DIRECTIONAL_DISARM;
+    default:return SV_DIRECTIONAL_NONE;
+    }
+}
+static SvActivityAction activity_action(unsigned char command)
+{
+    switch (command) {
+    case ',': case 'g': return SV_ACTIVITY_STAND;
+    case 7: return SV_ACTIVITY_STAND_ONE;
+    case 's': return SV_ACTIVITY_SEARCH;
+    case 'S': return SV_ACTIVITY_SEARCH_MODE;
+    case 'R': return SV_ACTIVITY_REST;
+    default: return SV_ACTIVITY_NONE;
+    }
+}
+static bool stair_key(unsigned char command)
+{
+    return command == '<' || command == '>';
+}
+static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
+                            bool scoped, bool repeat, bool clear_stair_buffer)
 {
     if (app->quantity.active) {
         sv_quantity_key(&app->quantity, key);
@@ -1413,11 +1552,50 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
     SvKeymap before = app->keymap;
     SvCommand command;
     SvResult result = sv_keymap_key(&app->keymap, key, &command);
+    SvDirectionalAction action=result==SV_OK?directional_action(command.command):SV_DIRECTIONAL_NONE;
+    if(repeat&&(action==SV_DIRECTIONAL_NONE||!command.direction||before.prefix)) {
+        app->keymap=before;
+        return SV_WAITING;
+    }
     if (result != SV_OK) return result;
+    if (stair_key(command.command)) {
+        result = app->direction_blocked || direction_input_busy(app) ? SV_BUSY :
+            sv_protocol_send_stair(app->protocol, command.command == '<', clear_stair_buffer);
+        if (result == SV_BUSY || result == SV_BACKPRESSURE) app->keymap = before;
+        return result;
+    }
+    if (clear_stair_buffer) return SV_WAITING;
+    if (command.command == ' ' || command.command == ')') {
+        if (app->direction_blocked || direction_input_busy(app)) {
+            app->keymap = before;
+            return SV_BUSY;
+        }
+        app->pending_command_clear = command.command == ' ' ?
+            SV_COMMAND_CLEAR_ACTIONS : SV_COMMAND_CLEAR_BUFFER;
+        /* The resolved gesture is owned. Retry its packet, not the input. */
+        result = pump_command_clear(app);
+        return result == SV_BACKPRESSURE ? SV_OK : result;
+    }
     if (command.command == 27 || command.command == '-' || command.command == 13)
         return SV_OK;
+    if(action!=SV_DIRECTIONAL_NONE) {
+        if(command.direction)
+            result=sv_protocol_send_directional(app->protocol,action,command.direction);
+        else {
+            uint64_t sequence;
+            result=begin_direction(app,generation,0,action,&sequence);
+        }
+        if(result==SV_BUSY||result==SV_BACKPRESSURE)app->keymap=before;
+        return result;
+    }
+    SvActivityAction activity = activity_action(command.command);
+    if (activity != SV_ACTIVITY_NONE) {
+        result = sv_app_activity_action(app, generation, activity);
+        if (result == SV_BUSY || result == SV_BACKPRESSURE) app->keymap = before;
+        return result;
+    }
     bool direct_redraw=key==18&&command.command==18&&!before.prefix;
-    if(map_entry_only&&command.command!='M'&&command.command!='L'&&
+    if(scoped&&command.command!='M'&&command.command!='L'&&
        command.command!='*'&&command.command!='('&&command.command!='l'&&!direct_redraw)return SV_WAITING;
     if (local_command(app, command.command)) {
         if(command.command=='*'||command.command=='('||command.command=='l') {
@@ -1431,7 +1609,7 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
             if(result==SV_BACKPRESSURE||result==SV_BUSY)app->keymap=before;
             return result;
         }
-        if(map_entry_only&&!direct_redraw)return SV_WAITING;
+        if(scoped&&!direct_redraw)return SV_WAITING;
         app->command = command;
         app->command_pending = true;
         if (command.command == 18) {
@@ -1445,38 +1623,19 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
     if (result == SV_BACKPRESSURE) app->keymap = before;
     return result;
 }
-static SvResult physical_input(SvApp *app, uint64_t generation,
-    const unsigned char *bytes, size_t size, bool map_entry_only, bool repeat)
+static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned char key,
+                                      bool scoped,bool repeat)
 {
-    SvResult result = accepts(app, generation);
-    if (result != SV_OK) return result;
     bool target_active=app->view.target_interaction.active;
     bool map_active=app->view.context==SV_CONTEXT_OVERVIEW||app->view.context==SV_CONTEXT_LOCATE||
         target_active;
-    if(repeat&&(!map_active||app->view.paused||app->view.request.pending||
-       app->quantity.active||app->quantity.completed||app->view.temporary.store_open||
-       app->view.temporary.document_open||app->view.temporary.sell_pending))return SV_WAITING;
-    if (app->view.paused) {
-        unsigned char acknowledgement;
-        result = sv_input_physical(&app->bindings, bytes, size, false, &acknowledgement);
-        return result == SV_OK ? sv_app_ack_pause(app, generation,
-            app->view.pause_sequence) : result;
-    }
+    if(app->view.paused)return sv_app_ack_pause(app,generation,app->view.pause_sequence);
     if(app->view.target_interaction.pending&&!target_active&&!app->view.request.pending)return SV_BUSY;
-    unsigned char key;
-    bool prompt = app->view.request.pending;
-    bool field=(prompt&&sv_server_request_editable(app->view.request.kind))||
-        (!prompt&&!app->view.temporary.store_open&&!app->view.temporary.document_open&&
-         (app->quantity.active||app->quantity.completed));
-    bool target_field=target_active&&app->target_message_mode;
-    bool direction_open=app->view.direction.active;
-    result=physical_key(app,bytes,size,prompt||map_active||direction_open,
-        map_active||direction_open,field||target_field,&key);
-    if (result != SV_OK) return result;
+    SvResult result;
     /* inkey normalizes literals after expansion. C053 owns macro WAIT96;
      * the single-byte binding API rejects it as an action. */
     if (key == '`') key = 27;
-    if (prompt) {
+    if (app->view.request.pending) {
         /* The request owner receives exactly one resolved byte; a macro's
          * action is not matched again as a fresh trigger. */
         return sv_app_key(app, generation, app->view.request.sequence, key);
@@ -1497,7 +1656,7 @@ static SvResult physical_input(SvApp *app, uint64_t generation,
             surface.document_sequence:surface.store_sequence,surface.document_open);
     }
     if(app->view.context==SV_CONTEXT_DIRECTION) {
-        if(!direction_open||repeat)return SV_WAITING;
+        if(!app->view.direction.active||repeat)return SV_WAITING;
         uint64_t sequence=app->view.direction.sequence;
         if(key=='*')return sv_app_direction_action(app,generation,sequence,SV_DIRECTION_TARGET,0);
         int selected=key=='-'?10:key=='+'?11:key==27?0:app->keymap.directions[key&0x7f];
@@ -1549,7 +1708,117 @@ static SvResult physical_input(SvApp *app, uint64_t generation,
         if(revision!=app->map_input.view.revision)publish(app,SV_PRESENT_MAP,now(app),0,1);
         return result;
     }
-    return gameplay_key(app, generation, key, map_entry_only);
+    return gameplay_key(app,generation,key,scoped,repeat,false);
+}
+static SvResult pump_input_macro(SvApp *app)
+{
+    if(app->view.paused||(app->view.request.pending&&
+       app->view.request.sequence!=app->input_macro_request))
+        app->input_macro_at=app->input_macro_size=0;
+    while(app->input_macro_at<app->input_macro_size) {
+        if(app->target_cancel_pending)return SV_BUSY;
+        /* Only the leading Escapes can reach pre-existing owners. */
+        if(app->input_macro_at==2) {
+            if(app->view.context!=SV_CONTEXT_GAME||app->direction_blocked||
+               direction_input_busy(app))break;
+            app->keymap.last_direction=0;
+            if (app->input_macro[2] == ')') {
+                /* CLEAR_BUFFER and the stair packet are admitted together. */
+                SvResult result = gameplay_key(app, app->view.generation,
+                    app->input_macro[3], true, false, true);
+                if (result == SV_BUSY || result == SV_BACKPRESSURE) return result;
+                app->input_macro_at = app->input_macro_size = 0;
+                return result == SV_WAITING ? SV_OK : result;
+            }
+        }
+        /* A direction byte belongs to the action started by this shortcut. */
+        if(app->input_macro_at==4&&(!app->view.direction.active||
+           app->view.direction.command!=directional_action(app->input_macro[3])))break;
+        SvResult result=dispatch_physical_key(app,app->view.generation,
+            app->input_macro[app->input_macro_at],true,false);
+        if(result==SV_BUSY||result==SV_BACKPRESSURE)return result;
+        if(result==SV_STALE&&app->input_macro_at<2&&app->view.target_interaction.pending&&
+           app->target_pending_action==SV_TARGET_CONFIRM)return SV_BUSY;
+        if(result!=SV_OK&&result!=SV_WAITING) {
+            app->input_macro_at=app->input_macro_size=0;
+            return result;
+        }
+        ++app->input_macro_at;
+    }
+    app->input_macro_at=app->input_macro_size=0;
+    return SV_OK;
+}
+static const SvPreferenceMacro *input_preference(const SvApp *app,
+    const unsigned char *bytes,size_t size,bool game,bool field)
+{
+    const SvPreferenceMacro *macro;
+    for(size_t i=0;(macro=sv_preferences_macro(app->input_preferences,i));++i) {
+        if(size!=macro->trigger_size||memcmp(bytes,macro->trigger,size))continue;
+        if(macro->kind==SV_PREF_MACRO_NORMAL)return macro;
+        if(field||(app->view.temporary.store_open&&!input_option(app,"macros_in_stores")))return NULL;
+        if(macro->kind==SV_PREF_MACRO_COMMAND&&(!game||app->keymap.prefix))return NULL;
+        return macro;
+    }
+    return NULL;
+}
+static bool directional_macro(const SvPreferenceMacro *macro)
+{
+    const unsigned char *action=macro->action;
+    return macro->action_size==5&&action[0]==27&&action[1]==27&&action[2]=='\\'&&
+        (action[3]=='.'||action[3]=='+')&&action[4]>='0'&&action[4]<='9';
+}
+static bool stair_macro(const SvPreferenceMacro *macro)
+{
+    if (!macro || macro->action_size != 4) return false;
+    const unsigned char *action = macro->action;
+    return action[0] == 27 && action[1] == 27 && action[2] == ')' && stair_key(action[3]);
+}
+static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned char *bytes,
+                               size_t size,bool scoped,bool repeat)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    if(!bytes||!size||size>SV_PHYSICAL_BYTES)return SV_INVALID;
+    result=pump_gameplay_packets(app);
+    if(result!=SV_OK)return result;
+    if(app->input_macro_size) {
+        result=pump_input_macro(app);
+        if(result!=SV_OK)return result;
+    }
+    unsigned char key;
+    if(app->view.paused) {
+        if(repeat)return SV_WAITING;
+        result=sv_input_physical(&app->bindings,bytes,size,false,&key);
+        return result==SV_OK?sv_app_ack_pause(app,generation,app->view.pause_sequence):result;
+    }
+    bool prompt=app->view.request.pending;
+    bool store=app->view.temporary.store_open||app->view.temporary.document_open||
+        app->view.temporary.sell_pending;
+    bool quantity=app->quantity.active||app->quantity.completed;
+    bool target=app->view.target_interaction.active;
+    bool map=app->view.context==SV_CONTEXT_OVERVIEW||app->view.context==SV_CONTEXT_LOCATE||target;
+    bool direction=app->view.direction.sequence!=0;
+    bool game=app->view.context==SV_CONTEXT_GAME&&!prompt&&!store&&!quantity;
+    if(repeat&&!game&&(!map||prompt||store||quantity))return SV_WAITING;
+    bool field=(prompt&&sv_server_request_editable(app->view.request.kind))||
+        (!prompt&&!store&&quantity)||(target&&app->target_message_mode);
+    const SvPreferenceMacro *macro=input_preference(app,bytes,size,game,field);
+    if(macro) {
+        if(macro->action_size==1&&macro->action[0]&&macro->action[0]!='`')
+            return dispatch_physical_key(app,generation,macro->action[0],scoped,repeat);
+        bool stairs = stair_macro(macro);
+        if ((!stairs && !directional_macro(macro)) || field ||
+            (repeat && (stairs || !game))) return SV_WAITING;
+        /* Shipped directional and stair shortcuts start with two owner Escapes. */
+        memcpy(app->input_macro,macro->action,macro->action_size);
+        app->input_macro_at=0;
+        app->input_macro_size=macro->action_size;
+        app->input_macro_request=prompt?app->view.request.sequence:0;
+        result=pump_input_macro(app);
+        return result==SV_BUSY||result==SV_BACKPRESSURE?SV_OK:result;
+    }
+    result=physical_key(app,bytes,size,prompt||map||direction,map||direction||game,field,&key);
+    return result==SV_OK?dispatch_physical_key(app,generation,key,scoped,repeat):result;
 }
 SvResult sv_app_physical(SvApp *app,uint64_t generation,const unsigned char *bytes,size_t size)
 { return physical_input(app,generation,bytes,size,false,false); }
@@ -1563,6 +1832,14 @@ SvResult sv_app_accept_key(SvApp *app, uint64_t generation, uint64_t sequence, u
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
     if (app->view.paused) return SV_BUSY;
+    if (app->view.request.pending && app->view.request.sequence == sequence &&
+        !sv_server_request_editable(app->view.request.kind)) {
+        const SvPreferenceMacro *macro = input_preference(app, &key, 1, false, false);
+        if (stair_macro(macro) || (stair_key(key) && macro)) {
+            if (app->input.count) return SV_BUSY;
+            return physical_input(app, generation, &key, 1, false, false);
+        }
+    }
     if(app->view.request.kind!=SV_REQUEST_KEY)
         return sv_app_key(app,generation,sequence,key);
     result = sv_input_accept(&app->input, &app->bindings, sv_session_request(app->session), sequence, key);
@@ -1602,6 +1879,8 @@ SvStep sv_app_step(SvApp *app, size_t budget)
     SvStep step = {0, 0, SV_OK};
     if (app->busy) { step.result = SV_BUSY; return step; }
     if (!app->view.active) { step.result = SV_CLOSED; return step; }
+    step.result=pump_gameplay_packets(app);
+    if(step.result!=SV_OK)return step;
     if (app->command_pending && app->command.command == 18) {
         step.result = sv_app_execute_redraw(app, app->view.generation);
         if (step.result != SV_OK) return step;
@@ -1651,6 +1930,7 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         app->change_pending=false;app->pending_change_bytes=0;
         ++step.processed;
         if (step.result != SV_OK) { fail_session(app, step.result); break; }
+        if (change.location_changed) retire_location_context(app);
         if (decoded.kind == SV_CHANGE_MESSAGE && !app->message_history) {
             SvMessage message = decoded.message;
             message.sequence = change.message_occurrence;
@@ -1672,6 +1952,7 @@ SvStep sv_app_step(SvApp *app, size_t budget)
             app->view.message_topline=(SvMessage){.local=true,.length=decoded.target.length};
             memcpy(app->view.message_topline.bytes,decoded.target.bytes,decoded.target.length+1);
             app->view.message_topline_visible=true;++app->view.message_topline_revision;
+            app->target_topline_revision=app->view.message_topline_revision;
         }
         SvMessageReactionContext reactions={
             .session=app->session,.generation=app->view.generation,.options=&app->message_options,
@@ -1730,7 +2011,7 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         if (!sv_alerts_deliver(app->sink, effects)) app->view.executor_failed = 1;
         SvPresentationOrigin origin = decoded.kind == SV_CHANGE_MAP || decoded.kind==SV_CHANGE_OVERVIEW ? SV_PRESENT_MAP :
             decoded.kind == SV_CHANGE_RENDERING ? SV_PRESENT_MAP_EFFECT :
-            decoded.kind == SV_CHANGE_HUD ? SV_PRESENT_HUD :
+            decoded.kind == SV_CHANGE_HUD || decoded.kind == SV_CHANGE_STATE ? SV_PRESENT_HUD :
             decoded.kind == SV_CHANGE_HP ? SV_PRESENT_HP :
             decoded.kind == SV_CHANGE_IDENTITY ? SV_PRESENT_IDENTITY :
             decoded.kind == SV_CHANGE_MESSAGE || change.message_occurrence ? SV_PRESENT_MESSAGE :

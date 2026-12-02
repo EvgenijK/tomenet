@@ -103,7 +103,10 @@ SvResult sv_status_decode(const int version[6],const void *bytes,size_t size,SvH
         if(h->speed>=0){h->speed_boosted=(h->speed&0x100)!=0;h->speed&=~0x100;}break;
     case PKT_CUT:next.field=SV_HUD_CUT;h->cut=word(&c);break;
     case PKT_BLIND:next.field=SV_HUD_BLIND;h->blind=byte(&c);break;
-    case PKT_STUN:next.field=SV_HUD_STUN;h->stun=word(&c);break;
+    case PKT_STUN:
+        next.field=SV_HUD_STUN;h->stun=word(&c);
+        next.stun_hides_movement=CMP(4,4,2,0,0,0)>0;
+        break;
     case PKT_MONSTER_HEALTH:next.field=SV_HUD_MONSTER;h->monster.health=byte(&c);h->monster.attribute=byte(&c);break;
     case PKT_AFK:next.field=SV_HUD_AFK;h->afk=byte(&c);break;
     case PKT_MARTYR:next.field=SV_HUD_MARTYR;h->martyr=(int8_t)byte(&c);break;

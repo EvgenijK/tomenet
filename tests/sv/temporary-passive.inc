@@ -29,9 +29,30 @@ static void sv_test_temporary_passive_frame(const int version[6],
     }
 }
 
+static void sv_test_page_does_not_create_message(const int version[6])
+{
+    SvApp *app = open_map(version, 1, 0, 22);
+    SvMessageHistory *history = sv_message_history_create();
+    assert(history && sv_app_set_message_history(app, history) == SV_OK);
+    const unsigned char message[] = {46, 't', 'e', 'x', 't', 0};
+    const unsigned char page[] = {161};
+    feed(app, message, sizeof(message), 1);
+    uint64_t revision = sv_app_view(app).message_topline_revision;
+    assert(sv_message_history_count(history, SV_MESSAGES_ALL) == 1);
+
+    feed(app, page, sizeof(page), 1);
+    SvAppView view = sv_app_view(app);
+    assert(view.active && view.message_topline_revision == revision);
+    assert(view.message_topline_visible && !strcmp((const char *)view.message_topline.bytes, "text"));
+    assert(sv_message_history_count(history, SV_MESSAGES_ALL) == 1);
+    close_app(app);
+    sv_message_history_destroy(history);
+}
+
 static void sv_test_temporary_passive(void)
 {
     const int modern[6] = {4,9,4,0,0,0};
+    sv_test_page_does_not_create_message(modern);
     const unsigned char spell[20] = {48};
     const unsigned char floor[2] = {49,7};
     const unsigned char sound[29] = {54};

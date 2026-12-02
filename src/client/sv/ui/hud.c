@@ -22,6 +22,7 @@ SvHudPreferences sv_hud_preferences(const SvSettingsConfig *c,const SvSettingsOp
     for(int i=0;i<3;++i)p.bar[i]=option(o,bars[i]);
     for(int i=0;i<5;++i)p.huge[i]=option(o,huge[i]);
     p.linear_stats=option(o,"linear_stats");p.solid=option(o,"solid_bars");p.graphics=option(o,"huge_bars_gfx");p.experience_bar=option(o,"exp_bar");
+    p.depth_in_feet=option(o,"depth_in_feet");
     return p;
 }
 static void row(SvHudPresentation *p,const char *label,bool available,const char *fmt,...)
@@ -47,6 +48,32 @@ static void source_text(const char *source,char out[SV_STATUS_TEXT])
     SvMessage m={0};size_t n=0;while(n<sizeof(m.bytes)-1&&source[n])++n;
     memcpy(m.bytes,source,n);m.length=n;SvMessageText visual=sv_message_text(&m);
     memcpy(out,visual.text,visual.length+1);
+}
+SvHudLocation sv_hud_location(const SvHud *hud,bool depth_in_feet)
+{
+    SvHudLocation location={0};
+    if(!hud||!sv_hud_has(hud,SV_HUD_DEPTH))return location;
+    const SvHudDepth *depth=&hud->depth;
+    location.available=true;
+    location.next_floor=depth->location[0]=='*';
+    location.sector_colour=term_colour(depth->sector_colour);
+    location.depth_colour=term_colour(depth->colour);
+    if(depth->x==127)snprintf(location.sector,sizeof(location.sector),"Sector (??, ?" "?)");
+    else snprintf(location.sector,sizeof(location.sector),"Sector (%d, %d)",depth->x,depth->y);
+
+    char primary[SV_STATUS_TEXT], name[SV_STATUS_TEXT], preposition[SV_STATUS_TEXT];
+    source_text(depth->location,primary);
+    source_text(depth->location_secondary,name);
+    source_text(depth->preposition,preposition);
+    if(depth_in_feet)snprintf(location.depth,sizeof(location.depth),"%lld ft",(long long)depth->z*50);
+    else snprintf(location.depth,sizeof(location.depth),"Level %d",depth->z);
+
+    const char *place=depth->town && primary[0] && !location.next_floor?primary:
+        name[0]?name:location.next_floor?"":primary;
+    if(depth->town)snprintf(location.name,sizeof(location.name),"%s",place);
+    else if(place[0])
+        snprintf(location.name,sizeof(location.name),"%s%s%s",preposition,preposition[0]?" ":"",place);
+    return location;
 }
 static void formatted_last(SvHudPresentation *p,const char *source)
 {
@@ -103,7 +130,19 @@ static bool resource_numeric(const SvHud *h,int field)
 }
 static bool pointer_hit(const SvHudPresentation *p,float s,float x,float y,float w,float h)
 {return p->pointer_known&&p->pointer_x>=x*s&&p->pointer_x<(x+w)*s&&p->pointer_y>=y*s&&p->pointer_y<(y+h)*s;}
-static void prepare_rows(SvHudPresentation *p,const SvHud *h)
+static const char *activity_label(SvActivityDisplay activity)
+{
+    switch (activity) {
+    case SV_ACTIVITY_SEARCHING: return "Searching";
+    case SV_ACTIVITY_RESTING: return "Resting";
+    case SV_ACTIVITY_PARALYZED: return "Paralyzed";
+    case SV_ACTIVITY_STASIS: return "In Stasis";
+    case SV_ACTIVITY_SUSPENDED: return "Suspended";
+    case SV_ACTIVITY_CLEAR: return "Inactive";
+    default: return NULL;
+    }
+}
+static void prepare_rows(SvHudPresentation *p,const SvHud *h,SvActivityDisplay activity)
 {
     p->row_count=0;
     const SvHudResource *v[]={&h->hp,&h->mana,&h->stamina};
@@ -153,6 +192,8 @@ static void prepare_rows(SvHudPresentation *p,const SvHud *h)
     source_text(h->extra,safe);row(p,"Extra status",sv_hud_has(h,SV_HUD_EXTRA),"%s",safe);if(sv_hud_has(h,SV_HUD_EXTRA))formatted_last(p,h->extra);
     row(p,"Martyr",sv_hud_has(h,SV_HUD_MARTYR),"%s (%d)",h->martyr?"Active":"Clear",h->martyr);
     row(p,"Idle",sv_hud_has(h,SV_HUD_IDLE),"%s (%d)",h->idle?"Idle":"Active",h->idle);
+    const char *name = activity_label(activity);
+    row(p,"Activity",name != NULL,"%s",name);
     row(p,"Indicators",sv_hud_has(h,SV_HUD_INDICATORS),"0x%08x",(unsigned)h->indicators);
     static const char *bits[]={"Fire resist","Cold resist","Electric resist","Acid resist","Poison resist","Divine resist","ESP","Melee brand","Regeneration","Dispersion","Charm","Reflect shield","Lightning shield","Counter shield","Fire shield","Ice shield","Plasma shield","Mystic shield","Protection evil","Thunderstorm","Critical force","Probability travel"};
     if(sv_hud_has(h,SV_HUD_INDICATORS)){
@@ -170,7 +211,7 @@ static void prepare_rows(SvHudPresentation *p,const SvHud *h)
  * wire attribute use this palette; sanity/blows retain server colour roles. */
 static SDL_Color css_colour(unsigned rgb)
 { return (SDL_Color){rgb>>16,(rgb>>8)&255,rgb&255,255}; }
-static void prepare_conditions(SvHudPresentation *p,const SvHud *h)
+static void prepare_conditions(SvHudPresentation *p,const SvHud *h,SvActivityDisplay activity)
 {
     static const SvHudField fields[]={SV_HUD_FOOD,SV_HUD_BLIND,SV_HUD_CONFUSION,SV_HUD_FEAR,SV_HUD_POISON,SV_HUD_IDLE,SV_HUD_CUT,SV_HUD_STUN};
     static const SvHudIcon icons[]={SV_HUD_ICON_STATUS_FOOD,SV_HUD_ICON_STATUS_ESP,SV_HUD_ICON_STATUS_CONFUSED,SV_HUD_ICON_STATUS_FEAR,SV_HUD_ICON_STATUS_POISON,SV_HUD_ICON_STATUS_PARALYSIS,SV_HUD_ICON_STATUS_WOUND,SV_HUD_ICON_STATUS_STUN};
@@ -196,8 +237,22 @@ static void prepare_conditions(SvHudPresentation *p,const SvHud *h)
         if(h->poison&2){c->icon=SV_HUD_ICON_STATUS_DISEASE;c->severity=3;c->colour=css_colour(0xee6946);}
         else if(h->poison&4)c->colour=css_colour(0xd5c140);
         else{c->severity=2;c->critical=true;c->colour=css_colour(0xe78035);}}
-    /* PKT_IDLE is audio inactivity, not a source of gameplay rest/search or
-     * paralysis. The activity slot remains unknown without that gameplay source. */
+    c = &p->conditions[SV_HUD_CONDITION_ACTIVITY];
+    c->available = activity_label(activity) != NULL;
+    c->active = c->available && activity != SV_ACTIVITY_CLEAR;
+    switch (activity) {
+    case SV_ACTIVITY_SEARCHING:
+        c->icon = SV_HUD_ICON_STATUS_SEARCH; c->colour = css_colour(0xd9d5c9); break;
+    case SV_ACTIVITY_RESTING:
+        c->icon = SV_HUD_ICON_STATUS_REST; c->colour = css_colour(0x8ba9c9); break;
+    case SV_ACTIVITY_PARALYZED:
+        c->severity = 2; c->critical = true; c->colour = css_colour(0xe44b3e); break;
+    case SV_ACTIVITY_STASIS:
+        c->severity = 3; c->colour = css_colour(0xda5145); break;
+    case SV_ACTIVITY_SUSPENDED:
+        c->severity = 3; c->colour = css_colour(0xbd6bdc); break;
+    default: break;
+    }
     c=&p->conditions[SV_HUD_CONDITION_CUT];
     if(c->available&&h->cut){c->active=true;unsigned colour;
         if(h->cut>=CUT_MORTAL_WOUND){colour=0xfa493e;c->severity=4;}
@@ -208,7 +263,7 @@ static void prepare_conditions(SvHudPresentation *p,const SvHud *h)
         else if(h->cut>=10){colour=0xe1ba3d;c->severity=1;}
         else{colour=0xdec647;c->severity=1;}c->colour=css_colour(colour);}
     c=&p->conditions[SV_HUD_CONDITION_STUN];
-    if(c->available&&h->stun){c->active=true;
+    if(c->available&&activity==SV_ACTIVITY_STUNNED){c->active=true;
         if(h->stun>100){c->severity=4;c->colour=css_colour(0xe5483b);}
         else if(h->stun>50){c->severity=2;c->critical=true;c->colour=css_colour(0xe47731);}
         else{c->severity=1;c->colour=css_colour(0xe4a03a);}}
@@ -228,8 +283,16 @@ bool sv_hud_prepare(SvHudPresentation *p,SvAppView view,SvHudPreferences prefere
 {
     if(!p||w<=0||h<=0||scale<=0)return false;
     bool generation=!p->valid||p->generation!=view.generation;
+    bool status_changed=generation||p->revision!=view.hud.revision;
     if(generation){p->character_open=false;p->scroll=0;p->widget_scroll=0;p->pointer_known=false;p->character_page=SV_HUD_CHARACTER_PROFILE;p->summary_page=SV_HUD_CHARACTER_PROFILE;p->dump_notice=false;p->scroll_max=0;p->widget_scroll_max=0;SDL_zero(p->page_scroll);SDL_zero(p->page_widget_scroll);}
-    if(generation||p->revision!=view.hud.revision){prepare_rows(p,&view.hud);prepare_status_formats(p,&view.hud);prepare_conditions(p,&view.hud);p->revision=view.hud.revision;}
+    if(status_changed||p->movement_revision!=view.movement.revision){
+        prepare_rows(p,&view.hud,view.movement.display);
+        prepare_status_formats(p,&view.hud);
+        prepare_conditions(p,&view.hud,view.movement.display);
+        p->revision=view.hud.revision;p->movement_revision=view.movement.revision;
+    }
+    if(status_changed||p->preferences.depth_in_feet!=preferences.depth_in_feet)
+        p->location=sv_hud_location(&view.hud,preferences.depth_in_feet);
     if(!p->widths_selected){float initial=SDL_clamp(w/scale/1672.f,.82f,1.18f);p->left_width=(int)SDL_roundf(320*initial);p->right_width=(int)SDL_roundf(481*initial);p->widths_selected=true;}
     if(preferences.left_width>0)p->left_width=preferences.left_width;
     if(preferences.right_width>0)p->right_width=preferences.right_width;
@@ -435,6 +498,56 @@ static bool clipped_text(SDL_Renderer *r,SvFont *f,float s,float x,float y,float
     bool ok=SDL_SetRenderClipRect(r,&b)&&text(r,f,s,x,y,v,c,points);
     return SDL_SetRenderClipRect(r,enabled?&old:NULL)&&ok;
 }
+static bool draw_location(SDL_Renderer *r,SvFont *f,SDL_FRect row,float scale,
+    const SvHudLocation *location,bool align_right)
+{
+    if(!location->available||row.w<1||row.h<1)return true;
+    const float points=11;
+    enum { SECTOR, PLACE, DEPTH, MARKER, PART_COUNT };
+    const char *parts[PART_COUNT]={location->sector,location->name,location->depth,location->next_floor?"*":""};
+    SDL_Color colours[PART_COUNT]={location->sector_colour,location->depth_colour,
+        location->depth_colour,term_colour(TERM_L_BLUE)};
+    float widths[PART_COUNT]={0}, gaps[PART_COUNT]={0};
+    int line_height=0;
+    for(int i=0;i<PART_COUNT;++i){
+        if(!parts[i][0])continue;
+        int width,height;
+        if(!sv_font_measure(f,parts[i],points,scale,&width,&height,false))return false;
+        widths[i]=width;
+        line_height=SDL_max(line_height,height);
+    }
+    if(line_height>row.h)return true;
+
+    /* A long name can use the space left by the sector, depth and marker. */
+    widths[DEPTH]=SDL_min(widths[DEPTH],row.w);
+    float remaining=row.w-widths[DEPTH];
+    const int priority[]={MARKER,SECTOR,PLACE};
+    for(size_t i=0;i<SDL_arraysize(priority);++i){
+        int part=priority[i];
+        float gap=(part==MARKER?4:10)*scale;
+        widths[part]=SDL_min(widths[part],SDL_max(0,remaining-gap));
+        if(widths[part]<1){widths[part]=0;continue;}
+        gaps[part]=gap;
+        remaining-=widths[part]+gap;
+    }
+
+    float x=row.x+(align_right?remaining:0);
+    float y=row.y+(row.h-line_height)/2;
+    for(int i=0;i<PART_COUNT;++i){
+        if(widths[i]<=0)continue;
+        if(i==MARKER)x+=gaps[i];
+        if(!clipped_text(r,f,scale,x/scale,y/scale,widths[i]/scale,parts[i],colours[i],points))return false;
+        x+=widths[i]+(i==MARKER?0:gaps[i]);
+    }
+    return true;
+}
+bool sv_hud_draw_map_location(SDL_Renderer *r,SvFont *f,SDL_FRect footer,float scale,
+    const SvHudLocation *location)
+{
+    footer.x+=10*scale;
+    footer.w-=20*scale;
+    return draw_location(r,f,footer,scale,location,true);
+}
 /* Roles follow the final Northern Kingdom resource declarations. */
 static bool enamel_kind(SDL_Renderer *r,float s,float x,float y,float w,float h,double current,double maximum,int role,bool solid)
 {
@@ -639,7 +752,7 @@ static bool character_content(SvHudPresentation *p,SDL_Renderer *r,SvFont *f,SvA
         DRAW(line(r,s,x,at,x+width,at,(SDL_Color){36,35,27,255}));
     }
     at+=em*.7f;
-    if(sv_hud_has(h,SV_HUD_DEPTH)){source_text(h->depth.location,val);DRAW(text(r,f,s,x+padding,at,val[0]?val:"--",(SDL_Color){157,157,157,255},em));}
+    if(p->location.available)DRAW(draw_location(r,f,(SDL_FRect){(x+padding)*s,at*s,(width-2*padding)*s,18*s},s,&p->location,false));
     else DRAW(text(r,f,s,x+padding,at,"--",(SDL_Color){157,157,157,255},em));
     at+=em*2.0f;
     {int maximum=(int)(at-start-height+12);if(maximum<0)maximum=0;if(*scroll>maximum)*scroll=maximum;if(primary)p->scroll_max=maximum;else p->widget_scroll_max=maximum;}
@@ -870,19 +983,26 @@ static bool request_button(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
     if(enabled)sv_cursor_interactive(r,box);
     return text(r,font,1,box.x+(box.w-w)/2,box.y+(box.h-h)/2,label,enabled?ink:muted,11*s);
 }
+const char *sv_hud_direction_topline(SvDirectionView direction)
+{
+    if(!direction.active)return NULL;
+    switch(direction.command) {
+    case SV_DIRECTIONAL_TUNNEL:return "Dig in which direction?  * Target  Esc Cancel";
+    case SV_DIRECTIONAL_OPEN:return "Open in which direction?  * Target  Esc Cancel";
+    case SV_DIRECTIONAL_CLOSE:return "Close in which direction?  * Target  Esc Cancel";
+    case SV_DIRECTIONAL_BASH:return "Bash in which direction?  * Target  Esc Cancel";
+    case SV_DIRECTIONAL_DISARM:return "Disarm in which direction?  * Target  Esc Cancel";
+    default:return "Direction?  * Target  - Current  + Target/retry  Esc Cancel";
+    }
+}
 static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
     SvAppView view,float ui_scale,int width,int height)
 {
     SvServerRequest q=view.request;SvServerRequestDraft draft=view.request_draft;
-    bool direction=view.direction.active;
     unsigned char prompt[SV_REQUEST_BYTES],colours[SV_REQUEST_BYTES];
-    size_t length=direction?0:request_prompt(q.prompt,prompt,colours);
+    size_t length=request_prompt(q.prompt,prompt,colours);
     char hint[160];
-    if(direction){
-        draft=(SvServerRequestDraft){0};
-        SDL_strlcpy(hint,"Use your direction keys.\n5 uses the current target or your own cell.",sizeof(hint));
-    }
-    else if(q.kind==SV_REQUEST_AMOUNT){
+    if(q.kind==SV_REQUEST_AMOUNT){
         if(q.maximum<0)SDL_strlcpy(hint,"Amount: 0 or more. Letters: all; k/M/G factors. Esc: send 0.",sizeof(hint));
         else snprintf(hint,sizeof(hint),"Amount: 0 to %d. Letters: all; k/M/G factors. Esc: send 0.",q.maximum);
     }else if(q.kind==SV_REQUEST_NUMBER)
@@ -894,7 +1014,7 @@ static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
         "Choose Y or N. Enter and Esc keep this request open.",sizeof(hint));
     else SDL_strlcpy(hint,q.kind==SV_REQUEST_KEY?"Press a key to answer. Esc: cancel.":"Esc: decline this request.",sizeof(hint));
     SvFontMetrics metrics;if(!sv_font_metrics(font,&metrics))return false;
-    float rule_points=direction?12.f:10.f;
+    const float rule_points=10.f;
     float s=SDL_min(ui_scale,SDL_min(width/400.f,height/360.f)),bw=0,bh=0,pad=0,line_height=0,small_line=0;
     int cw=1,ch=1,sw=1,sh=1;RequestLines question={0},rules={0},feedback={0};
     for(int pass=0;pass<4;++pass){
@@ -906,28 +1026,27 @@ static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
         question=request_lines(prompt,length,(size_t)SDL_max(1,(int)((bw-2*pad)/cw)));
         rules=request_lines((const unsigned char*)hint,strlen(hint),(size_t)SDL_max(1,(int)((bw-2*pad)/sw)));
         feedback=request_lines((const unsigned char*)draft.hint,strlen(draft.hint),(size_t)SDL_max(1,(int)((bw-2*pad)/sw)));
-        bh=54*s+(direction?0:SDL_max(1,question.count)*line_height)+(draft.editable?ch+30*s:8*s)+
-            rules.count*small_line+(feedback.count?feedback.count*small_line+8*s:0)+(direction?100:60)*s;
+        bh=54*s+SDL_max(1,question.count)*line_height+(draft.editable?ch+30*s:8*s)+
+            rules.count*small_line+(feedback.count?feedback.count*small_line+8*s:0)+60*s;
         if(bh<=height-24*s)break;
         s*=SDL_max(.1f,(height-24*s)/bh);
     }
     SDL_FRect box={(width-bw)/2,(height-bh)/2,bw,bh};SvHudRequestLayout previous=p->request;
-    SvHudRequestLayout layout={.generation=view.generation,.sequence=direction?view.direction.sequence:q.sequence,
-        .valid=true,.direction=direction,
-        .editable=draft.editable,.confirm=!direction&&q.kind==SV_REQUEST_CONFIRM,.window=box,.cell_width=cw,.cell_height=ch,.scale=s};
-    bool same=previous.valid&&previous.direction==layout.direction&&
-        previous.generation==layout.generation&&previous.sequence==layout.sequence&&
+    SvHudRequestLayout layout={.generation=view.generation,.sequence=q.sequence,
+        .valid=true,.editable=draft.editable,.confirm=q.kind==SV_REQUEST_CONFIRM,
+        .window=box,.cell_width=cw,.cell_height=ch,.scale=s};
+    bool same=previous.valid&&previous.generation==layout.generation&&previous.sequence==layout.sequence&&
         previous.window.x==box.x&&previous.window.y==box.y&&previous.window.w==box.w&&previous.window.h==box.h;
     layout.entered_ns=same?previous.entered_ns:SDL_GetTicksNS();
     if(!sv_hud_surface(r,box,s)||!fill(r,1,box.x+s,box.y+s,box.w-2*s,36*s,(SDL_Color){8,11,8,255})||
        !line(r,1,box.x+2*s,box.y+37*s,box.x+box.w-2*s,box.y+37*s,(SDL_Color){141,113,56,255})||
-       !text(r,font,s,box.x/s+pad/s,box.y/s+12,direction?"CHOOSE A DIRECTION":"SERVER REQUEST",gold,12))return false;
+       !text(r,font,s,box.x/s+pad/s,box.y/s+12,"SERVER REQUEST",gold,12))return false;
     float y=box.y+49*s;
     for(size_t i=0;i<question.count;++i){size_t begin=question.begin[i];
         if(!request_glyphs(r,font,prompt+begin,colours+begin,question.end[i]-begin,box.x+pad,y,cw,ch,ink))return false;
         y+=line_height;
     }
-    if(!question.count&&!direction)y+=line_height;
+    if(!question.count)y+=line_height;
     bool enabled=view.active&&!view.paused;
     if(draft.editable){
         layout.editor=(SDL_FRect){box.x+pad,y+7*s,box.w-2*pad,ch+16*s};
@@ -947,12 +1066,7 @@ static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
     }else y+=8*s;
     for(size_t i=0;i<rules.count;++i){
         size_t begin=rules.begin[i],length=rules.end[i]-begin;
-        if(direction){
-            char part[sizeof(hint)];
-            memcpy(part,hint+begin,length);
-            part[length]=0;
-            if(!text(r,font,s,(box.x+pad)/s,y/s,part,ink,rule_points))return false;
-        }else if(!request_glyphs(r,font,(const unsigned char*)hint+begin,NULL,length,
+        if(!request_glyphs(r,font,(const unsigned char*)hint+begin,NULL,length,
             box.x+pad,y,sw,sh,muted))return false;
         y+=small_line;
     }
@@ -961,18 +1075,7 @@ static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
         if(!request_glyphs(r,font,(const unsigned char*)draft.hint+begin,NULL,feedback.end[i]-begin,box.x+pad,y,sw,sh,gold))return false;y+=small_line;}
     float button_width=SDL_min(132*s,(box.w-2*pad-12*s)/2),button_y=box.y+box.h-46*s;
     layout.cancel=(SDL_FRect){box.x+box.w-pad-button_width,button_y,button_width,30*s};
-    if(direction){
-        float w=SDL_min(170*s,(box.w-2*pad-12*s)/2);
-        float x=box.x+box.w-pad-2*w-12*s;
-        layout.direction_target=(SDL_FRect){x,button_y-40*s,w,30*s};
-        layout.direction_acquired=(SDL_FRect){x+w+12*s,button_y-40*s,w,30*s};
-        layout.direction_retry=(SDL_FRect){x,button_y,w,30*s};
-        layout.cancel=(SDL_FRect){x+w+12*s,button_y,w,30*s};
-        if(!request_button(p,r,font,layout.direction_target,"* Choose target",true,enabled,s)||
-           !request_button(p,r,font,layout.direction_acquired,"- Acquired target",false,enabled,s)||
-           !request_button(p,r,font,layout.direction_retry,"+ Target or retry",false,enabled,s)||
-           !request_button(p,r,font,layout.cancel,"Esc Cancel",false,enabled,s))return false;
-    }else if(draft.editable||layout.confirm){
+    if(draft.editable||layout.confirm){
         layout.accept=layout.cancel;layout.accept.x-=button_width+12*s;
         if(!request_button(p,r,font,layout.accept,layout.confirm?"Yes":"Send",!layout.confirm||q.default_choice==1,enabled,s)||
            !request_button(p,r,font,layout.cancel,layout.confirm?"No":q.kind==SV_REQUEST_STRING?"Cancel":"Cancel (0)",layout.confirm&&q.default_choice&&q.default_choice!=1,enabled,s))return false;
@@ -1074,7 +1177,15 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
         float xx=tile_x+(i%8)*(tile_width+tile_gap),yy=at+(i/8)*(tile_height+tile_gap),icon_size=compact?15:20;
         int shield=-1;if(i==15&&active){shield=0;while(shield<6&&!(v->indicators&(UINT32_C(1)<<(11+shield))))++shield;}
         DRAW(condition_tile(r,s,xx,yy,tile_width,tile_height,colour,active,severity,critical||severity>=3,frame_phase,glyph,icon_size,shield));
-        if(p->pointer_known&&p->pointer_x>=xx*s&&p->pointer_x<(xx+tile_width)*s&&p->pointer_y>=yy*s&&p->pointer_y<(yy+tile_height)*s){bool known=i<14||i==15?sv_hud_has(v,SV_HUD_INDICATORS):i==14?false:p->conditions[i-16].available;snprintf(tooltip,sizeof(tooltip),i==14?"%s":"%s: %s",tile_names[i],!known?"awaiting server":active?"active":"inactive");tooltip_y=yy+tile_height+2;}}
+        if(pointer_hit(p,s,xx,yy,tile_width,tile_height)){
+            bool known=i<14||i==15?sv_hud_has(v,SV_HUD_INDICATORS):i==14?false:p->conditions[i-16].available;
+            const char *state=!known?"awaiting server":active?"active":"inactive";
+            if(i==16+SV_HUD_CONDITION_ACTIVITY && known)state=activity_label(view.movement.display);
+            if(i==16+SV_HUD_CONDITION_STUN && active)
+                state=v->stun>100?"Knocked out":v->stun>50?"Heavy stun":"Stunned";
+            snprintf(tooltip,sizeof(tooltip),i==14?"%s":"%s: %s",tile_names[i],state);
+            tooltip_y=yy+tile_height+2;
+        }}
     at+=3*tile_height+2*tile_gap+effects_pad;
     if(extra.count){DRAW(line(r,s,tile_x,at+4,left-tile_x,at+4,(SDL_Color){74,65,42,255}));DRAW(extra_draw(&extra,r,font,s,tile_x,at+11));at+=extra_height;}
     if(expanded){int count=(prefs.huge[0]?1:0)+(prefs.huge[1]?1:0)+(prefs.huge[3]?1:0);float yy=at+8,bar_height=SDL_max(1,lh-yy-110),cw=(width-8*(count-1))/count;int column=0;
@@ -1090,7 +1201,8 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
             DRAW(wide_badge(r,s,bx,by,badge_width,37));integer(val,sizeof(val),current);DRAW(sv_font_measure(font,available?val:"--",13,s,&tw,&th,false));DRAW(text(r,font,s,xx+(cw-tw/s)/2,by+5,available?val:"--",available?(SDL_Color){255,253,243,255}:muted,13));integer(other,sizeof(other),maximum);snprintf(val,sizeof(val),"/ %s",other);DRAW(sv_font_measure(font,available?val:"",8,s,&tw,&th,false));DRAW(text(r,font,s,xx+(cw-tw/s)/2,by+24,available?val:"",(SDL_Color){170,169,159,255},8));
             if(prefs.graphics&&enabled)DRAW(rim(r,s,xx-2,yy-2,cw+4,bar_height+4,gold));}
     }
-    if(prefs.huge[4]&&sv_hud_has(v,SV_HUD_STUN)&&v->stun)DRAW(rim(r,s,5,5,left-10,lh-10,v->stun>100?red:gold));
+    if(prefs.huge[4]&&p->conditions[SV_HUD_CONDITION_STUN].active)
+        DRAW(rim(r,s,5,5,left-10,lh-10,v->stun>100?red:gold));
     float shortcut_width=(left-22)/3,shortcut_x=7+shortcut_width+4,shortcut_y=lh-49;
     DRAW(card(r,s,1,lh-101,left-2,100));p->shortcut=(SDL_FRect){shortcut_x*s,shortcut_y*s,shortcut_width*s,42*s};
     bool shortcut_hover=controls_available&&!p->character_open&&pointer_hit(p,s,shortcut_x,shortcut_y,shortcut_width,42);
@@ -1112,7 +1224,7 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
         DRAW(character_panel(r,s,px+1,py+39,modal_width-2,modal_height-40));DRAW(character_head(p,r,font,s,px+1,py+1,modal_width-2,true,controls_available));DRAW(character_content(p,r,font,view,px+1,py+39,modal_width-2,modal_height-40,true,&p->scroll));if(p->dump_notice){float nw=SDL_min(440,modal_width),ny=SDL_max(0,py-31);DRAW(forged(r,s,px+modal_width-nw,ny,nw,28));DRAW(text(r,font,s,px+modal_width-nw+9,ny+8,"DUMP unavailable: character export is not implemented",muted,10));}}
     /* An open overview already dimmed this same live scene. Suspended
      * Character is not drawn behind a server-owned dialog. */
-    if(!view.map_interaction.overview&&(view.request.pending||view.direction.active||
+    if(!view.map_interaction.overview&&(view.request.pending||
         view.temporary.store_open||view.temporary.document_open))DRAW(modal_backdrop(r,w,h));
     if(view.temporary.store_open||view.temporary.document_open){
         bool document=view.temporary.document_open;float py=document&&view.temporary.store_open?220:70;
@@ -1124,7 +1236,7 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
             view.temporary.sell_pending?"Sale is not confirmed. Esc or N: decline.":"Store actions are not available yet. Esc: leave store.";
         DRAW(clipped_text(r,font,s,left+38,py+75,lw-left-66,hint,muted,11));
     }
-    if(view.request.pending||view.direction.active)DRAW(request_child(p,r,font,view,primary_scale,w,h));
+    if(view.request.pending)DRAW(request_child(p,r,font,view,primary_scale,w,h));
     else p->request.valid=false;
     /* Match the currently available Character click regions. Overlays that
      * own input must not advertise the controls behind them as interactive. */
@@ -1162,36 +1274,23 @@ bool sv_hud_request_event(SvHudPresentation *p,SvApp *app,SDL_Renderer *renderer
     if(event->type==SDL_EVENT_WINDOW_RESIZED||event->type==SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED){p->request.valid=false;return false;}
     if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST||event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE){
         p->pointer_known=false;
-        if(p->request.direction&&event->type==SDL_EVENT_WINDOW_FOCUS_LOST)p->request.valid=false;
         return false;
     }
-    if(event->type==SDL_EVENT_WINDOW_FOCUS_GAINED&&p->request.direction){p->request.valid=false;return false;}
     bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
         event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
-    bool direction=view.direction.active;
-    if((!view.request.pending&&!direction)||!pointer)return false;
+    if(!view.request.pending||!pointer)return false;
     /* A pending server child owns pointer gestures even before its first draw
      * and while paused; none can activate controls on a suspended parent. */
     SvHudRequestLayout *layout=&p->request;
-    uint64_t sequence=direction?view.direction.sequence:view.request.sequence;
-    if(view.paused||!layout->valid||layout->direction!=direction||
-       layout->generation!=view.generation||layout->sequence!=sequence||
+    if(view.paused||!layout->valid||
+       layout->generation!=view.generation||layout->sequence!=view.request.sequence||
        (event->common.timestamp&&event->common.timestamp<layout->entered_ns))return true;
     float density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(renderer));
     if(event->type==SDL_EVENT_MOUSE_MOTION){p->pointer_known=true;p->pointer_x=event->motion.x*density;p->pointer_y=event->motion.y*density;return true;}
     if(event->type!=SDL_EVENT_MOUSE_BUTTON_DOWN||event->button.button!=SDL_BUTTON_LEFT)return true;
     float x=event->button.x*density,y=event->button.y*density;p->pointer_known=true;p->pointer_x=x;p->pointer_y=y;
     SvResult r=SV_WAITING;
-    if(direction){
-        if(request_hit(layout->direction_target,x,y))
-            r=sv_app_direction_action(app,view.generation,sequence,SV_DIRECTION_TARGET,0);
-        else if(request_hit(layout->direction_acquired,x,y))
-            r=sv_app_direction_action(app,view.generation,sequence,SV_DIRECTION_SELECT,10);
-        else if(request_hit(layout->direction_retry,x,y))
-            r=sv_app_direction_action(app,view.generation,sequence,SV_DIRECTION_SELECT,11);
-        else if(request_hit(layout->cancel,x,y))
-            r=sv_app_direction_action(app,view.generation,sequence,SV_DIRECTION_CANCEL,0);
-    }else if(request_hit(layout->accept,x,y))r=layout->confirm?
+    if(request_hit(layout->accept,x,y))r=layout->confirm?
         sv_app_key(app,view.generation,view.request.sequence,'y'):
         sv_app_request_edit(app,view.generation,view.request.sequence,SV_EDIT_ACCEPT);
     else if(request_hit(layout->cancel,x,y))r=layout->confirm?

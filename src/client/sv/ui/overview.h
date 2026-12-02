@@ -10,8 +10,9 @@ typedef struct {
 } SvOverviewLayout;
 typedef struct SvOverviewUi SvOverviewUi;
 typedef struct {
-    bool current_sector_available,full_key;
+    bool current_sector_available,sector_known,full_key;
     int x,y;
+    unsigned char sector_colour;
 } SvOverviewInformation;
 /* Derived from the same coherent state consumed by drawing; no retained data. */
 SvOverviewInformation sv_overview_information(const SvOverviewView *,const SvHud *);

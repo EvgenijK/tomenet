@@ -18,6 +18,7 @@ typedef enum { SV_DIRECTION_SELECT, SV_DIRECTION_TARGET, SV_DIRECTION_CANCEL } S
 typedef struct { int direction; bool cancelled; } SvDirectionResult;
 typedef struct {
     uint64_t sequence;
+    SvDirectionalAction command;
     bool active, targeting, ready, server;
 } SvDirectionView;
 typedef struct {
@@ -37,6 +38,7 @@ typedef struct {
     SvCharacterIdentity identity;
     SvTitle title;
     SvMovementState movement;
+    bool menu_search_requested; /* Local cancel affordance; the server does not report command repetition. */
     SvInventoryRevision inventory_revision;
     SvTemporaryData temporary_data;
     /* Changes once per user redraw; renderers rebuild from this coherent view.
@@ -139,6 +141,9 @@ const SvOverview *sv_app_overview(const SvApp *);
 /* Semantic map actions share the keyboard/mouse production owner. Accepted
  * actions retain one bounded continuation through output pressure/burst drain. */
 SvResult sv_app_map_action(SvApp *,uint64_t generation,SvMapAction,int x,int y);
+/* Shared gameplay action for the effective keyboard binding and map menu. */
+SvResult sv_app_activity_action(SvApp *, uint64_t generation, SvActivityAction);
+SvResult sv_app_menu_search(SvApp *, uint64_t generation);
 /* Accepted target actions retain one bounded output through pressure. Completion
  * is local baseline completion, never a new server acknowledgement. */
 SvResult sv_app_target_action(SvApp *,uint64_t generation,SvTargetAction,int direction);
@@ -155,12 +160,13 @@ SvResult sv_app_direction_action(SvApp *, uint64_t generation, uint64_t sequence
 /* A native-only input owner may defer activation of new server directions. */
 SvResult sv_app_set_direction_blocked(SvApp *, uint64_t generation, bool blocked);
 SvResult sv_app_execute_map(SvApp *,uint64_t generation);
-bool sv_app_map_entry_key(const SvApp *,const unsigned char *bytes,size_t size);
-/* Live host admits only M/L and their existing C005 prefix continuations in
- * GAME. Unsupported completions consume the prefix without raw dispatch. */
+/* Live host admits implemented GAME commands and C005 prefix continuations.
+ * Unsupported completions consume the prefix without raw dispatch. */
 SvResult sv_app_map_entry_physical(SvApp *, uint64_t generation, const unsigned char *, size_t);
-/* Only a resolved map DIRECTION may repeat; bindings retain prompt policy. */
+/* Resolved map navigation and ready movement may repeat. */
 SvResult sv_app_map_repeat_physical(SvApp *, uint64_t generation, const unsigned char *, size_t);
+/* The active preparation owns these effective macros until app close. */
+SvResult sv_app_set_input_preferences(SvApp *, uint64_t generation, const SvPreferences *);
 SvResult sv_app_cancel_map_entry(SvApp *, uint64_t generation);
 /* Current direct display cell, applied before weather/indicators; no TTL. */
 bool sv_app_map_direct(const SvApp *, int x, int y, SvMapCell *);

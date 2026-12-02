@@ -29,7 +29,7 @@ static int keysym(SDL_Keycode key)
     }
 }
 
-static int keypad(SDL_Scancode code)
+static int keypad(SDL_Scancode code, SDL_Keymod modifiers)
 {
     switch (code) {
     case SDL_SCANCODE_KP_0: return 0xff9e;
@@ -37,7 +37,7 @@ static int keypad(SDL_Scancode code)
     case SDL_SCANCODE_KP_2: return 0xff99;
     case SDL_SCANCODE_KP_3: return 0xff9b;
     case SDL_SCANCODE_KP_4: return 0xff96;
-    case SDL_SCANCODE_KP_5: return 0xff9d;
+    case SDL_SCANCODE_KP_5: return (modifiers & SDL_KMOD_NUM) ? 0xffb5 : 0xff9d;
     case SDL_SCANCODE_KP_6: return 0xff98;
     case SDL_SCANCODE_KP_7: return 0xff95;
     case SDL_SCANCODE_KP_8: return 0xff97;
@@ -81,7 +81,7 @@ bool sv_physical_key(const SDL_KeyboardEvent *event, SDL_Keymod latched,
     *out = (SvPhysicalKey){.key = event->key,
                            .modifiers = (SDL_Keymod)(event->mod | latched)};
     int sym = keysym(event->key);
-    if (sym < 0) sym = keypad(event->scancode);
+    if (sym < 0) sym = keypad(event->scancode, out->modifiers);
     if (sym >= 0) {
         if ((event->key == SDLK_TAB || event->key == SDLK_LEFT_TAB) &&
             (out->modifiers & (SDL_KMOD_CTRL | SDL_KMOD_SHIFT | SDL_KMOD_ALT)))

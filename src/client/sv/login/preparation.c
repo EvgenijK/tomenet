@@ -63,6 +63,7 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
     if(flow->attempt.history_load_failed && sv_app_notice(p->app,sv_app_view(p->app).generation,
         "Account history could not be loaded; its file will not be replaced.")!=SV_OK)goto fail;
     if(character && sv_app_keymap_preferences(p->app,character,&p->keymap_cursor,true)!=SV_OK)goto fail;
+    if(sv_app_set_input_preferences(p->app,app_generation,character?character:p->application)!=SV_OK)goto fail;
     const SvLoginCharacter *selected=sv_login_selected_character(flow->attempt.login);
     if(selected)sv_app_set_identity_name(p->app,app_generation,selected->name);
     p->view=(SvPreparationView){.generation=flow->generation,.app_generation=app_generation,

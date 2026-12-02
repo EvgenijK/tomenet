@@ -1,0 +1,1126 @@
+{
+  "schemaVersion": 1,
+  "stage": "C020",
+  "date": "2026-12-02",
+  "revision": "1b90c4a008d4b930f1252248b5df870f4ebf69f8",
+  "workingTree": "Реализация C020 в рабочем дереве; релизный commit для evidence не заявлен.",
+  "platform": "Linux amd64",
+  "stageCapabilityCount": 19,
+  "stageObligationCount": 57,
+  "nativeBinarySha256": "5187e7a7abaf8d08a6db5f1cfd5d4f630ca28678645708d9436b10021dda06d7",
+  "canonicalSha256": {
+    "stages.json": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21",
+    "manifest.json": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+    "native-coverage.json": "2d7d5ae3e5f5739c93ba512e756f86ba1960dcb9109e5a46b77717e76f103cab",
+    "reconciliation.json": "f44cd0e34c60a291574df42a619ae8f7ea7a5ae58afad3895818700be85743f0"
+  },
+  "scope": [
+    "Production Linux core и native SDL на локальном TomeNET. Каждый manifest указывает собственную сборку; исторические прогоны подтверждают наблюдения только на указанном build.",
+    "Native прогоны использовали software либо OpenGL SDL backend под Xvfb и dummy audio. Указанный renderer относится к backend процесса.",
+    "Windows/MinGW/Wine отложены по docs/agents/platform-validation.md.",
+    "C053 владеет полным runtime произвольных макросов. Здесь подтверждаются проход через effective preferences и штатные последовательности, относящиеся к C020.",
+    "C021 и C022 владеют инвентарём и подтверждением подбора. C027 владеет действиями внутри магазина после входа.",
+    "Сценарии одного владельца сопоставлены с общим lifecycle, когда отдельные действия действительно прошли через этот production owner. В строках указано, на каком действии наблюдалась смена фокуса, размера или поколения.",
+    "Эта локальная карта фиксирует scoped evidence и оставшиеся границы. Пользовательская приёмка и canonical registration отдельно."
+  ],
+  "statusCounts": {
+    "scoped-evidence-recorded": 57,
+    "partial-evidence": 0
+  },
+  "artifacts": {
+    "core-sources": {
+      "kind": "production-core-source",
+      "paths": [
+        "../../../tests/sv/map-ingress.c",
+        "../../../tests/sv/map-interaction.c",
+        "../../../tests/sv/status.c"
+      ],
+      "scope": "Production SvApp/protocol/map/status and SDL input dispatch. See c019_* and c020_* in map-ingress.c."
+    },
+    "core": {
+      "kind": "production-core",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-core/build.log",
+        "../../../.scratch/sv-c020/evidence-core/map-ingress.log",
+        "../../../.scratch/sv-c020/evidence-core/map-interaction.log",
+        "../../../.scratch/sv-c020/evidence-core/status.log",
+        "../../../.scratch/sv-c020/evidence-core/overview.log"
+      ],
+      "scope": "Linux dummy display and audio. Repeated on the 006 build. Includes C020 regressions from 001–005."
+    },
+    "movement-target-core": {
+      "kind": "production-core",
+      "paths": [
+        "../../../.scratch/sv-c020/core/movement-target.log",
+        "../../../.scratch/sv-c020/core/requests.log",
+        "../../../.scratch/sv-c020/follow-up/MAP_INTERACTION.log"
+      ],
+      "scope": "Expanded cases for nested C018, capacity and effective C005 preferences."
+    },
+    "movement": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-movement/r5/results.json",
+        "../../../.scratch/sv-c020/evidence-movement/r6/results.json"
+      ],
+      "scope": "006 on isolated TomeNET 4.9.4.0.0.0. Normal/wide/software and rogue/small/OpenGL, real X11 focus changes, server RUN→WALK fallback, relog."
+    },
+    "run-lifecycle": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-movement/r7/results.json",
+        "../../../.scratch/sv-c020/evidence-movement/r8/results.json",
+        "../../../.scratch/sv-c020/evidence-movement/r7/stdout.log",
+        "../../../.scratch/sv-c020/evidence-movement/r8/stdout.log"
+      ],
+      "scope": "006 normal/wide/software and rogue/small/OpenGL. X11 focus and resize, active RUN disconnect, fresh generation, server running=0 after Space."
+    },
+    "movement-bindings": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/live/r13/results.json",
+        "../../../.scratch/sv-c020/live/r10/results.json",
+        "../../../.scratch/sv-c020/live/r11/results.json"
+      ],
+      "scope": "Historical 001 runs. Normal/wide/software, rogue/small/OpenGL, shipped H:; probe."
+    },
+    "adjacent": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-world/r9/results.json",
+        "../../../.scratch/sv-c020/evidence-world/r10/results.json"
+      ],
+      "scope": "006 on isolated TomeNET 4.9.4.0.0.0. Normal/wide/software and rogue/small/OpenGL, 41 steps and 18 real server calls per profile. All seven cancels, tunnel and repeat, chest/player shop, disarm outcomes and server-owned Bash focus/resize."
+    },
+    "adjacent-observations": {
+      "kind": "local-native-server-log",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-world/r9/client-stderr.log",
+        "../../../.scratch/sv-c020/evidence-world/r10/client-stderr.log",
+        "../../../.scratch/sv-c020/evidence-world/r9/stdout.log",
+        "../../../.scratch/sv-c020/evidence-world/r10/stdout.log"
+      ],
+      "scope": "Observed prompt, nested targeting, Bash continuation, tunnel, chest, shop entry, trap activation and disconnect during active Close."
+    },
+    "bash-lifecycle": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-bash-lifecycle/r3/results.json",
+        "../../../.scratch/sv-c020/evidence-bash-lifecycle/r4/results.json"
+      ],
+      "scope": "006 normal/wide/software and rogue/small/OpenGL. Real server-owned Bash chooser; X11 resize/focus with exact reply, disconnect while pending, relog and fresh STAND."
+    },
+    "activity": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-activity/r1/results.json",
+        "../../../.scratch/sv-c020/evidence-activity/r2/results.json"
+      ],
+      "scope": "006 runs on isolated TomeNET 4.9.4.0.0.0. Normal/wide/software and rogue/small/OpenGL, 23 steps each, including native Stop search."
+    },
+    "search-stop": {
+      "kind": "local-native-server-log",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-activity/r1/client-stderr.log",
+        "../../../.scratch/sv-c020/evidence-activity/r2/client-stderr.log"
+      ],
+      "scope": "Contains ACT STOP OUT and observed execution counts for two stop cycles in each 006 profile."
+    },
+    "pickup-lifecycle": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-pickup-lifecycle/r1/results.json",
+        "../../../.scratch/sv-c020/evidence-pickup-lifecycle/r2/results.json"
+      ],
+      "scope": "006 normal/wide/software and rogue/small/OpenGL. Queued STAND survives real X11 focus/resize, queued STAND_ONE retires on disconnect, fresh STAND_ONE runs after relog."
+    },
+    "activity-lifecycle": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-activity-lifecycle/r1/results.json",
+        "../../../.scratch/sv-c020/evidence-activity-lifecycle/r2/results.json"
+      ],
+      "scope": "Activity shared native input owner. Real SDL resize and X11 FocusOut/FocusIn, stale menu click, state on reopening, disconnect with the menu open."
+    },
+    "stairs-and-location": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/map-location/r3/results.json",
+        "../../../.scratch/sv-c020/map-location/r4/results.json",
+        "../../../.scratch/sv-c020/stairs-local/r11/results.json"
+      ],
+      "scope": "Historical 004 and map-footer runs on isolated TomeNET 4.9.4.0.0.0. Normal/wide/software/levels, rogue/small/OpenGL/feet, direct-stairs probe."
+    },
+    "stair-edges": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/evidence-stair-edges/r5/results.json",
+        "../../../.scratch/sv-c020/evidence-stair-edges/r6/results.json"
+      ],
+      "scope": "006 on identical production objects. Normal/wide/software/hybrid and rogue/small/OpenGL/direct. Gates, refused stairs, confused step, nested target resize/focus in r5, fresh location after relog."
+    },
+    "stairs-input-core": {
+      "kind": "production-core",
+      "paths": [
+        "../../../.scratch/sv-c020/stairs-input-edges/verify.log",
+        "../../../.scratch/sv-c020/stairs-core/map-ingress.log"
+      ],
+      "scope": "Additional production probes for direct and hybrid gestures from active input owners, including enabled-store precedence."
+    },
+    "interrupt": {
+      "kind": "local-native-server",
+      "paths": [
+        "../../../.scratch/sv-c020/interrupt-local/r7/results.json",
+        "../../../.scratch/sv-c020/interrupt-local/r8/results.json"
+      ],
+      "scope": "Historical 005 runs on isolated TomeNET 4.9.4.0.0.0. Normal/wide/software/hybrid stairs and rogue/small/OpenGL/direct stairs, 13 steps each."
+    },
+    "pending-repeat-follow-up": {
+      "kind": "server-follow-up",
+      "paths": [
+        "../../sv-improvements.md#sv-imp-028--проверить-остановку-уже-отложенного-автоповтора"
+      ],
+      "scope": "Verified baseline possibility of queued search resuming after Space. Future change to server behavior tracked separately."
+    }
+  },
+  "obligations": [
+    {
+      "id": "obligation.world.walk.result",
+      "capabilityId": "capability.world.walk",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "movement"
+          ],
+          "observation": "Первый native жест с готовым направлением отправил один [70,4]. Сервер переместил игрока (97,40)→(96,40). На granite следующая команда [70,4] сохранила позицию, клиент показал отказ. После C019 отправлен один [70,6], позиция на карте обновилась."
+        },
+        {
+          "artifacts": [
+            "core",
+            "core-sources"
+          ],
+          "observation": "Первая стрелка с SDL timestamp=1 дошла до [70,6]. Цифровая клавиша с сопутствующим TEXT_INPUT отправила один шаг."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.walk.lifecycle",
+      "capabilityId": "capability.world.walk",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "movement"
+          ],
+          "observation": "Открытый WALK chooser сохранил sequence после реальных X11 FocusOut/FocusIn и resize 1280×900→1170×820. Клавиша без фокуса не послала packet. После возврата фокуса один [70,6] дошёл. При разрыве с активным chooser wire пуст. Повторный вход создал generation 2 и принял свежий [70,6]."
+        },
+        {
+          "artifacts": [
+            "core",
+            "core-sources"
+          ],
+          "observation": "Lifecycle C019, сохранение выбранной команды при перегрузке и отсев устаревшего поколения проходят через SvApp."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.walk.allocation-checks",
+      "capabilityId": "capability.world.walk",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "movement",
+            "movement-bindings",
+            "movement-target-core",
+            "adjacent"
+          ],
+          "observation": "Normal и rogue, Arrow/NumPad/h, H:;/D:; по effective preferences, Escape и вложенный C018. Подтверждение цели отправило [90,0,5]→[70,5], отмена — без [70,dir]."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.run.result",
+      "capabilityId": "capability.world.run",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "movement",
+            "run-lifecycle",
+            "movement-bindings"
+          ],
+          "observation": "Один [71,6] запустил штатный RUN с running=19999, сервер обновлял позицию, Space [125] остановил. При PEVF_NO_RUN_00 один [71,6] привёл к серверному WALK (98,40)→(99,40), клиентского [70] не было. Running=0 и карта обновилась."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.run.lifecycle",
+      "capabilityId": "capability.world.run",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "run-lifecycle",
+            "adjacent",
+            "core"
+          ],
+          "observation": "Escape, invalid и nested C018 отменили native RUN. Реальные resize и X11 focus сохранили sequence открытого RUN. Без фокуса клавиша не послала packet. После возврата фокуса сервер получил один [71,6]. Disconnect с новым RUN chooser очистил его. Core проверил ожидающий RUN при полном output и отсев после смены поколения."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.run.allocation-checks",
+      "capabilityId": "capability.world.run",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "movement",
+            "run-lifecycle",
+            "movement-bindings",
+            "movement-target-core",
+            "adjacent",
+            "core"
+          ],
+          "observation": "Режимы normal/rogue, штатный Shift-макрос из открытого WALK и выбор RUN. Проверены точный пакет, одна отправка после освобождения output, серверная замена RUN на WALK и отмены."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.stay.result",
+      "capabilityId": "capability.world.stay",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "interrupt"
+          ],
+          "observation": "Один [76] подобрал остаток реальной стопки 2→0, на пустой клетке сервер выполнил обычный STAND. Следующий свежий g выполняется после удаления старого STAND из очереди."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.stay.lifecycle",
+      "capabilityId": "capability.world.stay",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "pickup-lifecycle",
+            "activity",
+            "interrupt",
+            "bash-lifecycle",
+            "core"
+          ],
+          "observation": "Серверная q=[76] сохранилась после resize, реальных FocusOut/FocusIn и g без фокуса. Wire содержал один исходный [76]. После восстановления энергии штатный do_cmd_stay(one=0) вызвался один раз. После отдельного relog свежий g дошёл до сервера."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.stay.allocation-checks",
+      "capabilityId": "capability.world.stay",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "core"
+          ],
+          "observation": "Обычный g, числовой 5/KP5 NumLock, normal/rogue и effective one-key macro. Пара SDL key/text отправила один [76]."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.stay-one.result",
+      "capabilityId": "capability.world.stay-one",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity"
+          ],
+          "observation": "Первая Ctrl+G в normal или Ctrl+Z в rogue отправила один [193]. Сервер взял одну единицу, стопка 3→2. Следующий [76] взял остаток."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.stay-one.lifecycle",
+      "capabilityId": "capability.world.stay-one",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "pickup-lifecycle",
+            "activity",
+            "core"
+          ],
+          "observation": "При низкой энергии сервер отложил [193]. Разрыв произошёл с q=[193]. При generation 2 после восстановления энергии q была пуста. Только свежие Ctrl+G/Z отправили новый [193] и вызвали один do_cmd_stay(one=1). Resize/focus общего владельца проверены с отложенным STAND."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.stay-one.allocation-checks",
+      "capabilityId": "capability.world.stay-one",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "core"
+          ],
+          "observation": "Сочетания обоих keysets дают [193]. Различие со STAND [76] проверено по серверному изменению количества. Автоматический STAND_AUTO [202] — отдельный маршрут baseline."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.rest.result",
+      "capabilityId": "capability.world.rest",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "interrupt"
+          ],
+          "observation": "При полном ресурсе [112] не изменил состояние. Низкая энергия отложила команду, затем сервер начал отдых. ПКМ Rest отправил [112] для остановки, отдельный пробел [125] остановил отдых при Search mode=ON."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.rest.lifecycle",
+      "capabilityId": "capability.world.rest",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "activity-lifecycle",
+            "interrupt",
+            "core"
+          ],
+          "observation": "Native UI показывает отдых после PKT_STATE. Меню и HUD различают rest, search и stale-состояние. Реальные resize и X11 focus при открытом Activity отбросили stale click. Повторное открытие показало серверные флаги, разрыв закрыл меню и сбросил movement view."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.rest.allocation-checks",
+      "capabilityId": "capability.world.rest",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "interrupt",
+            "core"
+          ],
+          "observation": "Клавиша и меню в normal/rogue отправили по одному [112], экран и сервер подтвердили старт, отказ или остановку. Direction/Target/Look удерживают вход меню. Core проверил приоритет серверных запросов."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.search.result",
+      "capabilityId": "capability.world.search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "search-stop"
+          ],
+          "observation": "Один [84] открыл скрытую дверь 48→32, клиент обновил карту и сообщение. При always_repeat сервер вызывал SEARCH после одного [84]. Повторный клик Start/Stop отправил [123,125], после остановки новых исполнений не было."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.search.lifecycle",
+      "capabilityId": "capability.world.search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "activity-lifecycle",
+            "search-stop",
+            "interrupt",
+            "core"
+          ],
+          "observation": "В каждом профиле два цикла остановки из меню; C019/Target/Look удержали ввод. Реальные resize и X11 focus у Activity не породили игровой пакет из stale click. Разрыв при открытом меню сбросил view. Core подтвердил атомарность STOP и старую версию."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.search.allocation-checks",
+      "capabilityId": "capability.world.search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "search-stop",
+            "interrupt",
+            "core"
+          ],
+          "observation": "Клавиша и меню дают один [84]. При always_repeat=off каждый клик — отдельный разовый SEARCH. Старые версии для остановки меню получают [123]. Серверная повторная активация после отдельного Space воспроизведена независимо."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.toggle-search.result",
+      "capabilityId": "capability.world.toggle-search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "interrupt"
+          ],
+          "observation": "Клавиша и Activity отправили по одному [100]. Сервер дал Searching 0→1→0, клиент обновил HUD. При отдельном Space во время отдыха Searching остался 1."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.toggle-search.lifecycle",
+      "capabilityId": "capability.world.toggle-search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "activity-lifecycle",
+            "interrupt",
+            "core"
+          ],
+          "observation": "Если PKT_STATE подавляется STUN, флаг UI неизвестен до нового состояния. После реальных resize и X11 focus прежний click не исполнился; Activity открылось с серверными Searching=1 и Resting=0. Disconnect при открытом меню сбросил флаги."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.toggle-search.allocation-checks",
+      "capabilityId": "capability.world.toggle-search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "core"
+          ],
+          "observation": "Normal S, rogue # и пункт ПКМ Search mode используют общий эффект. Пока открыты Direction/Target/Look, игровое меню не посылает команду."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.ascend.result",
+      "capabilityId": "capability.world.ascend",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "stairs-and-location",
+            "stair-edges",
+            "interrupt"
+          ],
+          "observation": "Сервер отклонил подъём на полу, сохранив z=0. На FEAT_WAY_LESS поднял персонажа из Barrow-Downs z=-1 до поверхности. Под замешательством один из двух жестов подъёма дал один серверный шаг при том же z. Карта обновилась."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.ascend.lifecycle",
+      "capabilityId": "capability.world.ascend",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "stairs-and-location",
+            "stair-edges",
+            "interrupt",
+            "core"
+          ],
+          "observation": "Профили normal и rogue, прямой и гибридный ввод. Серверный подъём снял stale target/cursor, relog получил свежую локацию. Native resize/focus для общего гибридного пути пройдены на спуске. Core проверил отмену prompt и атомарную постановку подъёма."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.ascend.allocation-checks",
+      "capabilityId": "capability.world.ascend",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "stairs-and-location",
+            "stair-edges",
+            "stairs-input-core",
+            "interrupt",
+            "core"
+          ],
+          "observation": "Прямой [105] и гибридный [123,105], Escape перед пакетами. Проверены серверный запрос клавиши, вложенный выбор, policy магазина, удаление и переопределение привязки. Normal/rogue подтвердили отказ на полу и шаг из-за замешательства без смены глубины."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.descend.result",
+      "capabilityId": "capability.world.descend",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "stairs-and-location",
+            "stair-edges",
+            "interrupt"
+          ],
+          "observation": "FEAT_MORE в Bree перевёл z=0→−1 в Barrow-Downs. Клиент применил карту и глубину. На обычном полу GO_DOWN сохранил z=-1 и показал отказ. GO_DOWN на вратах переместил игрока (2,2)→(7,2) при тех же x/y/z и обновил карту."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.descend.lifecycle",
+      "capabilityId": "capability.world.descend",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "stairs-and-location",
+            "stair-edges",
+            "interrupt",
+            "core"
+          ],
+          "observation": "Реальные resize 1280×900→1244×876 и X11 FocusOut/FocusIn сохранили nested C018 и C019 sequence. Клавиша без фокуса не послала action. После возврата hybrid закрыл оба запроса и спустился. Relog прочитал актуальную карту и глубину."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.descend.allocation-checks",
+      "capabilityId": "capability.world.descend",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "stairs-and-location",
+            "stair-edges",
+            "stairs-input-core",
+            "interrupt",
+            "core"
+          ],
+          "observation": "Escapes→[123,106]. Прямое действие [106]. Под заполнением буфера пара атомарна. Проверены отмена prompt, policy магазина, обычный спуск, отказ на полу и врата на том же этаже."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.tunnel.result",
+      "capabilityId": "capability.world.tunnel",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "core"
+          ],
+          "observation": "Явный выбор и Ctrl+Left отправили [72,4]. Сервер в Bree оставил feature=49 и вернул отказ. После спуска копание изменило rubble 49→1. SV показал новый glyph и сообщение."
+        },
+        {
+          "artifacts": [
+            "adjacent",
+            "adjacent-observations"
+          ],
+          "observation": "На granite feature остался 56, один клиентский [72,4] вызвал два штатных исполнения с server command_rep=72. SV показал You tunnel into the granite wall. Последующие отдельные [123] и [125] остановили продолжение."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.tunnel.lifecycle",
+      "capabilityId": "capability.world.tunnel",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "adjacent-observations",
+            "movement",
+            "core"
+          ],
+          "observation": "Оба Linux renderer показали Dig над картой. Escape, invalid и nested C018 закрыли выбор без [72,dir]. Общий локальный C019 прошёл native resize/focus и разрыв на WALK и Close."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.tunnel.allocation-checks",
+      "capabilityId": "capability.world.tunnel",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "core",
+            "movement-target-core"
+          ],
+          "observation": "В Normal и Rogue проверены явный выбор, Ctrl+направление, nested Target и макро-маршрут Ctrl+клавиша с парным SDL text. Wire [72,dir], серверные отказ и успех, изменения glyph и сообщение зафиксированы."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.open.result",
+      "capabilityId": "capability.world.open",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent"
+          ],
+          "observation": "[80,6] открыл дверь 32→4, это отразилось на карте. [80,7] на полу вернул отказ. [80,10] дошёл до серверной проверки направления."
+        },
+        {
+          "artifacts": [
+            "adjacent",
+            "adjacent-observations"
+          ],
+          "observation": "Отдельный [80,6] взломал замок сундука. pval сменился с 1 на 0, клиент получил новый glyph и сообщение. [80,6] у дома открыл Public Store of Fixture Guild (store_num=-2), Escape [108] вернул игру."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.open.lifecycle",
+      "capabilityId": "capability.world.open",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "adjacent-observations",
+            "movement",
+            "core"
+          ],
+          "observation": "Первый o после handoff открыл Open topline. Escape/invalid и выход из nested C018 не отправили OPEN. Core проверил Ctrl+копание из Open. Resize/focus и разрыв общего локального C019 наблюдались на WALK и Close."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.open.allocation-checks",
+      "capabilityId": "capability.world.open",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "core"
+          ],
+          "observation": "Обычный и roguelike keyset, [80,dir], дверь, отказ на полу, взлом сундука, вход и выход из магазина, открытие и отмена вложенного C018."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.close.result",
+      "capabilityId": "capability.world.close",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent"
+          ],
+          "observation": "[103,6] закрыл дверь 4→32, карта клиента обновилась. На полу [103,7] сохранил feature 89 и вернул You see nothing there to close."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.close.lifecycle",
+      "capabilityId": "capability.world.close",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "adjacent-observations",
+            "movement",
+            "core"
+          ],
+          "observation": "Close показывает верхнюю подсказку. Escape, invalid и nested C018 закрыли выбор. В обоих профилях разрыв при активном Close сбросил interaction без [103,dir]. Resize/focus общего локального C019 наблюдались на WALK."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.close.allocation-checks",
+      "capabilityId": "capability.world.close",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "core"
+          ],
+          "observation": "Normal/rogue, точный [103,dir], серверное закрытие и отказ на полу. Карта и строка сообщений отследили ответ, три варианта отмены оставили action wire пустым."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.bash.result",
+      "capabilityId": "capability.world.bash",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent"
+          ],
+          "observation": "[94,7] на полу принёс отказ. При недоступной цели [94,11] привёл к серверному PKT_DIRECTION. Ответ [60,8] сломал дверь 32→5 и переместил игрока в проём, изменения показаны в SV."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.bash.lifecycle",
+      "capabilityId": "capability.world.bash",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "adjacent-observations",
+            "bash-lifecycle",
+            "core"
+          ],
+          "observation": "Оба запроса показаны над картой. Native resize и X11 focus сохранили sequence сервера. Клавиша без фокуса игнорировалась. После возврата один [60,8]; Escape в другом случае оставил только [94,11]. Реальный разрыв во втором серверном запросе не послал [60]. Relog generation 2 имел пустой выбор и принял [76]."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.bash.allocation-checks",
+      "capabilityId": "capability.world.bash",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "core"
+          ],
+          "observation": "B/f, точные [94,dir], [94,10], [94,11], отмена локального/вложенного/серверного запроса, реальный результат и отказ."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.disarm.result",
+      "capabilityId": "capability.world.disarm",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "adjacent-observations"
+          ],
+          "observation": "[95,3] убрал ловушку, trap=true→false. SV показал сообщение об обезвреживании. При [95,4] сервер вызвал player_activate_door_trap и клиент показал You set off the …"
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.disarm.lifecycle",
+      "capabilityId": "capability.world.disarm",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "adjacent-observations",
+            "movement",
+            "core"
+          ],
+          "observation": "Disarm topline в обоих режимах. Escape, invalid и отмена дочернего C018 не отправили [95,dir]. Resize/focus и разрыв общего локального C019 наблюдались на WALK и Close."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.disarm.allocation-checks",
+      "capabilityId": "capability.world.disarm",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "adjacent",
+            "adjacent-observations",
+            "core"
+          ],
+          "observation": "В обоих профилях [95,3] привёл к обезвреживанию, [95,4] в двух сценариях вызвал срабатывание либо безопасный отказ. При безопасном отказе ловушка осталась 1→1 и SV показал You failed to disarm the … Core проверил вложенный выбор и отмену."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.cancel-directional-action.result",
+      "capabilityId": "capability.world.cancel-directional-action",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "movement",
+            "adjacent",
+            "core",
+            "movement-target-core"
+          ],
+          "observation": "В обоих native профилях для WALK, RUN, TUNNEL, OPEN, CLOSE, BASH и DISARM отдельно Escape и invalid дали пустой wire, отмена nested Target оставила только [90,0,0]. Родительский action packet отсутствовал."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.cancel-directional-action.lifecycle",
+      "capabilityId": "capability.world.cancel-directional-action",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "movement",
+            "run-lifecycle",
+            "adjacent",
+            "adjacent-observations",
+            "bash-lifecycle",
+            "core"
+          ],
+          "observation": "Native resize/focus и разрыв с открытым WALK и RUN не повторили действие. C018 отменил все семь родительских запросов. Разрывы во время Close и отдельного server-owned Bash очистили owner и не отправили дополнительных action/reply. Core отклонил устаревшие токены C019 и retained RUN из старого поколения."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.cancel-directional-action.allocation-checks",
+      "capabilityId": "capability.world.cancel-directional-action",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "movement",
+            "adjacent",
+            "core",
+            "movement-target-core"
+          ],
+          "observation": "В обоих профилях отдельно проверены Escape, invalid и nested Target для каждого из семи callers, по 21 сценарию отмены на профиль. Shift shortcut отдельно закрыл WALK, затем отправил новый RUN."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.interrupt-repeat.result",
+      "capabilityId": "capability.world.interrupt-repeat",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "interrupt",
+            "run-lifecycle",
+            "core"
+          ],
+          "observation": "Space отправил [125] у современного сервера, остановил бег и отдых; Rest -1→0 и Search mode 1→1 подтверждены сервером и PKT_STATE. В core на 4.4.5.10.0.0 и более ранней версии пакета нет."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.interrupt-repeat.lifecycle",
+      "capabilityId": "capability.world.interrupt-repeat",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "interrupt",
+            "core"
+          ],
+          "observation": "В normal и rogue первый SDL Space после handoff был принят. Native resize дал пустой игровой wire. Под заполнением output принятый Space отправился один раз перед redraw, stale generation и ввод без фокуса отклонены core."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.interrupt-repeat.allocation-checks",
+      "capabilityId": "capability.world.interrupt-repeat",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "interrupt",
+            "core",
+            "pending-repeat-follow-up"
+          ],
+          "observation": "Отдельный [125] сбрасывает активный повтор. Отложенный [84] остался в q и после повышения энергии выполнился через штатный SEARCH, повтор установился заново при одном исходном [84]. Оба keyset, отмена chooser и точная версия проверены."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.clear-command-buffer.result",
+      "capabilityId": "capability.world.clear-command-buffer",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "interrupt",
+            "core"
+          ],
+          "observation": "Shift+0/`)` отправили [123]. Серверная q со STAND 1→0 и current_spell 51→−1. Старый STAND после восстановления энергии не выполнился, новый g выполнился один раз."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.clear-command-buffer.lifecycle",
+      "capabilityId": "capability.world.clear-command-buffer",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "interrupt",
+            "core"
+          ],
+          "observation": "После фактического resize не было игрового wire. Закрытие сессии во время ожидания отправки `)` отменило ожидающий пакет, новое поколение его не унаследовало. Живой серверный disconnect закрыл SV view."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.clear-command-buffer.allocation-checks",
+      "capabilityId": "capability.world.clear-command-buffer",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "interrupt",
+            "core",
+            "stairs-and-location"
+          ],
+          "observation": "Оба keyset и точные bytes. Core проверил пользовательскую однобайтную привязку и порог версий для независимого Space. В штатной лестнице [123] предшествует [105]/[106]. Прямые команды отправили только лестницу."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.read-location.result",
+      "capabilityId": "capability.world.read-location",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "stairs-and-location",
+            "core"
+          ],
+          "observation": "По authoritative DEPTH/display observables видны x/y/z и Bree/Barrow-Downs, независимые цвета, звёздочка ощущения, уровни/футы, footer справа внизу карты. Core проверил неизвестный сектор и старые форматы."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.read-location.lifecycle",
+      "capabilityId": "capability.world.read-location",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "stairs-and-location",
+            "stair-edges",
+            "core"
+          ],
+          "observation": "При смене локации сохранены свежие строки и убран stale target. После resize/focus при nested C018 спуск сменил карту и локацию. Врата и confused-step сохранили x/y/z и обновили карту по серверным данным. Relog подтвердил текущий этаж."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.read-location.allocation-checks",
+      "capabilityId": "capability.world.read-location",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "stairs-and-location",
+            "core"
+          ],
+          "observation": "Normal/wide/software и rogue/small/OpenGL подтвердили footer, раздельные комбинации цветов, marker, смену глубины и raw wire. Core проверил split packet и оба порядка map→depth и depth→map."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.read-movement-state.result",
+      "capabilityId": "capability.world.read-movement-state",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "interrupt",
+            "core"
+          ],
+          "observation": "HUD и ПКМ используют PKT_STATE и PKT_STUN. До серверного подтверждения keypress не отображается как успех. По свежему STATE вернулись активные поля после suppress от STUN. Приоритет паралича, стазиса, suspend и knockout проверен."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.read-movement-state.lifecycle",
+      "capabilityId": "capability.world.read-movement-state",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "activity-lifecycle",
+            "core"
+          ],
+          "observation": "Live resize/X11 focus сохранили серверное состояние при повторном открытии Activity. Разрыв при активном Search mode и открытом меню сбросил модель/HUD/меню. C019, Target и Look сохранили приоритет. Core подтвердил очистку поколения и пакетные приоритеты старых версий."
+        }
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.world.read-movement-state.allocation-checks",
+      "capabilityId": "capability.world.read-movement-state",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        {
+          "artifacts": [
+            "activity",
+            "interrupt",
+            "core"
+          ],
+          "observation": "Зафиксированы обе раскладки, кнопки меню независимы, при недоступном STATE показывается `?`. При полном ресурсе REST не меняет HUD, при реальном серверном отдыхе и Space HUD показывает переход и сохраняет Search mode."
+        }
+      ],
+      "remainingBoundaries": []
+    }
+  ]
+}

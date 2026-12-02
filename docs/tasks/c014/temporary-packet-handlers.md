@@ -62,7 +62,7 @@ families; новая packet allocation этим сопоставлением н�
 |145 ITEM_NEWEST|Прочитать version-aware slot/index без inventory model|Нет; значение-1 не становится ACK и не даёт полноценный newest fallback|C021|
 |157 CHARDUMP|Показать честное сообщение, что запрошенный экспорт пока недоступен и файл не сохранён|Нет; не создавать фиктивный dump/screenshot и не сообщать успех|C029|
 |158 BACT|Прочитать version-aware список доступных store actions без их активации|Нет; service/purchase actions недоступны|C027; services C036|
-|161 BEEP|Смысловой paging event с учётом allow_paging и видимым сигналом|Нет; временный видимый сигнал не заявляет всю audio/attention реализацию|C050; options C045/C049|
+|161 BEEP|Принимается как paging event с учётом allow_paging. Лента и история сообщений не обновляются|Нет; звуковой сигнал ожидает live audio consumer|C050; options C045/C049|
 |165 PARTY_STATS|Прочитать fixed fields и bounded имя без хранения party statistics|Нет; текущий локальный sender не найден, формат подтверждён legacy|C043|
 |175 INVEN_WIDE|Подключить существующий точный фреймер; временно не применять предмет|Нет; inventory actions и автоматические INS rules не включаются|C021|
 |179 ACCOUNT_INFO|Сохранить полученные flags как session-derived данные|Нет; управление аккаунтом/полная surface не реализованы|C038|

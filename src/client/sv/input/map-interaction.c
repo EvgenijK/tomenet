@@ -6,6 +6,12 @@ static void changed(SvMapInteraction *m) { ++m->view.revision; }
 static void context_changed(SvMapInteraction *m) { ++m->view.epoch; changed(m); }
 void sv_map_interaction_reset(SvMapInteraction *m,uint64_t generation)
 { *m=(SvMapInteraction){.view={.generation=generation,.selection_x=-1,.selection_y=-1}}; }
+void sv_map_interaction_location_changed(SvMapInteraction *m)
+{
+    *m=(SvMapInteraction){.view={.generation=m->view.generation,
+        .revision=m->view.revision+1,.epoch=m->view.epoch+1,
+        .input_discard_sequence=m->view.input_discard_sequence,.selection_x=-1,.selection_y=-1}};
+}
 static void selection_position(SvMapInteraction *m,const SvOverviewView *v,SvHud hud)
 {
     if(!m->view.selecting||!v||!v->marker.available)return;
@@ -13,8 +19,10 @@ static void selection_position(SvMapInteraction *m,const SvOverviewView *v,SvHud
      * the decoder, but does not opt into the disabled scrolling alternative. */
     m->view.offset_x=m->view.selection_x-v->marker.x;
     m->view.offset_y=v->marker.y-m->view.selection_y;
-    m->view.world_x=hud.depth.x+m->view.offset_x;
-    m->view.world_y=hud.depth.y+m->view.offset_y;
+    if(sv_hud_has(&hud,SV_HUD_DEPTH)&&hud.depth.x!=127) {
+        m->view.world_x=hud.depth.x+m->view.offset_x;
+        m->view.world_y=hud.depth.y+m->view.offset_y;
+    }
     int dx=abs(m->view.offset_x),dy=abs(m->view.offset_y);
     m->view.distance=dx>dy?dx+(dy>>1):dy+(dx>>1);
     m->view.distance_attribute=m->view.distance<=16?1:m->view.distance<=24?11:3;

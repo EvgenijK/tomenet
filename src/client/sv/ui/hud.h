@@ -9,12 +9,17 @@
 #define SV_HUD_ROW_TEXT 256
 typedef struct {
     bool small, bar[4], huge[5], solid, graphics;
-    bool experience_bar, linear_stats;
+    bool experience_bar, linear_stats, depth_in_feet;
     int ui_scale_percent;
     /* Zero selects the initial viewport-derived default; explicit selections
      * are logical panel extents and survive resize/DPI changes. */
     int left_width, right_width;
 } SvHudPreferences;
+typedef struct {
+    bool available, next_floor;
+    char sector[32], depth[SV_STATUS_TEXT], name[2*SV_STATUS_TEXT];
+    SDL_Color sector_colour, depth_colour;
+} SvHudLocation;
 typedef struct {
     char label[32], value[SV_HUD_ROW_TEXT];
     SDL_Color colour;
@@ -40,15 +45,14 @@ typedef enum {
  * and timestamp fence prevent pointer events from selecting a replacement. */
 typedef struct {
     uint64_t generation, sequence, entered_ns;
-    bool valid, editable, confirm, direction;
+    bool valid, editable, confirm;
     SDL_FRect window, editor, accept, cancel;
-    SDL_FRect direction_target, direction_acquired, direction_retry;
     int cell_width, cell_height;
     size_t first;
     float scale;
 } SvHudRequestLayout;
 typedef struct {
-    uint64_t generation, revision, redraw_revision;
+    uint64_t generation, revision, movement_revision, redraw_revision;
     bool valid, character_open, pointer_known, widths_selected;
     int left_width, right_width;
     float left_scale, left_content_height;
@@ -56,6 +60,7 @@ typedef struct {
     /* Derived outputs consumed by the ordinary HUD and Character rows. */
     int encumbrance_slots[12], sanity_bar_segments;
     char level_value[32];
+    SvHudLocation location;
     SDL_Color level_colour, experience_colour;
     double experience_fraction, experience_maximum_fraction;
     float pointer_x, pointer_y;
@@ -72,6 +77,9 @@ typedef struct {
     SvHudRequestLayout request;
 } SvHudPresentation;
 SvHudPreferences sv_hud_preferences(const SvSettingsConfig *, const SvSettingsOptions *);
+SvHudLocation sv_hud_location(const SvHud *, bool depth_in_feet);
+bool sv_hud_draw_map_location(SDL_Renderer *, SvFont *, SDL_FRect footer, float scale,
+    const SvHudLocation *);
 /* Pure derived presentation: holds copies, never takes effects or sends commands. */
 bool sv_hud_prepare(SvHudPresentation *, SvAppView, SvHudPreferences,
     int width, int height, float display_scale, uint64_t font_revision);
@@ -96,6 +104,7 @@ bool sv_hud_widget_surface(SDL_Renderer *,SDL_FRect area,float output_scale);
 bool sv_hud_event(SvHudPresentation *, SvAppView, const SDL_Event *);
 /* Pointer actions use the same production interaction as native keyboard
  * input. BACKPRESSURE retains the core result; the app tick retries it. */
+const char *sv_hud_direction_topline(SvDirectionView);
 bool sv_hud_request_event(SvHudPresentation *,SvApp *,SDL_Renderer *,
     const SDL_Event *,SvResult *);
 #endif

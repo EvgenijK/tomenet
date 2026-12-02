@@ -1,8 +1,13 @@
+#define _XOPEN_SOURCE 700
 #include "app.h"
 #include "protocol/protocol.h"
+#include "ui/hud.h"
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 /* Wire fixtures deliberately use documented byte values, independent of the
  * production decoder's framing/branches. All effects pass through SvApp. */
 enum { LINE=41, CHAR=47, DIRECT=214, PAUSE=58, FLUSH=150, END=11,
@@ -461,7 +466,7 @@ static void temporary_effects_and_surfaces(void)
     ti_receive(a,&page,1,1);assert(!sv_app_view(a).messages.count);
     ti_receive(a,&warning,1,1);assert(sv_app_view(a).messages.count==1);
     assert(sv_app_set_paging(a,true)==SV_OK);
-    ti_receive(a,&page,1,1);assert(sv_app_view(a).messages.count==2);
+    ti_receive(a,&page,1,1);assert(sv_app_view(a).messages.count==1);
     const unsigned char account[]={179,255,254};
     ti_receive(a,account,sizeof(account),1);
     assert(sv_app_view(a).temporary_data.account_available &&
@@ -615,6 +620,7 @@ static void c019_direction_for_caller(void)
     SvDirectionResult direction;
     assert(sv_app_begin_direction(app, generation, 4, &sequence) == SV_OK);
     assert(!sv_app_view(app).direction.active);
+    assert(!sv_hud_direction_topline(sv_app_view(app).direction));
     assert(sv_app_take_direction(app, generation, sequence, &direction) == SV_OK);
     assert(!direction.cancelled && direction.direction == 4);
     assert(sv_app_take_direction(app, generation, sequence, &direction) != SV_OK);
@@ -624,7 +630,8 @@ static void c019_direction_for_caller(void)
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         assert(sv_app_begin_direction(app, generation, 0, &sequence) == SV_OK);
-        assert(sv_app_view(app).direction.active);
+        SvDirectionView view = sv_app_view(app).direction;
+        assert(view.active && sv_hud_direction_topline(view));
         c018_key(app, cases[i].key);
         assert(sv_app_take_direction(app, generation, sequence, &direction) == SV_OK);
         assert(direction.cancelled == (cases[i].direction == 0));
@@ -699,6 +706,599 @@ static void c019_server_direction_lifecycle(void)
     assert(!sv_app_view(app).direction.active && !ti_output(app, output, sizeof(output)));
     close_app(app);
 }
+static void c020_movement_input(void)
+{
+    SvApp *app = ti_app();
+    uint64_t generation = sv_app_view(app).generation;
+    unsigned char output[SV_PROTOCOL_CAPACITY];
+    const unsigned char walk_key = '6', run_key = '.';
+    const unsigned char walk_prompt = ';', escape = 27;
+
+    SvNativeInput input;
+    sv_native_input_begin(&input, app);
+    /* A fresh physical event can have an older timestamp than the SDL tick clock. */
+    SDL_Event event = {.type = SDL_EVENT_KEY_DOWN};
+    event.key.timestamp = 1;
+    event.key.key = SDLK_RIGHT;
+    event.key.scancode = SDL_SCANCODE_RIGHT;
+    assert(sv_native_input(&input, app, &event) && input.last_result == SV_OK);
+    assert(!sv_app_view(app).direction.active);
+    assert(ti_output(app, output, sizeof(output)) == 2 && output[0] == 70 && output[1] == 6);
+
+    /* Select the direction while output is full and let a live frame resume it. */
+    for (size_t size = 0; size < sizeof(output); size += 2)
+        assert(sv_app_raw_key(app, generation, 'x') == SV_OK);
+    assert(sv_app_raw_key(app, generation, 'x') == SV_BACKPRESSURE);
+    assert(sv_app_physical(app, generation, &run_key, 1) == SV_OK);
+    assert(sv_app_view(app).direction.active);
+    sv_native_input_begin(&input, app);
+    event = (SDL_Event){.type = SDL_EVENT_KEY_DOWN};
+    event.key.key = SDLK_4;
+    event.key.scancode = SDL_SCANCODE_KP_4;
+    event.key.mod = SDL_KMOD_NUM;
+    assert(sv_native_input(&input, app, &event) && input.last_result == SV_OK);
+    event = (SDL_Event){.type = SDL_EVENT_TEXT_INPUT};
+    event.text.text = "4";
+    assert(sv_native_input(&input, app, &event) && input.last_result == SV_WAITING);
+    assert(ti_output(app, output, sizeof(output)) == sizeof(output));
+    assert(sv_app_tick_map(app, generation, 16) == SV_OK);
+    assert(!sv_app_view(app).direction.active);
+    assert(sv_app_physical(app, generation, &walk_key, 1) == SV_OK);
+    const unsigned char ordered[] = {71, 4, 70, 6};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(ordered) &&
+        !memcmp(output, ordered, sizeof(ordered)));
+
+    assert(sv_app_physical(app, generation, &walk_prompt, 1) == SV_OK);
+    assert(sv_app_view(app).direction.active);
+    assert(sv_app_physical(app, generation, &escape, 1) == SV_OK);
+    assert(!sv_app_step(app, 32).processed);
+    assert(!sv_app_view(app).direction.active && !ti_output(app, output, sizeof(output)));
+
+    /* A resolved local command waiting for transport belongs to this session. */
+    while (sv_app_raw_key(app, generation, 'x') == SV_OK) {}
+    assert(sv_app_physical(app, generation, &run_key, 1) == SV_OK);
+    SvDirectionView older = sv_app_view(app).direction;
+    assert(older.active);
+    assert(sv_app_direction_action(app, generation, older.sequence, SV_DIRECTION_SELECT, 4) == SV_OK);
+    assert(sv_app_close(app) == SV_OK && sv_app_open(app, current) == SV_OK);
+    assert(sv_app_direction_action(app, generation, older.sequence, SV_DIRECTION_SELECT, 4) == SV_STALE);
+    assert(!sv_app_view(app).direction.active && !ti_output(app, output, sizeof(output)));
+    close_app(app);
+}
+static void adjacent_native_text(SvNativeInput *input, SvApp *app, const char *key)
+{
+    SDL_Event event = {.type = SDL_EVENT_TEXT_INPUT};
+    event.text.timestamp = 1;
+    event.text.text = key;
+    assert(sv_native_input(input, app, &event) && input->last_result == SV_OK);
+}
+static void c020_adjacent_input(void)
+{
+    static const struct { const char *keys[2]; unsigned packet; SvDirectionalAction command; } actions[] = {
+        {{"T", "+"}, 72, SV_DIRECTIONAL_TUNNEL}, {{"o", "o"}, 80, SV_DIRECTIONAL_OPEN},
+        {{"c", "c"}, 103, SV_DIRECTIONAL_CLOSE}, {{"B", "f"}, 94, SV_DIRECTIONAL_BASH},
+        {{"D", "D"}, 95, SV_DIRECTIONAL_DISARM}
+    };
+    for (unsigned rogue = 0; rogue < 2; ++rogue) {
+        SvSettingsOptions options;
+        sv_settings_options_defaults(&options);
+        assert(sv_settings_option_set(&options, "rogue_like_commands", rogue));
+        SvPreferences *preferences = sv_preferences_create("/tmp", NULL, &options);
+        assert(preferences);
+        for (size_t i = 0; i < SDL_arraysize(actions); ++i) {
+            SvApp *app = ti_app();
+            size_t cursor = 0;
+            assert(sv_app_keymap_preferences(app, preferences, &cursor, false) == SV_OK);
+            assert(sv_app_set_input_preferences(app, sv_app_view(app).generation, preferences) == SV_OK);
+            SvNativeInput input;
+            sv_native_input_begin(&input, app);
+            unsigned char output[16];
+            SDL_Event escape = {.type = SDL_EVENT_KEY_DOWN};
+            escape.key.key = SDLK_ESCAPE;
+            escape.key.scancode = SDL_SCANCODE_ESCAPE;
+            const char *key = actions[i].keys[rogue];
+
+            enum { CANCEL_ESCAPE, CANCEL_INVALID, CANCEL_NESTED };
+            const char *cancellations[] = {[CANCEL_INVALID] = "!", [CANCEL_NESTED] = "*"};
+            for (size_t j = 0; j < SDL_arraysize(cancellations); ++j) {
+                adjacent_native_text(&input, app, key);
+                assert(sv_app_view(app).direction.active && !ti_output(app, output, sizeof(output)));
+                assert(sv_app_view(app).direction.command == actions[i].command);
+                if (cancellations[j]) adjacent_native_text(&input, app, cancellations[j]);
+                if (j == CANCEL_NESTED) {
+                    assert(sv_app_view(app).direction.targeting);
+                    c018_output(app, 90, 0, 2);
+                }
+                if (j == CANCEL_ESCAPE || j == CANCEL_NESTED)
+                    assert(sv_native_input(&input, app, &escape) && input.last_result == SV_OK);
+                assert(!sv_app_view(app).direction.active && !sv_app_view(app).target_interaction.active);
+                assert(sv_app_view(app).direction.command == SV_DIRECTIONAL_NONE);
+                assert(!ti_output(app, output, sizeof(output)));
+            }
+
+            adjacent_native_text(&input, app, key);
+            adjacent_native_text(&input, app, "6");
+            c018_output(app, actions[i].packet, 6, 1);
+            assert(!sv_app_view(app).direction.active);
+
+            adjacent_native_text(&input, app, key);
+            adjacent_native_text(&input, app, "*");
+            adjacent_native_text(&input, app, "t");
+            const unsigned char targeted[] = {90, 0, 0, 90, 0, 5, actions[i].packet, 5};
+            assert(ti_output(app, output, sizeof(output)) == sizeof(targeted) &&
+                !memcmp(output, targeted, sizeof(targeted)));
+
+            const char *target_keys[] = {"-", "+"};
+            for (size_t j = 0; j < SDL_arraysize(target_keys); ++j) {
+                adjacent_native_text(&input, app, key);
+                if (actions[i].command == SV_DIRECTIONAL_BASH) {
+                    const char *caption = sv_hud_direction_topline(sv_app_view(app).direction);
+                    assert(caption && !strncmp(caption, "Bash ", 5));
+                }
+                adjacent_native_text(&input, app, target_keys[j]);
+                c018_output(app, actions[i].packet, 10 + j, 1);
+            }
+            if (actions[i].packet == 94) {
+                for (unsigned cancel = 0; cancel < 2; ++cancel) {
+                    if (cancel) {
+                        adjacent_native_text(&input, app, key);
+                        adjacent_native_text(&input, app, "+");
+                        c018_output(app, 94, 11, 1);
+                    }
+                    const unsigned char direction_request = 60;
+                    ti_receive(app, &direction_request, 1, 1);
+                    assert(sv_app_view(app).direction.active && sv_app_view(app).direction.server);
+                    assert(sv_hud_direction_topline(sv_app_view(app).direction));
+                    if (cancel)
+                        assert(sv_native_input(&input, app, &escape) && input.last_result == SV_OK);
+                    else {
+                        adjacent_native_text(&input, app, "4");
+                        c018_output(app, 60, 4, 1);
+                    }
+                    assert(!sv_hud_direction_topline(sv_app_view(app).direction));
+                    assert(!sv_app_view(app).direction.active && !ti_output(app, output, sizeof(output)));
+                }
+            }
+            close_app(app);
+        }
+        sv_preferences_destroy(preferences);
+    }
+}
+static void c020_activity_input(void)
+{
+    static const struct {
+        SDL_Keycode key;
+        SDL_Scancode scancode;
+        SDL_Keymod mod;
+        const char *text;
+        unsigned char packet;
+    } commands[] = {
+        {SDLK_G, SDL_SCANCODE_G, 0, "g", 76},
+        {SDLK_5, SDL_SCANCODE_5, 0, "5", 76},
+        {SDLK_S, SDL_SCANCODE_S, 0, "s", 84},
+        {SDLK_R, SDL_SCANCODE_R, SDL_KMOD_SHIFT, "R", 112}
+    };
+    char root[] = "/tmp/sv-activity-input-XXXXXX", user[256], file[512];
+    assert(mkdtemp(root));
+    snprintf(user, sizeof(user), "%s/user", root);
+    assert(!mkdir(user, 0700));
+    snprintf(file, sizeof(file), "%s/activity.prf", user);
+    FILE *fixture = fopen(file, "w");
+    /* NumLock KP5 uses the same normal macro as pref-sdl3.prf. */
+    assert(fixture && fputs("A:5\nP:^__FFB5\\r\nA:g\nP:s\n", fixture) >= 0);
+    assert(!fclose(fixture));
+    for (unsigned rogue = 0; rogue < 2; ++rogue) {
+        SvApp *app = ti_app();
+        uint64_t generation = sv_app_view(app).generation;
+        SvSettingsOptions options;
+        sv_settings_options_defaults(&options);
+        assert(sv_settings_option_set(&options, "rogue_like_commands", rogue));
+        SvPreferences *preferences = sv_preferences_create(root, NULL, &options);
+        size_t cursor = 0;
+        assert(preferences);
+        assert(sv_app_keymap_preferences(app, preferences, &cursor, false) == SV_OK);
+        assert(sv_app_set_input_preferences(app, generation, preferences) == SV_OK);
+        SvNativeInput input;
+        sv_native_input_begin(&input, app);
+        input.map_entry_only = true; /* Same gameplay entry gate as the native loop. */
+        unsigned char output[16];
+        for (size_t i = 0; i < SDL_arraysize(commands); ++i) {
+            SDL_Event event = {.type = SDL_EVENT_KEY_DOWN};
+            event.key.timestamp = 1;
+            event.key.key = commands[i].key;
+            event.key.scancode = commands[i].scancode;
+            event.key.mod = commands[i].mod;
+            assert(sv_native_input(&input, app, &event) && input.last_result == SV_WAITING);
+            assert(!ti_output(app, output, sizeof(output)));
+            event = (SDL_Event){.type = SDL_EVENT_TEXT_INPUT};
+            event.text.timestamp = 2;
+            event.text.text = commands[i].text;
+            assert(sv_native_input(&input, app, &event) && input.last_result == SV_OK);
+            assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == commands[i].packet);
+        }
+
+        SDL_Event event = {.type = SDL_EVENT_KEY_DOWN};
+        event.key.key = rogue ? SDLK_Z : SDLK_G;
+        event.key.scancode = rogue ? SDL_SCANCODE_Z : SDL_SCANCODE_G;
+        event.key.mod = SDL_KMOD_CTRL;
+        assert(sv_native_input(&input, app, &event) && input.last_result == SV_OK);
+        assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 193);
+
+        event = (SDL_Event){.type = SDL_EVENT_TEXT_INPUT};
+        event.text.text = rogue ? "#" : "S";
+        assert(sv_native_input(&input, app, &event) && input.last_result == SV_OK);
+        assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 100);
+        event.text.text = rogue ? "." : ",";
+        assert(sv_native_input(&input, app, &event) && input.last_result == SV_OK);
+        assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 76);
+        assert(sv_app_activity_action(app, generation, SV_ACTIVITY_REST) == SV_OK);
+        assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 112);
+        assert(!sv_app_view(app).movement.available); /* Commands cannot set server state. */
+
+        event = (SDL_Event){.type = SDL_EVENT_KEY_DOWN};
+        event.key.key = SDLK_S;
+        event.key.scancode = SDL_SCANCODE_S;
+        event.key.repeat = true;
+        assert(sv_native_input(&input, app, &event) && input.last_result == SV_WAITING);
+        event = (SDL_Event){.type = SDL_EVENT_TEXT_INPUT};
+        event.text.text = "s";
+        assert(sv_native_input(&input, app, &event) && input.last_result == SV_WAITING);
+        assert(!ti_output(app, output, sizeof(output)));
+
+        SvPreferenceContext context = sv_preferences_default_context();
+        assert(sv_preferences_load(preferences, SV_OPTION_SHARED, "activity.prf",
+            SV_PREF_EXPLICIT, &context).status == SV_PREF_CLEAN);
+        assert(sv_native_input(&input, app, &event) && input.last_result == SV_OK);
+        assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 76);
+
+        event = (SDL_Event){.type = SDL_EVENT_KEY_DOWN};
+        event.key.key = SDLK_KP_5;
+        event.key.scancode = SDL_SCANCODE_KP_5;
+        event.key.mod = SDL_KMOD_NUM;
+        assert(sv_native_input(&input, app, &event) && input.last_result == SV_OK);
+        event = (SDL_Event){.type = SDL_EVENT_TEXT_INPUT};
+        event.text.text = "5";
+        assert(sv_native_input(&input, app, &event) && input.last_result == SV_WAITING);
+        assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 76);
+
+        TiFrame request = ti_request(187);
+        request.bytes[request.size - 1] = 0;
+        ti_receive(app, request.bytes, request.size, 1);
+        assert(sv_app_activity_action(app, generation, SV_ACTIVITY_REST) == SV_BUSY);
+        event.text.text = "R";
+        assert(sv_native_input(&input, app, &event) && input.last_result == SV_OK);
+        assert(sv_app_view(app).request.pending && !ti_output(app, output, sizeof(output)));
+        close_app(app);
+        sv_preferences_destroy(preferences);
+    }
+    assert(!unlink(file) && !rmdir(user) && !rmdir(root));
+}
+static void c020_menu_search(void)
+{
+    const int boundary[] = {4,4,5,10,0,0};
+    const int *versions[] = {boundary, current};
+    const unsigned char interrupt[] = {123, 125};
+    for (size_t i = 0; i < SDL_arraysize(versions); ++i) {
+        SvApp *app = sv_app_create((SvAlertSink){0});
+        assert(app && sv_app_open(app, versions[i]) == SV_OK);
+        uint64_t generation = sv_app_view(app).generation;
+        unsigned char output[SV_PROTOCOL_CAPACITY];
+        assert(sv_app_menu_search(app, generation) == SV_OK);
+        assert(sv_app_view(app).menu_search_requested);
+        assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 84);
+        if (i) {
+            size_t queued = 0;
+            while (sv_app_send_ping(app, generation) == SV_OK) queued += 15;
+            while (queued < sizeof(output) - 1) {
+                assert(sv_app_activity_action(app, generation, SV_ACTIVITY_SEARCH) == SV_OK);
+                ++queued;
+            }
+            assert(sv_app_menu_search(app, generation) == SV_BACKPRESSURE);
+            assert(sv_app_view(app).menu_search_requested);
+            assert(ti_output(app, output, sizeof(output)) == SV_PROTOCOL_CAPACITY - 1);
+        }
+        assert(sv_app_menu_search(app, generation) == SV_OK);
+        assert(!sv_app_view(app).menu_search_requested);
+        assert(ti_output(app, output, sizeof(output)) == i + 1 && !memcmp(output, interrupt, i + 1));
+
+        SvSettingsOptions options;
+        sv_settings_options_defaults(&options);
+        assert(sv_settings_option_set(&options, "always_repeat", false));
+        SvPreferences *preferences = sv_preferences_create("/tmp", NULL, &options);
+        assert(preferences && sv_app_set_input_preferences(app, generation, preferences) == SV_OK);
+        for (size_t click = 0; click < 2; ++click) {
+            assert(sv_app_menu_search(app, generation) == SV_OK);
+            assert(!sv_app_view(app).menu_search_requested);
+            assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 84);
+        }
+        close_app(app);
+        sv_preferences_destroy(preferences);
+    }
+}
+static void c020_stairs_input(void)
+{
+    char root[] = "/tmp/sv-stairs-input-XXXXXX", user[256], file[512];
+    assert(mkdtemp(root));
+    snprintf(user, sizeof(user), "%s/user", root);
+    assert(!mkdir(user, 0700));
+    snprintf(file, sizeof(file), "%s/stairs.prf", user);
+    FILE *fixture = fopen(file, "w");
+    assert(fixture && fputs("A:\\e\\e)>\nH:>\nA:\\e\\e)<\nH:<\n", fixture) >= 0);
+    assert(!fclose(fixture));
+
+    SvApp *app = ti_app();
+    uint64_t generation = sv_app_view(app).generation;
+    SvNativeInput input;
+    sv_native_input_begin(&input, app);
+    input.map_entry_only = true;
+    unsigned char output[SV_PROTOCOL_CAPACITY];
+    adjacent_native_text(&input, app, "<");
+    assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 105);
+
+    SvPreferences *preferences = sv_preferences_create(root, NULL, NULL);
+    SvPreferenceContext context = sv_preferences_default_context();
+    assert(preferences && sv_preferences_load(preferences, SV_OPTION_SHARED, "stairs.prf",
+        SV_PREF_EXPLICIT, &context).status == SV_PREF_CLEAN);
+    assert(sv_app_set_input_preferences(app, generation, preferences) == SV_OK);
+    assert(sv_app_physical(app, generation, (const unsigned char *)"o", 1) == SV_OK);
+    assert(sv_app_view(app).direction.active);
+    adjacent_native_text(&input, app, ">");
+    assert(!sv_app_view(app).direction.active);
+    assert(ti_output(app, output, sizeof(output)) == 2 && output[0] == 123 && output[1] == 106);
+
+    const unsigned char ask_key[] = {184, 0, 0, 0, 7, 'K', 'e', 'y', '?', 0};
+    ti_receive(app, ask_key, sizeof(ask_key), 1);
+    adjacent_native_text(&input, app, "<");
+    const unsigned char cancelled_then_up[] = {184, 0, 0, 0, 7, 0, 123, 105};
+    assert(!sv_app_view(app).request.pending);
+    assert(ti_output(app, output, sizeof(output)) == sizeof(cancelled_then_up) &&
+        !memcmp(output, cancelled_then_up, sizeof(cancelled_then_up)));
+
+    TcPacket store = tc_fixture(52, 0);
+    ti_receive(app, store.data, store.size, 1);
+    SDL_Event text = {.type = SDL_EVENT_TEXT_INPUT};
+    text.text.text = ">";
+    assert(sv_native_input(&input, app, &text));
+    assert(sv_app_view(app).temporary.store_open && !ti_output(app, output, sizeof(output)));
+    const unsigned char store_leave = 108;
+    ti_receive(app, &store_leave, 1, 1);
+
+    assert(sv_app_physical(app, generation, (const unsigned char *)"g", 1) == SV_OK);
+    while (sv_app_raw_key(app, generation, 'x') == SV_OK) {}
+    adjacent_native_text(&input, app, "<");
+    assert(ti_output(app, output, sizeof(output)) == sizeof(output) - 1);
+    assert(sv_app_tick_map(app, generation, 16) == SV_OK);
+    assert(ti_output(app, output, sizeof(output)) == 2 && output[0] == 123 && output[1] == 105);
+
+    fixture = fopen(file, "w");
+    assert(fixture && fputs("D:>\n", fixture) >= 0 && !fclose(fixture));
+    assert(sv_preferences_load(preferences, SV_OPTION_SHARED, "stairs.prf",
+        SV_PREF_EXPLICIT, &context).status == SV_PREF_CLEAN);
+    adjacent_native_text(&input, app, ">");
+    assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 106);
+
+    fixture = fopen(file, "w");
+    assert(fixture && fputs("A:<\nH:>\n", fixture) >= 0 && !fclose(fixture));
+    assert(sv_preferences_load(preferences, SV_OPTION_SHARED, "stairs.prf",
+        SV_PREF_EXPLICIT, &context).status == SV_PREF_CLEAN);
+    adjacent_native_text(&input, app, ">");
+    assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 105);
+
+    close_app(app);
+    sv_preferences_destroy(preferences);
+    assert(!unlink(file) && !rmdir(user) && !rmdir(root));
+}
+static void c020_command_interrupt(void)
+{
+    const int versions[][6] = {{4,4,5,9,9,9}, {4,4,5,10,0,0}, {4,4,5,10,0,1}};
+    unsigned char output[SV_PROTOCOL_CAPACITY];
+    SDL_Event text = {.text = {.type = SDL_EVENT_TEXT_INPUT, .text = " ", .timestamp = 1}};
+    SDL_Event shift_zero = {.key = {.type = SDL_EVENT_KEY_DOWN,
+        .key = SDLK_0, .scancode = SDL_SCANCODE_0, .mod = SDL_KMOD_SHIFT, .timestamp = 1}};
+    for (size_t i = 0; i < SDL_arraysize(versions); ++i) {
+        SvApp *app = open_map(versions[i], 1, 0, 22);
+        SvNativeInput input;
+        sv_native_input_begin(&input, app);
+        input.map_entry_only = true;
+        assert(sv_native_input(&input, app, &text) && input.last_result == SV_OK);
+        if (i == 2) {
+            assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 125);
+        } else {
+            assert(!ti_output(app, output, sizeof(output)));
+        }
+        assert(sv_native_input(&input, app, &shift_zero));
+        text.text.text = ")";
+        assert(sv_native_input(&input, app, &text) && input.last_result == SV_OK);
+        assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 123);
+        text.text.text = " ";
+        close_app(app);
+    }
+
+    SvApp *app = ti_app();
+    uint64_t generation = sv_app_view(app).generation;
+    SvNativeInput input;
+    sv_native_input_begin(&input, app);
+    input.map_entry_only = true;
+
+    adjacent_native_text(&input, app, "o");
+    assert(sv_app_view(app).direction.active);
+    adjacent_native_text(&input, app, " ");
+    assert(!sv_app_view(app).direction.active && !ti_output(app, output, sizeof(output)));
+    const unsigned char trigger = '!';
+    assert(sv_app_bind_physical(app, &trigger, 1, ')', SV_MACRO_NORMAL) == SV_OK);
+    adjacent_native_text(&input, app, "!");
+    assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 123);
+
+    /* A full output retains the accepted gesture and a later frame sends it once. */
+    while (sv_app_raw_key(app, generation, 'x') == SV_OK) {}
+    adjacent_native_text(&input, app, " ");
+    assert(sv_app_tick_map(app, generation, 1) == SV_OK);
+    assert(ti_output(app, output, sizeof(output)) == sizeof(output));
+    assert(sv_app_tick_map(app, generation, 2) == SV_OK);
+    const unsigned char redraw = 18;
+    assert(sv_app_map_entry_physical(app, generation, &redraw, 1) == SV_OK);
+    assert(sv_app_tick_map(app, generation, 3) == SV_OK);
+    const unsigned char interrupted_then_redrawn[] = {125, 111, 0};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(interrupted_then_redrawn) &&
+        !memcmp(output, interrupted_then_redrawn, sizeof(interrupted_then_redrawn)));
+    assert(sv_app_tick_map(app, generation, 4) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+
+    /* Closing retires an accepted command still waiting for the old socket. */
+    while (sv_app_raw_key(app, generation, 'x') == SV_OK) {}
+    adjacent_native_text(&input, app, ")");
+    assert(sv_app_close(app) == SV_OK && sv_app_open(app, current) == SV_OK);
+    assert(sv_native_input(&input, app, &text) && input.last_result == SV_STALE);
+    generation = sv_app_view(app).generation;
+    SvMapDecodeConfig config = {1, 1, 44, 0};
+    assert(sv_app_configure_map(app, generation, &config) == SV_OK);
+    assert(sv_app_tick_map(app, generation, 5) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+    sv_native_input_begin(&input, app);
+    SDL_Event lost = {.type = SDL_EVENT_WINDOW_FOCUS_LOST};
+    assert(!sv_native_input(&input, app, &lost));
+    assert(sv_native_input(&input, app, &text) && input.last_result == SV_STALE);
+    assert(!ti_output(app, output, sizeof(output)));
+    close_app(app);
+}
+static Packet location(int x, int z, const char *label)
+{
+    Packet p = {0};
+    byte(&p, 34); wide(&p, x, 2); wide(&p, 7, 2); wide(&p, (uint16_t)z, 2);
+    byte(&p, z == 0); byte(&p, 5); byte(&p, 13);
+    const char *texts[] = {label, "Bree", "in"};
+    for (size_t i = 0; i < SDL_arraysize(texts); ++i)
+        for (const char *s = texts[i]; ; ++s) { byte(&p, *s); if (!*s) break; }
+    return p;
+}
+static void c020_stairs_location(void)
+{
+    SvApp *app = open_map(current, 1, 2, 22);
+    uint64_t generation = sv_app_view(app).generation;
+    unsigned char output[16];
+    packet(app, cell(CHAR, 13, 1, 1, true, 'o', 6, '.', 6));
+    packet(app, cell(CHAR, 13, 2, 1, true, 'x', 6, ':', 6));
+    packet(app, location(4, 0, "Bree"));
+    assert(at(app, 0, 0)->foreground.glyph == 'o');
+    SvHud hud = sv_app_view(app).hud;
+    SvHudLocation level = sv_hud_location(&hud, false), feet = sv_hud_location(&hud, true);
+    assert(!strcmp(level.name, "Bree") && !strcmp(level.depth, "Level 0") && !strcmp(feet.depth, "0 ft"));
+
+    c018_key(app, '*');
+    assert(sv_app_view(app).target_interaction.active);
+    assert(ti_output(app, output, sizeof(output)) == 3 && output[0] == 90);
+    packet(app, location(4, 0, "Bree renamed"));
+    assert(sv_app_view(app).target_interaction.active && at(app, 0, 0)->foreground.glyph == 'o');
+    assert(sv_app_map_hover(app, generation, 0, 0, true) == SV_OK);
+    packet(app, cell(DIRECT, 13, 2, 1, true, 'd', 6, ':', 6));
+
+    /* A top-first redraw may straddle both TCP reads and app step budgets. */
+    packet(app, row(1, true, false, 1, 'n', 6, 0, false));
+    packet(app, row(1, true, false, 2, 0, 6, 0, false));
+    Packet next = location(4, -1, "*");
+    feed(app, next.bytes, next.size - 1, 0);
+    assert(sv_app_view(app).hud.depth.z == 0 && at(app, 0, 1)->foreground.glyph == 'x');
+    feed(app, next.bytes + next.size - 1, 1, 1);
+    assert(sv_app_view(app).hud.depth.z == -1 && !sv_app_view(app).target_interaction.active);
+    assert(!sv_map_indicator(sv_app_map(app), SV_MAP_HOVER).visible);
+    assert(at(app, 0, 0)->foreground.glyph == 'n' && at(app, 0, 0)->terrain.glyph != '.');
+    assert(!at(app, 0, 1)->foreground.present && !sv_app_map_direct(app, 0, 1, &(SvMapCell){0}));
+    assert(!ti_output(app, output, sizeof(output)));
+    hud = sv_app_view(app).hud;
+    level = sv_hud_location(&hud, false);
+    feet = sv_hud_location(&hud, true);
+    assert(level.available && level.next_floor && !strcmp(level.sector, "Sector (4, 7)"));
+    assert(!strcmp(level.depth, "Level -1") && !strcmp(feet.depth, "-50 ft"));
+    assert(!strcmp(level.name, "in Bree") && level.sector_colour.r != level.depth_colour.r);
+    packet(app, row(1, true, false, 2, 'b', 6, ':', false));
+    assert(at(app, 0, 1)->foreground.glyph == 'b');
+
+    /* A previous batch's redraw belongs to the old floor. */
+    packet(app, row(1, true, false, 1, 'q', 6, '.', false));
+    const unsigned char end = END;
+    feed(app, &end, 1, 1);
+    packet(app, location(127, 2, ""));
+    assert(sv_app_view(app).hud.depth.x == 127 && sv_app_view(app).hud.depth.z == 2);
+    hud = sv_app_view(app).hud;
+    level = sv_hud_location(&hud, false);
+    assert(!strcmp(level.sector, "Sector (??, ?" "?)") && !level.next_floor);
+    assert(!at(app, 0, 0)->foreground.present && !at(app, 0, 1)->foreground.present);
+    packet(app, row(1, true, false, 1, 'p', 6, '.', false));
+    assert(at(app, 0, 0)->foreground.glyph == 'p');
+
+    assert(sv_app_close(app) == SV_OK && sv_app_open(app, current) == SV_OK);
+    SvAppView reopened = sv_app_view(app);
+    assert(!sv_hud_has(&reopened.hud, SV_HUD_DEPTH));
+    close_app(app);
+}
+static void c020_activity_status(void)
+{
+    const unsigned char combined[] = {40, 0,0, 0,1, 0,1};
+    const unsigned char paralyzed[] = {40, 0,1, 0,1, 0,1};
+    const unsigned char stasis[] = {40, 0,2, 0,0, 0,1};
+    const unsigned char suspended[] = {40, 0,3, 0,0, 0,1};
+    const unsigned char resting[] = {40, 0,0, 0,0, 0,1};
+    const unsigned char cleared[] = {40, 0,0, 0,0, 0,0};
+    const unsigned char stun[] = {45, 0, 52};
+    const unsigned char knockout[] = {45, 0, 101};
+    const unsigned char stun_clear[] = {45, 0, 0};
+    const int boundary[] = {4,4,2,0,0,0};
+    SvApp *app = ti_app();
+    SvHudPresentation hud = {0};
+    SvHudPreferences prefs = {.ui_scale_percent = 100};
+    const SvHudCondition *activity = &hud.conditions[SV_HUD_CONDITION_ACTIVITY];
+    const SvHudCondition *stun_indicator = &hud.conditions[SV_HUD_CONDITION_STUN];
+
+    ti_receive(app, combined, sizeof(combined), 1);
+    SvAppView view = sv_app_view(app);
+    assert(view.movement.current && view.movement.display == SV_ACTIVITY_SEARCHING);
+    assert(view.movement.searching && view.movement.resting);
+    assert(sv_hud_prepare(&hud, view, prefs, 1672, 1000, 1, 1));
+    assert(activity->active && activity->icon == SV_HUD_ICON_STATUS_SEARCH);
+
+    ti_receive(app, stun, sizeof(stun), 1);
+    view = sv_app_view(app);
+    assert(!view.movement.current && view.movement.display == SV_ACTIVITY_STUNNED);
+    assert(view.movement.available && view.movement.searching && view.movement.resting);
+    assert(sv_hud_prepare(&hud, view, prefs, 1672, 1000, 1, 1));
+    assert(!activity->active && stun_indicator->active);
+    ti_receive(app, stun_clear, sizeof(stun_clear), 1);
+    assert(!sv_app_view(app).movement.current && sv_app_view(app).movement.display == SV_ACTIVITY_UNKNOWN);
+
+    ti_receive(app, paralyzed, sizeof(paralyzed), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_PARALYZED);
+    ti_receive(app, stun, sizeof(stun), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_STUNNED && !sv_app_view(app).movement.current);
+    ti_receive(app, paralyzed, sizeof(paralyzed), 1);
+    ti_receive(app, knockout, sizeof(knockout), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_STUNNED && !sv_app_view(app).movement.current);
+    ti_receive(app, stasis, sizeof(stasis), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_STASIS && sv_app_view(app).movement.current);
+    ti_receive(app, suspended, sizeof(suspended), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_SUSPENDED);
+    ti_receive(app, stun, sizeof(stun), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_SUSPENDED && !sv_app_view(app).movement.current);
+    ti_receive(app, resting, sizeof(resting), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_RESTING);
+    assert(sv_hud_prepare(&hud, sv_app_view(app), prefs, 1672, 1000, 1, 1));
+    assert(activity->active && activity->icon == SV_HUD_ICON_STATUS_REST);
+    ti_receive(app, cleared, sizeof(cleared), 1);
+    assert(sv_app_view(app).movement.current && sv_app_view(app).movement.display == SV_ACTIVITY_CLEAR);
+    assert(sv_hud_prepare(&hud, sv_app_view(app), prefs, 1672, 1000, 1, 1) && !activity->active);
+    assert(sv_app_close(app) == SV_OK && !sv_app_view(app).movement.available);
+    assert(sv_app_open(app, boundary) == SV_OK);
+    assert(!sv_app_view(app).movement.available && !sv_app_view(app).movement.current);
+
+    /* At the exact legacy boundary the most recent packet owns the shared slot. */
+    ti_receive(app, paralyzed, sizeof(paralyzed), 1);
+    ti_receive(app, stun, sizeof(stun), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_STUNNED && sv_app_view(app).movement.current);
+    ti_receive(app, paralyzed, sizeof(paralyzed), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_PARALYZED);
+    ti_receive(app, stun_clear, sizeof(stun_clear), 1);
+    assert(sv_app_view(app).movement.display == SV_ACTIVITY_CLEAR);
+    close_app(app);
+}
 static void hover_empty_map_cell(void)
 {
     for(int rows=22;rows<=44;rows+=22) {
@@ -731,6 +1331,19 @@ int main(void)
     c019_direction_for_caller();
     c019_server_direction_lifecycle();
     puts("C019 production direction: PASS (caller/deferral/target/reply/cancel/reset)");
+    c020_movement_input();
+    puts("C020 production movement: PASS (walk/run/direction/cancel)");
+    c020_adjacent_input();
+    puts("C020 production adjacent actions: PASS (normal/rogue/direction/cancel/Bash reply)");
+    c020_activity_input();
+    c020_menu_search();
+    c020_activity_status();
+    puts("C020 production activity: PASS (normal/rogue/pickup/search/rest/macro/state/stun)");
+    c020_stairs_input();
+    c020_stairs_location();
+    puts("C020 production stairs: PASS (direct/hybrid/owners/backpressure/location and map)");
+    c020_command_interrupt();
+    puts("C020 production command interrupt: PASS (version/bindings/once-only retry/relog)");
     temporary_effects_and_surfaces();
     puts("C013 production map ingress: PASS (width/RLE/two-mask/atomic/order/backpressure/reset)");
     return 0;

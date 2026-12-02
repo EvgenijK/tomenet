@@ -243,8 +243,6 @@ static bool history_button(SvMessagesUi *u,SDL_FRect rect,const char *text,bool 
         rim(u->renderer,rect,(SDL_Color){141,113,56,selected||hover?255:135})&&
         history_label(u,text,rect,10,selected||hover?(SDL_Color){240,202,90,255}:(SDL_Color){174,174,157,255},true);
 }
-static size_t scroll_span(const SvRecall *recall)
-{return recall->count>recall->page_lines?recall->count-recall->page_lines:0;}
 static bool draw_history(SvMessagesUi *u,const SvMessageHistory *h)
 {
     float s=u->scale;int w,hh;if(!SDL_GetCurrentRenderOutputSize(u->renderer,&w,&hh))return false;
@@ -309,6 +307,10 @@ static bool draw_history(SvMessagesUi *u,const SvMessageHistory *h)
     SDL_Color close_colour=close_hover?(SDL_Color){241,207,93,255}:(SDL_Color){170,169,159,255};
     if(!SDL_SetRenderDrawColor(u->renderer,close_colour.r,close_colour.g,close_colour.b,255)||
        !SDL_RenderLine(u->renderer,cx-d,cy-d,cx+d,cy+d)||!SDL_RenderLine(u->renderer,cx-d,cy+d,cx+d,cy-d))return false;
+    float px=(low?11:16)*s,pt=(low?8:12)*s,pb=(low?13:18)*s;
+    SDL_FRect area={body.x+px,body.y+pt,SDL_max(1,body.w-2*px),SDL_max(1,body.h-pt-pb)};
+    size_t lines=SDL_clamp((int)(area.h/(u->cell_height+3*s)),1,SV_HISTORY_PAGE_MAX);
+    if(sv_recall_set_page_lines(&u->recall,h,lines)!=SV_OK)return false;
     uint64_t revision=sv_message_history_revision(h);
     if(u->recall.following)u->unread=0;
     else if(revision!=u->unread_revision)
@@ -317,18 +319,15 @@ static bool draw_history(SvMessagesUi *u,const SvMessageHistory *h)
     u->layout.unread=u->unread;u->layout.latest=(SDL_FRect){0};
     if(u->unread||!u->recall.following){
         u->layout.latest=(SDL_FRect){b.x+(b.w-184*s)/2,body.y+body.h-37*s,184*s,27*s};}
-    float px=(low?11:16)*s,pt=(low?8:12)*s,pb=(low?13:18)*s;
-    SDL_FRect area={body.x+px,body.y+pt,SDL_max(1,body.w-2*px),SDL_max(1,body.h-pt-pb)};
-    u->recall.page_lines=SDL_clamp((int)(area.h/(u->cell_height+3*s)),1,SV_HISTORY_PAGE_MAX);
     SvRecallRow rows[SV_HISTORY_PAGE_MAX];size_t count=sv_recall_rows(&u->recall,h,rows,u->recall.page_lines);
-    size_t span=scroll_span(&u->recall);
+    size_t span=sv_recall_scroll_span(&u->recall);
     u->layout.scrollbar=(SDL_FRect){0};u->layout.scroll_thumb=(SDL_FRect){0};
     if(span){
         u->layout.scrollbar=(SDL_FRect){body.x+body.w-8*s,body.y+3*s,5*s,body.h-6*s};
         SDL_FRect track=u->layout.scrollbar;
-        float thumb=SDL_max(20*s,track.h*u->recall.page_lines/u->recall.count);
+        float thumb=SDL_max(20*s,track.h*u->recall.page_lines/u->recall.row_count);
         thumb=SDL_min(track.h,thumb);
-        float fraction=1.f-(float)SDL_min(u->recall.position,span)/span;
+        float fraction=1.f-(float)sv_recall_scroll_row(&u->recall)/span;
         u->layout.scroll_thumb=(SDL_FRect){track.x,track.y+fraction*(track.h-thumb),track.w,thumb};
         if(!fill(u->renderer,track,(SDL_Color){5,7,5,255})||!fill(u->renderer,u->layout.scroll_thumb,(SDL_Color){109,88,46,255}))return false;
         area.w-=6*s;
@@ -403,11 +402,13 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
     panel_sync(u,h);
     if(!draw_panel(u,h))return false;
     u->layout.topline=(SDL_FRect){0};
-    if((!u->recall.open||v.target_interaction.active)&&!v.map_interaction.overview&&!v.map_interaction.locate&&(!suspended(v)||v.target_interaction.active)){
+    const char *direction_prompt=sv_hud_direction_topline(v.direction);
+    bool prompt=v.target_interaction.active||direction_prompt;
+    if((!u->recall.open||prompt)&&!v.map_interaction.overview&&!v.map_interaction.locate&&(!suspended(v)||prompt)){
         SDL_FRect bar={map.x,map.y,map.w,SDL_min(map.h,32*scale)};u->layout.topline=bar;
         if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND)||!fill(r,bar,(SDL_Color){4,7,6,184})||
            !fill(r,(SDL_FRect){bar.x,bar.y+bar.h-scale,bar.w,scale},(SDL_Color){153,126,66,158}))return false;
-        if(v.message_topline_visible||v.target_interaction.active){
+        if(v.message_topline_visible||prompt){
             const char *source=(const char*)v.message_topline.bytes;
             uint64_t revision=UINT64_MAX-v.message_topline_revision;
             if(v.target_interaction.active){
@@ -424,6 +425,9 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
                     snprintf(u->target_notice,sizeof(u->target_notice),"%s",v.notice);++u->target_caption_revision;
                 }
                 source=u->target_caption;revision=UINT64_MAX/2-u->target_caption_revision;
+            }else if(direction_prompt){
+                source=direction_prompt;
+                revision=UINT64_MAX/4+v.direction.command;
             }
             const MessageVisual *caption=visual(u,source,false,1,revision,v.generation);
             SDL_Rect clip={(int)(bar.x+12*scale),(int)bar.y,(int)SDL_max(1,bar.w-24*scale),(int)bar.h};SDL_SetRenderClipRect(r,&clip);
@@ -459,8 +463,8 @@ static void scroll_to_pointer(SvMessagesUi *u,const SvMessageHistory *h,float y)
     SDL_FRect track=u->layout.scrollbar,thumb=u->layout.scroll_thumb;
     float travel=track.h-thumb.h;if(travel<=0)return;
     float fraction=SDL_clamp((y-u->scroll_grab-track.y)/travel,0.f,1.f);
-    size_t span=scroll_span(&u->recall);
-    (void)sv_recall_goto(&u->recall,h,(size_t)SDL_roundf((1.f-fraction)*span));
+    size_t span=sv_recall_scroll_span(&u->recall);
+    (void)sv_recall_scroll_to(&u->recall,h,(size_t)SDL_roundf((1.f-fraction)*span));
 }
 static void cancel_query(SvMessagesUi *u)
 {

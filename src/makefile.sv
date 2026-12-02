@@ -97,7 +97,7 @@ $(SV_OUT)/lua-engine/%.o: server/lua/%.c makefile.sv | check-deps
 	$(SV_CC) $(filter-out -Werror,$(SV_CFLAGS)) -Wno-deprecated-non-prototype -MMD -MP -c $< -o $@
 $(SV_OUT)/$(SV_NAME): $(SV_OBJECTS)
 	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections $^ $(SV_LIBS) -o $@
-	@printf '%s\n' 'build=$(PLATFORM)-$(SV_KEY)' 'compiler=$(SV_CC)' '$(shell $(SV_CC) --version | head -1)' 'cflags=$(SV_CFLAGS)' 'ldflags=$(LDFLAGS)' 'libs=$(SV_LIBS)' 'dependencies=$(SV_DEPS)' 'core_platform=$(SV_CORE_PLATFORM)' 'features=synthetic-peer,hp,messages,text,endpoint-input,metaserver,physical-route;game-contact=credential-stdin,credential-ui;gameplay=map-read-only;late-commands=absent;audio=startup-only;terminal=absent' > $(SV_OUT)/build.txt
+	@printf '%s\n' 'build=$(PLATFORM)-$(SV_KEY)' 'compiler=$(SV_CC)' '$(shell $(SV_CC) --version | head -1)' 'cflags=$(SV_CFLAGS)' 'ldflags=$(LDFLAGS)' 'libs=$(SV_LIBS)' 'dependencies=$(SV_DEPS)' 'core_platform=$(SV_CORE_PLATFORM)' 'features=synthetic-peer,hp,messages,text,endpoint-input,metaserver,physical-route;game-contact=credential-stdin,credential-ui;gameplay=map,walk,run,tunnel,open,close,bash,disarm;late-commands=absent;audio=startup-only;terminal=absent' > $(SV_OUT)/build.txt
 # Focused native check reuses the actual production closure, with its own main.
 .PHONY: sv-first-session-check
 sv-first-session-check: $(SV_OUT)/checks/first-session

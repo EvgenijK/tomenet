@@ -5,6 +5,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+enum { ACTIVITY_MENU_ROWS = 3 };
+typedef struct {
+    uint64_t generation, map_epoch;
+    SDL_FRect bounds;
+    int selected;
+    bool open;
+} SvActivityMenu;
 struct SvNativeMap {
     SvApp *app;
     SDL_Renderer *renderer;
@@ -23,7 +30,7 @@ struct SvNativeMap {
     bool focused,sound_notice;
     SvResult request_result;
     SvTargetLayout target;
-
+    SvActivityMenu activity;
 };
 static bool flag(const SvSettingsOptions *o,const char *name)
 { int slot=sv_settings_option_slot(name);return o&&slot>=0&&o->values[slot]; }
@@ -56,7 +63,7 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
     return n;
 }
 void sv_native_map_reset(SvNativeMap *n)
-{if(n){sv_map_renderer_reset(n->map_renderer);sv_overview_ui_reset(n->overview);sv_graphics_reset_renderer(n->graphics);sv_messages_ui_reset(n->messages);n->hud.request.valid=false;n->target.valid=false;}}
+{if(n){sv_map_renderer_reset(n->map_renderer);sv_overview_ui_reset(n->overview);sv_graphics_reset_renderer(n->graphics);sv_messages_ui_reset(n->messages);n->hud.request.valid=false;n->target.valid=false;n->activity.open=false;}}
 void sv_native_map_destroy(SvNativeMap *n)
 {if(n){sv_map_renderer_destroy(n->map_renderer);sv_overview_ui_destroy(n->overview);sv_messages_ui_destroy(n->messages);free(n);}}
 static int visual(void *context,SDL_Renderer *r,const SvMapVisual *v,const SDL_FRect *rect,SDL_Color colour)
@@ -111,20 +118,25 @@ static bool background(void *context,SDL_FRect area)
     SvNativeMap *n=context;const SvMap *map=sv_app_map(n->app);SvFontMetrics font;
     if(!map||!sv_font_metrics(n->map_font,&font))return false;
     float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
+    float text_scale=ui_scale(n);
+    SDL_FRect body=area;
+    body.h-=SDL_clamp(26*text_scale,0,SDL_max(0,area.h-1));
+    SDL_FRect footer={area.x,body.y+body.h,area.w,area.h-body.h};
     n->map_area=area;
-    if(!target_layout(n,sv_app_view(n->app),area))return false;
-    SDL_FRect logical={area.x/scale,area.y/scale,area.w/scale,area.h/scale};
+    if(!target_layout(n,sv_app_view(n->app),body))return false;
+    SDL_FRect logical={body.x/scale,body.y/scale,body.w/scale,body.h/scale};
     if(!sv_map_geometry(&n->geometry,logical,scale,sv_map_rows(map),font.width,font.height))return false;
     if(!SDL_SetRenderDrawColor(n->renderer,0,0,0,255)||!SDL_RenderFillRect(n->renderer,&area))return false;
     SvMapRenderProvider provider={.context=n,.visual=visual,.colour=colour,.overlay=overlay,.direct=direct};
     if(!sv_map_renderer_draw(n->map_renderer,n->renderer,map,&n->geometry,n->map_font,
         n->font_generation,n->filter,n->palette,&provider))return false;
+    if(!sv_hud_draw_map_location(n->renderer,n->text_font,footer,text_scale,&n->hud.location))return false;
     SDL_FRect rim={area.x-1,area.y-1,area.w+2,area.h+2};
     return SDL_SetRenderDrawColor(n->renderer,115,101,65,255)&&SDL_RenderRect(n->renderer,&rim);
 }
-static bool target_fill(SvNativeMap *n,SDL_FRect rect,SDL_Color c)
+static bool fill_rect(SvNativeMap *n,SDL_FRect rect,SDL_Color c)
 {return SDL_SetRenderDrawColor(n->renderer,c.r,c.g,c.b,c.a)&&SDL_RenderFillRect(n->renderer,&rect);}
-static bool target_label(SvNativeMap *n,const char *label,SDL_FRect box,SDL_Color c,bool center)
+static bool box_label(SvNativeMap *n,const char *label,SDL_FRect box,SDL_Color c,bool center)
 {
     SDL_Surface *surface=sv_font_render_surface(n->text_font,label,12,ui_scale(n),c,false);
     if(!surface)return false;
@@ -137,10 +149,10 @@ static bool target_label(SvNativeMap *n,const char *label,SDL_FRect box,SDL_Colo
 }
 static bool target_button(SvNativeMap *n,SDL_FRect rect,const char *label,bool enabled)
 {
-    if(!target_fill(n,rect,(SDL_Color){5,15,13,255})||
+    if(!fill_rect(n,rect,(SDL_Color){5,15,13,255})||
        !SDL_SetRenderDrawColor(n->renderer,enabled?75:38,enabled?145:58,enabled?139:53,255)||
        !SDL_RenderRect(n->renderer,&rect)||
-       !target_label(n,label,rect,enabled?(SDL_Color){177,219,207,255}:(SDL_Color){91,108,100,255},true))return false;
+       !box_label(n,label,rect,enabled?(SDL_Color){177,219,207,255}:(SDL_Color){91,108,100,255},true))return false;
     if(enabled)sv_cursor_interactive(n->renderer,rect);return true;
 }
 static bool target_draw(SvNativeMap *n,SvAppView v)
@@ -160,6 +172,52 @@ static bool target_draw(SvNativeMap *n,SvAppView v)
         if(x>=0&&x<n->geometry.columns&&y>=0&&y<n->geometry.rows){
             if(!sv_map_selection_draw(n->renderer,&n->geometry,x,y))return false;
         }
+    }
+    return true;
+}
+static bool activity_menu_available(const SvNativeMap *n, SvAppView view)
+{
+    return n->focused && view.active && view.generation == n->hud.generation &&
+        view.context == SV_CONTEXT_GAME && !target_suspended(view) &&
+        !view.quantity_completed && !view.direction.sequence && !view.target_interaction.pending &&
+        !view.map_interaction.pending && !n->hud.character_open && !sv_messages_ui_open(n->messages);
+}
+static SDL_FRect activity_row(SvActivityMenu menu, int index, float scale)
+{
+    return (SDL_FRect){menu.bounds.x + 4*scale, menu.bounds.y + (4 + 30*index)*scale,
+        menu.bounds.w - 8*scale, 30*scale};
+}
+static bool activity_menu_draw(SvNativeMap *n, SvAppView view)
+{
+    SvActivityMenu *menu = &n->activity;
+    if (!activity_menu_available(n, view) || menu->generation != view.generation ||
+        menu->map_epoch != view.map_interaction.epoch) menu->open = false;
+    if (!menu->open) return true;
+    float scale = ui_scale(n);
+    if (!fill_rect(n, menu->bounds, (SDL_Color){8,11,8,255}) ||
+        !SDL_SetRenderDrawColor(n->renderer,120,96,51,255) ||
+        !SDL_RenderRect(n->renderer,&menu->bounds)) return false;
+    const char *names[] = {view.menu_search_requested ? "Stop search" : "Search once", "Search mode", "Rest"};
+    const char *keys[] = {view.menu_search_requested ? "" : "s", view.roguelike ? "#" : "S", "R"};
+    bool modes[] = {false, view.movement.searching != 0, view.movement.resting != 0};
+    for (int i = 0; i < ACTIVITY_MENU_ROWS; ++i) {
+        SDL_FRect row = activity_row(*menu, i, scale);
+        bool active = view.movement.current && modes[i], selected = menu->selected == i;
+        if (selected || active) {
+            SDL_Color highlight = active ? (SDL_Color){24,55,33,255} : (SDL_Color){24,42,40,255};
+            if (!fill_rect(n, row, highlight)) return false;
+        }
+        if (selected && (!SDL_SetRenderDrawColor(n->renderer,86,143,135,255) ||
+            !SDL_RenderRect(n->renderer,&row))) return false;
+        SDL_FRect key = {row.x + 3*scale, row.y, 26*scale, row.h};
+        SDL_FRect name = {row.x + 35*scale, row.y, row.w - 73*scale, row.h};
+        SDL_FRect status = {row.x+row.w-37*scale, row.y, 35*scale, row.h};
+        SDL_Color color = active ? (SDL_Color){114,231,128,255} : (SDL_Color){200,201,191,255};
+        if ((keys[i][0] && !box_label(n, keys[i], key, (SDL_Color){226,198,90,255}, true)) ||
+            !box_label(n, names[i], name, color, false)) return false;
+        if (i && !box_label(n, !view.movement.current ? "?" : active ? "ON" : "OFF",
+            status, color, true)) return false;
+        sv_cursor_interactive(n->renderer, row);
     }
     return true;
 }
@@ -196,7 +254,8 @@ static bool foreground(void *context,SvAppView view)
         (SDL_FRect){n->geometry.bounds.x,n->geometry.bounds.y,n->geometry.bounds.w,n->geometry.bounds.h},ui_scale,sv_app_map_effects(n->app))&&
         sv_overview_ui_draw(n->overview,n->app,n->renderer,n->text_font,n->map_font,
             n->graphics,view,ui_scale,n->filter));
-    return overview&&sv_messages_ui_draw(n->messages,n->app,n->renderer,n->text_font,view,panel,n->map_area,ui_scale,n->hud.character_open)&&target_draw(n,view);
+    return overview&&sv_messages_ui_draw(n->messages,n->app,n->renderer,n->text_font,view,panel,n->map_area,ui_scale,n->hud.character_open)&&
+        target_draw(n,view)&&activity_menu_draw(n,view);
 }
 static bool draw_scene(void *context,SvAppView view)
 {
@@ -235,6 +294,86 @@ bool sv_native_map_draw(void *context,SvAppView view)
 }
 static bool target_hit(SDL_FRect r,float x,float y)
 {return r.w>0&&r.h>0&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;}
+static void activity_menu_select(SvNativeMap *n, SvAppView view, int index)
+{
+    n->activity.selected = index;
+    n->request_result = index == 0 ? sv_app_menu_search(n->app, view.generation) :
+        sv_app_activity_action(n->app, view.generation, index == 1 ? SV_ACTIVITY_SEARCH_MODE : SV_ACTIVITY_REST);
+    /* A click under output pressure leaves its row selected for retry. */
+    if (n->request_result != SV_BACKPRESSURE && n->request_result != SV_BUSY)
+        n->activity.open = false;
+}
+static bool activity_menu_open(SvNativeMap *n, SvAppView view, SDL_MouseButtonEvent button)
+{
+    SDL_Window *window = SDL_GetRenderWindow(n->renderer);
+    float density = SDL_GetWindowPixelDensity(window), scale = sv_login_display_scale(window);
+    float x = button.x*density, y = button.y*density;
+    const SvMessagesLayout *messages = sv_messages_ui_layout(n->messages);
+    int cell_x, cell_y, width, height;
+    if ((messages && target_hit(messages->topline, x, y)) ||
+        !sv_map_hit(&n->geometry, x/scale, y/scale, &cell_x, &cell_y) ||
+        !SDL_GetCurrentRenderOutputSize(n->renderer, &width, &height)) return false;
+    float unit = ui_scale(n), margin = 6*unit, w = 210*unit, h = (8 + 30*ACTIVITY_MENU_ROWS)*unit;
+    if (w + 2*margin > width || h + 2*margin > height) return false;
+    n->activity = (SvActivityMenu){.generation = view.generation, .open = true,
+        .map_epoch = view.map_interaction.epoch,
+        .bounds = {SDL_clamp(x, margin, width - w - margin),
+                   SDL_clamp(y, margin, height - h - margin), w, h}};
+    n->hud.pointer_known = false;
+    (void)sv_app_cancel_map_entry(n->app, view.generation);
+    (void)sv_app_map_hover(n->app, view.generation, 0, 0, false);
+    return true;
+}
+static bool activity_menu_event(SvNativeMap *n, SvAppView view, const SDL_Event *event)
+{
+    SvActivityMenu *menu = &n->activity;
+    if (!menu->open) return false;
+    if (event->type == SDL_EVENT_KEY_DOWN) {
+        switch (event->key.key) {
+        case SDLK_ESCAPE: menu->open = false; break;
+        case SDLK_TAB:
+            menu->selected = (menu->selected + (event->key.mod & SDL_KMOD_SHIFT ?
+                ACTIVITY_MENU_ROWS - 1 : 1)) % ACTIVITY_MENU_ROWS;
+            break;
+        case SDLK_UP:
+            menu->selected = (menu->selected + ACTIVITY_MENU_ROWS - 1) % ACTIVITY_MENU_ROWS;
+            break;
+        case SDLK_DOWN: menu->selected = (menu->selected + 1) % ACTIVITY_MENU_ROWS; break;
+        case SDLK_RETURN: case SDLK_KP_ENTER:
+            if (!event->key.repeat) activity_menu_select(n, view, menu->selected);
+            break;
+        }
+        return true;
+    }
+    if (event->type == SDL_EVENT_TEXT_INPUT) {
+        const char *text = event->text.text;
+        if (text && text[0] && !text[1] &&
+            (text[0] == 's' || text[0] == 'R' || text[0] == (view.roguelike ? '#' : 'S'))) {
+            /* Keep this gesture on the ordinary keyboard/macro path. */
+            menu->open = false;
+            return false;
+        }
+        return true;
+    }
+    bool motion = event->type == SDL_EVENT_MOUSE_MOTION;
+    if (!motion && event->type != SDL_EVENT_MOUSE_BUTTON_DOWN)
+        return event->type == SDL_EVENT_MOUSE_BUTTON_UP || event->type == SDL_EVENT_MOUSE_WHEEL;
+    SDL_Window *window = SDL_GetRenderWindow(n->renderer);
+    float density = SDL_GetWindowPixelDensity(window), scale = ui_scale(n);
+    float x = (motion ? event->motion.x : event->button.x)*density;
+    float y = (motion ? event->motion.y : event->button.y)*density;
+    if (motion || event->button.button == SDL_BUTTON_LEFT) {
+        for (int index = 0; index < ACTIVITY_MENU_ROWS; ++index) {
+            if (!target_hit(activity_row(*menu,index,scale), x, y)) continue;
+            menu->selected = index;
+            if (!motion) activity_menu_select(n, view, index);
+            return true;
+        }
+        if (motion || target_hit(menu->bounds, x, y)) return true;
+    }
+    menu->open = false;
+    return false;
+}
 static bool target_event(SvNativeMap *n,SvAppView v,const SDL_Event *event)
 {
     if(!v.target_interaction.active)return false;
@@ -289,12 +428,20 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         if(view.target_interaction.active)(void)sv_app_target_cell(n->app,view.generation,-1,-1,false);
         sv_app_map_hover(n->app,view.generation,0,0,false);
     }else if(event->type==SDL_EVENT_WINDOW_FOCUS_GAINED)n->focused=true;
+    bool activity_allowed = activity_menu_available(n, view);
+    if (!activity_allowed || n->activity.generation != view.generation ||
+        n->activity.map_epoch != view.map_interaction.epoch ||
+        event->type == SDL_EVENT_WINDOW_RESIZED || event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
+        event->type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED ||
+        event->type == SDL_EVENT_WINDOW_HIDDEN || event->type == SDL_EVENT_WINDOW_MINIMIZED)
+        n->activity.open = false;
+    if (activity_menu_event(n, view, event)) return true;
     bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
         event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
     if(view.direction.active){
-        if(pointer&&!n->focused)return true;
-        if(!sv_hud_request_event(&n->hud,n->app,n->renderer,event,&n->request_result))return false;
-        sv_app_map_hover(n->app,view.generation,0,0,false);
+        /* The topline takes direction keys and keeps map controls suspended. */
+        if(!pointer)return false;
+        if(n->focused)sv_app_map_hover(n->app,view.generation,0,0,false);
         return true;
     }
     if(view.direction.ready&&pointer&&!view.request.pending&&!view.temporary.store_open&&
@@ -322,6 +469,8 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         if(event->type==SDL_EVENT_MOUSE_MOTION)sv_app_map_hover(n->app,view.generation,0,0,false);
         return false;
     }
+    if (activity_allowed && event->type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
+        event->button.button == SDL_BUTTON_RIGHT && activity_menu_open(n, view, event->button)) return true;
     if(sv_hud_event(&n->hud,view,event)){
         sync_direction_blocker(n,view);
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;

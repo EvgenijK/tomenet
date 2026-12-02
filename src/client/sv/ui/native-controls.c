@@ -6,7 +6,7 @@ static bool submit(void *context, SvAppView view, bool pause)
     if (!controls->draw(controls->context, view) || !SDL_RenderPresent(controls->renderer))
         return false;
     uint64_t now_ns = SDL_GetTicksNS();
-    if (pause) sv_native_input_pause(controls->input, view, now_ns);
+    if (pause) sv_native_input_pause(controls->input, view);
     else {
         /* due_ms reflects baseline option/count policy; translate its optional
          * one-ms pacing to a fresh monotonic deadline after actual submission. */
@@ -31,6 +31,8 @@ SvStep sv_native_controls_step(SvNativeControls *controls, SvApp *app, size_t bu
     SvAppView view = sv_app_view(app);
     if (view.generation != controls->generation) {
         sv_native_input_begin(controls->input, app);
+        SDL_PumpEvents();
+        sv_native_input_discard(controls->input);
         controls->generation = view.generation;
         controls->due_ns = 0;
         controls->batch = false;

@@ -454,9 +454,9 @@ static struct {
     bool enabled;
     SvNativeControls *active, *latest;
     SvApp *app;
-    uint64_t previous_deadline, last_present, pause_epoch[3];
+    uint64_t previous_deadline, last_present;
     unsigned present_count, pause_presents, stale_inputs, fresh_acks;
-    bool stale_first_sent, fresh_first_sent, stale_second_sent, fresh_second_sent, text_stopped;
+    bool fresh_first_sent, fresh_second_sent, text_stopped;
     unsigned flushes, paced, unpaced;
     struct { uint64_t frame_ms,due_ms,deadline_ns,present_ns; } flush[16];
 } controls_probe;
@@ -557,15 +557,12 @@ SvSessionPreparation *__wrap_sv_login_flow_take_preparation(SvLoginFlow *flow)
 static void c013_queue_pause(void)
 {
     SvAppView view=sv_app_view(c013_probe.app);
-    uint64_t epoch=c013_probe.controls->input->since_ns;
+    uint64_t epoch=c013_probe.controls->input->epoch;
     if(!view.paused || (view.pause_sequence<=c013_probe.queued_pause && epoch==c013_probe.queued_epoch))return;
     c013_probe.queued_pause=view.pause_sequence;
     c013_probe.queued_epoch=epoch;
-    SDL_Event stale={.type=SDL_EVENT_KEY_DOWN};
-    stale.key.key=SDLK_SPACE;stale.key.scancode=SDL_SCANCODE_SPACE;stale.key.timestamp=epoch-1;
-    assert(SDL_PeepEvents(&stale,1,SDL_ADDEVENT,0,0)==1);
-    SDL_Event fresh=stale;fresh.key.timestamp=SDL_GetTicksNS();
-    if(fresh.key.timestamp<=epoch)fresh.key.timestamp=epoch+1;
+    SDL_Event fresh={.type=SDL_EVENT_KEY_DOWN};
+    fresh.key.key=SDLK_SPACE;fresh.key.scancode=SDL_SCANCODE_SPACE;fresh.key.timestamp=1;
     assert(SDL_PeepEvents(&fresh,1,SDL_ADDEVENT,0,0)==1);
     SDL_Event tail={.type=SDL_EVENT_TEXT_INPUT};tail.text.text=" ";tail.text.timestamp=fresh.key.timestamp;
     assert(SDL_PeepEvents(&tail,1,SDL_ADDEVENT,0,0)==1);
@@ -637,6 +634,8 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
         if(view.paused && view.pause_sequence>controls_probe.pause_presents) {
             assert(view.pause_sequence<3);
             controls_probe.pause_presents=(unsigned)view.pause_sequence;
+            SDL_Event retired={.type=SDL_EVENT_TEXT_INPUT};retired.text.text="x";
+            assert(SDL_PeepEvents(&retired,1,SDL_ADDEVENT,0,0)==1);
         }
     }
     return result;
@@ -672,8 +671,6 @@ SvStep __wrap_sv_native_controls_step(SvNativeControls *controls,SvApp *app,size
     SvStep step=__real_sv_native_controls_step(controls,app,budget);
     SvAppView after=sv_app_view(app);
     controls_probe.active=NULL;
-    if(after.paused && after.pause_sequence<3)
-        controls_probe.pause_epoch[after.pause_sequence]=controls->input->since_ns;
     if(after.flush_sequence>before.flush_sequence) {
         assert(after.flush_sequence==before.flush_sequence+1 && controls_probe.flushes<16);
         assert(controls_probe.last_present>=start);
@@ -726,13 +723,8 @@ bool __wrap_sv_native_input(SvNativeInput *input,SvApp *app,const SDL_Event *eve
     }
     if(controls_probe.enabled) {
         controls_probe.active=NULL;
-        if(paused && handled && input->last_result==SV_STALE)controls_probe.stale_inputs++;
         if(paused && handled && input->last_result==SV_OK) {
-            assert(event->common.timestamp);
             controls_probe.fresh_acks++;
-            SvAppView after=sv_app_view(app);
-            if(after.paused && after.pause_sequence<3)
-                controls_probe.pause_epoch[after.pause_sequence]=input->since_ns;
             SDL_SetAtomicInt(&controls_ack_count,(int)controls_probe.fresh_acks);
         }
     }
@@ -756,21 +748,14 @@ static void controls_native_gestures(void)
         return;
     }
     assert(SDL_TextInputActive(SDL_GetRenderWindow(controls_probe.latest->renderer)));
-    uint64_t epoch=controls_probe.latest->input->since_ns;
-    if(view.pause_sequence==1 && !controls_probe.stale_first_sent) {
-        controls_probe.stale_first_sent=true;controls_queue_key(epoch-1,SDLK_RETURN);
-    } else if(view.pause_sequence==1 && controls_probe.stale_inputs>=1 && !controls_probe.fresh_first_sent) {
-        controls_probe.fresh_first_sent=true;assert(SDL_GetTicksNS()>epoch);
-        uint64_t timestamp=SDL_GetTicksNS();controls_queue_key(timestamp,SDLK_SPACE);
-        SDL_Event text={.type=SDL_EVENT_TEXT_INPUT};text.text.text=" ";text.text.timestamp=timestamp;
+    if(view.pause_sequence==1 && !controls_probe.fresh_first_sent) {
+        assert(!SDL_HasEvent(SDL_EVENT_TEXT_INPUT));controls_probe.stale_inputs++;
+        controls_probe.fresh_first_sent=true;controls_queue_key(1,SDLK_SPACE);
+        SDL_Event text={.type=SDL_EVENT_TEXT_INPUT};text.text.text=" ";text.text.timestamp=1;
         assert(SDL_PeepEvents(&text,1,SDL_ADDEVENT,0,0)==1);
-    } else if(view.pause_sequence==2 && !controls_probe.stale_second_sent) {
-        controls_probe.stale_second_sent=true;
-        SDL_Event tail={.type=SDL_EVENT_TEXT_INPUT};tail.text.text=" ";
-        tail.text.timestamp=controls_probe.pause_epoch[1];
-        assert(SDL_PeepEvents(&tail,1,SDL_ADDEVENT,0,0)==1);
-    } else if(view.pause_sequence==2 && controls_probe.stale_inputs>=2 && !controls_probe.fresh_second_sent) {
-        controls_probe.fresh_second_sent=true;assert(SDL_GetTicksNS()>epoch);controls_queue_key(SDL_GetTicksNS(),SDLK_RETURN);
+    } else if(view.pause_sequence==2 && !controls_probe.fresh_second_sent) {
+        assert(!SDL_HasEvent(SDL_EVENT_TEXT_INPUT));controls_probe.stale_inputs++;
+        controls_probe.fresh_second_sent=true;controls_queue_key(1,SDLK_RETURN);
     }
 }
 /* Test observation/SDL gestures only. Based on the accepted birth-complete.c
