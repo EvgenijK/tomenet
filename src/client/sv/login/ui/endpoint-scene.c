@@ -610,8 +610,7 @@ static bool b2_characters(SDL_Renderer *r,SvFont *font,const SvEndpoint *endpoin
        !b2_center(r,"Q",(SvLoginRect){q_x,l.panel.y+90,23,21},l.panel.y+94,11,scale,(SDL_Color){225,192,88,255}) ||
        !b2_text(r,"Quit the game",q_x+31,l.panel.y+94,11,scale,(SDL_Color){155,158,149,255}) ||
        !b2_box(r,(SvLoginRect){c.list.x,c.list.y-8,c.list.w-4,1},scale,(SDL_Color){48,42,27,255},false))return false;
-    /* Level diamonds extend 1.27 logical units past their 28-unit row. Keep
-     * their tips and AA fringe visible without changing input geometry. */
+    /* Keep the tips and AA fringe of the level diamonds above the row visible. */
     int vertical_fringe=(int)SDL_ceilf(1.3f*scale+1);
     SDL_Rect clip={(int)SDL_floorf(c.list.x*scale)-1,(int)SDL_floorf(c.list.y*scale)-vertical_fringe,0,0};
     clip.w=(int)SDL_ceilf((c.list.x+c.list.w)*scale)-clip.x+1;
@@ -627,18 +626,26 @@ static bool b2_characters(SDL_Renderer *r,SvFont *font,const SvEndpoint *endpoin
             SDL_snprintf(level,sizeof(level),"%d",character->level);
             SDL_snprintf(build,sizeof(build),"%s %s",character->race,character->class_title);
             b2_character_mode(mode,character->mode);
-            float name_x=row.x+68,mode_x=row.x+row.w-240,identity_width=mode_x-name_x-8;
-            float name_width=(identity_width-10)*1.15f/2.15f,build_x=name_x+name_width+10;
-            ok=b2_character_row_frame(r,row,scale,i==v->selected,b2_hover(r,row,scale)) &&
+            bool compact=row.h==SV_CHARACTER_COMPACT_ROW_HEIGHT,selected=i==v->selected;
+            float right=row.x+row.w-12,mode_width=90,location_width=180;
+            SvLoginRect location={right-location_width,row.y+6,location_width,18};
+            SvLoginRect mode_box={(compact?right:location.x-8)-mode_width,row.y+(compact?22:2),
+                mode_width,compact?20:24};
+            float name_x=row.x+68,identity_width=(compact?location.x:mode_box.x)-name_x-8;
+            float name_width=compact?identity_width:(identity_width-10)*1.15f/2.15f;
+            float build_x=compact?name_x:name_x+name_width+10;
+            SvLoginRect badge_row={row.x,row.y,row.w,SV_CHARACTER_ROW_HEIGHT};
+            SDL_Color location_color=selected?(SDL_Color){244,226,172,255}:(SDL_Color){217,218,205,255};
+            ok=b2_character_row_frame(r,row,scale,selected,b2_hover(r,row,scale)) &&
                b2_character_text(r,letter,(SvLoginRect){row.x+12,row.y+9,16,16},11,0,scale,(SDL_Color){223,189,80,255},false,true,false) &&
-               b2_level_badge(r,row,scale) &&
+               b2_level_badge(r,badge_row,scale) &&
                b2_character_text(r,level,(SvLoginRect){row.x+36,row.y+9,24,16},10,0,scale,(SDL_Color){243,200,76,255},true,true,false) &&
                b2_character_text(r,character->name,(SvLoginRect){name_x,row.y+4,name_width,22},17,0,scale,b2_normal,true,false,false) &&
-               b2_character_text(r,build,(SvLoginRect){build_x,row.y+9,mode_x-build_x-8,16},11,0,scale,(SDL_Color){163,166,158,255},false,false,false) &&
-               b2_box(r,(SvLoginRect){mode_x,row.y+2,98,24},scale,(SDL_Color){69,73,63,255},true) &&
-               b2_character_text(r,mode,(SvLoginRect){mode_x+4,row.y+9,90,16},9,.63f,scale,(SDL_Color){187,183,168,255},false,true,false) &&
+               b2_character_text(r,build,(SvLoginRect){build_x,row.y+(compact?25:9),mode_box.x-build_x-8,16},11,0,scale,(SDL_Color){163,166,158,255},false,false,false) &&
+               b2_box(r,mode_box,scale,(SDL_Color){69,73,63,255},true) &&
+               b2_character_text(r,mode,(SvLoginRect){mode_box.x+4,mode_box.y+(compact?5:7),mode_width-8,16},9,.63f,scale,(SDL_Color){187,183,168,255},false,true,false) &&
                b2_character_text(r,character->location[0]?character->location:"Unavailable",
-                   (SvLoginRect){mode_x+106,row.y+9,122,16},10,0,scale,(SDL_Color){119,125,117,255},false,false,true);
+                   location,13,0,scale,character->location[0]?location_color:b2_muted,false,false,false);
         } else {
             size_t placeholder=i-v->count;
             bool dedicated=placeholder>=v->free_slots[0];
@@ -650,7 +657,8 @@ static bool b2_characters(SDL_Renderer *r,SvFont *font,const SvEndpoint *endpoin
     if(!SDL_SetRenderClipRect(r,NULL) || !ok)return false;
     if(total>c.rows) {
         float thumb=c.list.h*c.rows/total;
-        if(!b2_box(r,(SvLoginRect){c.list.x+c.list.w-3,c.list.y+(c.list.h-thumb)*c.first/(total-c.rows),3,thumb},scale,(SDL_Color){92,81,46,255},false))return false;
+        float progress=SDL_min(1.f,(float)c.first/(total-c.rows));
+        if(!b2_box(r,(SvLoginRect){c.list.x+c.list.w-3,c.list.y+(c.list.h-thumb)*progress,3,thumb},scale,(SDL_Color){92,81,46,255},false))return false;
     }
     char status[100],hint[80];
     SDL_snprintf(status,sizeof(status),"%zu existing character%s",v->count,v->count==1?"":"s");

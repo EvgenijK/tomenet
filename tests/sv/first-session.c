@@ -32,7 +32,7 @@
 #include <unistd.h>
 #include <sys/stat.h>
 
-typedef enum { PEER_SUCCESS, PEER_DISCONNECT, PEER_QUIT, PEER_RETRY, PEER_C010,
+typedef enum { PEER_SUCCESS, PEER_DISCONNECT, PEER_QUIT, PEER_RETRY, PEER_CHARACTER_BACK, PEER_C010,
     PEER_C011, PEER_C011_REPAIR, PEER_C011_FILE_FAILURE, PEER_C011_QUIT, PEER_C011_CANCEL,
     PEER_C011_RETRY, PEER_C011_CONTROLS, PEER_C011_BIRTH, PEER_C011_AUDIO_ENABLED,
     PEER_C011_AUDIO_MISSING, PEER_C011_AUDIO_NO_DEVICE, PEER_C013 } PeerMode;
@@ -573,6 +573,7 @@ static void c013_queue_pause(void)
 static unsigned c014_backpressure_inputs;
 static uint64_t c014_backpressure_generation;
 static bool c014_reason_credentials,c014_portal_mouse_cancel;
+static bool character_back_case, character_failure_seen, character_list_restored;
 static unsigned capture_seen;
 static bool capture_identity_ready;
 static bool c015_compatibility_captured;
@@ -800,6 +801,18 @@ bool __wrap_sv_endpoint_draw(SDL_Renderer *renderer,SvFont *font,const SvEndpoin
     const SvEndpointView *view,SvEndpointRenderMetrics *metrics)
 {
     bool drawn=__real_sv_endpoint_draw(renderer,font,endpoint,view,metrics);
+    if(drawn && character_back_case && !character_list_restored) {
+        if(!character_failure_seen && view->contact_failed && view->contact_status &&
+           strstr(view->contact_status,"until your other character has timed out")) {
+            character_failure_seen=true;
+            push_event(SDL_EVENT_KEY_DOWN,SDLK_ESCAPE);
+        } else if(character_failure_seen && view->login_view && view->login_view->overview) {
+            character_list_restored=true;
+            push_event(SDL_EVENT_KEY_DOWN,SDLK_Q);
+        } else if(character_failure_seen && view->credentials) {
+            assert(!"Escape opened the credentials form instead of the character list");
+        }
+    }
     if(drawn && getenv("SV_C015_PLAY_SILENT") && view->contact_failed &&
        view->contact_status && strstr(view->contact_status,"did not confirm entry")) {
         c015_play_timeout_seen=true;
@@ -1425,7 +1438,11 @@ retry:
         ping=out;*out++=PKT_PING;*out++=0;put32(&out,7);put32(&out,8);put32(&out,9);*out++=0;
     }
     size_t conversation_size = (size_t)(out - conversation);
-    assert(send(socket, conversation, conversation_size, 0) == (ssize_t)conversation_size);
+    /* On return, let the peer observe the pong before the driver can quit
+     * from the newly rendered overview. */
+    size_t initial_size = peer->mode==PEER_CHARACTER_BACK && attempt ?
+        (size_t)(ping - conversation) + 15 : conversation_size;
+    assert(send(socket, conversation, initial_size, 0) == (ssize_t)initial_size);
 
     unsigned char echo[15];
     if(peer->mode==PEER_C010) { first_packet_byte(socket,echo); assert(exact(socket,echo+1,sizeof(echo)-1)); }
@@ -1435,11 +1452,17 @@ retry:
     /* pong is the only changed byte. */
     peer->ping_exact = peer->ping_exact ||
         (echo[0] == ping[0] && echo[1] == 1 && !memcmp(echo + 2, ping + 2, 13));
+    if (initial_size < conversation_size) {
+        size_t remaining = conversation_size - initial_size;
+        assert(send(socket, conversation + initial_size, remaining, 0) == (ssize_t)remaining);
+    }
 
-    if (peer->mode == PEER_QUIT || peer->mode==PEER_C010) {
-        if(peer->mode!=PEER_C010) SDL_Delay(150);
-        push_event(SDL_EVENT_WINDOW_RESIZED, 0);
-        push_event(SDL_EVENT_KEY_DOWN, SDLK_Q);
+    if (peer->mode == PEER_QUIT || peer->mode==PEER_C010 || (peer->mode==PEER_CHARACTER_BACK && attempt)) {
+        if(peer->mode!=PEER_CHARACTER_BACK) {
+            if(peer->mode!=PEER_C010) SDL_Delay(150);
+            push_event(SDL_EVENT_WINDOW_RESIZED, 0);
+            push_event(SDL_EVENT_KEY_DOWN, SDLK_Q);
+        }
         unsigned char byte;
         ssize_t remaining;
         do { remaining=recv(socket,&byte,1,0); assert(remaining<=0 || byte==PKT_KEEPALIVE); }
@@ -1454,6 +1477,16 @@ retry:
     assert(exact(socket, &choice_type, 1) && field(socket, choice, sizeof(choice)));
     peer->choice_exact = choice_type == PKT_LOGIN && !strcmp(choice,
         attempt&&getenv("SV_C014_PORTAL")?"Hero2":peer->mode==PEER_C011_BIRTH?"Born":"Hero");
+    if (peer->mode == PEER_CHARACTER_BACK) {
+        const char reason[] = "You have to wait for 24 seconds until your other character has timed out.\n"
+                              "To prevent this kind of cooldown, log out in town areas only.";
+        unsigned char rejected[1+sizeof(reason)] = {PKT_QUIT};
+        memcpy(rejected+1, reason, sizeof(reason));
+        assert(send(socket, rejected, sizeof(rejected), 0) == (ssize_t)sizeof(rejected));
+        close(socket);
+        ++attempt;
+        goto retry;
+    }
     if (peer->mode == PEER_DISCONNECT) {
         close(socket);
         peer->closed = true;
@@ -1722,6 +1755,12 @@ int main(int argc, char **argv)
     if (!strcmp(argv[3], "disconnect")) peer.mode = PEER_DISCONNECT;
     else if (!strcmp(argv[3], "quit")) peer.mode = PEER_QUIT;
     else if (!strcmp(argv[3], "retry")) peer.mode = PEER_RETRY;
+#ifdef SV_C011_TEST_WRAPPERS
+    else if (!strcmp(argv[3], "character-back")) {
+        peer.mode=PEER_CHARACTER_BACK;
+        character_back_case=true;
+    }
+#endif
     else if (!strcmp(argv[3], "c010-transfer")) peer.mode = PEER_C010;
     else if (!strcmp(argv[3], "c011-preparation")) peer.mode = PEER_C011;
     else if (!strcmp(argv[3], "c011-initial-repair")) peer.mode = PEER_C011_REPAIR;
@@ -1833,6 +1872,14 @@ int main(int argc, char **argv)
         options.password = "pw";
     }
     int result = sv_endpoint_run(options);
+#ifdef SV_C011_TEST_WRAPPERS
+    if (peer.mode == PEER_CHARACTER_BACK) {
+        assert(character_failure_seen);
+        assert(character_list_restored && "Escape did not return to the character list");
+        assert(result == 0 && outcome.phase == SV_PREGAME_OVERVIEW &&
+               outcome.prior_generation && outcome.generation != outcome.prior_generation);
+    }
+#endif
     if(getenv("SV_BIRTH_MOTD_GUARD")) {
         fprintf(stderr,"Birth MOTD handoff result=%d phase=%d\n",result,outcome.phase);
         assert(result==0 && !prepared && outcome.phase==SV_PREGAME_LIVE_HANDOFF);
@@ -2115,6 +2162,9 @@ int main(int argc, char **argv)
     } else if (peer.mode == PEER_DISCONNECT) {
         assert(result == 1 && peer.choice_exact && peer.closed);
         assert(outcome.phase == SV_PREGAME_DISCONNECTED);
+    } else if (peer.mode == PEER_CHARACTER_BACK) {
+        assert(peer.choice_exact && peer.closed);
+        puts("SV Escape after character rejection returned to the overview");
     } else if(peer.mode<PEER_C011) {
         assert(result == 0 && !peer.choice_exact && peer.closed);
         assert(outcome.phase == SV_PREGAME_OVERVIEW);

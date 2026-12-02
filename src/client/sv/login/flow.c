@@ -430,6 +430,13 @@ bool sv_login_flow_begin(SvLoginFlow *flow, const char *profile_root,
     sv_pregame_begin(&flow->attempt.pregame, flow->generation, first_run);
     return true;
 }
+static bool character_back_available(const SvLoginFlow *flow)
+{
+    const SvLoginAttempt *attempt = &flow->attempt;
+    return attempt->state == SV_SOCKET_REJECTED && !attempt->play_started &&
+        !sv_login_creating_character(attempt->login) && sv_login_selected_character(attempt->login);
+}
+
 void sv_login_flow_poll(SvLoginFlow *flow)
 {
     SvBirthSnapshot birth_snapshot;
@@ -685,14 +692,16 @@ void sv_login_flow_poll(SvLoginFlow *flow)
                 SDL_strlcpy(flow->recovery.reason, sv_login_reason(flow->attempt.login),
                             sizeof(flow->recovery.reason));
             }
+            flow->attempt.state = SV_SOCKET_REJECTED;
             SDL_snprintf(flow->attempt.failure_status, sizeof(flow->attempt.failure_status),
                          flow->attempt.play_started ? "%s  Escape exits." :
                          flow->options.retry_login_disabled && flow->attempt.character_name_rejected ?
                          "%s  Retry login is disabled; exiting." :
+                         character_back_available(flow) ?
+                         "%s  Press R to retry or Esc to return to the character list." :
                          "%s  Press R to retry or Escape to exit.",
                          sv_login_reason(flow->attempt.login));
             flow->attempt.status = flow->attempt.failure_status;
-            flow->attempt.state = SV_SOCKET_REJECTED;
         } else if (flow->attempt.state == SV_SOCKET_READY && flow->attempt.login) {
             SvLoginState phase = sv_login_state(flow->attempt.login);
             if (phase == SV_LOGIN_OVERVIEW) {
@@ -823,7 +832,8 @@ void sv_login_flow_finish_tick(SvLoginFlow *flow)
             }
             flow->attempt.reached_ready = true;
         } else if (flow->attempt.state >= SV_SOCKET_DNS_ERROR) {
-            if (flow->attempt.result != 2) flow->attempt.result = 1;
+            if (flow->attempt.result != 2 && flow->attempt.result != SV_CONTACT_SCENE_CHARACTER_LIST)
+                flow->attempt.result = 1;
             if (flow->attempt.pregame.phase != SV_PREGAME_FAILED) {
                 if (flow->attempt.play_started && flow->attempt.session_error != SV_OK)
                     (void)sv_pregame_fail(&flow->attempt.pregame, flow->generation, flow->attempt.status);
@@ -945,6 +955,7 @@ void sv_login_flow_view(const SvLoginFlow *flow, SvLoginFlowView *view)
         .status = flow->attempt.status, .failed = flow->attempt.state >= SV_SOCKET_DNS_ERROR,
         .retry_available = flow->attempt.state >= SV_SOCKET_DNS_ERROR && !flow->attempt.play_started &&
             !(flow->options.retry_login_disabled && flow->attempt.character_name_rejected),
+        .character_back_available = character_back_available(flow),
         .text_input = flow->attempt.state == SV_SOCKET_READY && flow->attempt.login_input.ordinary_name_active,
         .has_login = flow->attempt.login && flow->attempt.connection};
     if (!view->has_login) return;
@@ -1111,9 +1122,16 @@ SvLoginFlowStep sv_login_flow_credentials_result(SvLoginFlow *flow, SvLoginCrede
 SvLoginFlowStep sv_login_flow_next(SvLoginFlow *flow)
 {
     if (flow->attempt.result == SV_CONTACT_SCENE_BACK) return return_to_servers(flow);
-    if (flow->attempt.result != 2 && flow->attempt.result != SV_CONTACT_SCENE_EDIT_NAME)
+    bool character_list = flow->attempt.result == SV_CONTACT_SCENE_CHARACTER_LIST;
+    if (flow->attempt.result != 2 && flow->attempt.result != SV_CONTACT_SCENE_EDIT_NAME && !character_list)
         return SV_LOGIN_FLOW_FINISHED;
     flow->prior_generation = flow->generation;
+    if (character_list) {
+        flow->options.character = NULL;
+        flow->options.auto_reincarnation = false;
+        flow->recovery.pending = false;
+        return SV_LOGIN_FLOW_CONNECT;
+    }
     if (flow->interactive_credentials && flow->attempt.result != SV_CONTACT_SCENE_EDIT_NAME) {
         volatile char *password = flow->password;
         for (size_t i = 0; i < sizeof(flow->password); ++i) password[i] = 0;
@@ -1133,6 +1151,12 @@ void sv_login_flow_command(SvLoginFlow *flow, SvLoginFlowCommand command)
         break;
     case SV_LOGIN_FLOW_BACK:
         flow->attempt.result = SV_CONTACT_SCENE_BACK; flow->attempt.finished = true; break;
+    case SV_LOGIN_FLOW_BACK_TO_CHARACTERS:
+        if (character_back_available(flow)) {
+            flow->attempt.result = SV_CONTACT_SCENE_CHARACTER_LIST;
+            flow->attempt.finished = true;
+        }
+        break;
     case SV_LOGIN_FLOW_EDIT_NAME:
         sv_login_flow_birth_result(flow, SV_BIRTH_INPUT_BACK_TO_NAME); break;
     }

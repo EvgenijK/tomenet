@@ -69,6 +69,8 @@ int main(void)
     SDL_Event event = text_event("q");
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(endpoint.phase == SV_ENDPOINT_MANUAL);
+    assert(input.manual_focus == 0 && !strcmp(endpoint.editor.bytes,"localhost"));
+    assert(endpoint.editor.anchor == 0 && endpoint.editor.cursor == endpoint.editor.length);
     event = key_event(SDLK_L, SDL_KMOD_CTRL);
     assert(sv_endpoint_event(&input,&endpoint,&event,read_clipboard,"host.example:18349"));
     assert(!strcmp(endpoint.editor.bytes,"host.example:18349"));
@@ -83,7 +85,7 @@ int main(void)
     event = key_event(SDLK_L,SDL_KMOD_CTRL);
     assert(sv_endpoint_event(&input,&endpoint,&event,read_clipboard,"\xE2\x82\xAC"));
     assert(input.text_error == SV_TEXT_ENCODING_ERROR);
-    assert(!strcmp(endpoint.editor.bytes,"europe.tomenet.eu"));
+    assert(!strcmp(endpoint.editor.bytes,"localhost"));
     event = key_event(SDLK_ESCAPE,0);
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(endpoint.phase == SV_ENDPOINT_LIST && !endpoint.host[0] && !endpoint.port);
@@ -98,7 +100,7 @@ int main(void)
 #ifdef SDL3_STICKY_KEYS
     assert(!strcmp(endpoint.editor.bytes,"sticky.example"));
 #else
-    assert(!strcmp(endpoint.editor.bytes,"europe.tomenet.eu"));
+    assert(!strcmp(endpoint.editor.bytes,"localhost"));
 #endif
     event.type = SDL_EVENT_WINDOW_FOCUS_LOST;
     assert(!sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
@@ -184,7 +186,7 @@ int main(void)
     SDL_SetModState(SDL_KMOD_NONE);
     event.button.x=form.connect.x+4;event.button.y=form.connect.y+4;
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
-    assert(endpoint.phase==SV_ENDPOINT_SELECTED && !strcmp(endpoint.host,"europe.tomenet.eu"));
+    assert(endpoint.phase==SV_ENDPOINT_SELECTED && !strcmp(endpoint.host,"localhost"));
     sv_endpoint_begin(&endpoint,18348);
     input.manual_focus=2;
     event=text_event("q");

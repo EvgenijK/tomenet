@@ -795,7 +795,11 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
                     SvLoginLayout layout=sv_login_layout(w/scale,h/scale,flow->endpoint.server_count,flow->endpoint.selected);
                     SvLoginFormLayout form=sv_login_form_layout(layout,h/scale);
                     float x=event.button.x,y=event.button.y;
-                    if(sv_login_contains(form.back,x,y)) {quit=true;break;}
+                    if(sv_login_contains(form.back,x,y)) {
+                        if(flow_view.character_back_available)
+                            sv_login_flow_command(flow,SV_LOGIN_FLOW_BACK_TO_CHARACTERS);
+                        quit=true;break;
+                    }
                     if(scene.retry_available && sv_login_contains(form.submit,x,y)) {sv_login_flow_command(flow,SV_LOGIN_FLOW_RETRY);quit=flow->attempt.finished;break;}
                 }
             }
@@ -867,6 +871,8 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
 
             }
             if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE) {
+                if (flow_view.character_back_available)
+                    sv_login_flow_command(flow, SV_LOGIN_FLOW_BACK_TO_CHARACTERS);
                 quit = true;
                 break;
             }

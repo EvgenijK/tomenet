@@ -9,13 +9,14 @@ typedef struct {
     uint64_t generation, revision;
     SvPregamePhase phase;
     const char *status;
-    bool failed, retry_available, text_input;
+    bool failed, retry_available, character_back_available, text_input;
     bool has_login, has_birth, birth_pending;
     SvLoginView characters;
     SvBirthView birth;
 } SvLoginFlowView;
 typedef enum { SV_LOGIN_FLOW_EXIT, SV_LOGIN_FLOW_RETRY,
-               SV_LOGIN_FLOW_BACK, SV_LOGIN_FLOW_EDIT_NAME } SvLoginFlowCommand;
+               SV_LOGIN_FLOW_BACK, SV_LOGIN_FLOW_EDIT_NAME,
+               SV_LOGIN_FLOW_BACK_TO_CHARACTERS } SvLoginFlowCommand;
 typedef enum { SV_LOGIN_FLOW_FINISHED, SV_LOGIN_FLOW_SERVERS,
                SV_LOGIN_FLOW_CREDENTIALS, SV_LOGIN_FLOW_CONNECT } SvLoginFlowStep;
 typedef enum { SV_LOGIN_CREDENTIAL_ACCEPTED, SV_LOGIN_CREDENTIAL_BACK,

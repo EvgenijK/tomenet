@@ -60,7 +60,7 @@ void sv_endpoint_manual(SvEndpoint *endpoint)
     endpoint->phase = SV_ENDPOINT_MANUAL;
     endpoint->invalid_address = false;
     sv_text_begin_history(&endpoint->editor, &endpoint->history,
-                          "europe.tomenet.eu", SV_HOST_LIMIT, false);
+                          "localhost", SV_HOST_LIMIT, false);
 }
 
 static bool address(SvEndpoint *endpoint, const char *input)

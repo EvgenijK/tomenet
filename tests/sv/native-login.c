@@ -54,6 +54,15 @@ int main(void)
     layout=sv_character_content_layout(layout,16);
     sv_character_viewport_sync(&viewport,layout,16,16);
     assert(viewport.selected>=viewport.first && viewport.selected<viewport.first+viewport.rows);
+    /* A width-only change can require scrolling even if the list height stays fixed. */
+    viewport=(SvCharacterViewport){0};
+    layout=sv_character_layout(sv_character_shell_layout(1440,900,0),0);
+    sv_character_viewport_sync(&viewport,layout,16,16);
+    viewport.selected=viewport.rows-1;
+    SvCharacterLayout narrow=sv_character_layout(sv_character_shell_layout(1024,768,0),0);
+    narrow.list.h=layout.list.h;
+    sv_character_viewport_sync(&viewport,narrow,16,16);
+    assert(viewport.first>0 && viewport.selected<viewport.first+viewport.rows);
     viewport=(SvCharacterViewport){0};
     layout=sv_character_layout(sv_character_shell_layout(1024,768,0),0);
     sv_character_viewport_sync(&viewport,layout,8,16);

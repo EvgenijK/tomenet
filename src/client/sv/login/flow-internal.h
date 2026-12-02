@@ -93,7 +93,8 @@ struct SvLoginFlow {
     SvLoginAttempt attempt;
     SvSessionPreparation *preparation;
 };
-enum { SV_CONTACT_SCENE_BACK = 3, SV_CONTACT_SCENE_EDIT_NAME = 4 };
+enum { SV_CONTACT_SCENE_BACK = 3, SV_CONTACT_SCENE_EDIT_NAME = 4,
+       SV_CONTACT_SCENE_CHARACTER_LIST = 5 };
 /* Private native adapters operate on the owned interactions synchronously. */
 void sv_login_flow_login_result(SvLoginFlow *, SvLoginInputResult);
 void sv_login_flow_birth_result(SvLoginFlow *, SvBirthInputResult);

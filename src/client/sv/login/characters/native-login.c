@@ -27,21 +27,28 @@ void sv_native_login_clear_previous_keys(SvLoginTransition transition)
         SDL_FlushEvents(SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP);
 }
 
+static size_t character_last_page(SvCharacterLayout c,size_t total)
+{
+    size_t first=total;
+    float used=0;
+    while(first) {
+        float height=sv_character_row_height(c,first-1);
+        if(used+height>c.list.h)break;
+        used+=height+SV_CHARACTER_ROW_GAP;
+        --first;
+    }
+    /* A short list still shows one clipped row. */
+    return first==total && first?first-1:first;
+}
 void sv_character_viewport_sync(SvCharacterViewport *v,SvCharacterLayout c,size_t count,size_t total)
 {
-    c=sv_character_content_layout(c,count);
+    c.characters=count;
     if(v->selected>=count)v->selected=count?count-1:0;
-    size_t maximum=total;
-    float used=0;
-    while(maximum) {
-        float step=maximum-1<count?35:47;
-        if(used+step-7>c.list.h)break;
-        used+=step;--maximum;
-    }
+    size_t maximum=character_last_page(c,total);
     if(v->first>maximum)v->first=maximum;
     c.first=v->first;
     c=sv_character_content_layout(c,count);
-    if(count && v->list_height!=c.list.h) {
+    if(count && (v->list_height!=c.list.h || v->character_height!=c.character_height)) {
         if(v->selected<v->first)v->first=v->selected;
         if(v->selected>=v->first+c.rows)v->first=v->selected-c.rows+1;
     }
@@ -49,6 +56,7 @@ void sv_character_viewport_sync(SvCharacterViewport *v,SvCharacterLayout c,size_
     c=sv_character_content_layout(c,count);
     v->rows=c.rows;
     v->list_height=c.list.h;
+    v->character_height=c.character_height;
 }
 bool sv_native_character_command(const SDL_Event *event,SvCharacterLayout c,
     SvCharacterViewport *v,size_t count,size_t total,SvLoginCommand *command)
@@ -57,14 +65,7 @@ bool sv_native_character_command(const SDL_Event *event,SvCharacterLayout c,
     c.first=v->first;
     c=sv_character_content_layout(c,count);
     if(event->type==SDL_EVENT_MOUSE_WHEEL) {
-        size_t maximum=total;
-        float used=0;
-        while(maximum) {
-            float step=maximum-1<count?35:47;
-            if(used+step-7>c.list.h)break;
-            used+=step;--maximum;
-        }
-        if(event->wheel.y<0 && v->first<maximum)++v->first;
+        if(event->wheel.y<0 && v->first<character_last_page(c,total))++v->first;
         if(event->wheel.y>0 && v->first)--v->first;
         return false;
     }

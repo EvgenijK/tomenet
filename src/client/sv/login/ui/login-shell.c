@@ -17,6 +17,7 @@
 
 #define SHELL_PROPERTY "sv.login.shell"
 #define TEXT_CACHE_SIZE 128
+enum { BACKGROUND_SHOW_MS = 30000, BACKGROUND_FADE_MS = 2000 };
 typedef struct {
     SDL_Thread *thread;
     SDL_AtomicInt ready;
@@ -46,7 +47,7 @@ typedef struct {
     bool motd_valid;
     char directory[4096];
     unsigned current, previous;
-    Uint64 elapsed, last, frame, rotation;
+    Uint64 elapsed, last, frame, rotation, previous_rotation;
     bool reduced;
     BackgroundLoad *next_background;
 } Shell;
@@ -236,7 +237,6 @@ bool sv_login_shell_reset(SDL_Renderer *r)
     SDL_DestroyTexture(s->glow);s->glow=NULL;
     SDL_DestroyTexture(s->motd_texture);s->motd_texture=NULL;s->motd_valid=false;
     s->background[0]=image(r,s,s->current,0);
-    s->rotation=s->elapsed;
     for(int i=0;i<6;++i)for(int state=0;state<2;++state) {
         char name[32];SDL_snprintf(name,sizeof(name),state?"realm-%d-hover.png":"realm-%d.png",i);
         s->icons[i][state]=load_image(r,s,name);
@@ -634,7 +634,7 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
             SDL_DestroyTexture(s->background[layer]);s->background[layer]=next;
         }
     }
-    if (!s->reduced && s->elapsed-s->rotation>=30000 &&
+    if (!s->reduced && s->elapsed-s->rotation>=BACKGROUND_SHOW_MS &&
         s->next_background && SDL_GetAtomicInt(&s->next_background->ready)) {
         int lower=s->background_lower[0],count=s->background_count[0];
         BackgroundLoad *load=s->next_background;
@@ -654,7 +654,8 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
             close_background_load(load);s->next_background=NULL;
             SDL_DestroyTexture(s->background[1]);s->background[1]=s->background[0];
             s->background_lower[1]=lower;s->background_count[1]=count;
-            s->background[0]=next;s->previous=s->current;s->current=(s->current+1)%19;s->rotation=s->elapsed;
+            s->background[0]=next;s->previous=s->current;s->current=(s->current+1)%19;
+            s->previous_rotation=s->rotation;s->rotation=s->elapsed;
             if(!queue_background(r,s))return false;
         }
     }
@@ -663,17 +664,31 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
     SvLoginLayout l=sv_login_server_layout(w/scale,h/scale,endpoint);
     if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND) ||
        !SDL_SetRenderDrawColor(r,2,4,3,255) || !SDL_RenderClear(r))return false;
-    float motion=s->reduced?0:(1-SDL_cosf((float)(s->elapsed%18000)*3.14159265f/9000))/2;
     for(int layer=1;layer>=0;--layer) if(s->background[layer]) {
         float tw,th;if(!SDL_GetTextureSize(s->background[layer],&tw,&th))return false;
-        float fit=SDL_max(w/tw,h/th)*(1.1024f+.015f*motion);
-        SDL_FRect dest={(w-tw*fit)/2-w*.002f*motion,(h-th*fit)/2-h*.0035f*motion,tw*fit,th*fit};
-        Uint8 alpha=layer==0 && s->background[1]?(Uint8)SDL_min(255,(s->elapsed-s->rotation)*255/2000):255;
+        float zoom=0,pan=0;
+        if(!s->reduced) {
+            unsigned index=layer?s->previous:s->current;
+            Uint64 started=layer?s->previous_rotation:s->rotation;
+            const Uint64 duration=BACKGROUND_SHOW_MS+BACKGROUND_FADE_MS;
+            float progress=(float)SDL_min(s->elapsed-started,duration)/duration;
+            /* Keep one movement for each image, including during fade-out. */
+            switch(index%4) {
+            case 0: zoom=progress; break;
+            case 1: pan=progress-.5f; break;
+            case 2: zoom=1-progress; break;
+            case 3: pan=.5f-progress; break;
+            }
+        }
+        float fit=SDL_max(w/tw,h/th)*(1.1024f+.015f*zoom);
+        SDL_FRect dest={(w-tw*fit)/2+w*.032f*pan,(h-th*fit)/2,tw*fit,th*fit};
+        Uint8 alpha=layer==0 && s->background[1]?
+            (Uint8)SDL_min(255,(s->elapsed-s->rotation)*255/BACKGROUND_FADE_MS):255;
         if(!SDL_SetTextureBlendMode(s->background[layer],SDL_BLENDMODE_BLEND) ||
            !SDL_SetTextureAlphaMod(s->background[layer],alpha) ||
            !SDL_RenderTexture(r,s->background[layer],NULL,&dest))return false;
     }
-    if(s->background[1] && s->elapsed-s->rotation>=2000) {
+    if(s->background[1] && s->elapsed-s->rotation>=BACKGROUND_FADE_MS) {
         SDL_DestroyTexture(s->background[1]);s->background[1]=NULL;
     }
     SDL_Color muted={133,141,131,255};

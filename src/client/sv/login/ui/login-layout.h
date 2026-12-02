@@ -170,14 +170,19 @@ typedef struct {
     SvLoginRect list, ordinary, exclusive, enter, quit, summary, name, random, back;
     SvLoginRect footer, status, hint;
     size_t first, rows, characters;
+    float character_height;
 } SvCharacterLayout;
+enum {
+    SV_CHARACTER_ROW_HEIGHT = 28,
+    SV_CHARACTER_COMPACT_ROW_HEIGHT = 44,
+    SV_CHARACTER_PLACEHOLDER_HEIGHT = 40,
+    SV_CHARACTER_ROW_GAP = 7
+};
 static inline SvCharacterLayout sv_character_layout(SvLoginLayout shell, size_t first)
 {
     SvCharacterLayout c={0};
     SvLoginRect p=shell.panel;
     c.list=(SvLoginRect){p.x+22,p.y+130,p.w-44,p.h-215};
-    c.rows=c.list.h>0?(size_t)(c.list.h/35):1;
-    if(!c.rows)c.rows=1;
     c.first=first;
     float y=p.y+p.h-39;
     c.quit=(SvLoginRect){p.x+20,y,70,32};
@@ -214,25 +219,38 @@ static inline SvCharacterLayout sv_character_layout(SvLoginLayout shell, size_t 
             (SvLoginRect){p.x+p.w-190,button_y+10,102,14};
         c.list=(SvLoginRect){p.x+20,p.y+128,p.w-40,c.footer.y-p.y-138};
     }
+    /* Leave room for name and class when mode and location share one line. */
+    c.character_height=c.list.w<600?SV_CHARACTER_COMPACT_ROW_HEIGHT:SV_CHARACTER_ROW_HEIGHT;
+    c.rows=c.list.h>0?(size_t)(c.list.h/(c.character_height+SV_CHARACTER_ROW_GAP)):0;
+    if(!c.rows)c.rows=1;
     return c;
+}
+static inline float sv_character_row_height(SvCharacterLayout c,size_t slot)
+{
+    return slot<c.characters?c.character_height:SV_CHARACTER_PLACEHOLDER_HEIGHT;
 }
 static inline SvCharacterLayout sv_character_content_layout(SvCharacterLayout c,size_t characters)
 {
     c.characters=characters;
     c.rows=0;
     float used=0;
-    while(used+(c.first+c.rows<characters?28:40)<=c.list.h) {
-        used+=c.first+c.rows<characters?35:47;
+    float height=sv_character_row_height(c,c.first);
+    while(used+height<=c.list.h) {
+        used+=height+SV_CHARACTER_ROW_GAP;
         ++c.rows;
+        height=sv_character_row_height(c,c.first+c.rows);
     }
     if(!c.rows)c.rows=1;
     return c;
 }
 static inline SvLoginRect sv_character_row(SvCharacterLayout c,size_t slot)
 {
-    size_t first_placeholder=c.first>c.characters?c.first:c.characters;
-    size_t placeholders=slot>first_placeholder?slot-first_placeholder:0;
-    return (SvLoginRect){c.list.x,c.list.y+(slot-c.first)*35+placeholders*12,c.list.w-5,slot<c.characters?28:40};
+    size_t end=slot<c.characters?slot:c.characters;
+    size_t occupied=end>c.first?end-c.first:0;
+    size_t placeholders=slot-c.first-occupied;
+    float y=c.list.y+occupied*(c.character_height+SV_CHARACTER_ROW_GAP)+
+        placeholders*(SV_CHARACTER_PLACEHOLDER_HEIGHT+SV_CHARACTER_ROW_GAP);
+    return (SvLoginRect){c.list.x,y,c.list.w-5,sv_character_row_height(c,slot)};
 }
 /* Birth presentation: summary left, independent choices/detail viewports.
  * The interaction owns IDs and ordering; these rectangles own only geometry. */
