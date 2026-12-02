@@ -40,6 +40,9 @@ struct SvApp {
     int target_pointer_x,target_pointer_y,target_pointer_from_x,target_pointer_from_y;
     uint64_t target_pointer_revision,target_pointer_deadline,target_manual_revision;
     bool target_message_mode, suppress_message_topline, target_cancel_pending;
+    uint64_t direction_sequence, direction_target_completion;
+    SvDirectionResult direction_result;
+    bool direction_blocked;
     SvQuantity quantity;
     SvServerRequestInput server_input;
     SvCommand command;
@@ -69,7 +72,8 @@ static void message_topline(SvApp *app,const SvMessage *message)
     if(app->suppress_message_topline)return;
     size_t offset=message->length>=2 && message->bytes[0]==255 && message->bytes[1]==255?2:0;
     if((offset && message_option(app,"topline_first")) || message_option(app,"topline_no_msg") ||
-       app->view.request.pending || app->quantity.active || app->view.paused)return;
+       app->view.request.pending || app->view.direction.active || app->quantity.active ||
+       app->view.paused)return;
     app->view.message_topline_visible=false;
     app->view.message_topline=(SvMessage){0};
     if(message->length==1 && message->bytes[0]==255)return;
@@ -186,6 +190,15 @@ static bool target_cell_selectable(const SvMap *map,int x,int y)
     }
     return true;
 }
+static bool direction_input_busy(const SvApp *app)
+{
+    const SvTemporarySurfaces *temporary=&app->view.temporary;
+    return app->view.paused || app->view.request.pending || app->quantity.active ||
+        app->quantity.completed || temporary->store_open || temporary->document_open ||
+        temporary->sell_pending || app->map_input.view.overview || app->map_input.view.locate ||
+        app->map_input.view.pending || app->view.target_interaction.active ||
+        app->view.target_interaction.pending;
+}
 static void map_context(SvApp *app)
 {
     app->view.map_interaction=app->map_input.view;
@@ -211,6 +224,9 @@ static void map_context(SvApp *app)
     target->pointer_x=app->target_pointer_x;target->pointer_y=app->target_pointer_y;
     if(target->pointer_visible&&(!target->cell_valid||target->pointer_x!=target->cell_x||target->pointer_y!=target->cell_y))
         target->description_visible=false;
+    SvDirectionView *direction=&app->view.direction;
+    direction->active=direction->sequence&&!direction->targeting&&!direction->ready&&
+        !direction_input_busy(app);
     if(app->view.request.pending||app->view.temporary.store_open||
        app->view.temporary.document_open||app->view.temporary.sell_pending)
         app->keymap.prefix=0;
@@ -220,9 +236,49 @@ static void map_context(SvApp *app)
         app->map_input.view.overview?SV_CONTEXT_OVERVIEW:
         (app->map_input.view.locate || (app->map_input.view.pending &&
           app->map_input.pending_action==SV_MAP_LOCATE))?SV_CONTEXT_LOCATE:
-        (app->quantity.active||app->quantity.completed)?SV_CONTEXT_QUANTITY:SV_CONTEXT_GAME;
+        (app->quantity.active||app->quantity.completed)?SV_CONTEXT_QUANTITY:
+        direction->sequence?SV_CONTEXT_DIRECTION:SV_CONTEXT_GAME;
     if(context!=SV_CONTEXT_GAME)app->keymap.prefix=0;
     app->input.context=app->view.context=context;
+}
+static void complete_direction(SvApp *app,int direction)
+{
+    app->view.direction.ready=true;
+    app->direction_result=(SvDirectionResult){.direction=direction,.cancelled=!direction};
+}
+static void complete_direction_target(SvApp *app)
+{
+    const SvTargetInteractionView *target=&app->view.target_interaction;
+    if(!app->view.direction.targeting||
+       target->completion_sequence==app->direction_target_completion)return;
+    app->view.direction.targeting=false;
+    complete_direction(app,target->cancelled?0:5);
+}
+static SvResult pump_direction(SvApp *app,bool buffered_partial,bool start)
+{
+    SvDirectionView *direction=&app->view.direction;
+    if(direction->server&&direction->ready) {
+        if(!app->direction_result.cancelled) {
+            if(direction_input_busy(app)||app->change_pending||
+               (!buffered_partial&&sv_protocol_pending(app->protocol)))return SV_WAITING;
+            SvServerRequestReply reply={.kind=SV_REQUEST_DIRECTION,
+                .value=app->direction_result.direction,.send=true};
+            SvResult result=sv_protocol_request_reply(app->protocol,&reply);
+            if(result!=SV_OK)return result;
+        }
+        *direction=(SvDirectionView){0};
+        map_context(app);
+        return SV_OK;
+    }
+    if(!start||direction->sequence||app->direction_blocked||app->command_pending||
+       direction_input_busy(app)||app->change_pending||
+       (!buffered_partial&&sv_protocol_pending(app->protocol))||
+       !sv_session_take_direction_request(app->session))return SV_WAITING;
+    if(app->direction_sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
+    *direction=(SvDirectionView){.sequence=++app->direction_sequence,.server=true};
+    app->view.message_topline_visible=false;
+    map_context(app);
+    return SV_OK;
 }
 static void target_marker(SvApp *app)
 {
@@ -269,6 +325,7 @@ static SvResult pump_target(SvApp *app,bool buffered_partial)
             snprintf(app->view.notice,sizeof(app->view.notice),"Target selected.");
         app->target_cancel_pending=false;
         app->target_message_mode=false;
+        complete_direction_target(app);
     }
     map_context(app);target_marker(app);return SV_OK;
 }
@@ -422,6 +479,10 @@ static void release_session(SvApp *app)
     sv_map_interaction_reset(&app->map_input,0);
     app->view.map_interaction=(SvMapInteractionView){0};
     app->view.target_interaction=(SvTargetInteractionView){0};
+    app->view.direction=(SvDirectionView){0};
+    app->direction_result=(SvDirectionResult){0};
+    app->direction_sequence=app->direction_target_completion=0;
+    app->direction_blocked=false;
     app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
     app->target_message_mode=app->suppress_message_topline=false;
     app->target_cancel_pending=false;
@@ -576,7 +637,8 @@ SvResult sv_app_map_action(SvApp *app,uint64_t generation,SvMapAction action,int
     SvResult result=accepts(app,generation);if(result!=SV_OK)return result;
     if(app->view.target_interaction.active||app->view.target_interaction.pending||
        app->view.paused||app->view.request.pending||app->quantity.active||app->quantity.completed||
-       app->view.temporary.store_open||app->view.temporary.document_open)return SV_BUSY;
+       app->view.temporary.store_open||app->view.temporary.document_open||
+       app->view.direction.sequence)return SV_BUSY;
     if(!sv_session_overview(app->session))return SV_UNSUPPORTED;
     uint64_t revision=app->map_input.view.revision;
     bool was_overview=app->map_input.view.overview;
@@ -599,7 +661,8 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
     SvTargetInteractionView *target=&app->view.target_interaction;
     if(app->view.paused||app->view.request.pending||app->quantity.active||app->quantity.completed||
        app->view.temporary.store_open||app->view.temporary.document_open||
-       app->view.temporary.sell_pending)return SV_BUSY;
+       app->view.temporary.sell_pending||
+       (app->view.direction.sequence&&!app->view.direction.targeting))return SV_BUSY;
     bool start=action==SV_TARGET_START||action==SV_TARGET_LOOK||action==SV_TARGET_FRIENDLY;
     if(target->active&&target->manual&&action==SV_TARGET_DIRECTION){
         if(direction<1||direction>9)return SV_INVALID;
@@ -649,7 +712,9 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
             ++target->epoch;++target->revision;++target->completion_sequence;
             app->target_message_mode=false;app->view.notice[0]=0;
             app->view.message_topline_visible=false;
+            complete_direction_target(app);
             map_context(app);target_marker(app);
+            (void)pump_direction(app,false,false);
             publish(app,SV_PRESENT_INPUT,now(app),target->completion_sequence,0);
             return SV_OK;
         }
@@ -667,11 +732,78 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
     app->target_pending_action=action;app->target_pending_direction=direction;
     target->pending=true;++target->revision;
     result=pump_target(app,false);
+    if(result==SV_OK) {
+        SvResult direction=pump_direction(app,false,false);
+        if(direction!=SV_OK&&direction!=SV_WAITING&&direction!=SV_BACKPRESSURE)return direction;
+    }
     publish(app,SV_PRESENT_INPUT,now(app),target->completion_sequence,1);
     return result==SV_OK||result==SV_WAITING||result==SV_BACKPRESSURE?SV_OK:result;
 }
 SvResult sv_app_target_action(SvApp *app,uint64_t generation,SvTargetAction action,int direction)
 {return target_action(app,generation,action,direction,false);}
+SvResult sv_app_begin_direction(SvApp *app,uint64_t generation,int preset,uint64_t *sequence)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    if(!sequence||preset<0||preset>11)return SV_INVALID;
+    if(app->view.direction.sequence||app->command_pending||direction_input_busy(app))return SV_BUSY;
+    if(app->direction_sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
+    *sequence=++app->direction_sequence;
+    app->view.direction=(SvDirectionView){.sequence=*sequence};
+    if(preset)complete_direction(app,preset);
+    else app->view.message_topline_visible=false;
+    map_context(app);
+    publish(app,SV_PRESENT_INPUT,now(app),*sequence,!preset);
+    return SV_OK;
+}
+SvResult sv_app_take_direction(SvApp *app,uint64_t generation,uint64_t sequence,
+                               SvDirectionResult *selected)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    if(!selected)return SV_INVALID;
+    SvDirectionView *direction=&app->view.direction;
+    if(!sequence||direction->sequence!=sequence||direction->server)return SV_STALE;
+    if(!direction->ready)return SV_WAITING;
+    if(direction_input_busy(app))return SV_BUSY;
+    *selected=app->direction_result;
+    *direction=(SvDirectionView){0};
+    map_context(app);
+    publish(app,SV_PRESENT_INPUT,now(app),sequence,0);
+    return SV_OK;
+}
+SvResult sv_app_direction_action(SvApp *app,uint64_t generation,uint64_t sequence,
+                                 SvDirectionAction action,int selected)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    SvDirectionView *direction=&app->view.direction;
+    if(!sequence||direction->sequence!=sequence||direction->ready)return SV_STALE;
+    if(!direction->active)return SV_BUSY;
+    if(action==SV_DIRECTION_TARGET) {
+        direction->targeting=true;
+        app->direction_target_completion=app->view.target_interaction.completion_sequence;
+        result=sv_app_target_action(app,generation,SV_TARGET_START,0);
+        if(result!=SV_OK) {
+            direction->targeting=false;
+            map_context(app);
+        }
+        return result;
+    }
+    if(action==SV_DIRECTION_CANCEL)selected=0;
+    else if(action!=SV_DIRECTION_SELECT||selected<1||selected>11)return SV_INVALID;
+    complete_direction(app,selected);
+    map_context(app);
+    result=pump_direction(app,false,false);
+    publish(app,SV_PRESENT_INPUT,now(app),sequence,0);
+    return result==SV_WAITING||result==SV_BACKPRESSURE?SV_OK:result;
+}
+SvResult sv_app_set_direction_blocked(SvApp *app,uint64_t generation,bool blocked)
+{
+    SvResult result=accepts(app,generation);
+    if(result==SV_OK)app->direction_blocked=blocked;
+    return result;
+}
 SvResult sv_app_target_cell(SvApp *app,uint64_t generation,int x,int y,bool confirm)
 {
     SvResult result=accepts(app,generation);if(result!=SV_OK)return result;
@@ -788,6 +920,15 @@ SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
     SvResult pointer=target_pointer_tick(app,time_ms);
     map_context(app);target_marker(app);
     if(pointer!=SV_OK&&pointer!=SV_WAITING&&pointer!=SV_BUSY&&pointer!=SV_BACKPRESSURE)return pointer;
+    /* Production frames can drain output without receiving another packet. */
+    if(app->view.direction.targeting&&app->view.target_interaction.pending) {
+        SvResult target=pump_target(app,false);
+        if(target==SV_OK)publish(app,SV_PRESENT_INPUT,now(app),0,0);
+        else if(target!=SV_WAITING&&target!=SV_BACKPRESSURE)return target;
+    }
+    SvResult direction=pump_direction(app,false,true);
+    if(direction==SV_OK)publish(app,SV_PRESENT_REQUEST,now(app),app->view.direction.sequence,0);
+    else if(direction!=SV_WAITING&&direction!=SV_BACKPRESSURE)return direction;
     SvMapEffects *effects=sv_session_map_effects(app->session);
     if(!effects)return SV_INVALID;
     uint64_t before=sv_map_effects_revision(effects);
@@ -947,7 +1088,7 @@ SvResult sv_app_take_quantity(SvApp *app, uint64_t generation, int32_t *value)
     if (!value) return SV_INVALID;
     if (app->view.request.pending) return SV_BUSY;
     if (!sv_quantity_take(&app->quantity, value)) return SV_WAITING;
-    app->input.context = app->view.context = SV_CONTEXT_GAME;
+    map_context(app);
     return SV_OK;
 }
 SvResult sv_app_notice(SvApp *app,uint64_t generation,const char *notice)
@@ -1116,7 +1257,11 @@ SvResult sv_app_close_temporary(SvApp *app,uint64_t generation,uint64_t sequence
     SvServerRequestReply reply={.kind=document?SV_REQUEST_DOCUMENT_CLOSE:SV_REQUEST_STORE_LEAVE,.send=true};
     r=sv_protocol_request_reply(app->protocol,&reply);if(r!=SV_OK)return r;
     r=sv_session_close_temporary(app->session,sequence,document);
-    if(r==SV_OK){app->view.temporary=sv_session_temporary(app->session);publish(app,SV_PRESENT_INPUT,now(app),sequence,1);}
+    if(r==SV_OK){
+        app->view.temporary=sv_session_temporary(app->session);
+        map_context(app);
+        publish(app,SV_PRESENT_INPUT,now(app),sequence,1);
+    }
     return r;
 }
 SvResult sv_app_raw_key(SvApp *app, uint64_t generation, unsigned char key)
@@ -1169,6 +1314,7 @@ SvResult sv_app_ack_pause(SvApp *app, uint64_t generation, uint64_t sequence)
         app->view.pause_sequence = sv_input_pause(&app->input);
     }
     app->view.paused = app->input.paused;
+    map_context(app);
     publish(app, SV_PRESENT_INPUT, now(app), 0, 1);
     if (app->view.paused && app->control_sink.submit) {
         app->busy = 1;
@@ -1323,7 +1469,9 @@ static SvResult physical_input(SvApp *app, uint64_t generation,
         (!prompt&&!app->view.temporary.store_open&&!app->view.temporary.document_open&&
          (app->quantity.active||app->quantity.completed));
     bool target_field=target_active&&app->target_message_mode;
-    result=physical_key(app,bytes,size,prompt||map_active,map_active,field||target_field,&key);
+    bool direction_open=app->view.direction.active;
+    result=physical_key(app,bytes,size,prompt||map_active||direction_open,
+        map_active||direction_open,field||target_field,&key);
     if (result != SV_OK) return result;
     /* inkey normalizes literals after expansion. C053 owns macro WAIT96;
      * the single-byte binding API rejects it as an action. */
@@ -1338,11 +1486,23 @@ static SvResult physical_input(SvApp *app, uint64_t generation,
         SvTemporarySurfaces surface=sv_session_temporary(app->session);
         if(surface.sell_pending && !surface.document_open) {
             result=sv_session_decline_sell(app->session,surface.store_sequence);
-            if(result==SV_OK){app->view.temporary=sv_session_temporary(app->session);publish(app,SV_PRESENT_INPUT,now(app),surface.store_sequence,1);}
+            if(result==SV_OK){
+                app->view.temporary=sv_session_temporary(app->session);
+                map_context(app);
+                publish(app,SV_PRESENT_INPUT,now(app),surface.store_sequence,1);
+            }
             return result;
         }
         return sv_app_close_temporary(app,generation,surface.document_open?
             surface.document_sequence:surface.store_sequence,surface.document_open);
+    }
+    if(app->view.context==SV_CONTEXT_DIRECTION) {
+        if(!direction_open||repeat)return SV_WAITING;
+        uint64_t sequence=app->view.direction.sequence;
+        if(key=='*')return sv_app_direction_action(app,generation,sequence,SV_DIRECTION_TARGET,0);
+        int selected=key=='-'?10:key=='+'?11:key==27?0:app->keymap.directions[key&0x7f];
+        return sv_app_direction_action(app,generation,sequence,
+            selected?SV_DIRECTION_SELECT:SV_DIRECTION_CANCEL,selected);
     }
     if(target_active) {
         SvTargetInteractionView *target=&app->view.target_interaction;
@@ -1605,6 +1765,13 @@ SvStep sv_app_step(SvApp *app, size_t budget)
             fail_session(app,target);step.result=target;
         } else if(revision!=app->view.target_interaction.revision)
             publish(app,SV_PRESENT_INPUT,now(app),0,0);
+    }
+    if((step.result==SV_OK||step.result==SV_WAITING)&&app->view.active) {
+        SvResult direction=pump_direction(app,step.processed<budget,true);
+        if(direction==SV_OK)publish(app,SV_PRESENT_REQUEST,now(app),app->view.direction.sequence,0);
+        else if(direction!=SV_WAITING&&direction!=SV_BACKPRESSURE) {
+            fail_session(app,direction);step.result=direction;
+        }
     }
     step.pending_bytes = app->protocol ? sv_protocol_pending(app->protocol)+app->pending_change_bytes : 0;
     app->busy = 0;

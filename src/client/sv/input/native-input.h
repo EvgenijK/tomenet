@@ -4,6 +4,8 @@
 #include "app.h"
 typedef struct {
     uint64_t generation, since_ns, pause_sequence;
+    uint64_t direction_sequence, direction_since_ns;
+    bool direction_active, direction_targeting, unfocused;
     SDL_Keymod latch;
     /* Live host restricts GAME dispatch; request/map owners retain precedence. */
     bool map_entry_only, repeated_text;
@@ -17,6 +19,8 @@ typedef struct {
 /* Call immediately after session creation, before polling SDL input. Old events
  * retain SDL timestamps and cannot be rebound to the replacement session. */
 void sv_native_input_begin(SvNativeInput *input, SvApp *app);
+/* Retire queued key/pointer events when a direction owner changes. */
+bool sv_native_input_sync_direction(SvNativeInput *input, SvAppView view);
 /* The return value classifies the event, not semantic success. The owner reads
  * last_result and retains/retries an event on BACKPRESSURE/BUSY; no hidden retry
  * or second queue is created here. */

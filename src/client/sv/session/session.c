@@ -22,6 +22,7 @@ struct SvSession {
     uint64_t status_effect_sequence;
     SvKeyRequest request;
     uint64_t request_sequence;
+    unsigned directions_pending;
     SvMessage pending[SV_MESSAGE_PENDING];
     size_t head, count;
     uint64_t sequence;
@@ -428,6 +429,13 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         applied.message_chat = change->message.length && change->message.bytes[0] == 253;
         break;
     case SV_CHANGE_KEY_REQUEST:
+        if (change->request.kind == SV_REQUEST_DIRECTION) {
+            /* The request has no payload. Counting occurrences preserves
+             * their order without occupying the generic request slot. */
+            if (s->directions_pending == 32) applied.result = SV_EVENT_OVERFLOW;
+            else ++s->directions_pending;
+            break;
+        }
         if (s->request.pending || s->request_sequence == UINT64_MAX) {
             applied.result = SV_EVENT_OVERFLOW; break;
         }
@@ -540,6 +548,12 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
 }
 
 SvKeyRequest sv_session_request(const SvSession *s) { return s->request; }
+bool sv_session_take_direction_request(SvSession *s)
+{
+    if (!s->directions_pending) return false;
+    --s->directions_pending;
+    return true;
+}
 SvControlState sv_session_controls(const SvSession *s) { return s->controls; }
 void sv_session_ping_sent(SvSession *s)
 {

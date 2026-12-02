@@ -3,7 +3,8 @@
 #include <stdbool.h>
 #include "session/session.h"
 typedef enum { SV_CONTEXT_GAME, SV_CONTEXT_KEY_REQUEST, SV_CONTEXT_QUANTITY,
-               SV_CONTEXT_OVERVIEW, SV_CONTEXT_LOCATE, SV_CONTEXT_TARGET, SV_CONTEXT_LOOK } SvInputContext;
+               SV_CONTEXT_OVERVIEW, SV_CONTEXT_LOCATE, SV_CONTEXT_TARGET, SV_CONTEXT_LOOK,
+               SV_CONTEXT_DIRECTION } SvInputContext;
 typedef enum { SV_MACRO_NONE, SV_MACRO_NORMAL, SV_MACRO_HYBRID, SV_MACRO_COMMAND } SvMacroKind;
 typedef struct { unsigned char action; SvMacroKind kind; } SvMacro;
 #define SV_PHYSICAL_BINDINGS 32

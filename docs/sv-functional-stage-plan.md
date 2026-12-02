@@ -107,6 +107,18 @@ source/object drift отсутствует. Неуспешные fixture attempt
 gameplay/chat/macro/capture callers и canonical registration остаются отдельно;
 canonical allocation/statuses не изменены.
 
+C019: [состав этапа и задачи 001–005](tasks/c019/README.md),
+[контракт](tasks/c019/source-contract.md), [вопросы](tasks/c019/questions.md)
+и [снимок 6 outcomes / 16 obligations](tasks/c019/coverage.json).
+2026-12-02 подготовлен план выбора направления, вложенного targeting C018
+и ответа на `PKT_DIRECTION`. Блокирующих продуктовых вопросов по
+текущему scope не обнаружено. Задачи 001–005 реализованы и проверены на Linux.
+[Evidence](sv-c019-evidence.md) включает default core, ASan/UBSan/LeakSanitizer,
+локальный сервер software/OpenGL, отмену и disconnect. Вызов Bash из
+игрового ввода остаётся за C020.
+[C019 и задачи 001–005 приняты пользователем](sv-stage-c019-acceptance.md)
+2026-12-02. Ручная проверка отложена до подключения игровых команд.
+
 ## Найденные доработки принятых этапов
 
 Решение пользователя2026-11-21: в уже принятые этапы новые работы не добавляются.

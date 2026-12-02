@@ -34,7 +34,7 @@ static TiFrame ti_request(unsigned type)
 }
 static void ti_reply_and_cancel(void)
 {
-    const unsigned types[]={56,60,61,79,185,218,186,187};unsigned char out[2048];
+    const unsigned types[]={56,61,79,185,218,186,187};unsigned char out[2048];
     for(size_t t=0;t<sizeof(types)/sizeof(types[0]);t++) {
         TiFrame f=ti_request(types[t]);
         for(size_t split=0;split<f.size;split++) {

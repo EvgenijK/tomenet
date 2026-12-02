@@ -608,6 +608,97 @@ static void c017_abort_and_retry(void)
     assert(sv_app_destroy(a)==SV_OK);
 }
 #include "target.inc"
+static void c019_direction_for_caller(void)
+{
+    SvApp *app = ti_app();
+    uint64_t generation = sv_app_view(app).generation, sequence;
+    SvDirectionResult direction;
+    assert(sv_app_begin_direction(app, generation, 4, &sequence) == SV_OK);
+    assert(!sv_app_view(app).direction.active);
+    assert(sv_app_take_direction(app, generation, sequence, &direction) == SV_OK);
+    assert(!direction.cancelled && direction.direction == 4);
+    assert(sv_app_take_direction(app, generation, sequence, &direction) != SV_OK);
+
+    static const struct { unsigned char key; int direction; } cases[] = {
+        {'6', 6}, {'5', 5}, {'-', 10}, {'+', 11}, {27, 0}, {'!', 0}
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        assert(sv_app_begin_direction(app, generation, 0, &sequence) == SV_OK);
+        assert(sv_app_view(app).direction.active);
+        c018_key(app, cases[i].key);
+        assert(sv_app_take_direction(app, generation, sequence, &direction) == SV_OK);
+        assert(direction.cancelled == (cases[i].direction == 0));
+        if (!direction.cancelled) assert(direction.direction == cases[i].direction);
+    }
+    unsigned char output[16];
+    assert(!ti_output(app, output, sizeof(output)));
+    close_app(app);
+}
+static void c019_server_direction_lifecycle(void)
+{
+    SvApp *app = ti_app();
+    uint64_t generation = sv_app_view(app).generation;
+    unsigned char output[2048];
+
+    TiFrame confirm = ti_request(187);
+    ti_receive(app, confirm.bytes, confirm.size, 1);
+    uint64_t request = sv_app_view(app).request.sequence;
+    const unsigned char queued[] = {60, END, 60};
+    ti_receive(app, queued, sizeof(queued), 3);
+    assert(!sv_app_view(app).direction.active &&
+        sv_app_view(app).request.sequence == request);
+    assert(sv_app_key(app, generation, request, 'n') == SV_OK);
+    assert(ti_output(app, output, sizeof(output)) == 9 && output[0] == 187 && output[8] == 0);
+    assert(!sv_app_step(app, 32).processed);
+    SvDirectionView first = sv_app_view(app).direction;
+    assert(first.active && first.server);
+
+    const unsigned char abort = 188;
+    ti_receive(app, &abort, 1, 1);
+    assert(sv_app_view(app).direction.active && sv_app_view(app).direction.sequence == first.sequence);
+    c018_key(app, '*');
+    assert(sv_app_view(app).direction.targeting && sv_app_view(app).target_interaction.active);
+    size_t before_confirm = 3; /* C018 init already precedes the pings. */
+    while (sv_app_send_ping(app, generation) == SV_OK) {
+        before_confirm += 15;
+        assert(before_confirm < sizeof(output));
+    }
+    c018_key(app, 't');
+    assert(sv_app_view(app).target_interaction.pending);
+    assert(ti_output(app, output, sizeof(output)) == before_confirm);
+    assert(output[0] == 90 && output[1] == 0 && output[2] == 0);
+    /* A live frame can retry after output drains without new ingress. */
+    assert(sv_app_tick_map(app, generation, 16) == SV_OK);
+    const unsigned char nested_reply[] = {90, 0, 5, 60, 5};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(nested_reply) &&
+        !memcmp(output, nested_reply, sizeof(nested_reply)));
+    assert(!sv_app_step(app, 32).processed && !ti_output(app, output, sizeof(output)));
+
+    SvDirectionView second = sv_app_view(app).direction;
+    assert(second.active && second.sequence > first.sequence);
+    assert(sv_app_direction_action(app, generation, first.sequence, SV_DIRECTION_SELECT, 2) == SV_STALE);
+    c018_key(app, '*');
+    c018_output(app, 90, 0, 2);
+    c018_key(app, 27);
+    assert(!sv_app_view(app).direction.active && !sv_app_view(app).target_interaction.active);
+    assert(!ti_output(app, output, sizeof(output)));
+
+    const unsigned char direction = 60;
+    ti_receive(app, &direction, 1, 1);
+    c018_key(app, 27);
+    assert(!sv_app_view(app).direction.active && !ti_output(app, output, sizeof(output)));
+
+    ti_receive(app, &direction, 1, 1);
+    c018_key(app, '+');
+    assert(ti_output(app, output, sizeof(output)) == 2 && output[0] == 60 && output[1] == 11);
+    ti_receive(app, &direction, 1, 1);
+    SvDirectionView repeated = sv_app_view(app).direction;
+    assert(repeated.active && repeated.sequence > second.sequence);
+    assert(sv_app_close(app) == SV_OK && sv_app_open(app, current) == SV_OK);
+    assert(sv_app_direction_action(app, generation, repeated.sequence, SV_DIRECTION_CANCEL, 0) == SV_STALE);
+    assert(!sv_app_view(app).direction.active && !ti_output(app, output, sizeof(output)));
+    close_app(app);
+}
 static void hover_empty_map_cell(void)
 {
     for(int rows=22;rows<=44;rows+=22) {
@@ -637,6 +728,9 @@ int main(void)
     sv_test_temporary_interactive();
     c017_abort_and_retry();
     sv_test_target();
+    c019_direction_for_caller();
+    c019_server_direction_lifecycle();
+    puts("C019 production direction: PASS (caller/deferral/target/reply/cancel/reset)");
     temporary_effects_and_surfaces();
     puts("C013 production map ingress: PASS (width/RLE/two-mask/atomic/order/backpressure/reset)");
     return 0;

@@ -279,7 +279,7 @@ static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
 typedef struct {
     SDL_Event event;
     char text[256];
-    uint64_t generation,request,pause,epoch,map_epoch,target_epoch;
+    uint64_t generation,request,direction,pause,epoch,map_epoch,target_epoch;
     uint64_t store_sequence,document_sequence;
     SvInputContext context;
     bool active,paused,store_open,document_open,sell_pending;
@@ -287,12 +287,15 @@ typedef struct {
 static bool live_request_boundary(SvSessionPreparation *p,SvAppView before)
 {
     SvAppView after=sv_app_view(p->app);
-    if((bool)before.request.pending==(bool)after.request.pending&&
-       before.request.sequence==after.request.sequence&&
-       before.target_interaction.epoch==after.target_interaction.epoch&&
-       before.target_interaction.active==after.target_interaction.active)return false;
+    bool direction_boundary=sv_native_input_sync_direction(&p->native_input,after);
+    bool request_boundary=(bool)before.request.pending!=(bool)after.request.pending||
+        before.request.sequence!=after.request.sequence;
+    if(!request_boundary&&before.target_interaction.epoch==after.target_interaction.epoch&&
+       before.target_interaction.active==after.target_interaction.active)return direction_boundary;
     p->native_input.latch=0;p->native_input.paired_keypad_text=0;
     p->native_input.repeated_text=false;p->native_input.since_ns=SDL_GetTicksNS();
+    if(request_boundary&&(before.direction.targeting||after.direction.targeting))
+        p->native_input.direction_since_ns=p->native_input.since_ns;
     return true;
 }
 static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *pending,
@@ -308,6 +311,7 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
             pending->event.text.text=pending->text;
         }
         pending->generation=view.generation;pending->request=view.request.pending?view.request.sequence:0;
+        pending->direction=view.direction.sequence;
         pending->pause=view.pause_sequence;pending->paused=view.paused;pending->context=view.context;
         pending->store_sequence=view.temporary.store_sequence;
         pending->document_sequence=view.temporary.document_sequence;
@@ -320,6 +324,7 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
     }
     if(view.generation!=pending->generation || view.context!=pending->context ||
        (view.request.pending?view.request.sequence:0)!=pending->request ||
+       view.direction.sequence!=pending->direction ||
        view.temporary.store_sequence!=pending->store_sequence ||
        view.temporary.document_sequence!=pending->document_sequence ||
        view.temporary.store_open!=pending->store_open ||
@@ -363,8 +368,21 @@ static bool live_input_result(SvResult result)
 }
 static bool live_request_owns_control(SvAppView view)
 {
-    return view.target_interaction.active||(view.request.pending&&(view.request.kind==SV_REQUEST_KEY||
+    return view.direction.active||view.direction.ready||view.target_interaction.active||
+        (view.request.pending&&(view.request.kind==SV_REQUEST_KEY||
         view.request.kind==SV_REQUEST_CONFIRM||sv_server_request_editable(view.request.kind)));
+}
+static bool live_stale_direction_event(const SvNativeInput *input,const SDL_Event *event)
+{
+    if(!event->common.timestamp||event->common.timestamp>=input->direction_since_ns)return false;
+    switch(event->type){
+    case SDL_EVENT_KEY_DOWN:case SDL_EVENT_KEY_UP:
+    case SDL_EVENT_TEXT_INPUT:case SDL_EVENT_TEXT_EDITING:
+    case SDL_EVENT_MOUSE_MOTION:case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:case SDL_EVENT_MOUSE_WHEEL:
+        return true;
+    default:return false;
+    }
 }
 typedef struct { bool quit; } SvLiveQuit;
 static bool take_lifecycle_quit(void *context,SDL_Event *event)
@@ -379,10 +397,11 @@ static bool take_lifecycle_quit(void *context,SDL_Event *event)
 }
 static bool live_text_input(SDL_Window *window,SvAppView view,SvNativeMap *map)
 {
-    /* Overview/locate are command owners, not text editors. An active IME
+    /* Map and direction are command owners. An active IME
      * can capture arrows and turn held keypad digits into character choices.
      * Suspended requests, quantity fields and PAUSE retain their text path. */
-    bool command=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||view.target_interaction.active;
+    bool command=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||
+        view.target_interaction.active||view.direction.active||view.direction.ready;
     bool text=!command||view.paused||view.request.pending||view.quantity_active||sv_native_map_message_text_input(map);
     if(SDL_TextInputActive(window)==text)return true;
     return text?SDL_StartTextInput(window):SDL_StopTextInput(window);
@@ -455,6 +474,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
             if(event.type==SDL_EVENT_QUIT||event.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED){
                 p->control.end=SV_LIVE_EXIT;quit=true;break;
             }
+            if(live_stale_direction_event(&p->native_input,&event))continue;
             if(event.type==SDL_EVENT_KEY_DOWN && event.key.key==SDLK_Q &&
                (event.key.mod&SDL_KMOD_CTRL) && !event.key.repeat &&
                !live_request_owns_control(sv_app_view(p->app))&&
@@ -473,10 +493,8 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
             }
             /* Focus events must cancel a pending GAME prefix before the
              * restrictive gameplay gate, even when no map is open. */
-            if(event.type==SDL_EVENT_WINDOW_FOCUS_LOST) {
-                p->native_input.latch=0;p->native_input.paired_keypad_text=0;p->native_input.repeated_text=false;
-                (void)sv_app_cancel_map_entry(p->app,view.generation);
-            }
+            if(event.type==SDL_EVENT_WINDOW_FOCUS_LOST||event.type==SDL_EVENT_WINDOW_FOCUS_GAINED)
+                (void)sv_native_input(&p->native_input,p->app,&event);
             const SvRecall *message_owner=sv_native_map_recall(native->map);
             bool history_open=message_owner&&message_owner->open;
             SvRecallQuery query=message_owner?message_owner->query:SV_RECALL_QUERY_NONE;
@@ -494,7 +512,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
             /* Map actions are live production owners. Other gameplay commands
              * remain with their allocated stages; no raw fallback is enabled. */
             bool redraw=event.type==SDL_EVENT_KEY_DOWN&&event.key.key==SDLK_R&&(event.key.mod&SDL_KMOD_CTRL);
-            if(view.paused||view.request.pending||view.temporary.store_open||
+            if(view.paused||view.request.pending||view.direction.active||view.direction.ready||view.temporary.store_open||
                view.temporary.document_open||view.temporary.sell_pending||redraw||
                view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||view.target_interaction.active||map_entry_event(p->app,&event)){
                 SvResult accepted=live_native_input(p,&pending_event,&event);
@@ -511,7 +529,9 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
         if(dispatched.result!=SV_OK&&dispatched.result!=SV_BACKPRESSURE){result=1;break;}
         SvResult map_command=sv_app_execute_map(p->app,generation);
         if(map_command!=SV_OK&&map_command!=SV_WAITING){result=1;break;}
+        SvAppView before_tick=sv_app_view(p->app);
         SvResult tick=sv_native_map_tick(native->map,started);
+        (void)live_request_boundary(p,before_tick);
         if(tick!=SV_OK&&tick!=SV_BACKPRESSURE){result=1;break;}
         SvAppView before_poll=sv_app_view(p->app);
         SvResult polled=sv_preparation_poll(p);

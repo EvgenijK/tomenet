@@ -106,6 +106,7 @@ SvResult sv_session_take_message(SvSession *session, SvMessage *message);
 SvResult sv_session_peek_message(const SvSession *, SvMessage *);
 SvMessages sv_session_messages(const SvSession *session);
 SvKeyRequest sv_session_request(const SvSession *session);
+bool sv_session_take_direction_request(SvSession *);
 SvControlState sv_session_controls(const SvSession *session);
 SvResult sv_session_set_character_setup(SvSession *session, const SvContactSetup *setup);
 const SvContactSetup *sv_session_character_setup(const SvSession *session);

@@ -77,7 +77,7 @@ bool sv_messages_ui_editing(const SvMessagesUi *u){return u&&u->recall.open&&(u-
 const SvMessagesLayout *sv_messages_ui_layout(const SvMessagesUi *u){return u?&u->layout:NULL;}
 const SvRecall *sv_messages_ui_recall(const SvMessagesUi *u){return u?&u->recall:NULL;}
 static bool suspended(SvAppView v)
-{return v.paused||v.request.pending||v.target_interaction.active||v.quantity_active||v.temporary.store_open||v.temporary.document_open||v.temporary.sell_pending;}
+{return v.paused||v.request.pending||v.direction.active||v.direction.ready||v.target_interaction.active||v.quantity_active||v.temporary.store_open||v.temporary.document_open||v.temporary.sell_pending;}
 static bool prepare(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font,float scale)
 {
     SvFontMetrics m;if(!sv_font_metrics(font,&m))return false;

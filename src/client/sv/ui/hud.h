@@ -40,8 +40,9 @@ typedef enum {
  * and timestamp fence prevent pointer events from selecting a replacement. */
 typedef struct {
     uint64_t generation, sequence, entered_ns;
-    bool valid, editable, confirm;
+    bool valid, editable, confirm, direction;
     SDL_FRect window, editor, accept, cancel;
+    SDL_FRect direction_target, direction_acquired, direction_retry;
     int cell_width, cell_height;
     size_t first;
     float scale;

@@ -36,7 +36,7 @@ SvResult sv_server_request_decode(const int version[6],const void *data,size_t a
     case PKT_PICKUP_CHECK:
         out.kind=SV_REQUEST_PICKUP;r=string(p,available,&at,(char *)out.prompt);if(r!=SV_OK)return r;break;
     case PKT_DIRECTION:
-        out.kind=SV_REQUEST_DIRECTION;strcpy((char *)out.prompt,"Direction selection is not available yet.");break;
+        out.kind=SV_REQUEST_DIRECTION;break;
     case PKT_ITEM:
         out.kind=SV_REQUEST_ITEM;if(compare(version,item_hint)>0){NEED(1);out.hint=p[at++];}
         strcpy((char *)out.prompt,"Item selection is not available yet.");break;
@@ -63,6 +63,9 @@ SvResult sv_server_request_encode_reply(const int version[6],const SvServerReque
     *written=0;if(!reply->send)return SV_OK;
     unsigned char out[SV_REQUEST_BYTES+5];size_t size=0;
     switch(reply->kind) {
+    case SV_REQUEST_DIRECTION:
+        if(reply->value<1||reply->value>11)return SV_INVALID;
+        out[0]=PKT_DIRECTION;out[1]=(unsigned char)reply->value;size=2;break;
     case SV_REQUEST_AMOUNT:case SV_REQUEST_NUMBER:case SV_REQUEST_CONFIRM:
         out[0]=reply->kind==SV_REQUEST_AMOUNT?PKT_REQUEST_AMT:reply->kind==SV_REQUEST_NUMBER?PKT_REQUEST_NUM:PKT_REQUEST_CFR;
         put(out+1,reply->id);put(out+5,reply->value);size=9;break;

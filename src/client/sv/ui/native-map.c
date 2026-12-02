@@ -209,7 +209,7 @@ static bool draw_scene(void *context,SvAppView view)
         n->font_generation,background,n,foreground,n))return false;
     /* Overview lays out its own feedback band; other map contexts retain the
      * ordinary notice owner. Do not paint through the overview title. */
-    if(view.notice[0]&&!view.map_interaction.overview&&!view.target_interaction.active&&
+    if(view.notice[0]&&!view.map_interaction.overview&&!view.target_interaction.active&&!view.direction.active&&
        !notice(n,view.notice,scale,n->geometry.bounds.y+8+(view.paused?24*scale:0)))return false;
     if(view.paused) {
         SDL_Surface *s=sv_font_render_surface(n->text_font,"Paused - press a key to continue",12,
@@ -226,9 +226,10 @@ bool sv_native_map_draw(void *context,SvAppView view)
     SvNativeMap *n=context;if(!n)return false;
     sv_cursor_begin(n->renderer);
     bool ok=draw_scene(context,view);
-    bool input_prompt=view.paused || view.request.pending || view.quantity_active ||
+    bool input_prompt=view.paused || view.request.pending || view.direction.active || view.quantity_active ||
         view.temporary.store_open || view.temporary.document_open || view.temporary.sell_pending;
-    sv_cursor_wait(n->renderer,!input_prompt && (view.quantity_completed || view.map_interaction.pending||view.target_interaction.pending));
+    sv_cursor_wait(n->renderer,!input_prompt && (view.quantity_completed || view.direction.ready ||
+        view.map_interaction.pending||view.target_interaction.pending));
     sv_cursor_end(n->renderer);
     return ok;
 }
@@ -271,6 +272,12 @@ static bool target_event(SvNativeMap *n,SvAppView v,const SDL_Event *event)
     if(chosen)n->request_result=sv_app_target_action(n->app,v.generation,action,direction);
     return true;
 }
+static void sync_direction_blocker(SvNativeMap *n,SvAppView view)
+{
+    if(view.active)
+        (void)sv_app_set_direction_blocked(n->app,view.generation,
+            n->hud.character_open||sv_messages_ui_open(n->messages));
+}
 bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
 {
     if(!n||!event)return false;
@@ -284,6 +291,14 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
     }else if(event->type==SDL_EVENT_WINDOW_FOCUS_GAINED)n->focused=true;
     bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
         event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
+    if(view.direction.active){
+        if(pointer&&!n->focused)return true;
+        if(!sv_hud_request_event(&n->hud,n->app,n->renderer,event,&n->request_result))return false;
+        sv_app_map_hover(n->app,view.generation,0,0,false);
+        return true;
+    }
+    if(view.direction.ready&&pointer&&!view.request.pending&&!view.temporary.store_open&&
+       !view.temporary.document_open&&!view.temporary.sell_pending)return true;
     if(view.target_interaction.active){
         /* Server children own their controls above the suspended map owner;
          * hidden history/Character regions never consume a target gesture. */
@@ -294,6 +309,7 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
     bool covered_feed=view.map_interaction.overview&&!sv_messages_ui_open(n->messages)&&pointer;
     if(!n->hud.character_open&&!covered_feed&&sv_messages_ui_event(n->messages,n->app,n->renderer,event)){
         if(sv_messages_ui_open(n->messages))n->hud.character_open=false;
+        sync_direction_blocker(n,view);
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;
     }
     if(sv_overview_ui_event(n->overview,n->app,n->renderer,event)){
@@ -307,6 +323,7 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         return false;
     }
     if(sv_hud_event(&n->hud,view,event)){
+        sync_direction_blocker(n,view);
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;
     }
     if(event->type==SDL_EVENT_MOUSE_MOTION){
@@ -331,7 +348,9 @@ SvResult sv_native_map_tick(SvNativeMap *n,uint64_t now)
         n->sound_sequence=sound.sequence;
         if(sv_map_effects_sound(e,&sound,true)!=SV_OK)return SV_INVALID;
     }
-    return sv_app_tick_map(n->app,sv_app_view(n->app).generation,now);
+    SvAppView view=sv_app_view(n->app);
+    sync_direction_blocker(n,view);
+    return sv_app_tick_map(n->app,view.generation,now);
 }
 const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *n){return n?&n->geometry:NULL;}
 const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *n){return n?sv_overview_ui_layout(n->overview):NULL;}
@@ -339,7 +358,11 @@ const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *n){ret
 const SvTargetLayout *sv_native_map_target_layout(const SvNativeMap *n){return n?&n->target:NULL;}
 
 bool sv_native_map_message_text_input(const SvNativeMap *n)
-{return n&&!sv_app_view(n->app).target_interaction.active&&sv_messages_ui_open(n->messages);}
+{
+    if(!n||!sv_messages_ui_open(n->messages))return false;
+    SvAppView view=sv_app_view(n->app);
+    return !view.direction.active&&!view.direction.ready&&!view.target_interaction.active;
+}
 const SvMessagesLayout *sv_native_map_messages_layout(const SvNativeMap *n)
 {return n?sv_messages_ui_layout(n->messages):NULL;}
 const SvRecall *sv_native_map_recall(const SvNativeMap *n)

@@ -14,6 +14,12 @@
 #include "messages/reactions.h"
 #include <time.h>
 typedef struct SvApp SvApp;
+typedef enum { SV_DIRECTION_SELECT, SV_DIRECTION_TARGET, SV_DIRECTION_CANCEL } SvDirectionAction;
+typedef struct { int direction; bool cancelled; } SvDirectionResult;
+typedef struct {
+    uint64_t sequence;
+    bool active, targeting, ready, server;
+} SvDirectionView;
 typedef struct {
     uint64_t generation;
     uint64_t revision; /* Coherent presentation revision, including local outcomes. */
@@ -41,6 +47,7 @@ typedef struct {
     SvTemporarySurfaces temporary;
     SvMapInteractionView map_interaction;
     SvTargetInteractionView target_interaction;
+    SvDirectionView direction;
     SvInputContext context;
     bool roguelike;
     uint32_t server_flags[4];
@@ -139,6 +146,14 @@ SvResult sv_app_target_action(SvApp *,uint64_t generation,SvTargetAction,int dir
  * manual and confirms only after the server reaches this cell.
  * x=y=-1 with confirm=false cancels pointer intent without closing the mode. */
 SvResult sv_app_target_cell(SvApp *,uint64_t generation,int x,int y,bool confirm);
+/* A command supplies zero to ask or a direction it already resolved.
+ * The calling command takes its own result once and owns all gameplay output. */
+SvResult sv_app_begin_direction(SvApp *, uint64_t generation, int preset, uint64_t *sequence);
+SvResult sv_app_take_direction(SvApp *, uint64_t generation, uint64_t sequence, SvDirectionResult *);
+SvResult sv_app_direction_action(SvApp *, uint64_t generation, uint64_t sequence,
+                                 SvDirectionAction, int direction);
+/* A native-only input owner may defer activation of new server directions. */
+SvResult sv_app_set_direction_blocked(SvApp *, uint64_t generation, bool blocked);
 SvResult sv_app_execute_map(SvApp *,uint64_t generation);
 bool sv_app_map_entry_key(const SvApp *,const unsigned char *bytes,size_t size);
 /* Live host admits only M/L and their existing C005 prefix continuations in
