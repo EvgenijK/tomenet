@@ -765,6 +765,252 @@ static void c020_movement_input(void)
     assert(!sv_app_view(app).direction.active && !ti_output(app, output, sizeof(output)));
     close_app(app);
 }
+static void c020_map_route(void)
+{
+    SvApp *app = open_map(current, 2, 2, 22);
+    uint64_t generation = sv_app_view(app).generation;
+    const uint32_t floor = 306, wall = 401;
+    SvVisualDefinitions visuals = {0};
+    visuals.features[1].character = floor;
+    visuals.features[56].character = wall;
+    assert(sv_app_configure_route(app, generation, &visuals) == SV_OK);
+
+    static const struct { int x, y; unsigned direction; } path[] = {
+        {10,11,2}, {11,12,3}, {12,11,9}, {13,10,9}
+    };
+    packet(app, cell(CHAR, 23, 11, 2, true, '@', 0x8c, floor, 1));
+    packet(app, cell(CHAR, 24, 11, 2, true, wall, 1, wall, 1));
+    /* A visible occupant one cell east and one cell south blocks a shortcut. */
+    packet(app, cell(CHAR, 24, 12, 2, true, 'o', 1, floor, 1));
+    for (size_t i = 0; i < SDL_arraysize(path); ++i)
+        packet(app, cell(CHAR, path[i].x+13, path[i].y+1, 2, true, floor, 1, floor, 1));
+
+    unsigned char output[16];
+    assert(sv_app_walk_to_cell(app, generation, 13, 10) == SV_OK);
+    for (size_t i = 0; i < SDL_arraysize(path); ++i) {
+        assert(sv_app_tick_map(app, generation, i*100) == SV_OK);
+        c018_output(app, 70, path[i].direction, 1);
+        assert(sv_app_tick_map(app, generation, i*100+10) == SV_OK);
+        assert(!ti_output(app, output, sizeof(output)));
+        int x = i ? path[i-1].x : 10, y = i ? path[i-1].y : 10;
+        packet(app, cell(CHAR, x+13, y+1, 2, true, floor, 1, floor, 1));
+        packet(app, cell(CHAR, path[i].x+13, path[i].y+1, 2, true, '@', 0x8c, floor, 1));
+    }
+    assert(sv_app_tick_map(app, generation, 500) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+
+    assert(sv_app_walk_to_cell(app, generation, 14, 10) == SV_OK);
+    assert(sv_app_tick_map(app, generation, 600) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+    assert(!strcmp((char *)sv_app_view(app).message_topline.bytes, "No known path to that cell."));
+
+    assert(sv_app_walk_to_cell(app, generation, 10, 10) == SV_OK);
+    assert(sv_app_tick_map(app, generation, 700) == SV_OK);
+    c018_output(app, 70, 1, 1);
+    c018_key(app, ' ');
+    assert(ti_output(app, output, sizeof(output)) == 1 && output[0] == 125);
+    assert(sv_app_walk_to_cell(app, generation, 10, 10) == SV_OK);
+    assert(sv_app_tick_map(app, generation, 750) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+    assert(sv_app_cancel_route(app, generation) == SV_OK);
+    packet(app, cell(CHAR, 25, 12, 2, true, '@', 0x8c, floor, 1));
+    assert(sv_app_tick_map(app, generation, 800) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+
+    assert(sv_app_walk_to_cell(app, generation, 10, 10) == SV_OK);
+    assert(sv_app_tick_map(app, generation, 900) == SV_OK);
+    c018_output(app, 70, 1, 1);
+    assert(sv_app_tick_map(app, generation, 4000) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+    assert(!strcmp((char *)sv_app_view(app).message_topline.bytes, "Movement stopped."));
+
+    assert(sv_app_walk_to_cell(app, generation, 10, 10) == SV_OK);
+    assert(sv_app_tick_map(app, generation, 4100) == SV_OK);
+    c018_output(app, 70, 1, 1);
+    packet(app, row(2, true, false, 1, floor, 1, floor, false));
+    packet(app, cell(CHAR, 24, 13, 2, true, '@', 0x8c, floor, 1));
+    assert(sv_app_tick_map(app, generation, 4200) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+    close_app(app);
+}
+
+static void c020_route_terrain(void)
+{
+    const uint32_t floor = 306, water = 312, deep_water = 313, mist = 320, stair = 406;
+    const uint32_t pit = 612, tree = 707, shallow_lava = 412, deep_lava = 413, lava_wall = 414;
+    SvVisualDefinitions visuals = {0};
+    visuals.features[1].character = floor;
+    visuals.features[84].character = visuals.features[94].character =
+        visuals.features[211].character = water; /* Shallow water, mud, fountain. */
+    visuals.features[187].character = visuals.features[103].character = deep_water;
+    visuals.features[102].character = mist;
+    visuals.features[7].character = visuals.features[179].character = stair;
+    visuals.features[87].character = pit;
+    visuals.features[96].character = tree;
+    visuals.features[86].character = visuals.features[266].character = shallow_lava;
+    visuals.features[85].character = visuals.features[270].character =
+        visuals.features[218].character = deep_lava; /* Deep lava and decorative lava. */
+    visuals.features[177].character = lava_wall;
+    SvApp *app = open_map(current, 2, 2, 22);
+    uint64_t generation = sv_app_view(app).generation;
+    assert(sv_app_configure_route(app, generation, &visuals) == SV_OK);
+
+    static const char levitate[] = "\377wYou feel light and your feet take off the ground.";
+    static const char land[] = "\377wYou are suddenly a lot heavier.";
+    const struct { uint32_t glyph; unsigned attr; bool walks, flies; } cells[] = {
+        {water, 14, true, true}, {deep_water, 6, true, true}, {mist, 12, true, true},
+        {stair, 1, true, true}, {'<', 2, true, true}, {'>', 10, true, true},
+        {'~', 78, true, true}, {'~', 89, true, true}, {'.', 10, true, true},
+        {pit, 8, false, true}, {tree, 13, false, true}, {'~', 8, false, true},
+        {'^', 8, false, true}, {':', 2, false, true},
+        {shallow_lava, 4, true, true}, {deep_lava, 12, true, true},
+        {deep_lava, 91, true, true}, {'~', 94, true, true},
+        {'~', 12, true, true}, {'.', 4, true, true},
+        {lava_wall, 12, false, false}, {'#', 12, false, false}
+    };
+    unsigned char output[16];
+    unsigned char bonus[44] = {133, 14};
+    uint64_t now = 0;
+    for (unsigned phase = 0; phase < 4; ++phase) {
+        /* Verify that both protocol sources can enable flight, and that
+         * clearing the last bonus or ending the spell takes effect immediately. */
+        if (phase == 1 || phase == 2) {
+            bonus[28] = phase == 1 ? 8 : 0;
+            feed(app, bonus, sizeof(bonus), 1);
+        }
+        if (phase >= 2) {
+            Packet message = {0}; byte(&message, 46);
+            const char *text = phase == 2 ? levitate : land;
+            size_t length = strlen(text) + 1;
+            memcpy(message.bytes + message.size, text, length);
+            message.size += length;
+            packet(app, message);
+        }
+        for (size_t i = 0; i < SDL_arraysize(cells); ++i) {
+            packet(app, cell(CHAR, 23, 11, 2, true, '@', 0x8c, floor, 1));
+            packet(app, cell(CHAR, 24, 11, 2, true, cells[i].glyph, cells[i].attr,
+                cells[i].glyph, cells[i].attr));
+            assert(sv_app_walk_to_cell(app, generation, 11, 10) == SV_OK);
+            assert(sv_app_tick_map(app, generation, ++now) == SV_OK);
+            if (phase == 1 || phase == 2 ? cells[i].flies : cells[i].walks) {
+                c018_output(app, 70, 6, 1);
+                packet(app, cell(CHAR, 23, 11, 2, true, floor, 1, floor, 1));
+                packet(app, cell(CHAR, 24, 11, 2, true, '@', 0x8c, cells[i].glyph, cells[i].attr));
+                assert(sv_app_tick_map(app, generation, ++now) == SV_OK);
+            }
+            assert(!ti_output(app, output, sizeof(output)));
+        }
+    }
+    close_app(app);
+}
+
+static void c020_route_running(void)
+{
+    const uint32_t floor = 306, wall = 517;
+    SvVisualDefinitions visuals = {0};
+    visuals.features[1].character = floor;
+    visuals.features[56].character = visuals.features[189].character = wall;
+    for (unsigned scenario = 0; scenario < 5; ++scenario) {
+        SvApp *app = open_map(current, 2, 2, 22);
+        uint64_t generation = sv_app_view(app).generation;
+        assert(sv_app_configure_route(app, generation, &visuals) == SV_OK);
+        packet(app, cell(CHAR, 23, 11, 2, true, '@', 0x8c, floor, 1));
+        for (int x = 24; x <= 29; ++x) {
+            packet(app, cell(CHAR, x, 11, 2, true, floor, 1, floor, 1));
+            const uint32_t adjacent = x < 29 ? wall : floor;
+            packet(app, cell(CHAR, x, 10, 2, true, adjacent, 2, adjacent, 2));
+            packet(app, cell(CHAR, x, 12, 2, true, adjacent, 2, adjacent, 2));
+        }
+
+        if (scenario == 4) {
+            const unsigned char wraith[] = {129, 255, 1, 0};
+            feed(app, wraith, sizeof(wraith), 1);
+        }
+        assert(sv_app_walk_to_cell(app, generation, scenario == 3 ? 13 : 16,
+            scenario == 3 ? 10 : 9) == SV_OK);
+        assert(sv_app_tick_map(app, generation, 0) == SV_OK);
+        c018_output(app, scenario >= 3 ? 70 : 71, 6, 1);
+        unsigned char output[16];
+        const unsigned char stop[] = {123, 125};
+        if (scenario == 2) {
+            assert(sv_app_cancel_route(app, generation) == SV_OK);
+            assert(ti_output(app, output, sizeof(output)) == sizeof(stop) &&
+                !memcmp(output, stop, sizeof(stop)));
+            assert(sv_app_tick_map(app, generation, 1000) == SV_OK);
+            assert(!ti_output(app, output, sizeof(output)));
+        } else if (scenario < 2) {
+            /* The server can report several running steps in one map update. */
+            packet(app, cell(CHAR, 23, 11, 2, true, floor, 1, floor, 1));
+            packet(app, cell(CHAR, scenario == 0 ? 28 : 24, 11, 2, true, '@', 0x8c, floor, 1));
+            assert(sv_app_tick_map(app, generation, 100) == SV_OK);
+            if (scenario == 1) {
+                assert(!ti_output(app, output, sizeof(output)));
+                assert(sv_app_tick_map(app, generation, 850) == SV_OK);
+            }
+            assert(ti_output(app, output, sizeof(output)) == sizeof(stop) &&
+                !memcmp(output, stop, sizeof(stop)));
+            assert(sv_app_tick_map(app, generation, 900) == SV_OK);
+            c018_output(app, 70, scenario == 0 ? 9 : 6, 1);
+            if (scenario == 0) {
+                packet(app, cell(CHAR, 28, 11, 2, true, floor, 1, floor, 1));
+                packet(app, cell(CHAR, 29, 10, 2, true, '@', 0x8c, floor, 1));
+                assert(sv_app_tick_map(app, generation, 1000) == SV_OK);
+                assert(!ti_output(app, output, sizeof(output)));
+            }
+        }
+        close_app(app);
+    }
+}
+
+static void c020_route_open_run(void)
+{
+    const uint32_t floor = 306;
+    SvVisualDefinitions visuals = {0};
+    visuals.features[1].character = floor;
+    SvApp *app = open_map(current, 2, 2, 22);
+    uint64_t generation = sv_app_view(app).generation;
+    assert(sv_app_configure_route(app, generation, &visuals) == SV_OK);
+    for (int y = 8; y <= 19; ++y)
+        for (int x = 22; x <= 33; ++x)
+            packet(app, cell(CHAR, x, y, 2, true, floor, 1, floor, 1));
+    packet(app, cell(CHAR, 23, 9, 2, true, '@', 0x8c, floor, 1));
+    assert(sv_app_walk_to_cell(app, generation, 18, 16) == SV_OK);
+    assert(sv_app_tick_map(app, generation, 0) == SV_OK);
+    c018_output(app, 71, 3, 1);
+
+    packet(app, cell(CHAR, 23, 9, 2, true, floor, 1, floor, 1));
+    packet(app, cell(CHAR, 29, 15, 2, true, '@', 0x8c, floor, 1));
+    assert(sv_app_tick_map(app, generation, 90) == SV_OK);
+    unsigned char stop[17], output[32];
+    /* On a fast connection keep running with two cells still to go. */
+    assert(!ti_output(app, output, sizeof(output)));
+
+    packet(app, cell(CHAR, 29, 15, 2, true, floor, 1, floor, 1));
+    packet(app, cell(CHAR, 30, 16, 2, true, '@', 0x8c, floor, 1));
+    assert(sv_app_tick_map(app, generation, 100) == SV_OK);
+    assert(ti_output(app, stop, sizeof(stop)) == sizeof(stop));
+    assert(stop[0] == 123 && stop[1] == 125 && stop[2] == 166 && !stop[3]);
+    stop[3] = 1;
+    /* A delayed brake can overshoot. Wait for its own pong and plan from
+     * the final reported position, even when it is past the goal. */
+    packet(app, cell(CHAR, 30, 16, 2, true, floor, 1, floor, 1));
+    packet(app, cell(CHAR, 32, 18, 2, true, '@', 0x8c, floor, 1));
+    unsigned char unrelated[15];
+    memcpy(unrelated, stop+2, sizeof(unrelated));
+    unrelated[5] ^= 0x80;
+    feed(app, unrelated, sizeof(unrelated), 1);
+    assert(sv_app_tick_map(app, generation, 200) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+    feed(app, stop+2, sizeof(stop)-2, 1);
+    assert(sv_app_tick_map(app, generation, 210) == SV_OK);
+    c018_output(app, 70, 7, 1);
+    packet(app, cell(CHAR, 32, 18, 2, true, floor, 1, floor, 1));
+    packet(app, cell(CHAR, 31, 17, 2, true, '@', 0x8c, floor, 1));
+    assert(sv_app_tick_map(app, generation, 300) == SV_OK);
+    assert(!ti_output(app, output, sizeof(output)));
+    close_app(app);
+}
+
 static void adjacent_native_text(SvNativeInput *input, SvApp *app, const char *key)
 {
     SDL_Event event = {.type = SDL_EVENT_TEXT_INPUT};
@@ -1332,7 +1578,11 @@ int main(void)
     c019_server_direction_lifecycle();
     puts("C019 production direction: PASS (caller/deferral/target/reply/cancel/reset)");
     c020_movement_input();
-    puts("C020 production movement: PASS (walk/run/direction/cancel)");
+    c020_map_route();
+    c020_route_terrain();
+    c020_route_running();
+    c020_route_open_run();
+    puts("C020 production movement: PASS (walk/run/direction/route/cancel)");
     c020_adjacent_input();
     puts("C020 production adjacent actions: PASS (normal/rogue/direction/cancel/Bash reply)");
     c020_activity_input();

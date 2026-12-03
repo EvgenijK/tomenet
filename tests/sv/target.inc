@@ -317,4 +317,94 @@ static void c018_empty_perimeter(void)
         close_app(a);
     }
 }
-static void sv_test_target(void){c018_empty_perimeter();c018_manual_bounds();c018_click_enters_manual();c018_pointer_latency();c018_info_ingress();c018_actions_and_lifecycle();c018_pointer_selection();c018_pointer_pressure();}
+static void context_menu_look(void)
+{
+    SvApp *a=open_map(current,1,0,22);uint64_t g=sv_app_view(a).generation;
+    SvSettingsOptions options;sv_settings_options_defaults(&options);
+    assert(sv_settings_option_set(&options,"target_history",true));
+    assert(sv_app_message_options(a,&options,"Fixture")==SV_OK);
+    const unsigned char reset[]={53,15,3,'[','<','d','i','r','>',']',0};
+    const unsigned char next[]={53,16,3,'[','<','d','i','r','>',']',0};
+    const unsigned char description[]="\x35\x10\x03" "A door [<dir>, p, q]";
+
+    assert(sv_app_look_cell(a,g,3,2)==SV_OK);
+    unsigned char output[128];size_t n=ti_output(a,output,sizeof(output));
+    assert(n==6&&!memcmp(output,(unsigned char[]){78,0,0,78,0,128},n));
+    feed(a,reset,sizeof(reset),1);
+    assert(sv_app_tick_map(a,g,100)==SV_OK);c018_output(a,78,134,2);
+    feed(a,next,sizeof(next),1);
+    assert(sv_app_tick_map(a,g,101)==SV_OK);c018_output(a,78,133,2);
+    assert(sv_app_view(a).target_interaction.active);
+    feed(a,next,sizeof(next),1); /* A cursor prompt is not a description. */
+    assert(sv_app_view(a).target_interaction.active);
+    feed(a,description,sizeof(description),1);
+    SvAppView view=sv_app_view(a);
+    assert(view.context==SV_CONTEXT_GAME&&!view.target_interaction.active);
+    assert(view.message_topline_visible&&!strcmp((const char *)view.message_topline.bytes,"A door"));
+    assert(!ti_output(a,output,sizeof(output)));
+
+    assert(sv_app_look_cell(a,g,3,2)==SV_OK);
+    assert(ti_output(a,output,sizeof(output))==6);
+    feed(a,reset,sizeof(reset),1);
+    assert(sv_app_tick_map(a,g,200)==SV_OK);c018_output(a,78,134,2);
+    feed(a,reset,sizeof(reset),1); /* The server refused the step. */
+    assert(sv_app_tick_map(a,g,201)==SV_OK&&!ti_output(a,output,sizeof(output)));
+    view=sv_app_view(a);
+    assert(view.context==SV_CONTEXT_GAME&&!view.target_interaction.active&&!view.notice[0]);
+    assert(view.message_topline_visible&&!strcmp((const char *)view.message_topline.bytes,"Cannot select that cell."));
+
+    assert(sv_app_look_cell(a,g,2,2)==SV_OK);
+    assert(ti_output(a,output,sizeof(output))==6);
+    feed(a,reset,sizeof(reset),1);
+    assert(sv_app_tick_map(a,g,300)==SV_OK);c018_output(a,78,133,2);
+    assert(sv_app_tick_map(a,g,301)==SV_OK&&sv_app_view(a).target_interaction.active);
+    assert(sv_app_tick_map(a,g,2301)==SV_OK&&!ti_output(a,output,sizeof(output)));
+    view=sv_app_view(a);
+    assert(view.context==SV_CONTEXT_GAME&&!view.notice[0]);
+    assert(view.message_topline_visible&&!strcmp((const char *)view.message_topline.bytes,"Look response timed out."));
+    close_app(a);
+}
+static void context_menu_look_distance_and_edge(void)
+{
+    const unsigned char reset[]={53,15,3,'[','<','d','i','r','>',']',0};
+    SvApp *a=open_map(current,1,0,22);uint64_t g=sv_app_view(a).generation;
+    unsigned char output[128];
+    assert(sv_app_look_cell(a,g,20,2)==SV_OK);
+    assert(ti_output(a,output,sizeof(output))==6);
+    feed(a,reset,sizeof(reset),1);
+    assert(sv_app_tick_map(a,g,100)==SV_OK);
+    size_t distance_bytes=ti_output(a,output,sizeof(output));
+    for(size_t i=0;i<distance_bytes;i+=3)
+        assert(!memcmp(output+i,(unsigned char[]){78,0,134},3));
+    assert(distance_bytes==18*3);
+    Packet replies={0};
+    for(unsigned x=16;x<33;++x){
+        byte(&replies,53);byte(&replies,x);
+        for(size_t i=2;i<sizeof(reset);++i)byte(&replies,reset[i]);
+    }
+    feed(a,replies.bytes,replies.size,17);
+    assert(sv_app_tick_map(a,g,101)==SV_OK&&!ti_output(a,output,sizeof(output)));
+    unsigned char reached[sizeof(reset)];memcpy(reached,reset,sizeof(reached));reached[1]=33;
+    feed(a,reached,sizeof(reached),1);
+    assert(sv_app_tick_map(a,g,102)==SV_OK);c018_output(a,78,133,2);
+    close_app(a);
+
+    a=open_map(current,1,0,44);g=sv_app_view(a).generation;
+    packet(a,row(1,false,false,44,'#',5,0,false));
+    assert(sv_app_look_cell(a,g,2,43)==SV_OK);
+    assert(ti_output(a,output,sizeof(output))==6);
+    unsigned char edge[sizeof(reset)];memcpy(edge,reset,sizeof(edge));edge[2]=43;
+    feed(a,edge,sizeof(edge),1);
+    assert(sv_app_tick_map(a,g,100)==SV_OK);
+    size_t edge_bytes=ti_output(a,output,sizeof(output));
+    assert(edge_bytes==18&&!memcmp(output,(unsigned char[]){78,0,130,166,0},5));
+    /* A drawn outer wall can be silently refused by do_cmd_look. */
+    output[4]=1;
+    feed(a,output+3,15,1);
+    assert(sv_app_tick_map(a,g,101)==SV_OK&&!ti_output(a,output,sizeof(output)));
+    SvAppView view=sv_app_view(a);
+    assert(view.context==SV_CONTEXT_GAME&&!view.notice[0]);
+    assert(view.message_topline_visible&&!strcmp((const char *)view.message_topline.bytes,"Cannot inspect that cell."));
+    close_app(a);
+}
+static void sv_test_target(void){context_menu_look();context_menu_look_distance_and_edge();c018_empty_perimeter();c018_manual_bounds();c018_click_enters_manual();c018_pointer_latency();c018_info_ingress();c018_actions_and_lifecycle();c018_pointer_selection();c018_pointer_pressure();}

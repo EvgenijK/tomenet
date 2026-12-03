@@ -388,7 +388,7 @@ static bool draw_history(SvMessagesUi *u,const SvMessageHistory *h)
         if(!history_label(u,footer,u->layout.query,narrow?9:10,*u->recall.error?(SDL_Color){225,106,95,255}:(SDL_Color){142,149,141,255},false))return false;}
     return true;
 }
-bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font,SvAppView v,SDL_FRect panel,SDL_FRect map,float scale,bool obscured)
+bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font,SvAppView v,SDL_FRect panel,SDL_FRect bar,float scale,bool obscured)
 {
     if(!u||!app)return false;SvMessageHistory *h=sv_app_message_history(app);if(!h)return true;
     if(u->generation!=v.generation){sv_recall_close(&u->recall);u->goto_query=false;u->scroll_drag=false;u->generation=v.generation;u->target_text_revision=UINT64_MAX;}
@@ -404,13 +404,16 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
     u->layout.topline=(SDL_FRect){0};
     const char *direction_prompt=sv_hud_direction_topline(v.direction);
     bool prompt=v.target_interaction.active||direction_prompt;
-    if((!u->recall.open||prompt)&&!v.map_interaction.overview&&!v.map_interaction.locate&&(!suspended(v)||prompt)){
-        SDL_FRect bar={map.x,map.y,map.w,SDL_min(map.h,32*scale)};u->layout.topline=bar;
+    if((!u->recall.open||prompt)&&!v.map_interaction.overview&&(!suspended(v)||prompt)){
+        u->layout.topline=bar;
         if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND)||!fill(r,bar,(SDL_Color){4,7,6,184})||
            !fill(r,(SDL_FRect){bar.x,bar.y+bar.h-scale,bar.w,scale},(SDL_Color){153,126,66,158}))return false;
-        if(v.message_topline_visible||prompt){
+        if(v.message_topline_visible||prompt||v.map_interaction.locate){
             const char *source=(const char*)v.message_topline.bytes;
             uint64_t revision=UINT64_MAX-v.message_topline_revision;
+            static const char locate_help[]="Directions examine panels | Space / Esc close";
+            static const char locate_separator[]=" \377w| ";
+            char locate_caption[sizeof(v.map_interaction.status)+sizeof(locate_help)+sizeof(locate_separator)];
             if(v.target_interaction.active){
                 if(u->target_text_revision!=v.target_interaction.info.text_revision||
                    u->target_description_visible!=v.target_interaction.description_visible||strcmp(u->target_notice,v.notice)){
@@ -428,6 +431,12 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
             }else if(direction_prompt){
                 source=direction_prompt;
                 revision=UINT64_MAX/4+v.direction.command;
+            }else if(v.map_interaction.locate){
+                const char *status=v.map_interaction.status;
+                snprintf(locate_caption,sizeof(locate_caption),"%s%s%s",
+                    status,*status?locate_separator:"",locate_help);
+                source=locate_caption;
+                revision=UINT64_MAX/8-v.map_interaction.revision;
             }
             const MessageVisual *caption=visual(u,source,false,1,revision,v.generation);
             SDL_Rect clip={(int)(bar.x+12*scale),(int)bar.y,(int)SDL_max(1,bar.w-24*scale),(int)bar.h};SDL_SetRenderClipRect(r,&clip);

@@ -8,7 +8,7 @@ typedef struct SvLoginFlow SvLoginFlow;
 typedef struct {
     uint64_t generation, revision;
     SvPregamePhase phase;
-    const char *status;
+    const char *status, *character_wait;
     bool failed, retry_available, character_back_available, text_input;
     bool has_login, has_birth, birth_pending;
     SvLoginView characters;

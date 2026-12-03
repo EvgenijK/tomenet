@@ -2,7 +2,6 @@
 #include "ui/cursor.h"
 #include "input/map-interaction.h"
 #include "login/ui/scale.h"
-#include "ui/message-text.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -71,18 +70,6 @@ static bool centered_text(SDL_Renderer *r,SvFont *font,SDL_FRect area,float poin
     int width,height;if(!sv_font_measure(font,value,points,scale,&width,&height,false))return false;
     return clipped_text(r,font,area,area.x+(area.w-width)/2,area.y+(area.h-height)/2,
         points,scale,value,colour);
-}
-static bool source_text(SDL_Renderer *r,SvFont *font,float x,float y,float points,float scale,
-    const char *value,const SvMapEffects *effects)
-{
-    SvMessage message={0};message.length=SDL_min(strlen(value),sizeof(message.bytes)-1);
-    memcpy(message.bytes,value,message.length);SvMessageText v=sv_message_text(&message);
-    for(size_t a=0;a<v.length;){size_t b=a+1;while(b<v.length&&v.colors[b]==v.colors[a])++b;
-        char run[257];size_t length=SDL_min(b-a,sizeof(run)-1);memcpy(run,v.text+a,length);run[length]=0;
-        int w,h;if(!text(r,font,x,y,points,scale,run,effect_colour(effects,v.colors[a],(int)a,0,SV_EFFECT_MESSAGE))||
-            !sv_font_measure(font,run,points,scale,&w,&h,false))return false;
-        x+=w;a=b;
-    }return true;
 }
 SvOverviewUi *sv_overview_ui_create(void){return calloc(1,sizeof(SvOverviewUi));}
 void sv_overview_ui_reset(SvOverviewUi *ui)
@@ -323,30 +310,6 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
         sv_cursor_interactive(r,l->world);
     }
     SDL_SetRenderDrawBlendMode(r,old);return ok;
-}
-bool sv_overview_ui_locate(SvOverviewUi *ui,SvAppView view,SDL_Renderer *r,SvFont *font,SDL_FRect b,float s,const SvMapEffects *effects)
-{
-    (void)ui;if(!view.map_interaction.locate)return true;
-    const char *help="Directions examine panels | Space / Esc close";
-    int help_width,help_height;if(!sv_font_measure(font,help,9,s,&help_width,&help_height,false))return false;
-    SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
-    bool ok=rim(r,b,(SDL_Color){224,189,84,255})&&fill(r,(SDL_FRect){b.x,b.y,b.w,31*s},(SDL_Color){7,10,7,235})&&
-        text(r,font,b.x+10*s,b.y+10*s,10,s,"LOCATE",(SDL_Color){229,198,86,255})&&
-        fill(r,(SDL_FRect){b.x,b.y+b.h-27*s,b.w,27*s},(SDL_Color){3,6,4,238})&&
-        clipped_text(r,font,(SDL_FRect){b.x+4*s,b.y+b.h-27*s,b.w-8*s,27*s},
-            b.x+(b.w-help_width)/2,b.y+b.h-(27*s+help_height)/2,9,s,help,(SDL_Color){140,147,138,255});
-    if(ok&&b.w>420*s)ok=text(r,font,b.x+b.w-191*s,b.y+12*s,8,s,
-        "ONLINE - GAME CONTINUES",(SDL_Color){115,191,132,255});
-    if(view.map_interaction.status[0]){float y=b.y+39*s;
-        SvMessage message={0};message.length=SDL_min(strlen(view.map_interaction.status),sizeof(message.bytes)-1);
-        memcpy(message.bytes,view.map_interaction.status,message.length);SvMessageText visual=sv_message_text(&message);
-        int width,height;if(!sv_font_measure(font,visual.text,10,s,&width,&height,false))return false;
-        float w=SDL_min(width+18*s,b.w-18*s);SDL_FRect box={b.x+(b.w-w)/2,y,w,27*s};
-        ok=ok&&fill(r,box,(SDL_Color){2,5,3,230})&&rim(r,box,(SDL_Color){103,88,49,220});
-        SDL_Rect previous,clip={(int)box.x,(int)box.y,(int)box.w,(int)box.h};bool clipped=SDL_RenderClipEnabled(r);SDL_GetRenderClipRect(r,&previous);
-        ok=ok&&SDL_SetRenderClipRect(r,&clip)&&source_text(r,font,box.x+8*s,y+7*s,10,s,view.map_interaction.status,effects);
-        SDL_SetRenderClipRect(r,clipped?&previous:NULL);
-    }SDL_SetRenderDrawBlendMode(r,old);return ok;
 }
 bool sv_overview_ui_event(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,const SDL_Event *event)
 {

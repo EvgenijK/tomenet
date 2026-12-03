@@ -644,6 +644,8 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
         scene.temporary_surface_text = flow->attempt.temporary_surface_text;
         if (input_epoch != flow->input_epoch) {
             sv_pregame_input_boundary();
+            if (flow_view.phase == SV_PREGAME_MOTD)
+                SDL_FlushEvents(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP);
             input_epoch = flow->input_epoch;
             if (flow->attempt.login_input.ordinary_name_active) {
                 if (!SDL_StartTextInput(window)) return 1;
@@ -690,6 +692,11 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
         }
         scene.contact_failed = flow_view.failed;
         scene.retry_available = flow_view.retry_available;
+        if (flow_view.character_wait && !scene.character_wait) {
+            sv_pregame_input_boundary();
+            SDL_FlushEvents(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP);
+        }
+        scene.character_wait = flow_view.character_wait;
         scene.blocking_wait=!flow_view.failed && !pause_text && !scene.temporary_surface_text &&
             (flow_view.phase==SV_PREGAME_CONTACT || flow_view.phase==SV_PREGAME_AUTHENTICATING ||
              flow_view.phase==SV_PREGAME_CHARACTER_PENDING || flow_view.phase==SV_PREGAME_PLAY_PENDING ||
@@ -708,8 +715,37 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
                         sizeof(flow->attempt.birth_placeholder.text));
             flow->attempt.birth_placeholder_drawn = true;
         }
+        bool motd_visible = scene.login_view && scene.login_view->motd &&
+            !scene.contact_failed && !scene.temporary_surface_text;
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+                sv_login_flow_command(flow, SV_LOGIN_FLOW_EXIT);
+                quit = true;
+                break;
+            }
+            if (scene.character_wait) {
+                if ((event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) ||
+                    event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+                    sv_login_flow_command(flow, SV_LOGIN_FLOW_BACK_TO_CHARACTERS);
+                    quit = true;
+                    break;
+                }
+                continue;
+            }
+            if (motd_visible) {
+                bool pressed = event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat;
+                bool clicked = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
+                    (!event.common.timestamp || event.common.timestamp >= flow->generation);
+                if (pressed || clicked) {
+                    sv_login_flow_login_result(flow, sv_login_interaction_command(
+                        &flow->attempt.login_input, (SvLoginCommand){SV_LOGIN_COMMAND_ACK_MOTD, 0}));
+                    sv_pregame_input_boundary();
+                    SDL_FlushEvents(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP);
+                    break;
+                }
+                continue;
+            }
             if (event.type == SDL_EVENT_MOUSE_WHEEL &&
                 (!event.common.timestamp || event.common.timestamp >= flow->generation) &&
                 !scene.birth_view && !flow->attempt.login_input.ordinary_name_active &&
@@ -741,11 +777,6 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
                         event.button.y /= scale;
                     }
                 }
-            }
-            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
-                sv_login_flow_command(flow, SV_LOGIN_FLOW_EXIT);
-                quit = true;
-                break;
             }
             if(flow->preparation) {
                 SvAppView prepared_view=sv_app_view(flow->preparation->app);

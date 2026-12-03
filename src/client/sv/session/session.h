@@ -63,8 +63,10 @@ typedef enum { SV_CHANGE_HP, SV_CHANGE_MESSAGE, SV_CHANGE_KEY_REQUEST,
                SV_CHANGE_CONFIRM, SV_CHANGE_PAUSE, SV_CHANGE_FLUSH,
                SV_CHANGE_PING, SV_CHANGE_IDENTITY, SV_CHANGE_HUD, SV_CHANGE_MAP, SV_CHANGE_RENDERING,
                SV_CHANGE_TITLE, SV_CHANGE_STATE, SV_CHANGE_INVENTORY_REV,
-               SV_CHANGE_TEMPORARY, SV_CHANGE_OVERVIEW, SV_CHANGE_TARGET } SvChangeKind;
-typedef struct { int32_t rtt_ms; unsigned char index; } SvPingUpdate;
+               SV_CHANGE_TEMPORARY, SV_CHANGE_OVERVIEW, SV_CHANGE_TARGET,
+               SV_CHANGE_LEVITATION_BONUS } SvChangeKind;
+typedef struct { unsigned char column; bool active; } SvLevitationBonus;
+typedef struct { int32_t rtt_ms; unsigned char index; uint32_t id; } SvPingUpdate;
 typedef struct {
     int samples[60], latest_ms, average_ms, average_count;
 } SvPingTelemetry;
@@ -77,7 +79,8 @@ typedef struct {
             SvPingUpdate ping; SvCharacterIdentity identity; SvHudUpdate hud;
             SvMapUpdate map; SvRenderingEvent rendering; SvTitleUpdate title;
             SvMovementUpdate movement; int32_t inventory_revision;
-            SvTemporaryUpdate temporary; SvOverviewUpdate overview; SvTargetInfo target; };
+            SvTemporaryUpdate temporary; SvOverviewUpdate overview; SvTargetInfo target;
+            SvLevitationBonus levitation_bonus; };
 } SvChange;
 typedef struct { uint32_t server_flags[4]; } SvControlState;
 typedef struct {
@@ -125,6 +128,7 @@ SvCharacterIdentity sv_session_identity(const SvSession *);
  * The inventory revision confirms receipt, not availability of inventory slots. */
 SvTitle sv_session_title(const SvSession *);
 SvMovementState sv_session_movement(const SvSession *);
+bool sv_session_levitating(const SvSession *);
 SvInventoryRevision sv_session_inventory_revision(const SvSession *);
 SvTemporaryData sv_session_temporary_data(const SvSession *);
 SvTargetInfo sv_session_target(const SvSession *);

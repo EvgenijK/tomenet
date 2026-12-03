@@ -100,6 +100,7 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
             .rows=sv_login_startup_map_rows(flow->attempt.login),
             .solid_glyph=p->resources.map_font.definitions.features[FEAT_SOLID].character};
         if(sv_app_configure_map(p->app,app_generation,&map)!=SV_OK)goto fail;
+        if(sv_app_configure_route(p->app,app_generation,&p->resources.map_font.definitions)!=SV_OK)goto fail;
         SvSettingsOptions effective_options;
         if(options)effective_options=*options;else sv_settings_options_defaults(&effective_options);
         if(flow->options.invocation&&flow->options.invocation->no_weather)

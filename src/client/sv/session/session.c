@@ -42,6 +42,8 @@ struct SvSession {
     char identity_name[SV_CONTACT_NAME_CAPACITY];
     SvTitle title;
     SvMovementState movement;
+    uint16_t levitation_columns;
+    bool timed_levitation;
     SvInventoryRevision inventory_revision;
     SvTemporaryData temporary_data;
     SvTemporarySurfaces temporary;
@@ -225,6 +227,8 @@ SvTitle sv_session_title(const SvSession *s)
 { return s ? s->title : (SvTitle){0}; }
 SvMovementState sv_session_movement(const SvSession *s)
 { return s ? s->movement : (SvMovementState){0}; }
+bool sv_session_levitating(const SvSession *s)
+{ return s && (s->levitation_columns || s->timed_levitation); }
 static SvActivityDisplay movement_display(SvMovementUpdate update)
 {
     switch (update.paralyzed) {
@@ -473,6 +477,13 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
             .searching = change->movement.searching, .resting = change->movement.resting,
             .display = movement_display(change->movement)};
         break;
+    case SV_CHANGE_LEVITATION_BONUS:
+        if (change->levitation_bonus.column < 16) {
+            uint16_t bit = 1u << change->levitation_bonus.column;
+            if (change->levitation_bonus.active) s->levitation_columns |= bit;
+            else s->levitation_columns &= ~bit;
+        }
+        break;
     case SV_CHANGE_INVENTORY_REV:
         /* The protocol owner preflights and queues the mandatory ACK before
          * publishing this complete update. No item selection is enabled here. */
@@ -521,12 +532,23 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
             applied.result = SV_EVENT_OVERFLOW;
         else applied.status = apply_hp(s, change->hp);
         break;
-    case SV_CHANGE_MESSAGE:
+    case SV_CHANGE_MESSAGE: {
         applied.result = apply_message(s, &change->message);
         applied.message_occurrence = s->messages.count ? s->messages.revision : 0;
         /* Baseline c_message_add: leading 253 routes explicit chat. */
         applied.message_chat = change->message.length && change->message.bytes[0] == 253;
+        /* Timed levitation is reported by the effect's system messages.
+         * The character sheet columns only report intrinsic and item bonuses. */
+        if (applied.result == SV_OK && !change->message.local) {
+            const char *text = (const char *)change->message.bytes;
+            if (!strncmp(text, "\377w", 2)) text += 2;
+            if (!strcmp(text, "You feel light and your feet take off the ground."))
+                s->timed_levitation = true;
+            else if (!strcmp(text, "You are suddenly a lot heavier."))
+                s->timed_levitation = false;
+        }
         break;
+    }
     case SV_CHANGE_KEY_REQUEST:
         if (change->request.kind == SV_REQUEST_DIRECTION) {
             /* The request has no payload. Counting occurrences preserves

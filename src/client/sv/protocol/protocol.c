@@ -119,13 +119,14 @@ SvResult sv_protocol_set_ping_clock(SvProtocol *protocol, SvPingClock clock)
     protocol->clock = clock;
     return SV_OK;
 }
+enum { PING_PACKET_BYTES=15 };
 SvResult sv_protocol_send_ping(SvProtocol *protocol)
 {
-    if (sv_protocol_output_capacity(protocol) < 15) return SV_BACKPRESSURE;
+    if (sv_protocol_output_capacity(protocol) < PING_PACKET_BYTES) return SV_BACKPRESSURE;
     int32_t seconds, microseconds;
     ping_now(protocol, &seconds, &microseconds);
     uint32_t id = protocol->ping_id + 1;
-    unsigned char bytes[15] = {PKT_PING, 0};
+    unsigned char bytes[PING_PACKET_BYTES] = {PKT_PING, 0};
     const uint32_t values[3] = {id, (uint32_t)seconds, (uint32_t)microseconds};
     for (int i = 0; i < 3; ++i) {
         bytes[2 + 4*i] = (unsigned char)(values[i] >> 24);
@@ -210,7 +211,7 @@ static bool temporary_receive_stub(unsigned char type)
     case PKT_PARTY: case PKT_GUILD: case PKT_GUILD_CFG:
     case PKT_SKILL_MOD: case PKT_SKILL_INIT: case PKT_SKILL_PTS: case PKT_SKILLS:
     case PKT_TECHNIQUE_INFO: case PKT_POWERS_INFO:
-    case PKT_BONI_COL: case PKT_UNIQUE_MONSTER: case PKT_HISTORY:
+    case PKT_UNIQUE_MONSTER: case PKT_HISTORY:
     case PKT_SFX_VOLUME: case PKT_SFX_AMBIENT: case PKT_MUSIC:
     case PKT_INVEN: case PKT_EQUIP: case PKT_SI_MOVE: case PKT_AUTOINSCRIBE:
         return true;
@@ -227,7 +228,7 @@ bool sv_protocol_supports_packet(unsigned char type)
     case PKT_REQUEST_ABORT: case PKT_KEEPALIVE: case PKT_END: case PKT_KEYPRESS:
     case PKT_PAUSE: case PKT_FLUSH: case PKT_CONFIRM: case PKT_SFLAGS:
     case PKT_PING: case PKT_CHAR_INFO: case PKT_TITLE: case PKT_STATE:
-    case PKT_INVENTORY_REV: case PKT_TARGET_INFO: return true;
+    case PKT_INVENTORY_REV: case PKT_TARGET_INFO: case PKT_BONI_COL: return true;
     default: return false;
     }
 }
@@ -277,10 +278,10 @@ static SvResult send_commands(SvProtocol *p, bool clear_buffer,
     if (count) queue_bytes(p, packets, count);
     return SV_OK;
 }
-static bool supports_clear_actions(const SvProtocol *p)
+bool sv_protocol_supports_clear_actions(const SvProtocol *p)
 {
     const int clear_actions_after[6] = {4,4,5,10,0,0};
-    return identity_compare(p->report_version, clear_actions_after) > 0;
+    return p && identity_compare(p->report_version, clear_actions_after) > 0;
 }
 SvResult sv_protocol_send_command_clear(SvProtocol *p, SvCommandClearAction action)
 {
@@ -288,14 +289,29 @@ SvResult sv_protocol_send_command_clear(SvProtocol *p, SvCommandClearAction acti
     switch (action) {
     case SV_COMMAND_CLEAR_ACTIONS: {
         const unsigned char packet = PKT_CLEAR_ACTIONS;
-        if (!supports_clear_actions(p)) return SV_OK;
+        if (!sv_protocol_supports_clear_actions(p)) return SV_OK;
         return send_commands(p, false, &packet, 1);
+    }
+    case SV_COMMAND_CLEAR_RUN: {
+        const unsigned char packet = PKT_CLEAR_ACTIONS;
+        if (!sv_protocol_supports_clear_actions(p)) return SV_INVALID;
+        /* RUN may still be queued for lack of energy, or already be active. */
+        return send_commands(p, true, &packet, 1);
     }
     case SV_COMMAND_CLEAR_BUFFER:
         return send_commands(p, true, NULL, 0);
     default:
         return SV_INVALID;
     }
+}
+SvResult sv_protocol_stop_run_and_ping(SvProtocol *p, uint32_t *ping_id)
+{
+    if (!ping_id || !sv_protocol_supports_clear_actions(p)) return SV_INVALID;
+    if (sv_protocol_output_capacity(p) < 2 + PING_PACKET_BYTES) return SV_BACKPRESSURE;
+    (void)sv_protocol_send_command_clear(p, SV_COMMAND_CLEAR_RUN);
+    (void)sv_protocol_send_ping(p);
+    *ping_id = p->ping_id;
+    return SV_OK;
 }
 SvResult sv_protocol_send_stair(SvProtocol *p, bool ascend, bool clear_buffer)
 {
@@ -316,7 +332,7 @@ SvResult sv_protocol_send_activity(SvProtocol *p, SvActivityAction action)
     case SV_ACTIVITY_STOP_SEARCH:
         /* Discard the queued search before it can re-arm the active repeat. */
         packet = PKT_CLEAR_ACTIONS;
-        return send_commands(p, true, &packet, supports_clear_actions(p) ? 1 : 0);
+        return send_commands(p, true, &packet, sv_protocol_supports_clear_actions(p) ? 1 : 0);
     default: return SV_INVALID;
     }
     return send_commands(p, false, &packet, 1);
@@ -346,11 +362,30 @@ static SvResult send_target_direction(SvProtocol *p,unsigned char type,int direc
 }
 SvResult sv_protocol_send_target(SvProtocol *p,int direction,bool friendly)
 { return send_target_direction(p,friendly?PKT_TARGET_FRIENDLY:PKT_TARGET,direction,true); }
-SvResult sv_protocol_send_look(SvProtocol *p,int direction)
+static bool look_wide(const SvProtocol *p)
 {
     const int boundary[6]={4,4,9,3,0,0};
-    if(!p)return SV_INVALID;
-    return send_target_direction(p,PKT_LOOK,direction,identity_compare(p->report_version,boundary)>0);
+    return identity_compare(p->report_version,boundary)>0;
+}
+SvResult sv_protocol_send_look(SvProtocol *p,int direction)
+{
+    return p?send_target_direction(p,PKT_LOOK,direction,look_wide(p)):SV_INVALID;
+}
+SvResult sv_protocol_send_look_path(SvProtocol *p,const unsigned char *directions,size_t count,uint32_t *ping_id)
+{
+    if(!p||!directions||!count||count>=SV_MAP_COLUMNS)return SV_INVALID;
+    bool wide=look_wide(p);
+    size_t bytes=count*(wide?3u:2u)+(ping_id?PING_PACKET_BYTES:0);
+    if(sv_protocol_output_capacity(p)<bytes)return SV_BACKPRESSURE;
+    for(size_t i=0;i<count;++i)
+        if(directions[i]<129||directions[i]>137||directions[i]==133)return SV_INVALID;
+    for(size_t i=0;i<count;++i)
+        (void)send_target_direction(p,PKT_LOOK,directions[i],wide);
+    if(ping_id){
+        (void)sv_protocol_send_ping(p);
+        *ping_id=p->ping_id;
+    }
+    return SV_OK;
 }
 static bool known_baseline_packet(unsigned char type)
 {
@@ -569,8 +604,7 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         Sockbuf_advance(in, (int)consumed);
         return SV_OK;
     }
-    if(temporary_receive_stub(type)) {
-        /* Atomic framing is real; feature behavior is explicitly deferred. */
+    if(type==PKT_BONI_COL || temporary_receive_stub(type)) {
         SvStartupPrefixConfig config={0};
         memcpy(config.version,p->report_version,sizeof(config.version));
         size_t consumed=0;
@@ -580,6 +614,13 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         if(result!=SV_OK)return result;
         change->kind=SV_CHANGE_NOOP;
         change->batch_end=false;
+        if(type==PKT_BONI_COL) {
+            const unsigned char *bytes=(const unsigned char *)in->ptr;
+            /* The 36-byte form omits antimagic and sigil before the flag bytes. */
+            size_t flags=1+(consumed==36?20:22);
+            change->kind=SV_CHANGE_LEVITATION_BONUS;
+            change->levitation_bonus=(SvLevitationBonus){bytes[1],(bytes[flags+5]&CB6_RLVTN)!=0};
+        }
         p->previous_type=type;
         Sockbuf_advance(in,(int)consumed);
         return SV_OK;
@@ -750,8 +791,9 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
             if (elapsed < INT_MIN) elapsed = INT_MIN;
             if (id && id <= p->ping_id && index < 60) p->ping_samples[index] = (int)elapsed;
             change->kind = SV_CHANGE_PING;
-            change->ping = (SvPingUpdate){(int32_t)elapsed,
-                id && id <= p->ping_id && index < 60 ? (unsigned char)index : 255};
+            change->ping = (SvPingUpdate){.rtt_ms=(int32_t)elapsed,
+                .index=id && id <= p->ping_id && index < 60 ? (unsigned char)index : 255,
+                .id=id};
         }
         p->previous_type = type;
         Sockbuf_advance(in, (int)size);

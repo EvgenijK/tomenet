@@ -154,14 +154,19 @@ static bool b2_status(SDL_Renderer *r,const char *message,SvLoginRect box,float 
     if(!message)return true;
     /* Fixed font size, wrapped within the status region instead of shrinking. */
     size_t columns=(size_t)(box.w/7.3f);if(columns<1)columns=1;
-    size_t at=0,length=strlen(message);float y=box.y;
-    while(at<length && y+15<=box.y+box.h) {
-        size_t count=length-at;if(count>columns)count=columns;
-        if(at+count<length) {size_t split=count;while(split && message[at+split]!=' ')--split;if(split)count=split;}
+    size_t at=0;float y=box.y;
+    while(message[at] && y+15<=box.y+box.h) {
+        size_t count=strcspn(message+at,"\n");
+        if(count>columns) {
+            count=columns;
+            size_t split=count;while(split && message[at+split]!=' ')--split;if(split)count=split;
+        }
         char row[180];if(count>=sizeof(row))count=sizeof(row)-1;
         memcpy(row,message+at,count);row[count]=0;
-        if(!b2_text(r,row,box.x,y,12,scale,error?b2_error:b2_muted))return false;
-        at+=count;while(message[at]==' ')++at;y+=18;
+        if(count && !b2_text(r,row,box.x,y,12,scale,error?b2_error:b2_muted))return false;
+        at+=count;while(message[at]==' ')++at;
+        if(message[at]=='\n')++at;
+        y+=18;
     }
     return true;
 }
@@ -672,12 +677,19 @@ static bool b2_characters(SDL_Renderer *r,SvFont *font,const SvEndpoint *endpoin
         SDL_strlcpy(status,"No ordinary slots available",sizeof(status));
     if(v->count)SDL_snprintf(hint,sizeof(hint),"Up/Down Enter a-%c",(int)('a'+v->count-1));
     else hint[0]=0;
-    return b2_character_action(r,c.quit,"BACK",scale,v->focus==4,true,false) &&
+    if(!(b2_character_action(r,c.quit,"BACK",scale,v->focus==4,true,false) &&
         b2_character_action(r,c.ordinary,"N CREATE CHARACTER",scale,v->focus==1,v->ordinary_creation_available && v->creation_supported,false) &&
         b2_character_action(r,c.exclusive,"E EXCLUSIVE CHARACTER",scale,v->focus==2,v->exclusive_creation_available && v->creation_supported,false) &&
         b2_character_text(r,status,c.status,11,0,scale,b2_muted,false,true,false) &&
         (c.hint.w<=0 || b2_character_text(r,hint,c.hint,9,0,scale,(SDL_Color){94,98,92,255},false,true,false)) &&
-        b2_character_action(r,c.enter,v->pending?"WAIT...":"PLAY",scale,v->focus==3,v->count && !v->pending,true);
+        b2_character_action(r,c.enter,v->pending?"WAIT...":"PLAY",scale,v->focus==3,v->count && !v->pending,true)))return false;
+    if(!input->character_wait)return true;
+    float width=SDL_min(550,l.panel.w-48),height=200;
+    SvLoginRect card={l.panel.x+(l.panel.w-width)/2,l.panel.y+(l.panel.h-height)/2,width,height};
+    sv_cursor_select(r,SV_CURSOR_NORMAL);
+    return b2_state_frame(r,l.panel,card,"Character unavailable",scale,false) &&
+        b2_status(r,input->character_wait,(SvLoginRect){card.x+22,card.y+64,card.w-44,card.h-99},scale,false) &&
+        b2_text(r,"Press any key or click to close",card.x+22,card.y+card.h-31,12,scale,b2_gold);
 }
 
 static bool b2_clip(SDL_Renderer *r,SvLoginRect box,float scale)
@@ -1101,7 +1113,8 @@ static bool render_scene(SDL_Renderer *renderer, SvFont *font,
     }
     if(!input->temporary_surface_text && !input->contact_failed && input->birth_view && input->birth_viewport)
         return b2_birth(renderer,endpoint,input,metrics);
-    if(!input->temporary_surface_text && !input->contact_failed && input->login_view && (input->login_view->overview || input->login_view->ordinary_name_entry))
+    if(input->character_wait || (!input->temporary_surface_text && !input->contact_failed && input->login_view &&
+       (input->login_view->overview || input->login_view->ordinary_name_entry)))
         return b2_characters(renderer,font,endpoint,input);
     if(!input->temporary_surface_text && !input->contact_failed &&
        (input->preparation_identity || (input->login_view && input->login_view->live_handoff))) {

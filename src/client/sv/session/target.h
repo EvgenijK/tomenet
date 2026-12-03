@@ -19,6 +19,7 @@ typedef enum {
 typedef struct {
     uint64_t generation, revision, epoch, completion_sequence, input_discard_sequence;
     bool active, look, manual, pending, cancelled, cursor_visible, description_visible;
+    bool cell_inspection;
     int cell_x, cell_y;
     bool cell_valid;
     /* Immediate local pointer preview; cell_x/y remain server authority. */

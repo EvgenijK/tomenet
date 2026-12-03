@@ -51,15 +51,19 @@ typedef enum {
 } SvActivityAction;
 SvResult sv_protocol_send_activity(SvProtocol *, SvActivityAction);
 typedef enum {
-    SV_COMMAND_CLEAR_NONE, SV_COMMAND_CLEAR_ACTIONS, SV_COMMAND_CLEAR_BUFFER
+    SV_COMMAND_CLEAR_NONE, SV_COMMAND_CLEAR_ACTIONS, SV_COMMAND_CLEAR_BUFFER, SV_COMMAND_CLEAR_RUN
 } SvCommandClearAction;
+bool sv_protocol_supports_clear_actions(const SvProtocol *);
 SvResult sv_protocol_send_command_clear(SvProtocol *, SvCommandClearAction);
+SvResult sv_protocol_stop_run_and_ping(SvProtocol *, uint32_t *ping_id);
 SvResult sv_protocol_send_stair(SvProtocol *, bool ascend, bool clear_buffer);
 /* Ordered, once-only two-byte map actions; BACKPRESSURE changes no output. */
 SvResult sv_protocol_send_map(SvProtocol *, uint8_t mode);
 SvResult sv_protocol_send_locate(SvProtocol *, uint8_t direction);
 SvResult sv_protocol_send_target(SvProtocol *, int direction, bool friendly);
 SvResult sv_protocol_send_look(SvProtocol *, int direction);
+/* Queue an entire manual cursor path, optionally followed by a ping request. */
+SvResult sv_protocol_send_look_path(SvProtocol *,const unsigned char *directions,size_t count,uint32_t *ping_id);
 /* Prepared effective audio snapshot; reporting copy only, not local names. */
 SvResult sv_protocol_set_reporting_audio(SvProtocol *protocol, const SvSettingsAudioSnapshot *audio);
 /* Resource owner calls only after confirmed effective map change. Currently

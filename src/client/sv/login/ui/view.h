@@ -10,7 +10,7 @@ struct SvChronicleSnapshot;
 typedef struct {
     SvTextResult text_error;
     bool clipboard_unavailable;
-    const char *contact_status, *temporary_surface_text;
+    const char *contact_status, *temporary_surface_text, *character_wait;
     const struct SvLoginView *login_view;
     const SvCredentialPresentation *credentials;
     const char *private_password; /* Reveal only: never retained/cached. */

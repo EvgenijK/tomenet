@@ -22,8 +22,6 @@ void sv_overview_ui_reset(SvOverviewUi *);
 /* Borrowed state only: draw never sends commands or changes session data. */
 bool sv_overview_ui_draw(SvOverviewUi *,SvApp *,SDL_Renderer *,SvFont *text,
     SvFont *map,SvGraphics *,SvAppView,float output_scale,SvResourceFilter);
-bool sv_overview_ui_locate(SvOverviewUi *,SvAppView,SDL_Renderer *,SvFont *,
-    SDL_FRect map_bounds,float output_scale,const SvMapEffects *);
 bool sv_overview_ui_event(SvOverviewUi *,SvApp *,SDL_Renderer *,const SDL_Event *);
 const SvOverviewLayout *sv_overview_ui_layout(const SvOverviewUi *);
 #endif

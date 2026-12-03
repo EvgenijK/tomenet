@@ -1113,12 +1113,12 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
 #define DRAW(expression) do{if(!(expression))return false;}while(0)
     DRAW(forged(r,s,0,0,left,lh));DRAW(line(r,s,left-2,0,left-2,lh,(SDL_Color){154,127,73,255}));DRAW(line(r,s,left-4,0,left-4,lh,(SDL_Color){74,80,74,255}));
     float at=top;DRAW(block_card(r,s,pad,at,left-2*pad,50));
-    float xp_x=x,xp_w=width,xp_y=at+12.5f;
+    float xp_x=x+8.5f,xp_w=x+width-xp_x,xp_y=at+12.5f;
     DRAW(enamel_kind(r,s,xp_x,xp_y,xp_w,24,prefs.experience_bar?p->experience_fraction:0,1,p->experience_fraction>=.9?5:0,prefs.solid));
     if(prefs.experience_bar&&v->experience.maximum>v->experience.current){float begin=(float)p->experience_fraction,end=(float)p->experience_maximum_fraction;if(end>begin)DRAW(xp_drained(r,s,xp_x+xp_w*begin,xp_y+1,xp_w*(end-begin),22));}
-    float dx=xp_x+8.5f,dy=xp_y+12;DRAW(level_badge(r,s,dx,dy));
-    snprintf(val,sizeof(val),"%d",v->experience.level);int tw,th;DRAW(sv_font_measure(font,sv_hud_has(v,SV_HUD_EXPERIENCE)?val:"--",12,s,&tw,&th,false));DRAW(text(r,font,s,dx-tw/s/2,dy-th/s/2,sv_hud_has(v,SV_HUD_EXPERIENCE)?val:"--",p->level_colour,12));
-    if(sv_hud_has(v,SV_HUD_EXPERIENCE)&&v->experience.maximum_level<v->experience.maximum_player_level){SDL_snprintf(val,sizeof(val),"(%d)",v->experience.maximum_player_level);DRAW(clipped_text(r,font,s,xp_x+31,xp_y+7,SDL_max(0,width-235),val,muted,9));}
+    float dy=xp_y+12;DRAW(level_badge(r,s,xp_x,dy));
+    snprintf(val,sizeof(val),"%d",v->experience.level);int tw,th;DRAW(sv_font_measure(font,sv_hud_has(v,SV_HUD_EXPERIENCE)?val:"--",12,s,&tw,&th,false));DRAW(text(r,font,s,xp_x-tw/s/2,dy-th/s/2,sv_hud_has(v,SV_HUD_EXPERIENCE)?val:"--",p->level_colour,12));
+    if(sv_hud_has(v,SV_HUD_EXPERIENCE)&&v->experience.maximum_level<v->experience.maximum_player_level){SDL_snprintf(val,sizeof(val),"(%d)",v->experience.maximum_player_level);DRAW(clipped_text(r,font,s,x+31,xp_y+7,SDL_max(0,width-235),val,muted,9));}
     integer(val,sizeof(val),v->experience.current);integer(other,sizeof(other),v->experience.advance);size_t n=strlen(val);snprintf(val+n,sizeof(val)-n," / %s",other);DRAW(right_overlay_text(r,font,font_revision,s,xp_x+xp_w-7,xp_y+6,sv_hud_has(v,SV_HUD_EXPERIENCE)?val:"Awaiting server",v->experience.current<v->experience.maximum?p->experience_colour:(SDL_Color){238,232,215,255},11,3));at+=50;
     DRAW(block_card(r,s,pad,at,left-2*pad,41));DRAW(coin(r,s,x,at+10));DRAW(text(r,font,s,x+33,at+13,"GOLD",(SDL_Color){216,199,157,255},14));integer(val,sizeof(val),v->currency.carried);DRAW(right_text(r,font,s,left-x,at+11,sv_hud_has(v,SV_HUD_CURRENCY)?val:"--",(SDL_Color){76,232,61,255},16));at+=41;
     DRAW(block_card(r,s,pad,at,left-2*pad,39));float enc_x=pad+(compact?7:9),enc_w=left-2*enc_x,slot=enc_w/12;

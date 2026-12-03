@@ -1,6 +1,7 @@
 #include "app.h"
 #include "protocol/protocol.h"
 #include "input/key-encoding.h"
+#include "input/map-route.h"
 #include "session/message-policy.h"
 #include <stdlib.h>
 #include <string.h>
@@ -12,6 +13,13 @@ typedef struct SvAppOperation {
     void *fallback_context;
     int failed;
 } SvAppOperation;
+typedef struct {
+    SvMapRouteCell goal, from, expected;
+    uint64_t deadline;
+    uint32_t stop_ping;
+    unsigned progress;
+    bool active, awaiting, running, open_run, walk_only;
+} SvMapRoute;
 struct SvApp {
     bool change_pending;
     SvChange pending_change;
@@ -35,6 +43,8 @@ struct SvApp {
     uint64_t input_macro_request;
     SvKeymap keymap;
     SvMapInteraction map_input;
+    SvMapRouteTiles route_tiles;
+    SvMapRoute route;
     SvTargetAction target_pending_action;
     int target_pending_direction;
     uint64_t target_start_revision;
@@ -43,6 +53,8 @@ struct SvApp {
     uint64_t target_step_revision,target_step_deadline;
     int target_pointer_x,target_pointer_y,target_pointer_from_x,target_pointer_from_y;
     uint64_t target_pointer_revision,target_pointer_deadline,target_manual_revision;
+    size_t look_steps_pending;
+    uint32_t look_edge_ping;
     bool target_message_mode, suppress_message_topline, target_cancel_pending;
     uint64_t target_topline_revision;
     uint64_t direction_sequence, direction_target_completion;
@@ -100,6 +112,19 @@ static void message_topline(SvApp *app,const SvMessage *message)
     app->view.message_topline.length=message->length-offset;
     memmove(app->view.message_topline.bytes,message->bytes+offset,message->length-offset+1);
     app->view.message_topline_visible=message->length>offset;
+}
+static void local_topline(SvApp *app,const void *text,size_t length)
+{
+    app->view.message_topline=(SvMessage){.local=true,.length=length};
+    memcpy(app->view.message_topline.bytes,text,length+1);
+    app->view.message_topline_visible=true;
+    ++app->view.message_topline_revision;
+}
+/* Look results use the message bar independently of message history routing. */
+static void target_topline(SvApp *app,const void *text,size_t length)
+{
+    local_topline(app,text,length);
+    app->target_topline_revision=app->view.message_topline_revision;
 }
 static void message_sink(SvApp *app,const SvMessage *message,const SvMessage *wire)
 {
@@ -205,6 +230,8 @@ static bool target_cell_selectable(const SvMap *map,int x,int y)
     }
     return true;
 }
+static bool target_cursor_hint(const SvTargetInfo *info)
+{return info->length>=6&&!memcmp(info->bytes,"[<dir>",6);}
 static bool direction_input_busy(const SvApp *app)
 {
     const SvTemporarySurfaces *temporary=&app->view.temporary;
@@ -213,6 +240,12 @@ static bool direction_input_busy(const SvApp *app)
         temporary->sell_pending || app->map_input.view.overview || app->map_input.view.locate ||
         app->map_input.view.pending || app->view.target_interaction.active ||
         app->view.target_interaction.pending;
+}
+static bool map_movement_available(const SvApp *app)
+{
+    return app->view.context == SV_CONTEXT_GAME && !app->view.direction.sequence &&
+        !app->direction_blocked && !app->command_pending && !app->input_macro_size &&
+        !direction_input_busy(app);
 }
 static void map_context(SvApp *app)
 {
@@ -231,7 +264,7 @@ static void map_context(SvApp *app)
     SvTargetInteractionView *target=&app->view.target_interaction;
     if(!target->active||target->info.revision>app->target_step_revision)app->target_step_wait=false;
     if(target->manual&&!app->target_manual_ready&&target->info.revision>app->target_manual_revision&&
-       target->info.length>=6&&!memcmp(target->info.bytes,"[<dir>",6))app->target_manual_ready=true;
+       target_cursor_hint(&target->info))app->target_manual_ready=true;
     target->pointer_visible=target->active&&target->manual&&app->target_pointer_active&&
         !app->view.request.pending&&!app->view.paused&&!app->quantity.active&&
         !app->quantity.completed&&!app->view.temporary.store_open&&
@@ -286,8 +319,24 @@ static SvResult pump_command_clear(SvApp *app)
 }
 static SvResult pump_gameplay_packets(SvApp *app)
 {
+    if (app->pending_command_clear == SV_COMMAND_CLEAR_RUN) {
+        SvResult stop = pump_command_clear(app);
+        if (stop != SV_OK) return stop;
+    }
     SvResult result = pump_directional_packet(app);
     return result == SV_OK ? pump_command_clear(app) : result;
+}
+static void finish_route_run(SvApp *app)
+{
+    if (!app->route.running) return;
+    app->pending_command_clear = SV_COMMAND_CLEAR_RUN;
+    app->route.running = app->route.open_run = app->route.awaiting = false;
+}
+static void cancel_route(SvApp *app)
+{
+    finish_route_run(app);
+    app->route.active = false;
+    app->route.stop_ping = 0;
 }
 static SvResult pump_direction(SvApp *app,bool buffered_partial,bool start)
 {
@@ -340,6 +389,16 @@ static void target_marker(SvApp *app)
     if(before.visible!=visible || (visible&&(before.x!=x||before.y!=y)))
         (void)sv_map_set_indicator(map,app->view.generation,SV_MAP_TARGET,x,y,visible);
 }
+static void finish_target(SvApp *app,bool cancelled)
+{
+    SvTargetInteractionView *target=&app->view.target_interaction;
+    target->active=target->cursor_visible=target->cell_inspection=false;
+    target->cancelled=cancelled;
+    ++target->epoch;++target->completion_sequence;
+    app->target_message_mode=false;
+    app->look_steps_pending=0;app->look_edge_ping=0;
+    complete_direction_target(app);
+}
 static SvResult pump_target(SvApp *app,bool buffered_partial)
 {
     SvTargetInteractionView *target=&app->view.target_interaction;
@@ -365,15 +424,12 @@ static SvResult pump_target(SvApp *app,bool buffered_partial)
     }
     if(app->target_cancel_pending || app->target_pending_action==SV_TARGET_FRIENDLY ||
        (app->target_pending_action==SV_TARGET_CONFIRM&&!target->look)) {
-        target->active=false;target->cancelled=app->target_cancel_pending;target->cursor_visible=false;
-        ++target->epoch;++target->completion_sequence;
         if(app->target_cancel_pending) {
             app->view.notice[0]=0;app->view.message_topline_visible=false;
         } else if(app->target_pending_action==SV_TARGET_CONFIRM && !message_option(app,"taciturn_messages"))
             snprintf(app->view.notice,sizeof(app->view.notice),"Target selected.");
+        finish_target(app,app->target_cancel_pending);
         app->target_cancel_pending=false;
-        app->target_message_mode=false;
-        complete_direction_target(app);
     }
     map_context(app);target_marker(app);return SV_OK;
 }
@@ -391,6 +447,8 @@ static SvResult pump_map(SvApp *app)
 }
 static void retire_location_context(SvApp *app)
 {
+    finish_route_run(app);
+    app->route = (SvMapRoute){0};
     sv_map_interaction_location_changed(&app->map_input);
     SvTargetInteractionView *target=&app->view.target_interaction;
     bool cancelled=target->active||target->pending;
@@ -401,6 +459,7 @@ static void retire_location_context(SvApp *app)
     app->target_cancel_pending=app->target_message_mode=app->target_step_wait=false;
     app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
     app->target_manual_ready=false;
+    app->look_steps_pending=0;app->look_edge_ping=0;
     app->view.notice[0]=0;
     if(app->target_topline_revision && app->target_topline_revision==app->view.message_topline_revision) {
         app->view.message_topline_visible=false;
@@ -553,6 +612,7 @@ static void release_session(SvApp *app)
     sv_session_destroy(app->session); app->session = NULL;
     app->input = (SvInputRouter){0};
     sv_map_interaction_reset(&app->map_input,0);
+    app->route = (SvMapRoute){0};
     app->view.map_interaction=(SvMapInteractionView){0};
     app->view.target_interaction=(SvTargetInteractionView){0};
     app->view.direction=(SvDirectionView){0};
@@ -566,6 +626,7 @@ static void release_session(SvApp *app)
     app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
     app->target_message_mode=app->suppress_message_topline=false;
     app->target_cancel_pending=false;
+    app->look_steps_pending=0;app->look_edge_ping=0;
     app->target_start_revision=0;
     app->target_topline_revision=0;
     app->keymap.prefix = app->keymap.last_direction = 0;
@@ -704,7 +765,17 @@ SvResult sv_app_configure_map(SvApp *app,uint64_t generation,const SvMapDecodeCo
     int version[6];sv_protocol_version(app->protocol,version);
     result=sv_session_configure_map(app->session,generation,config->rows,version);
     if(result!=SV_OK)return result;
+    sv_map_route_tiles(&app->route_tiles, NULL);
     return sv_protocol_configure_map(app->protocol,config);
+}
+SvResult sv_app_configure_route(SvApp *app, uint64_t generation, const SvVisualDefinitions *visuals)
+{
+    SvResult result = accepts(app, generation);
+    if (result != SV_OK) return result;
+    sv_map_route_tiles(&app->route_tiles, visuals);
+    finish_route_run(app);
+    app->route = (SvMapRoute){0};
+    return SV_OK;
 }
 bool sv_app_supports_packet(const SvApp *app,unsigned char type)
 { return app && app->view.active && sv_protocol_supports_configured_packet(app->protocol,type); }
@@ -770,6 +841,7 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
        app->view.temporary.store_open||app->view.temporary.document_open||
        app->view.temporary.sell_pending||
        (app->view.direction.sequence&&!app->view.direction.targeting))return SV_BUSY;
+    if(target->cell_inspection&&!pointer&&action!=SV_TARGET_CANCEL)return SV_WAITING;
     bool start=action==SV_TARGET_START||action==SV_TARGET_LOOK||action==SV_TARGET_FRIENDLY;
     if(target->active&&target->manual&&action==SV_TARGET_DIRECTION){
         if(direction<1||direction>9)return SV_INVALID;
@@ -815,11 +887,9 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
                 if(!app->target_cancel_pending){app->target_cancel_pending=true;++target->epoch;++target->revision;}
                 publish(app,SV_PRESENT_INPUT,now(app),0,0);return SV_OK;
             }
-            target->active=target->pending=target->cursor_visible=false;target->cancelled=true;
-            ++target->epoch;++target->revision;++target->completion_sequence;
-            app->target_message_mode=false;app->view.notice[0]=0;
+            finish_target(app,true);
+            ++target->revision;app->view.notice[0]=0;
             app->view.message_topline_visible=false;
-            complete_direction_target(app);
             map_context(app);target_marker(app);
             (void)pump_direction(app,false,false);
             publish(app,SV_PRESENT_INPUT,now(app),target->completion_sequence,0);
@@ -921,6 +991,7 @@ SvResult sv_app_target_cell(SvApp *app,uint64_t generation,int x,int y,bool conf
 {
     SvResult result=accepts(app,generation);if(result!=SV_OK)return result;
     if(!app->view.target_interaction.active)return SV_STALE;
+    if(app->view.target_interaction.cell_inspection)return SV_WAITING;
     if(x==-1&&y==-1&&!confirm){
         app->target_pointer_active=app->target_pointer_confirm=false;
         map_context(app);target_marker(app);publish(app,SV_PRESENT_INPUT,now(app),0,0);return SV_OK;
@@ -936,7 +1007,10 @@ SvResult sv_app_target_cell(SvApp *app,uint64_t generation,int x,int y,bool conf
      * is otherwise coalesced, never queued once for every pixel crossed. */
     if(app->target_pointer_confirm)return SV_WAITING;
     if(app->target_pointer_active&&!confirm&&app->target_pointer_x==x&&app->target_pointer_y==y)return SV_OK;
-    if(!app->target_pointer_active)app->target_pointer_deadline=0;
+    if(!app->target_pointer_active){
+        app->target_pointer_deadline=0;
+        app->target_pointer_progress=false;
+    }
     app->target_pointer_active=true;app->target_pointer_confirm=confirm;
     app->target_pointer_x=x;app->target_pointer_y=y;
     /* Auto ignores motion. A click explicitly enters manual, keeping the
@@ -948,20 +1022,241 @@ SvResult sv_app_target_cell(SvApp *app,uint64_t generation,int x,int y,bool conf
     ++app->view.target_interaction.revision;map_context(app);target_marker(app);
     publish(app,SV_PRESENT_INPUT,now(app),0,0);return SV_OK;
 }
+SvResult sv_app_look_cell(SvApp *app,uint64_t generation,int x,int y)
+{
+    SvResult result=accepts(app,generation);if(result!=SV_OK)return result;
+    if(direction_input_busy(app)||app->view.direction.sequence)return SV_BUSY;
+    if(!target_cell_selectable(sv_session_map(app->session),x,y))return SV_WAITING;
+    result=sv_app_target_action(app,generation,SV_TARGET_LOOK,0);
+    if(result!=SV_OK)return result;
+    result=sv_app_target_cell(app,generation,x,y,true);
+    if(result==SV_OK){
+        app->view.target_interaction.cell_inspection=true;
+        ++app->view.target_interaction.revision;
+        publish(app,SV_PRESENT_INPUT,now(app),0,0);
+    }
+    return result;
+}
+static bool cell_look_awaiting_reply(const SvApp *app)
+{
+    const SvTargetInteractionView *target=&app->view.target_interaction;
+    return target->cell_inspection&&!target->pending&&app->target_pending_action==SV_TARGET_CONFIRM;
+}
+static SvResult target_pointer_failed(SvApp *app,const char *notice)
+{
+    app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+    if(app->view.target_interaction.cell_inspection){
+        finish_target(app,true);
+        ++app->view.target_interaction.revision;
+        target_topline(app,notice,strlen(notice));
+        map_context(app);target_marker(app);
+    }else
+        snprintf(app->view.notice,sizeof(app->view.notice),"%s",notice);
+    publish(app,SV_PRESENT_INPUT,now(app),0,0);
+    return SV_WAITING;
+}
+static const int grid_directions[3][3]={{7,8,9},{4,5,6},{1,2,3}};
+
+SvResult sv_app_cancel_route(SvApp *app, uint64_t generation)
+{
+    SvResult result = accepts(app, generation);
+    if (result == SV_OK) {
+        cancel_route(app);
+        if (app->pending_command_clear == SV_COMMAND_CLEAR_RUN) {
+            result = pump_command_clear(app);
+            if (result == SV_BACKPRESSURE) result = SV_OK;
+        }
+    }
+    return result;
+}
+
+SvResult sv_app_walk_to_cell(SvApp *app, uint64_t generation, int x, int y)
+{
+    SvResult result = accepts(app, generation);
+    if (result != SV_OK) return result;
+    if (!map_movement_available(app)) return SV_BUSY;
+    const SvMap *map = sv_session_map(app->session);
+    SvMapIndicator self = sv_map_indicator(map, SV_MAP_SELF);
+    if (!self.visible || !sv_map_cell(map, x, y)) return SV_WAITING;
+
+    SvMapRoute *route = &app->route;
+    if (x == self.x && y == self.y) {
+        cancel_route(app);
+        return SV_OK;
+    }
+    if (route->active && route->goal.x == x && route->goal.y == y) return SV_OK;
+    route->walk_only = route->running || route->stop_ping ||
+        app->pending_command_clear == SV_COMMAND_CLEAR_RUN;
+    if (!route->open_run) finish_route_run(app);
+    /* A new destination can replace the goal while the last step is in flight. */
+    route->goal = (SvMapRouteCell){x, y};
+    route->active = true;
+    app->keymap.prefix = 0;
+    return SV_OK;
+}
+
+static bool same_route_cell(SvMapRouteCell a, SvMapRouteCell b)
+{
+    return a.x == b.x && a.y == b.y;
+}
+
+static SvResult stop_route(SvApp *app, const char *reason)
+{
+    cancel_route(app);
+    if (reason) {
+        local_topline(app, reason, strlen(reason));
+        publish(app, SV_PRESENT_INPUT, now(app), 0, 0);
+    }
+    return SV_OK;
+}
+
+static SvResult brake_open_run(SvApp *app, uint64_t time_ms)
+{
+    SvMapRoute *route = &app->route;
+    SvResult result = sv_protocol_stop_run_and_ping(app->protocol, &route->stop_ping);
+    if (result != SV_OK) return result;
+    sv_session_ping_sent(app->session);
+    app->view.ping = sv_session_ping(app->session);
+    route->running = route->awaiting = route->open_run = false;
+    route->walk_only = true;
+    route->deadline = time_ms + 3000;
+    return SV_OK;
+}
+
+static SvResult tick_route(SvApp *app, uint64_t time_ms)
+{
+    enum { RUN_QUIET_MS = 750, WALK_TIMEOUT_MS = 3000 };
+    SvMapRoute *route = &app->route;
+    if (!route->active && !route->awaiting) return SV_OK;
+    if (!map_movement_available(app)) return stop_route(app, NULL);
+    if (app->change_pending || sv_protocol_pending(app->protocol) ||
+        app->pending_directional != SV_DIRECTIONAL_NONE ||
+        app->pending_command_clear != SV_COMMAND_CLEAR_NONE) return SV_WAITING;
+    if (route->stop_ping) return time_ms < route->deadline ? SV_WAITING :
+        stop_route(app, "Movement stopped.");
+
+    const SvMap *map = sv_session_map(app->session);
+    SvMapIndicator self = sv_map_indicator(map, SV_MAP_SELF);
+    if (!self.visible) {
+        finish_route_run(app);
+        *route = (SvMapRoute){0};
+        return SV_OK;
+    }
+    SvMapRouteCell here = {self.x, self.y};
+    /* A wraith or probability traveller can go through the planned barriers. */
+    bool can_run = !app->view.title.ghost && app->view.hud.blows.value < 254 &&
+        sv_protocol_supports_clear_actions(app->protocol);
+    if (route->running) {
+        if (!can_run) return stop_route(app, "Movement stopped.");
+        if (route->open_run && route->walk_only) return brake_open_run(app, time_ms);
+        int dx = route->expected.x - route->from.x, dy = route->expected.y - route->from.y;
+        int x = here.x - route->from.x, y = here.y - route->from.y;
+        int step_x = (dx > 0) - (dx < 0), step_y = (dy > 0) - (dy < 0);
+        int progress = dx ? x*step_x : y*step_y;
+        int length = dx ? abs(dx) : abs(dy);
+        if (progress < (int)route->progress || x != progress*step_x || y != progress*step_y ||
+            (!route->open_run && progress > length)) return stop_route(app, "Movement stopped.");
+        if (route->open_run && progress >= length) return brake_open_run(app, time_ms);
+        if (progress == length) {
+            finish_route_run(app);
+            return pump_command_clear(app);
+        }
+        /* A visible monster, darkness or exhausted energy can interrupt RUN.
+         * Some servers downgrade it to one WALK. Continue from the confirmed cell. */
+        if ((unsigned)progress > route->progress) {
+            route->progress = (unsigned)progress;
+            route->deadline = time_ms + RUN_QUIET_MS;
+        }
+        if (time_ms < route->deadline) return SV_WAITING;
+        if (route->open_run) return brake_open_run(app, time_ms);
+        route->walk_only = true;
+        finish_route_run(app);
+        return pump_command_clear(app);
+    } else if (route->awaiting) {
+        if (same_route_cell(here, route->from) && time_ms < route->deadline)
+            return SV_WAITING;
+        route->awaiting = false;
+        if (route->active && !same_route_cell(here, route->expected))
+            return stop_route(app, "Movement stopped.");
+    }
+    if (!route->active || same_route_cell(here, route->goal)) return stop_route(app, NULL);
+
+    /* On a fast connection, brake one cell early. Add space for delayed map
+     * updates and stop commands as RTT rises. At high RTT, only use runs
+     * with a natural stopping point. */
+    int rtt = app->view.ping.latest_ms;
+    if (rtt < app->view.ping.average_ms) rtt = app->view.ping.average_ms;
+    if (rtt < 0) rtt = 0;
+    unsigned brake_cells = rtt < 200 ? 1 + rtt/40 : 0;
+    SvMapRouteStep step;
+    if (!sv_map_route_next(map, &app->route_tiles, sv_session_levitating(app->session),
+                           here, route->goal, can_run && !route->walk_only, brake_cells, &step))
+        return stop_route(app, "No known path to that cell.");
+    int direction = grid_directions[step.next.y - here.y + 1][step.next.x - here.x + 1];
+    bool running = step.mode != SV_MAP_ROUTE_WALK;
+    SvResult result = sv_protocol_send_directional(app->protocol,
+        running ? SV_DIRECTIONAL_RUN : SV_DIRECTIONAL_WALK, direction);
+    if (result != SV_OK) return result;
+    route->from = here;
+    route->expected = step.end;
+    route->awaiting = true;
+    route->running = running;
+    route->open_run = step.mode == SV_MAP_ROUTE_RUN_OPEN;
+    route->progress = 0;
+    route->deadline = time_ms + (running ? RUN_QUIET_MS : WALK_TIMEOUT_MS);
+    return SV_OK;
+}
+static SvResult move_cell_look(SvApp *app,const SvTargetInteractionView *target)
+{
+    if(app->change_pending||sv_protocol_pending(app->protocol))return SV_WAITING;
+    int x=target->cell_x,y=target->cell_y;
+    int goal_x=app->target_pointer_x,goal_y=app->target_pointer_y;
+    unsigned char directions[SV_MAP_COLUMNS-1];
+    size_t count=0;
+    /* Each axis moves only toward the goal. The server may reject movement,
+     * so send Inspect only after it reports the selected coordinates. */
+    while(x!=goal_x||y!=goal_y){
+        int dx=(goal_x>x)-(goal_x<x),dy=(goal_y>y)-(goal_y<y);
+        directions[count++]=128+grid_directions[dy+1][dx+1];
+        x+=dx;y+=dy;
+    }
+    /* The server can silently drop a move onto an outer wall. An ordered
+     * pong distinguishes those missing replies from a slow connection. */
+    bool edge=goal_x==0||goal_x==SV_MAP_COLUMNS-1||goal_y==0||
+        goal_y==sv_map_rows(sv_session_map(app->session))-1;
+    SvResult result=sv_protocol_send_look_path(app->protocol,directions,count,edge?&app->look_edge_ping:NULL);
+    if(result!=SV_OK)return result;
+    if(edge){
+        sv_session_ping_sent(app->session);
+        app->view.ping=sv_session_ping(app->session);
+    }
+    app->look_steps_pending=count;
+    app->target_pointer_wait=app->target_pointer_progress=true;
+    app->target_pointer_from_x=target->cell_x;app->target_pointer_from_y=target->cell_y;
+    app->target_pointer_deadline=0;
+    return SV_OK;
+}
 static SvResult target_pointer_tick(SvApp *app,uint64_t time_ms)
 {
     SvTargetInteractionView *t=&app->view.target_interaction;
-    if(!app->target_pointer_active)return SV_WAITING;
     if(!t->active||app->view.request.pending||app->view.paused||app->quantity.active||app->quantity.completed||
        app->view.temporary.store_open||app->view.temporary.document_open||app->view.temporary.sell_pending){
-        app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
-        return SV_WAITING;
-    }
-    if(!target_cell_selectable(sv_session_map(app->session),app->target_pointer_x,app->target_pointer_y)){
-        app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+        if(t->cell_inspection)app->target_pointer_deadline=0;
+        else app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
         return SV_WAITING;
     }
     if(t->pending)return SV_WAITING;
+    if(cell_look_awaiting_reply(app)){
+        if(!app->target_pointer_deadline)app->target_pointer_deadline=time_ms+2000;
+        if(time_ms>=app->target_pointer_deadline)return target_pointer_failed(app,"Look response timed out.");
+        return SV_WAITING;
+    }
+    if(!app->target_pointer_active)return SV_WAITING;
+    if(!target_cell_selectable(sv_session_map(app->session),app->target_pointer_x,app->target_pointer_y)){
+        if(t->cell_inspection)return target_pointer_failed(app,"Cannot select that cell.");
+        app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+        return SV_WAITING;
+    }
     if(!t->manual){
         if(app->target_pointer_confirm)return target_action(app,app->view.generation,SV_TARGET_TOGGLE,0,true);
         app->target_pointer_active=false;return SV_WAITING;
@@ -972,17 +1267,15 @@ static SvResult target_pointer_tick(SvApp *app,uint64_t time_ms)
         if(!app->target_pointer_deadline)app->target_pointer_deadline=time_ms+2000;
         /* Wait for the explicit manual reset before navigating from server
          * coordinates. An earlier automatic description is not that reply. */
-        if(!app->target_manual_ready||(app->target_pointer_wait&&t->info.revision<=app->target_pointer_revision)){
+        bool moving=t->cell_inspection?app->look_steps_pending!=0:
+            t->info.revision<=app->target_pointer_revision;
+        if(!app->target_manual_ready||(app->target_pointer_wait&&moving)){
             if(time_ms<app->target_pointer_deadline)return SV_WAITING;
-            app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
-            snprintf(app->view.notice,sizeof(app->view.notice),"Target response timed out.");
-            publish(app,SV_PRESENT_INPUT,now(app),0,0);return SV_WAITING;
+            return target_pointer_failed(app,"Target response timed out.");
         }
         app->target_pointer_wait=false;
         if(!t->cell_valid||(app->target_pointer_progress&&t->cell_x==app->target_pointer_from_x&&t->cell_y==app->target_pointer_from_y)){
-            app->target_pointer_active=app->target_pointer_confirm=false;
-            snprintf(app->view.notice,sizeof(app->view.notice),"Cannot select that cell.");
-            publish(app,SV_PRESENT_INPUT,now(app),0,0);return SV_WAITING;
+            return target_pointer_failed(app,"Cannot select that cell.");
         }
     }
     if(!t->cursor_visible||!t->cell_valid)return SV_WAITING;
@@ -991,10 +1284,11 @@ static SvResult target_pointer_tick(SvApp *app,uint64_t time_ms)
     if(!dx&&!dy){
         bool confirm=app->target_pointer_confirm;
         app->target_pointer_active=app->target_pointer_confirm=false;
+        app->target_pointer_deadline=0;
         return confirm?target_action(app,app->view.generation,SV_TARGET_CONFIRM,0,true):SV_WAITING;
     }
-    static const int dirs[3][3]={{7,8,9},{4,5,6},{1,2,3}};
-    int direction=dirs[dy+1][dx+1];
+    if(t->cell_inspection)return move_cell_look(app,t);
+    int direction=grid_directions[dy+1][dx+1];
     uint64_t revision=t->info.revision;
     int from_x=t->cell_x,from_y=t->cell_y;
     SvResult result=target_action(app,app->view.generation,SV_TARGET_DIRECTION,direction,true);
@@ -1040,7 +1334,8 @@ SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
     map_context(app);target_marker(app);
     if(pointer!=SV_OK&&pointer!=SV_WAITING&&pointer!=SV_BUSY&&pointer!=SV_BACKPRESSURE)return pointer;
     /* Production frames can drain output without receiving another packet. */
-    if((app->view.direction.targeting||app->input_macro_size)&&app->view.target_interaction.pending) {
+    if((app->view.direction.targeting||app->input_macro_size||app->view.target_interaction.cell_inspection)&&
+       app->view.target_interaction.pending) {
         SvResult target=pump_target(app,false);
         if(target==SV_OK)publish(app,SV_PRESENT_INPUT,now(app),0,0);
         else if(target!=SV_WAITING&&target!=SV_BACKPRESSURE)return target;
@@ -1048,6 +1343,8 @@ SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
     SvResult direction=pump_direction(app,false,true);
     if(direction==SV_OK)publish(app,SV_PRESENT_REQUEST,now(app),app->view.direction.sequence,0);
     else if(direction!=SV_WAITING&&direction!=SV_BACKPRESSURE)return direction;
+    SvResult route = tick_route(app, time_ms);
+    if (route != SV_OK && route != SV_WAITING && route != SV_BACKPRESSURE) return route;
     SvMapEffects *effects=sv_session_map_effects(app->session);
     if(!effects)return SV_INVALID;
     uint64_t before=sv_map_effects_revision(effects);
@@ -1668,6 +1965,7 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
         SvTargetAction action;int direction=0;
         if(!key)return SV_WAITING;
         if(key==27||key=='q')action=SV_TARGET_CANCEL;
+        else if(target->cell_inspection)return SV_WAITING;
         else if(key=='p')action=SV_TARGET_TOGGLE;
         else if(!target->look&&(key=='t'||key=='5'))action=SV_TARGET_CONFIRM;
         else if(target->look&&key==(app->keymap.rogue?'x':'l'))action=SV_TARGET_CONFIRM;
@@ -1779,6 +2077,7 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
     SvResult result=accepts(app,generation);
     if(result!=SV_OK)return result;
     if(!bytes||!size||size>SV_PHYSICAL_BYTES)return SV_INVALID;
+    cancel_route(app);
     result=pump_gameplay_packets(app);
     if(result!=SV_OK)return result;
     if(app->input_macro_size) {
@@ -1931,6 +2230,11 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         ++step.processed;
         if (step.result != SV_OK) { fail_session(app, step.result); break; }
         if (change.location_changed) retire_location_context(app);
+        /* A full viewport redraw may have shifted the grid under the goal. */
+        if (decoded.kind == SV_CHANGE_MAP && decoded.map.row && decoded.map.y == 1) {
+            finish_route_run(app);
+            app->route = (SvMapRoute){0};
+        }
         if (decoded.kind == SV_CHANGE_MESSAGE && !app->message_history) {
             SvMessage message = decoded.message;
             message.sequence = change.message_occurrence;
@@ -1946,13 +2250,31 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         step.result=consume_messages(app,decoded.kind==SV_CHANGE_MESSAGE&&!decoded.message.local?&original:NULL);
         app->suppress_message_topline=false;
         if(step.result!=SV_OK){fail_session(app,step.result);break;}
-        if(decoded.kind==SV_CHANGE_TARGET&&decoded.target.length&&!message_option(app,"target_history")) {
+        bool cursor_hint=decoded.kind==SV_CHANGE_TARGET&&target_cursor_hint(&decoded.target);
+        if(cursor_hint&&app->look_steps_pending)--app->look_steps_pending;
+        if(decoded.kind==SV_CHANGE_PING&&app->look_edge_ping&&decoded.ping.id==app->look_edge_ping){
+            app->look_edge_ping=0;
+            if(app->look_steps_pending)(void)target_pointer_failed(app,"Cannot inspect that cell.");
+        }
+        if (decoded.kind == SV_CHANGE_PING && decoded.ping.id == app->route.stop_ping)
+            app->route.stop_ping = 0;
+        bool looked_at_cell=decoded.kind==SV_CHANGE_TARGET&&decoded.target.length&&!cursor_hint&&
+            cell_look_awaiting_reply(app)&&decoded.target.x==app->target_pointer_x+13&&
+            decoded.target.y==app->target_pointer_y+1;
+        if(decoded.kind==SV_CHANGE_TARGET&&decoded.target.length&&
+           (looked_at_cell||!message_option(app,"target_history"))) {
             /* put_str is an immediate presentation even without c_message_add.
              * It has no history occurrence and does not trigger message sinks. */
-            app->view.message_topline=(SvMessage){.local=true,.length=decoded.target.length};
-            memcpy(app->view.message_topline.bytes,decoded.target.bytes,decoded.target.length+1);
-            app->view.message_topline_visible=true;++app->view.message_topline_revision;
-            app->target_topline_revision=app->view.message_topline_revision;
+            target_topline(app,decoded.target.bytes,decoded.target.length);
+        }
+        if(looked_at_cell){
+            char *hint=strstr((char *)app->view.message_topline.bytes," [<dir>");
+            if(hint){
+                app->view.message_topline.length=hint-(char *)app->view.message_topline.bytes;
+                *hint=0;
+            }
+            finish_target(app,false);
+            ++app->view.target_interaction.revision;
         }
         SvMessageReactionContext reactions={
             .session=app->session,.generation=app->view.generation,.options=&app->message_options,
@@ -1966,7 +2288,7 @@ SvStep sv_app_step(SvApp *app, size_t budget)
             if (step.result == SV_EVENT_OVERFLOW) { fail_session(app, step.result); break; }
             step.result = SV_OK; /* Unowned confirms are discarded, as before macro wait. */
         }
-        if (decoded.kind == SV_CHANGE_NOOP ||
+        if (decoded.kind == SV_CHANGE_NOOP || decoded.kind == SV_CHANGE_LEVITATION_BONUS ||
             (decoded.kind==SV_CHANGE_TEMPORARY && decoded.temporary.kind==SV_TEMP_NONE)) continue;
         if (decoded.kind == SV_CHANGE_PAUSE) {
             if (app->view.paused) {

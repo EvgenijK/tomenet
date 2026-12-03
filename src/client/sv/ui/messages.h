@@ -16,7 +16,7 @@ SvMessagesUi *sv_messages_ui_create(void);
 void sv_messages_ui_destroy(SvMessagesUi *);
 void sv_messages_ui_reset(SvMessagesUi *);
 bool sv_messages_ui_draw(SvMessagesUi *,SvApp *,SDL_Renderer *,SvFont *,SvAppView,
-                         SDL_FRect panel,SDL_FRect map,float scale,bool obscured);
+                         SDL_FRect panel,SDL_FRect topline,float scale,bool obscured);
 /* SvRecall.open/query are explicit native input owners. This recipient runs
  * before overview/HUD/gameplay routing when Character is closed, consumes all history/query gestures,
  * and suspends for server request/pause while retaining the live parent. */

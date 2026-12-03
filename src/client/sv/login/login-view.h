@@ -27,4 +27,6 @@ typedef struct SvLoginView {
 } SvLoginView;
 
 void sv_login_view_prepare(SvLoginView *view, const SvPregame *pregame);
+/* A dialog can display the last overview after the transport has closed. */
+void sv_login_view_prepare_overview(SvLoginView *view, const SvPregame *pregame);
 #endif

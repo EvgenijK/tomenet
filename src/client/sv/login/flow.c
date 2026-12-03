@@ -437,6 +437,14 @@ static bool character_back_available(const SvLoginFlow *flow)
         !sv_login_creating_character(attempt->login) && sv_login_selected_character(attempt->login);
 }
 
+static const char *character_wait_reason(const SvLoginFlow *flow)
+{
+    if (!character_back_available(flow)) return NULL;
+    /* The server sends a quit reason without a dedicated cooldown status. */
+    const char *reason = sv_login_reason(flow->attempt.login);
+    return strstr(reason, "until your other character has timed out.") ? reason : NULL;
+}
+
 void sv_login_flow_poll(SvLoginFlow *flow)
 {
     SvBirthSnapshot birth_snapshot;
@@ -569,6 +577,13 @@ void sv_login_flow_poll(SvLoginFlow *flow)
                 }
                 /* Packet generation follows the character overlay, before birth
                  * or play setup. Retry gets a fresh copy of the global snapshot. */
+                const int self_marker_since[6] = {4, 7, 3, 0, 0, 0};
+                if (flow->options.live_map &&
+                    sv_visual_atleast(sv_login_version(flow->attempt.login), self_marker_since)) {
+                    /* Request the server's position marker on the live map.
+                     * The decoder strips it from cell colour. */
+                    sv_settings_option_set(&current, "highlight_player", true);
+                }
                 flow->attempt.session_error = sv_login_set_options(flow->attempt.login, &current);
                 /* The pre-PLAY server dispatcher accepts PLAY, not standalone
                  * OPTIONS. Retain effective values for the options embedded in
@@ -694,6 +709,7 @@ void sv_login_flow_poll(SvLoginFlow *flow)
             }
             flow->attempt.state = SV_SOCKET_REJECTED;
             SDL_snprintf(flow->attempt.failure_status, sizeof(flow->attempt.failure_status),
+                         character_wait_reason(flow) ? "%s" :
                          flow->attempt.play_started ? "%s  Escape exits." :
                          flow->options.retry_login_disabled && flow->attempt.character_name_rejected ?
                          "%s  Retry login is disabled; exiting." :
@@ -728,10 +744,10 @@ void sv_login_flow_poll(SvLoginFlow *flow)
                     flow->attempt.status = flow->attempt.save_failed ?
                         (flow->attempt.login_input.motd_complete ?
                          SV_STUB_LIVE_HANDOFF_SESSION_PASSWORD_STATUS :
-                         "Character confirmed. Password is session only. Read MOTD; press a key.") :
+                         "Character confirmed. Password is session only. Press any key or click to continue.") :
                         (flow->attempt.login_input.motd_complete ?
                          SV_STUB_LIVE_HANDOFF_STATUS :
-                         "Character confirmed. Read MOTD; press a key to continue.");
+                         "Character confirmed. Press any key or click to continue.");
                     if (sv_login_interaction_complete(&flow->attempt.login_input) &&
                         flow->attempt.pregame.phase == SV_PREGAME_LIVE_HANDOFF) {
                         flow->attempt.result = 0;
@@ -950,16 +966,19 @@ void sv_login_flow_destroy(SvLoginFlow *flow)
 }
 void sv_login_flow_view(const SvLoginFlow *flow, SvLoginFlowView *view)
 {
+    const char *character_wait = character_wait_reason(flow);
     *view = (SvLoginFlowView){.generation = flow->generation,
         .revision = flow->attempt.pregame.revision, .phase = flow->attempt.pregame.phase,
-        .status = flow->attempt.status, .failed = flow->attempt.state >= SV_SOCKET_DNS_ERROR,
-        .retry_available = flow->attempt.state >= SV_SOCKET_DNS_ERROR && !flow->attempt.play_started &&
+        .status = flow->attempt.status, .character_wait = character_wait,
+        .failed = flow->attempt.state >= SV_SOCKET_DNS_ERROR,
+        .retry_available = !character_wait && flow->attempt.state >= SV_SOCKET_DNS_ERROR && !flow->attempt.play_started &&
             !(flow->options.retry_login_disabled && flow->attempt.character_name_rejected),
         .character_back_available = character_back_available(flow),
         .text_input = flow->attempt.state == SV_SOCKET_READY && flow->attempt.login_input.ordinary_name_active,
-        .has_login = flow->attempt.login && flow->attempt.connection};
+        .has_login = flow->attempt.login && (flow->attempt.connection || character_wait)};
     if (!view->has_login) return;
-            sv_login_view_prepare(&view->characters, &flow->attempt.pregame);
+            if (character_wait) sv_login_view_prepare_overview(&view->characters, &flow->attempt.pregame);
+            else sv_login_view_prepare(&view->characters, &flow->attempt.pregame);
             /* Keep creation geometry while the server accepts the name. */
             view->characters.ordinary_name_entry = flow->attempt.login_input.ordinary_name_active ||
                 (flow->attempt.name_evidence.submitted && !flow->attempt.birth_started &&

@@ -787,15 +787,23 @@ bool __wrap_sv_endpoint_draw(SDL_Renderer *renderer,SvFont *font,const SvEndpoin
 {
     bool drawn=__real_sv_endpoint_draw(renderer,font,endpoint,view,metrics);
     if(drawn && character_back_case && !character_list_restored) {
-        if(!character_failure_seen && view->contact_failed && view->contact_status &&
+        if(view->contact_failed && view->contact_status &&
            strstr(view->contact_status,"until your other character has timed out")) {
-            character_failure_seen=true;
-            push_event(SDL_EVENT_KEY_DOWN,SDLK_ESCAPE);
-        } else if(character_failure_seen && view->login_view && view->login_view->overview) {
+            assert(view->character_wait && !view->retry_available);
+            assert(view->login_view && view->login_view->overview && view->login_view->count == 1);
+            assert(!strcmp(view->login_view->rows[0].name, "Hero"));
+            assert(view->login_view->free_slots[0] == 7);
+            if(!character_failure_seen) {
+                character_failure_seen=true;
+                SDL_Event held={.type=SDL_EVENT_KEY_DOWN};
+                held.key.key=SDLK_RETURN;held.key.repeat=true;
+                assert(SDL_PushEvent(&held));
+            } else push_event(SDL_EVENT_KEY_DOWN,SDLK_Q);
+        } else if(character_failure_seen && !view->contact_failed && view->login_view && view->login_view->overview) {
             character_list_restored=true;
             push_event(SDL_EVENT_KEY_DOWN,SDLK_Q);
         } else if(character_failure_seen && view->credentials) {
-            assert(!"Escape opened the credentials form instead of the character list");
+            assert(!"Dismissal opened the credentials form instead of the character list");
         }
     }
     if(drawn && getenv("SV_C015_PLAY_SILENT") && view->contact_failed &&
@@ -865,9 +873,14 @@ bool __wrap_sv_endpoint_draw(SDL_Renderer *renderer,SvFont *font,const SvEndpoin
         assert(!view->preparation_identity);
         /* Preparation must not tear down the MOTD owner before its user acts.
          * Wait through an identity-ready frame instead of replying on draw. */
-        if(getenv("SV_BIRTH_MOTD_GUARD") && (!capture_identity_ready ||
-           !native_birth_driver.motd_ready_frames++))return drawn;
-        native_birth_driver.motd_acknowledged=true;native_birth_key(SDLK_SPACE,0);
+        if (getenv("SV_BIRTH_MOTD_GUARD")) {
+            if (!capture_identity_ready || !native_birth_driver.motd_ready_frames++) return drawn;
+            SDL_Event click = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN};
+            click.button.button = SDL_BUTTON_RIGHT;
+            click.button.x = click.button.y = 5;
+            assert(SDL_PushEvent(&click));
+        } else native_birth_key(SDLK_SPACE, 0);
+        native_birth_driver.motd_acknowledged = true;
     }
     if(login && login->overview && !native_birth_driver.name_started) {
         native_birth_driver.name_started=true;
@@ -1860,7 +1873,7 @@ int main(int argc, char **argv)
 #ifdef SV_C011_TEST_WRAPPERS
     if (peer.mode == PEER_CHARACTER_BACK) {
         assert(character_failure_seen);
-        assert(character_list_restored && "Escape did not return to the character list");
+        assert(character_list_restored && "Q did not dismiss the notice and return to the character list");
         assert(result == 0 && outcome.phase == SV_PREGAME_OVERVIEW &&
                outcome.prior_generation && outcome.generation != outcome.prior_generation);
     }
@@ -2149,7 +2162,7 @@ int main(int argc, char **argv)
         assert(outcome.phase == SV_PREGAME_DISCONNECTED);
     } else if (peer.mode == PEER_CHARACTER_BACK) {
         assert(peer.choice_exact && peer.closed);
-        puts("SV Escape after character rejection returned to the overview");
+        puts("SV character wait notice dismissed to the overview");
     } else if(peer.mode<PEER_C011) {
         assert(result == 0 && !peer.choice_exact && peer.closed);
         assert(outcome.phase == SV_PREGAME_OVERVIEW);

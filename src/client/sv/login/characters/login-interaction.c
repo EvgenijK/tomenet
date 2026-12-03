@@ -33,11 +33,14 @@ static bool version_older(const int version[6], const int threshold[6])
     return version_newer(threshold, version);
 }
 
-static bool creation_availability(const SvLoginInteraction *input,
+static bool in_overview(const SvLoginInteraction *input)
+{
+    return input && input->login && sv_login_state(input->login) == SV_LOGIN_OVERVIEW;
+}
+
+static void creation_availability(const SvLoginInteraction *input,
                                   SvCreationAvailability *available)
 {
-    if (!input || !input->login || sv_login_state(input->login) != SV_LOGIN_OVERVIEW)
-        return false;
     const uint32_t *flags = sv_login_flags(input->login);
     const int *version = sv_login_version(input->login);
     uint32_t limits = flags[0], server = flags[3];
@@ -86,14 +89,15 @@ static bool creation_availability(const SvLoginInteraction *input,
         else if (mode & SV_MODE_DED_PVP) ++available->pvp_count;
         else ++available->ordinary_count;
     }
-    return true;
 }
 
 void sv_login_interaction_free_slots(const SvLoginInteraction *input,size_t free_slots[3])
 {
     memset(free_slots,0,3*sizeof(*free_slots));
+    /* The server's list and limits also describe the inactive overview. */
+    if (!input || !input->login || (!input->overview_seen && !in_overview(input))) return;
     SvCreationAvailability a;
-    if(!creation_availability(input,&a))return;
+    creation_availability(input, &a);
     size_t room=a.total_limit>sv_login_count(input->login)?a.total_limit-sv_login_count(input->login):0;
     size_t limits[]={a.baseline_ordinary_limit,a.iddc_supported?a.iddc_limit:0,a.pvp_supported?a.pvp_limit:0};
     size_t counts[]={a.ordinary_count,a.iddc_count,a.pvp_count};
@@ -106,8 +110,9 @@ void sv_login_interaction_free_slots(const SvLoginInteraction *input,size_t free
 
 bool sv_login_interaction_ordinary_available(const SvLoginInteraction *input)
 {
+    if (!in_overview(input)) return false;
     SvCreationAvailability available;
-    if (!creation_availability(input, &available)) return false;
+    creation_availability(input, &available);
     /* Baseline first-run state restricts exclusive E, not ordinary N. */
     return sv_login_count(input->login) < available.total_limit &&
            available.ordinary_count < available.baseline_ordinary_limit;
@@ -115,10 +120,10 @@ bool sv_login_interaction_ordinary_available(const SvLoginInteraction *input)
 
 uint32_t sv_login_interaction_exclusive_modes(const SvLoginInteraction *input)
 {
+    if (!in_overview(input) || input->first_run) return 0;
     SvCreationAvailability available;
-    if (!creation_availability(input, &available) || input->first_run ||
-        sv_login_count(input->login) >= available.total_limit)
-        return 0;
+    creation_availability(input, &available);
+    if (sv_login_count(input->login) >= available.total_limit) return 0;
     uint32_t modes = 0;
     if (available.iddc_supported && available.iddc_count < available.iddc_limit)
         modes |= SV_SFLAG0_DED_IDDC;
