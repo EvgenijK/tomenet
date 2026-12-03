@@ -54,50 +54,33 @@ static void sv_test_temporary_passive(void)
     const int modern[6] = {4,9,4,0,0,0};
     sv_test_page_does_not_create_message(modern);
     const unsigned char spell[20] = {48};
-    const unsigned char floor[2] = {49,7};
     const unsigned char sound[29] = {54};
-    const unsigned char newest[] = {145,255,255,255,255};
     const unsigned char page[] = {161};
     unsigned char party[31] = {165}; party[9] = 'A';
-    unsigned char inventory[34] = {175,'a'}; inventory[31] = 'B';
     const unsigned char account[] = {179,255,254};
     const unsigned char warning[] = {192};
     const unsigned char music[14] = {200};
-    const unsigned char ground[] = {201,1,0,1,'g','r','o','u','n','d',0};
-    unsigned char equipment[34] = {209,'a'}; equipment[14] = 'B';
-    const unsigned char secondary[] = {212,0,0,0,3};
     const unsigned char macro[] = {219};
 #define PASSIVE_FRAME(bytes, kind, text, value) \
     sv_test_temporary_passive_frame(modern, bytes, sizeof(bytes), kind, text, value)
     PASSIVE_FRAME(spell, SV_TEMP_NONE, "", 0);
-    PASSIVE_FRAME(floor, SV_TEMP_NONE, "", 0);
     PASSIVE_FRAME(sound, SV_TEMP_NONE, "", 0);
-    PASSIVE_FRAME(newest, SV_TEMP_NONE, "", 0);
     PASSIVE_FRAME(page, SV_TEMP_PAGE, "", 0);
     PASSIVE_FRAME(party, SV_TEMP_NONE, "", 0);
-    PASSIVE_FRAME(inventory, SV_TEMP_NONE, "", 0);
     PASSIVE_FRAME(account, SV_TEMP_ACCOUNT, "", -2);
     PASSIVE_FRAME(warning, SV_TEMP_WARNING, "", 0);
     PASSIVE_FRAME(music, SV_TEMP_NONE, "", 0);
-    PASSIVE_FRAME(ground, SV_TEMP_TEXT, "ground", 0);
-    PASSIVE_FRAME(equipment, SV_TEMP_NONE, "", 0);
-    PASSIVE_FRAME(secondary, SV_TEMP_NONE, "", 0);
     PASSIVE_FRAME(macro, SV_TEMP_MACRO_FAILURE, "", 0);
 #undef PASSIVE_FRAME
     /* Exact legacy branch edges with externally specified wire widths. */
     const int old[6] = {4,4,4,2,0,0};
-    const int before_wide[6] = {4,8,1,0,0,9};
     const int music_three[6] = {4,8,1,2,0,0};
-    const unsigned char old_newest[] = {145,255};
     const unsigned char old_sound[] = {54,4};
     const unsigned char old_music[] = {200,1,2,80};
     const unsigned char three_music[] = {200,1,2,3,80};
-    unsigned char old_inventory[22] = {175,'a'}; old_inventory[20] = 'B';
-    sv_test_temporary_passive_frame(before_wide, old_newest, sizeof(old_newest), SV_TEMP_NONE, "", 0);
     sv_test_temporary_passive_frame(old, old_sound, sizeof(old_sound), SV_TEMP_NONE, "", 0);
     sv_test_temporary_passive_frame(old, old_music, sizeof(old_music), SV_TEMP_NONE, "", 0);
     sv_test_temporary_passive_frame(music_three, three_music, sizeof(three_music), SV_TEMP_NONE, "", 0);
-    sv_test_temporary_passive_frame(old, old_inventory, sizeof(old_inventory), SV_TEMP_NONE, "", 0);
     /* An unterminated bounded target field is malformed, not a new packet. */
     unsigned char malformed[259]; memset(malformed, 'X', sizeof(malformed));
     malformed[0] = 53; malformed[1] = 1; malformed[2] = 2;

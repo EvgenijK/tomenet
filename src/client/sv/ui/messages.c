@@ -125,6 +125,26 @@ static bool glyph_run(SvMessagesUi *u,const MessageVisual *v,size_t begin,size_t
 }
 static bool glyph_line(SvMessagesUi *u,const MessageVisual *v,size_t begin,size_t end,float x,float y)
 {return glyph_run(u,v,begin,end,x,y,u->cell_width,u->cell_height);}
+static bool draw_message_input(SvMessagesUi *u, SDL_FRect bar, const SvMessageInputView *input)
+{
+    const int width = u->panel_cell_width, height = u->panel_cell_height;
+    const float x = bar.x + 12*u->scale, y = bar.y + (bar.h - height)/2;
+    MessageVisual prompt = {.glyph = {':'}, .colour = {11}};
+    if (!glyph_run(u, &prompt, 0, 1, x, y, width, height)) return false;
+    int columns = (int)((bar.w - 24*u->scale)/width) - 2;
+    if (columns < 1) return true;
+
+    MessageVisual draft;
+    memcpy(draft.glyph, input->text, input->length);
+    memset(draft.colour, 1, input->length);
+    size_t first = input->cursor < (size_t)columns ? 0 : input->cursor - columns + 1;
+    size_t end = SDL_min(input->length, first + columns);
+    float start = x + 2*width;
+    SDL_FRect caret = {start + (input->cursor - first)*width, y + height,
+        width, SDL_max(1, u->scale)};
+    return glyph_run(u, &draft, first, end, start, y, width, height) &&
+        fill(u->renderer, caret, (SDL_Color){228,196,83,255});
+}
 /* Feedback contains the player's encoded query, not UTF-8 or colour tokens. */
 static bool query_feedback(SvMessagesUi *u)
 {
@@ -408,7 +428,9 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
         u->layout.topline=bar;
         if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND)||!fill(r,bar,(SDL_Color){4,7,6,184})||
            !fill(r,(SDL_FRect){bar.x,bar.y+bar.h-scale,bar.w,scale},(SDL_Color){153,126,66,158}))return false;
-        if(v.message_topline_visible||prompt||v.map_interaction.locate){
+        if(v.message_input.active&&!suspended(v)) {
+            if(!draw_message_input(u,bar,&v.message_input))return false;
+        }else if(v.message_topline_visible||prompt||v.map_interaction.locate){
             const char *source=(const char*)v.message_topline.bytes;
             uint64_t revision=UINT64_MAX-v.message_topline_revision;
             static const char locate_help[]="Directions examine panels | Space / Esc close";

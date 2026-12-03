@@ -1,5 +1,8 @@
 #include "ui/native-map.h"
+#include "ui/document.h"
 #include "ui/cursor.h"
+#include "ui/item-lists.h"
+#include "ui/message-text.h"
 #include "login/ui/scale.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,6 +34,8 @@ struct SvNativeMap {
     SvResult request_result;
     SvTargetLayout target;
     SvActivityMenu activity;
+    SvItemLists items;
+    SvNativeItemSelector item_selector;
 };
 static bool flag(const SvSettingsOptions *o,const char *name)
 { int slot=sv_settings_option_slot(name);return o&&slot>=0&&o->values[slot]; }
@@ -57,6 +62,8 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
     n->map_renderer=sv_map_renderer_create();n->overview=sv_overview_ui_create();n->messages=sv_messages_ui_create();
     if(!n->map_renderer||!n->overview||!n->messages){sv_native_map_destroy(n);return NULL;}
     n->preferences=sv_hud_preferences(config,options);
+    n->items.show_weights=flag(options,"show_weights");
+    n->items.show_newest=flag(options,"show_newest");
     n->filter=sv_resource_filter(config->pcf_filter,SV_RESOURCE_NEAREST);
     memcpy(n->palette,config->palette,sizeof(n->palette));n->font_generation=1;n->focused=true;
     if(!sv_app_map_effects(app)){sv_native_map_destroy(n);return NULL;}
@@ -65,6 +72,7 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
 void sv_native_map_reset(SvNativeMap *n)
 {
     if (!n) return;
+    sv_document_draw_reset(n->renderer);
     sv_map_renderer_reset(n->map_renderer);
     sv_overview_ui_reset(n->overview);
     sv_graphics_reset_renderer(n->graphics);
@@ -73,6 +81,8 @@ void sv_native_map_reset(SvNativeMap *n)
     n->target.valid = false;
     n->activity.open = false;
     n->movement_layout_valid = false;
+    n->items.layout_valid = false;
+    memset(&n->item_selector,0,sizeof(n->item_selector));
     n->walk_click_generation = 0;
 }
 void sv_native_map_destroy(SvNativeMap *n)
@@ -190,9 +200,22 @@ static bool target_draw(SvNativeMap *n,SvAppView v)
 static bool map_actions_available(const SvNativeMap *n, SvAppView view)
 {
     return n->focused && view.active && view.generation == n->hud.generation &&
-        view.context == SV_CONTEXT_GAME && !target_suspended(view) &&
+        view.context == SV_CONTEXT_GAME && !target_suspended(view) && !view.message_input.active &&
         !view.quantity_completed && !view.direction.sequence && !view.target_interaction.pending &&
-        !view.map_interaction.pending && !n->hud.character_open && !sv_messages_ui_open(n->messages);
+        !view.map_interaction.pending && !n->hud.character_open && !sv_messages_ui_open(n->messages) &&
+        n->items.page.kind == SV_ITEM_LIST_CLOSED;
+}
+static bool items_suspended(SvAppView view)
+{
+    return !view.active || view.context != SV_CONTEXT_GAME || view.paused || view.request.pending ||
+        view.direction.sequence || view.quantity_active || view.quantity_completed ||
+        view.temporary.store_open || view.temporary.sell_pending || view.temporary.document_open ||
+        view.map_interaction.pending || view.target_interaction.active || view.target_interaction.pending;
+}
+static bool items_available(const SvNativeMap *n, SvAppView view)
+{
+    return n->focused && !items_suspended(view) &&
+        !n->hud.character_open && !sv_messages_ui_open(n->messages);
 }
 static SDL_FRect activity_row(SvActivityMenu menu, int index, float scale)
 {
@@ -237,7 +260,11 @@ static bool activity_menu_draw(SvNativeMap *n, SvAppView view)
  * are presentation state, never server messages or file/history sink input. */
 static bool notice(SvNativeMap *n,const char *value,float scale,float y)
 {
-    size_t length=strlen(value),begin=0;float width=SDL_max(1,n->geometry.bounds.w-16);
+    SvMessage encoded={.length=strlen(value)};
+    memcpy(encoded.bytes,value,encoded.length);
+    SvMessageText display=sv_message_text(&encoded);
+    value=display.text;
+    size_t length=display.length,begin=0;float width=SDL_max(1,n->geometry.bounds.w-16);
     while(begin<length){size_t end=begin;char part[160];int w,h;
         do{++end;memcpy(part,value+begin,end-begin);part[end-begin]=0;
             if(!sv_font_measure(n->text_font,part,12,scale,&w,&h,false))return false;
@@ -265,7 +292,10 @@ static bool foreground(void *context,SvAppView view)
         sv_overview_ui_draw(n->overview,n->app,n->renderer,n->text_font,n->map_font,
             n->graphics,view,ui_scale,n->filter);
     return overview&&sv_messages_ui_draw(n->messages,n->app,n->renderer,n->text_font,view,panel,n->topline,ui_scale,n->hud.character_open)&&
-        target_draw(n,view)&&activity_menu_draw(n,view);
+        target_draw(n,view)&&activity_menu_draw(n,view)&&
+        sv_item_lists_draw(&n->items,n->app,view,n->renderer,n->text_font,n->hud.shortcut,ui_scale,
+            items_available(n,view),items_suspended(view))&&
+        sv_item_selector_draw(&n->item_selector,n->app,view,n->renderer,n->text_font,ui_scale);
 }
 static bool draw_scene(void *context,SvAppView view)
 {
@@ -279,6 +309,8 @@ static bool draw_scene(void *context,SvAppView view)
     /* Overview lays out its own feedback band; other map contexts retain the
      * ordinary notice owner. Do not paint through the overview title. */
     if(view.notice[0]&&!view.map_interaction.overview&&!view.target_interaction.active&&!view.direction.active&&
+       !view.temporary.document_open&&!view.message_input.active&&view.item_selector.phase==SV_ITEM_SELECT_CLOSED&&
+       n->items.page.kind==SV_ITEM_LIST_CLOSED&&
        !notice(n,view.notice,scale,n->geometry.bounds.y+8+(view.paused?24*scale:0)))return false;
     if(view.paused) {
         SDL_Surface *s=sv_font_render_surface(n->text_font,"Paused - press a key to continue",12,
@@ -297,7 +329,8 @@ bool sv_native_map_draw(void *context,SvAppView view)
     bool ok=draw_scene(context,view);
     n->movement_layout_valid=ok;
     bool input_prompt=view.paused || view.request.pending || view.direction.active || view.quantity_active ||
-        view.temporary.store_open || view.temporary.document_open || view.temporary.sell_pending;
+        view.temporary.store_open || view.temporary.document_open || view.temporary.sell_pending ||
+        view.message_input.active||view.item_selector.phase!=SV_ITEM_SELECT_CLOSED||n->items.page.kind!=SV_ITEM_LIST_CLOSED;
     sv_cursor_wait(n->renderer,!input_prompt && (view.quantity_completed || view.direction.ready ||
         view.map_interaction.pending||view.target_interaction.pending));
     sv_cursor_end(n->renderer);
@@ -440,7 +473,8 @@ static void sync_direction_blocker(SvNativeMap *n,SvAppView view)
 {
     if(view.active)
         (void)sv_app_set_direction_blocked(n->app,view.generation,
-            n->hud.character_open||sv_messages_ui_open(n->messages));
+            n->hud.character_open||sv_messages_ui_open(n->messages)||
+            n->items.page.kind!=SV_ITEM_LIST_CLOSED);
 }
 static bool movement_click(SvNativeMap *n, SvAppView view, SDL_MouseButtonEvent button, bool first_click)
 {
@@ -483,7 +517,28 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         event->type == SDL_EVENT_WINDOW_RESIZED || event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
         event->type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED ||
         event->type == SDL_EVENT_WINDOW_HIDDEN || event->type == SDL_EVENT_WINDOW_MINIMIZED;
-    if (layout_changed) n->movement_layout_valid = false;
+    if (layout_changed) {
+        n->movement_layout_valid = false;
+        n->items.layout_valid = false;
+        n->hud.document.bounds=(SDL_FRect){0};
+        memset(&n->item_selector,0,sizeof(n->item_selector));
+    }
+    bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
+        event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
+    if(view.message_input.active&&!target_suspended(view)) {
+        n->walk_click_generation=0;
+        n->activity.open=false;
+        return pointer;
+    }
+    if (sv_item_selector_pointer(&n->item_selector,n->app,view,n->renderer,event)) return true;
+    if (sv_item_lists_event(&n->items,n->app,view,n->renderer,event,items_available(n,view),
+                           !n->focused||items_suspended(view))) {
+        sync_direction_blocker(n,view);
+        (void)sv_app_cancel_map_entry(n->app,view.generation);
+        (void)sv_app_cancel_route(n->app,view.generation);
+        (void)sv_app_map_hover(n->app,view.generation,0,0,false);
+        return true;
+    }
     bool map_actions = map_actions_available(n, view);
     bool first_click = n->walk_click_generation == view.generation &&
         n->walk_click_epoch == view.map_interaction.epoch;
@@ -496,8 +551,13 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         n->activity.open = false;
     bool movement_allowed = map_actions && !n->activity.open;
     if (activity_menu_event(n, view, event)) return true;
-    bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
-        event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
+    if(n->focused&&sv_document_scroll_event(&n->hud.document,n->app,view,n->renderer,
+        event,&n->request_result))return true;
+    if(view.temporary.document_open&&pointer) {
+        if(view.request.pending)
+            (void)sv_hud_request_event(&n->hud,n->app,n->renderer,event,&n->request_result);
+        return true;
+    }
     if(view.direction.active){
         /* The topline takes direction keys and keeps map controls suspended. */
         if(!pointer)return false;
@@ -561,6 +621,7 @@ SvResult sv_native_map_tick(SvNativeMap *n,uint64_t now)
         if(sv_map_effects_sound(e,&sound,true)!=SV_OK)return SV_INVALID;
     }
     SvAppView view=sv_app_view(n->app);
+    sv_item_lists_sync(&n->items,n->app,view);
     sync_direction_blocker(n,view);
     return sv_app_tick_map(n->app,view.generation,now);
 }
@@ -568,6 +629,7 @@ const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *n){return n?
 const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *n){return n?sv_overview_ui_layout(n->overview):NULL;}
 const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *n){return n?&n->hud.request:NULL;}
 const SvTargetLayout *sv_native_map_target_layout(const SvNativeMap *n){return n?&n->target:NULL;}
+const SvItemLists *sv_native_map_item_lists(const SvNativeMap *n){return n?&n->items:NULL;}
 
 bool sv_native_map_message_text_input(const SvNativeMap *n)
 {

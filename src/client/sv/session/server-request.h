@@ -30,6 +30,6 @@ typedef struct {
 typedef struct {
     uint64_t store_sequence, document_sequence;
     bool store_open, document_open, sell_pending;
-    char store_text[256], document_text[256];
+    char store_text[256];
 } SvTemporarySurfaces;
 #endif

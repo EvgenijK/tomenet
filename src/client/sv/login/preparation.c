@@ -26,6 +26,11 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
         (flow->options.preferences && !p->application) ||
         sv_app_open(p->app,sv_login_version(flow->attempt.login))!=SV_OK) goto fail;
     uint64_t app_generation=sv_app_view(p->app).generation;
+    if(sv_app_expect_startup_ins(p->app,app_generation)!=SV_OK)goto fail;
+    /* SERVERDETAILS sends the feature words in the reverse of live SFLAGS. */
+    const uint32_t *login_flags=sv_login_flags(flow->attempt.login);
+    const uint32_t live_flags[4]={login_flags[3],login_flags[2],login_flags[1],login_flags[0]};
+    if(sv_app_set_server_flags(p->app,app_generation,live_flags)!=SV_OK)goto fail;
     if(flow->options.message_history &&
        sv_app_set_message_history(p->app,flow->options.message_history)!=SV_OK)goto fail;
     if (sv_app_set_character_setup(p->app,app_generation,
@@ -435,6 +440,8 @@ SvResult sv_preparation_poll(SvSessionPreparation *p)
             setup->classes[identity.class_id].title,setup->trait_count?setup->traits[identity.trait].title:NULL,
             setup->races[identity.race].title);
         if(!p->inscriptions)return SV_NO_MEMORY;
+        SvResult attached=sv_app_set_startup_ins(p->app,p->view.app_generation,p->inscriptions);
+        if(attached!=SV_OK)return attached;
         p->view.profile_ready=true;
     }
     p->view.presentation=sv_app_view(p->app);

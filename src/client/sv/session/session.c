@@ -27,6 +27,8 @@ struct SvSession {
     SvKeyRequest request;
     uint64_t request_sequence;
     unsigned directions_pending;
+    SvServerRequest item_requests[32];
+    size_t item_request_head, item_request_count;
     SvMessage pending[SV_MESSAGE_PENDING];
     size_t head, count;
     uint64_t sequence;
@@ -45,14 +47,19 @@ struct SvSession {
     uint16_t levitation_columns;
     bool timed_levitation;
     SvInventoryRevision inventory_revision;
+    SvItems *items;
     SvTemporaryData temporary_data;
     SvTemporarySurfaces temporary;
+    SvDocument document;
     SvTargetInfo target;
 };
 SvSession *sv_session_create(void)
 {
     SvSession *session = calloc(1, sizeof(SvSession));
-    if (session) for (size_t i = 0; i < 60; ++i) session->ping.samples[i] = -1;
+    if (!session) return NULL;
+    session->items = sv_items_create();
+    if (!session->items) { free(session); return NULL; }
+    for (size_t i = 0; i < 60; ++i) session->ping.samples[i] = -1;
     return session;
 }
 void sv_session_destroy(SvSession *s)
@@ -60,6 +67,7 @@ void sv_session_destroy(SvSession *s)
     if (!s) return;
     sv_map_destroy(s->map);sv_map_effects_destroy(s->effects);sv_overview_destroy(s->overview);
     free(s->character_setup);
+    sv_items_destroy(s->items);
     free(s);
 }
 SvResult sv_session_configure_map(SvSession *s,uint64_t generation,int rows,const int version[6])
@@ -74,6 +82,10 @@ SvResult sv_session_configure_map(SvSession *s,uint64_t generation,int rows,cons
     s->map=map;s->effects=effects;s->overview=overview;s->map_generation=generation;return SV_OK;
 }
 const SvMap *sv_session_map(const SvSession *s){return s?s->map:NULL;}
+const SvDocument *sv_session_document(const SvSession *s)
+{return s&&s->temporary.document_open?&s->document:NULL;}
+void sv_session_document_requested(SvSession *s,int32_t first,bool searching)
+{sv_document_requested(&s->document,first,searching);}
 SvOverview *sv_session_overview(SvSession *s){return s?s->overview:NULL;}
 SvMapEffects *sv_session_map_effects(SvSession *s){return s?s->effects:NULL;}
 bool sv_session_map_direct(const SvSession *s,int x,int y,SvMapCell *out)
@@ -427,12 +439,41 @@ SvResult sv_session_peek_message(const SvSession *s, SvMessage *message)
 }
 SvMessages sv_session_messages(const SvSession *s) { return s->messages; }
 SvTargetInfo sv_session_target(const SvSession *s) { return s?s->target:(SvTargetInfo){0}; }
+void sv_session_enable_bags(SvSession *s, bool enabled)
+{ if (s) sv_items_enable_bags(s->items, enabled); }
+const SvItems *sv_session_items(const SvSession *s)
+{ return s ? s->items : NULL; }
+SvResult sv_session_assign_newest(SvSession *s, int slot)
+{ return s ? sv_items_assign_newest(s->items, slot) : SV_INVALID; }
 
 SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
 {
     SvStatus status = sv_session_status(s);
     SvSessionChange applied = {.result = SV_OK, .status = {status, status}};
     switch (change->kind) {
+    case SV_CHANGE_ITEM: {
+        const SvItemUpdate *update = &change->item;
+        if (update->kind == SV_ITEM_FLOOR_DESCRIPTION && update->floor.name[0]) {
+            const SvFloorItem *floor = &update->floor;
+            if (sv_items_revision(s->items) == UINT64_MAX) {
+                applied.result = SV_EVENT_OVERFLOW; break;
+            }
+            SvMessage message = {.local = true};
+            int length = snprintf((char *)message.bytes, sizeof(message.bytes),
+                "%sYou %s %s%s%s.", floor->crossmode ? "\377D" : "",
+                floor->cant_see ? "feel" : "see", floor->name,
+                floor->on_pile ? " on a pile" : "", floor->cant_see ? " here" : "");
+            if (length < 0 || (size_t)length >= sizeof(message.bytes)) {
+                applied.result = SV_INVALID; break;
+            }
+            message.length = (size_t)length;
+            applied.result = apply_message(s, &message);
+            if (applied.result != SV_OK) break;
+            applied.message_occurrence = s->messages.revision;
+        }
+        applied.result = sv_items_apply(s->items, update);
+        break;
+    }
     case SV_CHANGE_TARGET: {
         const SvTargetInfo *target=&change->target;
         if(target->length>=sizeof(target->bytes) || target->bytes[target->length] ||
@@ -518,6 +559,7 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         if(applied.result==SV_OK && change->hud.field==SV_HUD_DEPTH) {
             if(new_location) {
                 replace_world_map(s);
+                sv_items_leave_floor(s->items);
                 s->target=(SvTargetInfo){.revision=s->target.revision};
                 applied.location_changed=true;
             }
@@ -550,6 +592,19 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
         break;
     }
     case SV_CHANGE_KEY_REQUEST:
+        if (change->request.kind == SV_REQUEST_ITEM) {
+            size_t capacity = sizeof(s->item_requests) / sizeof(s->item_requests[0]);
+            if (s->item_request_count == capacity || s->request_sequence == UINT64_MAX) {
+                applied.result = SV_EVENT_OVERFLOW;
+                break;
+            }
+            size_t tail = (s->item_request_head + s->item_request_count) % capacity;
+            s->item_requests[tail] = change->request;
+            s->item_requests[tail].pending = 1;
+            s->item_requests[tail].sequence = ++s->request_sequence;
+            ++s->item_request_count;
+            break;
+        }
         if (change->request.kind == SV_REQUEST_DIRECTION) {
             /* The request has no payload. Counting occurrences preserves
              * their order without occupying the generic request slot. */
@@ -624,19 +679,27 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
             }
             s->temporary.sell_pending=true;break;
         case SV_TEMP_DOCUMENT_OPEN:
-            if(!s->temporary.document_open) {
-                if(s->temporary.document_sequence==UINT64_MAX){applied.result=SV_EVENT_OVERFLOW;break;}
-                ++s->temporary.document_sequence;
-            }
+            if(s->temporary.document_sequence==UINT64_MAX){applied.result=SV_EVENT_OVERFLOW;break;}
+            ++s->temporary.document_sequence;
             s->temporary.document_open=true;
-            memcpy(s->temporary.document_text,change->temporary.text,sizeof(s->temporary.document_text));
-            s->temporary.document_text[sizeof(s->temporary.document_text)-1]=0;
+            sv_document_begin(&s->document,sv_map_rows(s->map));
+            break;
+        case SV_TEMP_DOCUMENT_LINE:
+            if(s->temporary.document_open)
+                sv_document_line(&s->document,change->temporary.document_total,change->temporary.value,
+                    change->temporary.document_attr,change->temporary.text);
+            break;
+        case SV_TEMP_DOCUMENT_POSITION:
+            if(s->temporary.document_open)sv_document_position(&s->document,change->temporary.value);
             break;
         default:break;
         }
         break;
     case SV_CHANGE_NOOP:
-        if(change->batch_end)reset_map_redraw(s);
+        if(change->batch_end) {
+            reset_map_redraw(s);
+            sv_items_boundary(s->items);
+        }
         break;
     case SV_CHANGE_CONFIRM:
     case SV_CHANGE_PAUSE:
@@ -692,6 +755,20 @@ SvResult sv_session_complete_request(SvSession *s, uint64_t sequence)
     s->request = (SvKeyRequest){0};
     return SV_OK;
 }
+SvServerRequest sv_session_item_request(const SvSession *s)
+{
+    return s && s->item_request_count ? s->item_requests[s->item_request_head] :
+        (SvServerRequest){0};
+}
+SvResult sv_session_complete_item_request(SvSession *s, uint64_t sequence)
+{
+    if (!s || !s->item_request_count ||
+        s->item_requests[s->item_request_head].sequence != sequence) return SV_STALE;
+    size_t capacity = sizeof(s->item_requests) / sizeof(s->item_requests[0]);
+    s->item_request_head = (s->item_request_head + 1) % capacity;
+    --s->item_request_count;
+    return SV_OK;
+}
 SvResult sv_session_consume_request_abort(SvSession *s, uint64_t sequence)
 {
     if (!s->request.pending || s->request.sequence != sequence) return SV_STALE;
@@ -705,7 +782,8 @@ SvResult sv_session_close_temporary(SvSession *s,uint64_t sequence,bool document
     if(!s)return SV_CLOSED;
     if(document) {
         if(!s->temporary.document_open||s->temporary.document_sequence!=sequence)return SV_STALE;
-        s->temporary.document_open=false;s->temporary.document_text[0]=0;
+        s->temporary.document_open=false;
+        s->document=(SvDocument){0};
     } else {
         if(!s->temporary.store_open||s->temporary.store_sequence!=sequence)return SV_STALE;
         s->temporary.store_open=s->temporary.sell_pending=false;s->temporary.store_text[0]=0;

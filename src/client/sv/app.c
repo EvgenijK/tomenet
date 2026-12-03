@@ -1,5 +1,7 @@
 #include "app.h"
 #include "protocol/protocol.h"
+#include "protocol/items.h"
+#include "settings/item-inscription.h"
 #include "input/key-encoding.h"
 #include "input/map-route.h"
 #include "session/message-policy.h"
@@ -20,6 +22,8 @@ typedef struct {
     unsigned progress;
     bool active, awaiting, running, open_run, walk_only;
 } SvMapRoute;
+typedef struct { uint64_t revision; int slot; } SvStartupInsRequest;
+enum { SV_STARTUP_INS_REQUESTS = SV_ITEM_TOTAL + SV_ITEM_SLOT_COUNT * SV_ITEM_SLOT_COUNT };
 struct SvApp {
     bool change_pending;
     SvChange pending_change;
@@ -38,6 +42,10 @@ struct SvApp {
     SvInputRouter input;
     SvInputBindings bindings;
     const SvPreferences *input_preferences;
+    const SvStartupIns *startup_ins;
+    bool startup_ins_waiting;
+    SvStartupInsRequest startup_ins_requests[SV_STARTUP_INS_REQUESTS];
+    size_t startup_ins_at, startup_ins_count;
     unsigned char input_macro[5];
     size_t input_macro_at, input_macro_size;
     uint64_t input_macro_request;
@@ -63,8 +71,14 @@ struct SvApp {
     SvDirectionalAction pending_directional;
     int pending_directional_value;
     SvCommandClearAction pending_command_clear;
+    char pending_message[SV_MESSAGE_BYTES];
+    SvItemChatMode item_chat_mode;
+    SvTextField message_editor;
     SvQuantity quantity;
     SvServerRequestInput server_input;
+    SvItemSelector item_selector;
+    int item_chemical_bag;
+    SvDocumentInput document_input;
     SvCommand command;
     bool command_pending, master_commands;
     SvPresentationObserver observer;
@@ -83,6 +97,9 @@ struct SvApp {
 static SvResult accepts(const SvApp *app, uint64_t generation);
 static void fail_session(SvApp *, SvResult);
 static SvResult pump_input_macro(SvApp *app);
+static SvResult pump_document(SvApp *app);
+static SvResult pump_item_selector(SvApp *app,bool allow_reply);
+static SvResult refresh_item_selector(SvApp *app,bool allow_reply);
 static bool message_option(const SvApp *app,const char *name)
 {
     int slot=sv_settings_option_slot(name);
@@ -100,6 +117,7 @@ static void message_topline(SvApp *app,const SvMessage *message)
     size_t offset=message->length>=2 && message->bytes[0]==255 && message->bytes[1]==255?2:0;
     if((offset && message_option(app,"topline_first")) || message_option(app,"topline_no_msg") ||
        app->view.request.pending || app->view.direction.active || app->quantity.active ||
+       app->item_selector.view.phase != SV_ITEM_SELECT_CLOSED ||
        app->view.paused)return;
     app->view.message_topline_visible=false;
     app->view.message_topline=(SvMessage){0};
@@ -236,6 +254,8 @@ static bool direction_input_busy(const SvApp *app)
 {
     const SvTemporarySurfaces *temporary=&app->view.temporary;
     return app->view.paused || app->view.request.pending || app->quantity.active ||
+        app->view.message_input.active ||
+        app->item_selector.view.phase != SV_ITEM_SELECT_CLOSED ||
         app->quantity.completed || temporary->store_open || temporary->document_open ||
         temporary->sell_pending || app->map_input.view.overview || app->map_input.view.locate ||
         app->map_input.view.pending || app->view.target_interaction.active ||
@@ -279,7 +299,9 @@ static void map_context(SvApp *app)
        app->view.temporary.document_open||app->view.temporary.sell_pending)
         app->keymap.prefix=0;
     if(app->view.request.pending)return;
-    SvInputContext context=app->view.target_interaction.active?
+    SvInputContext context=app->item_selector.view.phase != SV_ITEM_SELECT_CLOSED?
+        SV_CONTEXT_ITEM_SELECTION:
+        app->view.target_interaction.active?
         (app->view.target_interaction.look?SV_CONTEXT_LOOK:SV_CONTEXT_TARGET):
         app->map_input.view.overview?SV_CONTEXT_OVERVIEW:
         (app->map_input.view.locate || (app->map_input.view.pending &&
@@ -319,6 +341,11 @@ static SvResult pump_command_clear(SvApp *app)
 }
 static SvResult pump_gameplay_packets(SvApp *app)
 {
+    if (app->pending_message[0]) {
+        SvResult sent = sv_protocol_send_message(app->protocol, app->pending_message);
+        if (sent != SV_OK) return sent;
+        app->pending_message[0] = 0;
+    }
     if (app->pending_command_clear == SV_COMMAND_CLEAR_RUN) {
         SvResult stop = pump_command_clear(app);
         if (stop != SV_OK) return stop;
@@ -621,7 +648,13 @@ static void release_session(SvApp *app)
     app->direction_blocked=false;
     app->pending_directional=SV_DIRECTIONAL_NONE;
     app->pending_command_clear = SV_COMMAND_CLEAR_NONE;
+    app->pending_message[0] = 0;
+    app->view.message_input = (SvMessageInputView){0};
+    app->item_chat_mode = SV_ITEM_CHAT_GLOBAL;
     app->input_preferences=NULL;
+    app->startup_ins=NULL;
+    app->startup_ins_waiting=false;
+    app->startup_ins_at=app->startup_ins_count=0;
     app->input_macro_at=app->input_macro_size=0;
     app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
     app->target_message_mode=app->suppress_message_topline=false;
@@ -632,6 +665,10 @@ static void release_session(SvApp *app)
     app->keymap.prefix = app->keymap.last_direction = 0;
     sv_quantity_reset(&app->quantity);
     memset(&app->server_input,0,sizeof(app->server_input));
+    sv_item_selector_reset(&app->item_selector);
+    app->view.item_selector=app->item_selector.view;
+    app->item_chemical_bag=-1;
+    app->document_input=(SvDocumentInput){0};
     app->command_pending = app->master_commands = false;
     app->command = (SvCommand){0};
     app->input_started_ns = app->input_sequence = 0;
@@ -718,6 +755,7 @@ SvResult sv_app_open(SvApp *app, const int version[6])
     app->protocol = sv_protocol_create(version);
     app->session = sv_session_create();
     if (!app->protocol || !app->session) { fail_session(app, SV_NO_MEMORY); return SV_NO_MEMORY; }
+    sv_session_enable_bags(app->session, sv_item_bags_supported(version));
     app->view.active = 1; app->view.reason = SV_OK;
     app->view.ping = sv_session_ping(app->session);
     return SV_OK;
@@ -741,6 +779,9 @@ SvResult sv_app_frame(SvApp *app, uint64_t generation, uint64_t now_ms)
     sv_flush_frame(&app->flush, now_ms);
     return sv_app_message_time(app,generation,time(NULL));
 }
+const SvItems *sv_app_items(const SvApp *app)
+{ return app ? sv_session_items(app->session) : NULL; }
+
 SvAppView sv_app_view(const SvApp *app)
 {
     SvAppView view = app->view;
@@ -752,6 +793,12 @@ SvAppView sv_app_view(const SvApp *app)
     view.quantity_active = app->quantity.active;
     view.quantity_completed = app->quantity.completed;
     view.roguelike=app->keymap.rogue;
+    view.document=sv_session_document(app->session);
+    view.document_input=sv_document_input_view(&app->document_input);
+    if(view.document) {
+        view.document_input.search_available=sv_protocol_document_search(app->protocol);
+        view.document_input.regexp_available=sv_protocol_document_regexp(app->protocol);
+    }
     return view;
 }
 SvResult sv_app_configure_map(SvApp *app,uint64_t generation,const SvMapDecodeConfig *config)
@@ -1317,6 +1364,9 @@ SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
     if(result!=SV_OK)return result;
     result=pump_gameplay_packets(app);
     if(result!=SV_OK&&result!=SV_BACKPRESSURE)return result;
+    /* A first page deferred by output backpressure needs no further ingress. */
+    SvResult document=pump_document(app);
+    if(document!=SV_OK&&document!=SV_WAITING&&document!=SV_BACKPRESSURE)return document;
     if(result==SV_OK&&app->input_macro_size) {
         result=pump_input_macro(app);
         if(result!=SV_OK&&result!=SV_BACKPRESSURE&&result!=SV_BUSY)return result;
@@ -1339,6 +1389,10 @@ SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
         SvResult target=pump_target(app,false);
         if(target==SV_OK)publish(app,SV_PRESENT_INPUT,now(app),0,0);
         else if(target!=SV_WAITING&&target!=SV_BACKPRESSURE)return target;
+    }
+    if(!app->change_pending && !sv_protocol_pending(app->protocol)) {
+        result=refresh_item_selector(app,true);
+        if(result!=SV_OK)return result;
     }
     SvResult direction=pump_direction(app,false,true);
     if(direction==SV_OK)publish(app,SV_PRESENT_REQUEST,now(app),app->view.direction.sequence,0);
@@ -1441,6 +1495,23 @@ SvResult sv_app_keymap_preferences(SvApp *app, const SvPreferences *preferences,
     if (rebuild) sv_keymap_rebuild(&app->keymap);
     return SV_OK;
 }
+SvResult sv_app_expect_startup_ins(SvApp *app, uint64_t generation)
+{
+    SvResult result = accepts(app, generation);
+    if (result != SV_OK) return result;
+    app->startup_ins_waiting = true;
+    return SV_OK;
+}
+
+SvResult sv_app_set_startup_ins(SvApp *app, uint64_t generation, const SvStartupIns *ins)
+{
+    SvResult result = accepts(app, generation);
+    if (result != SV_OK) return result;
+    app->startup_ins = ins;
+    app->startup_ins_waiting = false;
+    return SV_OK;
+}
+
 SvResult sv_app_set_input_preferences(SvApp *app,uint64_t generation,const SvPreferences *preferences)
 {
     SvResult result=accepts(app,generation);
@@ -1520,6 +1591,300 @@ SvResult sv_app_notice(SvApp *app,uint64_t generation,const char *notice)
     if(!notice||strlen(notice)>=sizeof(app->view.notice))return SV_INVALID;
     memcpy(app->view.notice,notice,strlen(notice)+1);
     publish(app,SV_PRESENT_MESSAGE,now(app),0,0);return SV_OK;
+}
+static bool item_request_busy(const SvApp *app,bool chemical)
+{
+    const SvTemporarySurfaces *temporary=&app->view.temporary;
+    return app->view.paused || app->view.request.pending || app->quantity.active ||
+        app->view.message_input.active ||
+        app->quantity.completed || app->view.direction.sequence || app->input.confirmation_waiting ||
+        (temporary->store_open && !chemical) || temporary->document_open || temporary->sell_pending ||
+        app->map_input.view.overview || app->map_input.view.locate || app->map_input.view.pending ||
+        app->view.target_interaction.active || app->view.target_interaction.pending ||
+        (app->direction_blocked && !chemical);
+}
+static SvItemSelectPolicy item_policy(const SvApp *app,unsigned hint,int bag)
+{
+    return (SvItemSelectPolicy){
+        .sources=SV_ITEM_SOURCE_INVENTORY | SV_ITEM_SOURCE_EQUIPMENT | SV_ITEM_SOURCE_BAG,
+        .hint=hint,.bag=bag,.unprefer_bag=true,.name_search=true,
+        .prefer_bag=input_option(app,"prefer_subinven"),
+        .autoswitch=input_option(app,"autoswitch_inven"),
+        .show_list=input_option(app,"always_show_lists"),
+        .show_weights=input_option(app,"show_weights"),
+        .short_names=input_option(app,"short_item_names"),
+        .id_selection=input_option(app,"id_selection"),
+        .safe_macros=input_option(app,"safe_macros")
+    };
+}
+static void item_notice(SvApp *app,const char *notice)
+{
+    snprintf(app->view.notice,sizeof(app->view.notice),"%s",notice);
+}
+static void assign_newest(SvApp *app,int slot)
+{
+    const SvItem *item=sv_items_find(sv_app_items(app),slot);
+    if(slot<0||slot>=SV_ITEM_TOTAL) {item_notice(app,"Choose an inventory or equipment slot.");return;}
+    if(!item) {item_notice(app,"There is no item in that slot.");return;}
+    if(sv_session_assign_newest(app->session,slot)==SV_OK)
+        snprintf(app->view.notice,sizeof(app->view.notice),"Newest item now: %.142s",item->name);
+}
+static void sync_item_selector(SvApp *app)
+{
+    app->view.item_selector=app->item_selector.view;
+    map_context(app);
+}
+static SvResult pump_item_selector(SvApp *app,bool allow_reply)
+{
+    SvItemSelector *selector=&app->item_selector;
+    const SvItems *items=sv_app_items(app);
+    for(;;) {
+        SvServerRequest request=sv_session_item_request(app->session);
+        bool chemical=app->item_chemical_bag>=0 &&
+            sv_items_bag_capacity(items,app->item_chemical_bag)!=0;
+        if(selector->view.phase==SV_ITEM_SELECT_CLOSED) {
+            if(!request.pending||item_request_busy(app,chemical)) break;
+            sv_item_selector_begin(selector,items,
+                item_policy(app,request.hint,chemical?app->item_chemical_bag:-1),request.sequence,false);
+            app->view.notice[0]=0;
+            app->view.message_topline_visible=false;
+        }
+        sv_item_selector_check(selector,items);
+        if(selector->outcome==SV_ITEM_SELECT_PENDING) break;
+        if(selector->outcome==SV_ITEM_SELECT_CHOSEN) {
+            if(!allow_reply || item_request_busy(app,chemical||selector->local)) break;
+            if(selector->local) assign_newest(app,selector->selected_slot);
+            else {
+                SvServerRequestReply reply={.kind=SV_REQUEST_ITEM,.send=true,
+                    .value=selector->selected_slot};
+                SvResult result=sv_protocol_request_reply(app->protocol,&reply);
+                if(result==SV_BACKPRESSURE) break;
+                if(result!=SV_OK) return result;
+            }
+        } else if(selector->outcome==SV_ITEM_SELECT_UNAVAILABLE) {
+            if(selector->policy.safe_macros)app->input_macro_at=app->input_macro_size=0;
+            item_notice(app,selector->view.hint);
+        }
+        if(!selector->local) {
+            SvResult result=sv_session_complete_item_request(app->session,selector->view.sequence);
+            if(result!=SV_OK) return result;
+            if(chemical)app->item_chemical_bag=-1;
+        }
+        sv_item_selector_reset(selector);
+    }
+    sync_item_selector(app);
+    return SV_OK;
+}
+static SvResult refresh_item_selector(SvApp *app,bool allow_reply)
+{
+    if(app->item_selector.view.phase==SV_ITEM_SELECT_CLOSED &&
+       !sv_session_item_request(app->session).pending) return SV_OK;
+    SvItemSelectorView before=app->view.item_selector;
+    char notice[sizeof(app->view.notice)];
+    memcpy(notice,app->view.notice,sizeof(notice));
+    SvResult result=pump_item_selector(app,allow_reply);
+    if(result==SV_OK && (memcmp(&before,&app->view.item_selector,sizeof(before)) ||
+       strcmp(notice,app->view.notice)))
+        publish(app,SV_PRESENT_REQUEST,now(app),app->item_selector.view.sequence,0);
+    return result;
+}
+static SvResult item_selector_access(SvApp *app,uint64_t generation)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK) return result;
+    if(app->view.paused || app->view.request.pending || app->view.temporary.document_open) return SV_BUSY;
+    return app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED ? SV_OK : SV_STALE;
+}
+static SvResult item_input_complete(SvApp *app)
+{
+    SvItemSelector *selector=&app->item_selector;
+    bool ingress_clear=!app->change_pending && !sv_protocol_pending(app->protocol);
+    SvResult result=pump_item_selector(app,ingress_clear);
+    if(result==SV_OK) {
+        sync_item_selector(app);
+        publish(app,SV_PRESENT_INPUT,now(app),selector->view.sequence,1);
+    }
+    return result;
+}
+static bool newest_command(const char *text)
+{
+    return text[0]=='/' && ascii_lower((unsigned char)text[1])=='n' &&
+        ascii_lower((unsigned char)text[2])=='e' && ascii_lower((unsigned char)text[3])=='w' && !text[4];
+}
+SvResult sv_app_item_command(SvApp *app,uint64_t generation,const char *text)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK) return result;
+    if(!text) return SV_INVALID;
+    SvItemSelector *selector=&app->item_selector;
+    if(app->view.request.pending || app->view.paused || selector->view.phase!=SV_ITEM_SELECT_CLOSED)
+        return SV_BUSY;
+    bool exact=newest_command(text);
+    if(!exact && strncmp(text,"/new ",5)) return SV_UNSUPPORTED;
+    const SvItems *items=sv_app_items(app);
+    int previous=sv_items_newest(items);
+    const SvItem *current=sv_items_find(items,previous);
+    if(current)snprintf(app->view.notice,sizeof(app->view.notice),"Newest item was %.142s.",current->name);
+    else item_notice(app,"There was no newest item yet.");
+    if(exact || !text[5]) {
+        SvItemSelectPolicy policy=item_policy(app,0,-1);
+        policy.command=':';
+        sv_item_selector_begin(selector,items,policy,0,true);
+        app->view.message_topline_visible=false;
+    } else {
+        unsigned char key=(unsigned char)text[5];
+        if(key=='?' || strstr(text,"help")) item_notice(app,"Usage: /new [<inventory slot>]");
+        else {
+            int slot=-1;
+            if(key>='a'&&key<'a'+SV_ITEM_PACK)slot=key-'a';
+            else if(key>='A'&&key<'A'+SV_ITEM_TOTAL-SV_ITEM_EQUIPMENT)
+                slot=SV_ITEM_EQUIPMENT+key-'A';
+            assign_newest(app,slot);
+        }
+        sv_item_selector_reset(selector);
+    }
+    return item_input_complete(app);
+}
+static void publish_message_editor(SvApp *app)
+{
+    const SvTextField *editor = &app->message_editor;
+    SvMessageInputView *input = &app->view.message_input;
+    if (input->active) {
+        memcpy(input->text, editor->bytes, editor->length + 1);
+        input->length = editor->length;
+        input->cursor = editor->cursor;
+    } else *input = (SvMessageInputView){0};
+    publish(app, SV_PRESENT_INPUT, now(app), 0, 1);
+}
+static SvResult open_message_editor(SvApp *app)
+{
+    const char *name = app->view.identity.name[0] ? app->view.identity.name : app->message_character;
+    /* The baseline reserves space for the sender, server prefix and NUL. */
+    sv_text_begin(&app->message_editor, "", SV_MESSAGE_BYTES - strlen(name) - 17, false);
+    app->keymap.prefix = 0;
+    app->view.notice[0] = 0;
+    app->view.message_input.active = true;
+    publish_message_editor(app);
+    return SV_OK;
+}
+static SvResult message_editor_access(SvApp *app, uint64_t generation)
+{
+    SvResult result = accepts(app, generation);
+    if (result != SV_OK) return result;
+    if (!app->view.message_input.active) return SV_STALE;
+    return app->view.paused || app->view.request.pending || app->view.temporary.document_open ||
+        app->view.temporary.store_open || app->view.temporary.sell_pending ? SV_BUSY : SV_OK;
+}
+SvResult sv_app_message_text(SvApp *app, uint64_t generation, const char *text)
+{
+    SvResult result = message_editor_access(app, generation);
+    if (result != SV_OK) return result;
+    SvTextResult inserted = sv_text_insert_utf8(&app->message_editor, text);
+    if (inserted != SV_TEXT_OK && inserted != SV_TEXT_TRUNCATED) return SV_INVALID;
+    publish_message_editor(app);
+    return SV_OK;
+}
+static SvResult submit_message(SvApp *app, uint64_t generation)
+{
+    const SvTextField *editor = &app->message_editor;
+    if (!editor->length) return SV_OK;
+    SvResult item = sv_app_item_command(app, generation, editor->bytes);
+    if (item != SV_UNSUPPORTED) return item;
+
+    char message[SV_MESSAGE_BYTES];
+    for (size_t i = 0; i <= editor->length; ++i)
+        message[i] = editor->bytes[i] == '{' ? (char)255 : editor->bytes[i];
+    bool local_chat = !strncmp(message, "%%:", 3) && message[3] != ':';
+    bool local_only = !strncmp(message, "%:", 2) && message[2] != ':';
+    if (local_chat || local_only) {
+        unsigned char local[SV_MESSAGE_BYTES];
+        int length = snprintf((char *)local, sizeof(local), "%s\377o<%%>\377w %s",
+            local_chat ? "\374" : "", message + (local_chat ? 3 : 2));
+        return sv_app_local_message(app, generation, local, (size_t)length);
+    }
+    if (app->pending_message[0]) return SV_BACKPRESSURE;
+    SvResult sent = sv_protocol_send_message(app->protocol, message);
+    if (sent == SV_BACKPRESSURE) {
+        memcpy(app->pending_message, message, editor->length + 1);
+        return SV_OK;
+    }
+    return sent;
+}
+SvResult sv_app_message_edit(SvApp *app, uint64_t generation, SvEditKey key)
+{
+    SvResult result = message_editor_access(app, generation);
+    if (result != SV_OK) return result;
+    if (key == SV_EDIT_ACCEPT || key == SV_EDIT_CANCEL) {
+        if (key == SV_EDIT_ACCEPT) {
+            result = submit_message(app, generation);
+            if (result != SV_OK) return result;
+        }
+        app->view.message_input.active = false;
+        result = refresh_item_selector(app, !app->change_pending && !sv_protocol_pending(app->protocol));
+    } else sv_text_key(&app->message_editor, key);
+    publish_message_editor(app);
+    return result;
+}
+bool sv_app_item_eligible(const SvApp *app,int slot)
+{
+    return app && !app->view.request.pending &&
+        sv_item_selector_eligible(&app->item_selector,sv_app_items(app),slot);
+}
+SvResult sv_app_item_select_slot(SvApp *app,uint64_t generation,int slot)
+{
+    SvResult result=item_selector_access(app,generation);
+    if(result!=SV_OK) return result;
+    sv_item_selector_pick(&app->item_selector,sv_app_items(app),slot,false);
+    return item_input_complete(app);
+}
+SvResult sv_app_item_select_source(SvApp *app,uint64_t generation,SvItemSource source)
+{
+    SvResult result=item_selector_access(app,generation);
+    if(result!=SV_OK) return result;
+    if(source!=SV_ITEM_SOURCE_INVENTORY&&source!=SV_ITEM_SOURCE_EQUIPMENT&&source!=SV_ITEM_SOURCE_BAG)
+        return SV_INVALID;
+    sv_item_selector_source(&app->item_selector,source);
+    return item_input_complete(app);
+}
+SvResult sv_app_item_selector_move(SvApp *app,uint64_t generation,int step)
+{
+    SvResult result=item_selector_access(app,generation);
+    if(result!=SV_OK) return result;
+    if(step!=-1&&step!=1) return SV_INVALID;
+    sv_item_selector_move(&app->item_selector,sv_app_items(app),step);
+    return item_input_complete(app);
+}
+SvResult sv_app_item_selector_confirm(SvApp *app,uint64_t generation,bool yes)
+{
+    SvResult result=item_selector_access(app,generation);
+    if(result!=SV_OK) return result;
+    sv_item_selector_confirm(&app->item_selector,sv_app_items(app),yes);
+    return item_input_complete(app);
+}
+SvResult sv_app_item_selector_text(SvApp *app,uint64_t generation,const char *text)
+{
+    SvResult result=item_selector_access(app,generation);
+    if(result!=SV_OK) return result;
+    if(!text) return SV_INVALID;
+    if(!sv_item_selector_editable(&app->item_selector)) return SV_WAITING;
+    sv_item_selector_text(&app->item_selector,text);
+    return item_input_complete(app);
+}
+SvResult sv_app_item_selector_edit(SvApp *app,uint64_t generation,SvEditKey key)
+{
+    SvResult result=item_selector_access(app,generation);
+    if(result!=SV_OK) return result;
+    if(!sv_item_selector_editable(&app->item_selector)) return SV_WAITING;
+    sv_item_selector_edit(&app->item_selector,sv_app_items(app),key);
+    return item_input_complete(app);
+}
+SvResult sv_app_item_chemical_bag(SvApp *app,uint64_t generation,int bag)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK) return result;
+    if(bag!=-1&&!sv_items_bag_capacity(sv_app_items(app),bag)) return SV_INVALID;
+    app->item_chemical_bag=bag;
+    return SV_OK;
 }
 SvResult sv_app_set_reporting_audio(SvApp *app, uint64_t generation,
                                     const SvSettingsAudioSnapshot *audio)
@@ -1669,6 +2034,69 @@ SvResult sv_app_request_paste(SvApp *app,uint64_t generation,uint64_t sequence,c
     if(!app->view.request.pending||app->view.request.sequence!=sequence)return SV_STALE;
     return request_edit_result(app,sequence,sv_server_input_paste(&app->server_input,app->view.request,text));
 }
+static SvResult document_page(SvApp *app,SvDocumentCommand command)
+{
+    SvResult result=sv_protocol_send_document_page(app->protocol,command.first,
+        command.regexp,command.text);
+    if(result==SV_OK)sv_session_document_requested(app->session,command.first,command.searching);
+    return result;
+}
+static SvResult document_commit(SvApp *app,SvDocumentInput next,SvDocumentCommand command)
+{
+    SvResult result=command.requested?document_page(app,command):SV_OK;
+    if(result==SV_OK) {
+        app->document_input=next;
+        publish(app,SV_PRESENT_INPUT,now(app),app->view.temporary.document_sequence,1);
+    }
+    return result;
+}
+static SvResult accepts_document(const SvApp *app,uint64_t generation,uint64_t sequence)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    if(app->view.paused||app->view.request.pending)return SV_BUSY;
+    if(!app->view.temporary.document_open||app->view.temporary.document_sequence!=sequence)
+        return SV_STALE;
+    return SV_OK;
+}
+SvResult sv_app_document_text(SvApp *app,uint64_t generation,uint64_t sequence,
+    const char *text,bool paste)
+{
+    if(!paste&&text&&text[0]=='`'&&!text[1])
+        return sv_app_document_edit(app,generation,sequence,SV_EDIT_CANCEL);
+    SvResult result=accepts_document(app,generation,sequence);
+    if(result!=SV_OK)return result;
+    result=sv_document_input_text(&app->document_input,text,paste);
+    if(result==SV_OK)publish(app,SV_PRESENT_INPUT,now(app),sequence,1);
+    return result;
+}
+SvResult sv_app_document_edit(SvApp *app,uint64_t generation,uint64_t sequence,SvEditKey key)
+{
+    SvResult result=accepts_document(app,generation,sequence);
+    if(result!=SV_OK)return result;
+    SvDocumentInput next=app->document_input;
+    SvDocumentCommand command={0};
+    result=sv_document_input_edit(&next,sv_session_document(app->session),
+        sv_protocol_document_regexp(app->protocol),key,&command);
+    return result==SV_OK?document_commit(app,next,command):result;
+}
+static SvResult document_key(SvApp *app,uint64_t generation,unsigned char key)
+{
+    SvDocumentInput next=app->document_input;
+    SvDocumentCommand command={0};
+    SvResult result=sv_document_input_key(&next,sv_session_document(app->session),
+        sv_protocol_document_search(app->protocol),sv_protocol_document_regexp(app->protocol),key,&command);
+    if(result!=SV_OK)return result;
+    if(command.close)
+        return sv_app_close_temporary(app,generation,app->view.temporary.document_sequence,true);
+    return document_commit(app,next,command);
+}
+static SvResult pump_document(SvApp *app)
+{
+    const SvDocument *document=sv_session_document(app->session);
+    if(!document||document->requested||app->view.paused||app->view.request.pending)return SV_WAITING;
+    return document_page(app,(SvDocumentCommand){0});
+}
 SvResult sv_app_close_temporary(SvApp *app,uint64_t generation,uint64_t sequence,bool document)
 {
     SvResult r=accepts(app,generation);if(r!=SV_OK)return r;
@@ -1680,6 +2108,7 @@ SvResult sv_app_close_temporary(SvApp *app,uint64_t generation,uint64_t sequence
     r=sv_protocol_request_reply(app->protocol,&reply);if(r!=SV_OK)return r;
     r=sv_session_close_temporary(app->session,sequence,document);
     if(r==SV_OK){
+        if(document)sv_document_input_reset(&app->document_input);
         app->view.temporary=sv_session_temporary(app->session);
         map_context(app);
         publish(app,SV_PRESENT_INPUT,now(app),sequence,1);
@@ -1697,6 +2126,50 @@ SvResult sv_app_raw_key(SvApp *app, uint64_t generation, unsigned char key)
     if (!key || key == 27 || key == '-' || key == ' ' || key == 13) return SV_INVALID;
     result = sv_protocol_raw_key(app->protocol, key);
     if (result == SV_OUTPUT_OVERFLOW) fail_session(app, result);
+    return result;
+}
+SvResult sv_app_item_paste(SvApp *app, uint64_t generation, int slot)
+{
+    SvResult result = accepts(app, generation);
+    if (result != SV_OK) return result;
+    if (app->view.paused || app->view.request.pending || app->view.temporary.document_open ||
+        app->pending_message[0]) return SV_BUSY;
+    const SvItem *item = sv_items_find(sv_app_items(app), slot);
+    if (!item) return SV_WAITING;
+
+    bool metadata = sv_protocol_item_paste_metadata(app->view.server_flags[1]);
+    char *message = app->pending_message;
+    if (!sv_item_paste_text(message, (const char *)item->name, item->tval, item->sval,
+                           metadata, app->item_chat_mode)) return SV_WAITING;
+    result = sv_protocol_send_message(app->protocol, message);
+    if (result == SV_BACKPRESSURE) return SV_OK;
+    message[0] = 0;
+    return result;
+}
+SvResult sv_app_set_item_chat_mode(SvApp *app, uint64_t generation, SvItemChatMode mode)
+{
+    SvResult result = accepts(app, generation);
+    if (result != SV_OK) return result;
+    if (mode < SV_ITEM_CHAT_GLOBAL || mode > SV_ITEM_CHAT_GUILD) return SV_INVALID;
+    app->item_chat_mode = mode;
+    return SV_OK;
+}
+unsigned char sv_app_item_list_binding(const SvApp *app, unsigned char key)
+{
+    SvKeymap keymap = app->keymap;
+    SvCommand command;
+    if (sv_keymap_key(&keymap, key, &command) != SV_OK) return 0;
+    return command.command == 'i' || command.command == 'e' || command.command == 'b' ? command.command : 0;
+}
+SvResult sv_app_set_server_flags(SvApp *app, uint64_t generation, const uint32_t flags[4])
+{
+    SvResult result = accepts(app, generation);
+    if (result != SV_OK) return result;
+    if (!flags) return SV_INVALID;
+    SvChange change = {.kind = SV_CHANGE_SERVER_FLAGS};
+    memcpy(change.server_flags, flags, sizeof(change.server_flags));
+    result = sv_session_apply(app->session, &change).result;
+    if (result == SV_OK) memcpy(app->view.server_flags, flags, sizeof(app->view.server_flags));
     return result;
 }
 SvResult sv_app_keepalive(SvApp *app, uint64_t generation,
@@ -1921,13 +2394,14 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
     return result;
 }
 static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned char key,
-                                      bool scoped,bool repeat)
+                                      bool scoped,bool repeat,bool macro)
 {
     bool target_active=app->view.target_interaction.active;
     bool map_active=app->view.context==SV_CONTEXT_OVERVIEW||app->view.context==SV_CONTEXT_LOCATE||
         target_active;
     if(app->view.paused)return sv_app_ack_pause(app,generation,app->view.pause_sequence);
-    if(app->view.target_interaction.pending&&!target_active&&!app->view.request.pending)return SV_BUSY;
+    if(app->view.target_interaction.pending&&!target_active&&!app->view.request.pending&&
+       !app->view.temporary.document_open)return SV_BUSY;
     SvResult result;
     /* inkey normalizes literals after expansion. C053 owns macro WAIT96;
      * the single-byte binding API rejects it as an action. */
@@ -1937,10 +2411,23 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
          * action is not matched again as a fresh trigger. */
         return sv_app_key(app, generation, app->view.request.sequence, key);
     }
-    if(app->view.temporary.document_open||app->view.temporary.store_open) {
+    if(app->view.temporary.document_open)return document_key(app,generation,key);
+    if(app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED) {
+        if(repeat)return SV_WAITING;
+        SvItemSelector *selector=&app->item_selector;
+        sv_item_selector_key(selector,sv_app_items(app),key);
+        if(macro && selector->policy.safe_macros && selector->view.hint[0] &&
+           selector->outcome==SV_ITEM_SELECT_PENDING) {
+            item_notice(app,selector->view.hint);
+            selector->outcome=SV_ITEM_SELECT_CANCELLED;
+            app->input_macro_at=app->input_macro_size=0;
+        }
+        return item_input_complete(app);
+    }
+    if(app->view.temporary.store_open) {
         if(key!=27&&key!='n'&&key!='N')return SV_WAITING;
         SvTemporarySurfaces surface=sv_session_temporary(app->session);
-        if(surface.sell_pending && !surface.document_open) {
+        if(surface.sell_pending) {
             result=sv_session_decline_sell(app->session,surface.store_sequence);
             if(result==SV_OK){
                 app->view.temporary=sv_session_temporary(app->session);
@@ -1949,8 +2436,16 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
             }
             return result;
         }
-        return sv_app_close_temporary(app,generation,surface.document_open?
-            surface.document_sequence:surface.store_sequence,surface.document_open);
+        return sv_app_close_temporary(app,generation,surface.store_sequence,false);
+    }
+    if (app->view.message_input.active) {
+        if (key == 27) return sv_app_message_edit(app,generation,SV_EDIT_CANCEL);
+        if (key == 13) return sv_app_message_edit(app,generation,SV_EDIT_ACCEPT);
+        if (key >= 32 && key < 127) {
+            const char text[] = {(char)key, 0};
+            return sv_app_message_text(app,generation,text);
+        }
+        return SV_WAITING;
     }
     if(app->view.context==SV_CONTEXT_DIRECTION) {
         if(!app->view.direction.active||repeat)return SV_WAITING;
@@ -2006,6 +2501,8 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
         if(revision!=app->map_input.view.revision)publish(app,SV_PRESENT_MAP,now(app),0,1);
         return result;
     }
+    if(key==':' && !repeat && app->view.context==SV_CONTEXT_GAME && !app->direction_blocked)
+        return open_message_editor(app);
     return gameplay_key(app,generation,key,scoped,repeat,false);
 }
 static SvResult pump_input_macro(SvApp *app)
@@ -2033,7 +2530,7 @@ static SvResult pump_input_macro(SvApp *app)
         if(app->input_macro_at==4&&(!app->view.direction.active||
            app->view.direction.command!=directional_action(app->input_macro[3])))break;
         SvResult result=dispatch_physical_key(app,app->view.generation,
-            app->input_macro[app->input_macro_at],true,false);
+            app->input_macro[app->input_macro_at],true,false,true);
         if(result==SV_BUSY||result==SV_BACKPRESSURE)return result;
         if(result==SV_STALE&&app->input_macro_at<2&&app->view.target_interaction.pending&&
            app->target_pending_action==SV_TARGET_CONFIRM)return SV_BUSY;
@@ -2091,20 +2588,24 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
         return result==SV_OK?sv_app_ack_pause(app,generation,app->view.pause_sequence):result;
     }
     bool prompt=app->view.request.pending;
+    bool item=app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED;
     bool store=app->view.temporary.store_open||app->view.temporary.document_open||
         app->view.temporary.sell_pending;
     bool quantity=app->quantity.active||app->quantity.completed;
     bool target=app->view.target_interaction.active;
     bool map=app->view.context==SV_CONTEXT_OVERVIEW||app->view.context==SV_CONTEXT_LOCATE||target;
     bool direction=app->view.direction.sequence!=0;
-    bool game=app->view.context==SV_CONTEXT_GAME&&!prompt&&!store&&!quantity;
-    if(repeat&&!game&&(!map||prompt||store||quantity))return SV_WAITING;
+    bool message=app->view.message_input.active&&!prompt&&!store;
+    bool game=app->view.context==SV_CONTEXT_GAME&&!prompt&&!store&&!quantity&&!item&&!message;
+    if(repeat&&!game&&(!map||prompt||store||quantity||item))return SV_WAITING;
     bool field=(prompt&&sv_server_request_editable(app->view.request.kind))||
-        (!prompt&&!store&&quantity)||(target&&app->target_message_mode);
+        (!prompt&&!store&&quantity)||(target&&app->target_message_mode)||
+        message||(!prompt&&item&&sv_item_selector_editable(&app->item_selector))||
+        (!prompt&&app->view.temporary.document_open&&app->document_input.edit!=SV_DOCUMENT_EDIT_NONE);
     const SvPreferenceMacro *macro=input_preference(app,bytes,size,game,field);
     if(macro) {
         if(macro->action_size==1&&macro->action[0]&&macro->action[0]!='`')
-            return dispatch_physical_key(app,generation,macro->action[0],scoped,repeat);
+            return dispatch_physical_key(app,generation,macro->action[0],scoped,repeat,true);
         bool stairs = stair_macro(macro);
         if ((!stairs && !directional_macro(macro)) || field ||
             (repeat && (stairs || !game))) return SV_WAITING;
@@ -2116,8 +2617,8 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
         result=pump_input_macro(app);
         return result==SV_BUSY||result==SV_BACKPRESSURE?SV_OK:result;
     }
-    result=physical_key(app,bytes,size,prompt||map||direction,map||direction||game,field,&key);
-    return result==SV_OK?dispatch_physical_key(app,generation,key,scoped,repeat):result;
+    result=physical_key(app,bytes,size,prompt||map||direction||item||message,map||direction||game,field,&key);
+    return result==SV_OK?dispatch_physical_key(app,generation,key,scoped,repeat,false):result;
 }
 SvResult sv_app_physical(SvApp *app,uint64_t generation,const unsigned char *bytes,size_t size)
 { return physical_input(app,generation,bytes,size,false,false); }
@@ -2173,11 +2674,48 @@ SvInputStep sv_app_dispatch_input(SvApp *app, size_t budget)
     app->busy = 0;
     return step;
 }
+static SvResult apply_item_inscription(SvApp *app, int slot, const SvItem *item)
+{
+    if (!app->startup_ins || input_option(app, "auto_inscr_off")) return SV_OK;
+    const char *tag = sv_item_inscription(app->startup_ins, item, slot >= SV_ITEM_BAG_MULTIPLIER);
+    return tag ? sv_protocol_send_inscription(app->protocol, slot, tag) : SV_OK;
+}
+
+static SvResult receive_item_inscription(SvApp *app, int slot)
+{
+    const SvItem *item = sv_items_find(sv_app_items(app), slot);
+    if (!item) return SV_OK;
+    if (!app->startup_ins_waiting) return apply_item_inscription(app, slot, item);
+    if (app->startup_ins_count == SV_STARTUP_INS_REQUESTS) return SV_EVENT_OVERFLOW;
+    app->startup_ins_requests[app->startup_ins_count++] = (SvStartupInsRequest){item->revision, slot};
+    return SV_OK;
+}
+
+static SvResult pump_startup_inscriptions(SvApp *app)
+{
+    if (app->startup_ins_waiting) return SV_OK;
+    while (app->startup_ins_at < app->startup_ins_count) {
+        SvStartupInsRequest request = app->startup_ins_requests[app->startup_ins_at];
+        const SvItem *item = sv_items_find(sv_app_items(app), request.slot);
+        /* Rules are selected only after CHAR_INFO. An earlier slot occurrence
+         * cannot attach its response to a replacement received before then. */
+        if (item && item->revision == request.revision) {
+            SvResult result = apply_item_inscription(app, request.slot, item);
+            if (result != SV_OK) return result;
+        }
+        ++app->startup_ins_at;
+    }
+    app->startup_ins_at = app->startup_ins_count = 0;
+    return SV_OK;
+}
+
 SvStep sv_app_step(SvApp *app, size_t budget)
 {
     SvStep step = {0, 0, SV_OK};
     if (app->busy) { step.result = SV_BUSY; return step; }
     if (!app->view.active) { step.result = SV_CLOSED; return step; }
+    step.result = pump_startup_inscriptions(app);
+    if (step.result != SV_OK) return step;
     step.result=pump_gameplay_packets(app);
     if(step.result!=SV_OK)return step;
     if (app->command_pending && app->command.command == 18) {
@@ -2220,8 +2758,13 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         if(decoded.kind==SV_CHANGE_MESSAGE)original=decoded.message;
         if(decoded.kind==SV_CHANGE_MESSAGE)page=message_name_policy(app,&decoded.message);
         uint64_t started = now(app); /* Complete decode, before apply/effects/UI. */
-        SvSessionChange change = sv_session_apply(app->session, &decoded);
-        step.result = change.result;
+        SvSessionChange change = {0};
+        if (decoded.kind == SV_CHANGE_ITEM && decoded.item.kind == SV_ITEM_AUTOINSCRIBE)
+            step.result = receive_item_inscription(app, decoded.item.slot);
+        if (step.result == SV_OK || step.result == SV_RECOVERED) {
+            change = sv_session_apply(app->session, &decoded);
+            step.result = change.result;
+        }
         if(step.result==SV_BACKPRESSURE) {
             app->pending_change=decoded;app->change_pending=true;
             app->pending_change_bytes=decoded_bytes;break;
@@ -2240,6 +2783,12 @@ SvStep sv_app_step(SvApp *app, size_t budget)
             message.sequence = change.message_occurrence;
             message_topline(app,&message);
             message_sink(app,&message,message.local?NULL:&original);
+        }
+        if (decoded.kind == SV_CHANGE_ITEM && change.message_occurrence && !app->message_history) {
+            SvMessages messages = sv_session_messages(app->session);
+            const SvMessage *message = &messages.lines[messages.count - 1];
+            message_topline(app, message);
+            message_sink(app, message, NULL);
         }
         app->suppress_message_topline=decoded.kind==SV_CHANGE_TARGET&&!message_option(app,"target_history");
         if(decoded.kind==SV_CHANGE_TARGET&&decoded.target_message&&!app->message_history) {
@@ -2307,8 +2856,16 @@ SvStep sv_app_step(SvApp *app, size_t budget)
             ++app->view.flush_sequence;
             app->view.flush_due_ms = sv_flush_request(&app->flush);
         }
+        if(decoded.kind==SV_CHANGE_TEMPORARY&&decoded.temporary.kind==SV_TEMP_DOCUMENT_OPEN) {
+            sv_document_input_reset(&app->document_input);
+            app->view.temporary=sv_session_temporary(app->session);
+        }
         step.result = refresh_request(app,false);
         if (step.result != SV_OK) break;
+        SvResult document_result=pump_document(app);
+        if(document_result!=SV_OK&&document_result!=SV_WAITING&&document_result!=SV_BACKPRESSURE) {
+            fail_session(app,document_result);step.result=document_result;break;
+        }
         app->view.status = change.status.after;
         app->view.hud = sv_session_hud(app->session);
         app->view.hud.generation = app->view.generation;
@@ -2362,6 +2919,19 @@ SvStep sv_app_step(SvApp *app, size_t budget)
             publish(app,SV_PRESENT_INPUT,now(app),completed_sequence,0);
     }
     if((step.result==SV_OK||step.result==SV_WAITING)&&app->view.active) {
+        bool ingress_current=step.processed<budget||!sv_protocol_pending(app->protocol);
+        SvResult item_result=refresh_item_selector(app,ingress_current);
+        if(item_result!=SV_OK) {
+            fail_session(app,item_result);step.result=item_result;
+        }
+    }
+    if((step.result==SV_OK||step.result==SV_WAITING)&&app->view.active) {
+        SvResult document_result=pump_document(app);
+        if(document_result!=SV_OK&&document_result!=SV_WAITING&&document_result!=SV_BACKPRESSURE) {
+            fail_session(app,document_result);step.result=document_result;
+        }
+    }
+    if((step.result==SV_OK||step.result==SV_WAITING)&&app->view.active) {
         uint64_t revision=app->view.target_interaction.revision;
         SvResult target=pump_target(app,step.processed<budget);
         if(target!=SV_OK&&target!=SV_WAITING&&target!=SV_BACKPRESSURE) {
@@ -2384,7 +2954,11 @@ SvOutput sv_app_take_output(SvApp *app, uint64_t generation, void *bytes, size_t
 {
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return (SvOutput){result, 0};
-    return sv_protocol_output(app->protocol, bytes, capacity);
+    SvOutput output = sv_protocol_output(app->protocol, bytes, capacity);
+    if (output.result == SV_OK && app->pending_message[0] &&
+        sv_protocol_send_message(app->protocol, app->pending_message) == SV_OK)
+        app->pending_message[0] = 0;
+    return output;
 }
 
 SvResult sv_app_take_message(SvApp *app, uint64_t generation, SvMessage *message)

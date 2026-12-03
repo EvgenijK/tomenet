@@ -9,11 +9,13 @@ typedef enum {
     SV_TEMP_NONE, SV_TEMP_TEXT, SV_TEMP_PAGE, SV_TEMP_WARNING, SV_TEMP_ACCOUNT,
     SV_TEMP_MACRO_FAILURE, SV_TEMP_STORE_OPEN, SV_TEMP_STORE_CLOSE,
     SV_TEMP_SELL, SV_TEMP_DOCUMENT_OPEN, SV_TEMP_OVERVIEW,
-    SV_TEMP_EXPORT, SV_TEMP_GUIDE
+    SV_TEMP_EXPORT, SV_TEMP_GUIDE, SV_TEMP_DOCUMENT_LINE, SV_TEMP_DOCUMENT_POSITION
 } SvTemporaryKind;
 typedef struct {
     SvTemporaryKind kind;
     int32_t value;
+    int32_t document_total;
+    unsigned char document_attr;
     char text[256];
 } SvTemporaryUpdate;
 typedef struct {

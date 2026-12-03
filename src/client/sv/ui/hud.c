@@ -1,5 +1,6 @@
 #include "ui/hud.h"
 #include "ui/cursor.h"
+#include "ui/document.h"
 #define CLIENT_SIDE
 #include "../../../common/defines.h"
 #include "ui/message-text.h"
@@ -1226,16 +1227,21 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
      * Character is not drawn behind a server-owned dialog. */
     if(!view.map_interaction.overview&&(view.request.pending||
         view.temporary.store_open||view.temporary.document_open))DRAW(modal_backdrop(r,w,h));
-    if(view.temporary.store_open||view.temporary.document_open){
-        bool document=view.temporary.document_open;float py=document&&view.temporary.store_open?220:70;
-        char title[SV_STATUS_TEXT];source_text(document?view.temporary.document_text:view.temporary.store_text,title);
+    if(view.temporary.store_open){
+        float py=70;
+        char title[SV_STATUS_TEXT];source_text(view.temporary.store_text,title);
         DRAW(forged(r,s,left+24,py,lw-left-36,126));
-        DRAW(text(r,font,s,left+38,py+12,document?"SERVER DOCUMENT":"STORE",gold,14));
+        DRAW(text(r,font,s,left+38,py+12,"STORE",gold,14));
         DRAW(clipped_text(r,font,s,left+38,py+40,lw-left-66,title,ink,12));
-        const char *hint=document?"Document view is not available yet. Esc: close.":
-            view.temporary.sell_pending?"Sale is not confirmed. Esc or N: decline.":"Store actions are not available yet. Esc: leave store.";
+        const char *hint=view.temporary.sell_pending?"Sale is not confirmed. Esc or N: decline.":"Store actions are not available yet. Esc: leave store.";
         DRAW(clipped_text(r,font,s,left+38,py+75,lw-left-66,hint,muted,11));
     }
+    if(view.document) {
+        float safe_margin=12*display_scale;
+        float safe_left=left*s+safe_margin;
+        SDL_FRect safe={safe_left,safe_margin,w-safe_left-safe_margin,h-2*safe_margin};
+        DRAW(sv_document_draw(&p->document,r,font,font_revision,view,safe,primary_scale));
+    }else p->document.valid=false;
     if(view.request.pending)DRAW(request_child(p,r,font,view,primary_scale,w,h));
     else p->request.valid=false;
     /* Match the currently available Character click regions. Overlays that

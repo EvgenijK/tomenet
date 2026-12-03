@@ -4,6 +4,7 @@
 #include "settings/config.h"
 #include "settings/options.h"
 #include "ui/font.h"
+#include "ui/document.h"
 #include "ui/hud-icons.h"
 #define SV_HUD_ROWS 96
 #define SV_HUD_ROW_TEXT 256
@@ -75,6 +76,7 @@ typedef struct {
     size_t row_count;
     SDL_FRect shortcut, primary, widget, messages;
     SvHudRequestLayout request;
+    SvDocumentViewport document;
 } SvHudPresentation;
 SvHudPreferences sv_hud_preferences(const SvSettingsConfig *, const SvSettingsOptions *);
 SvHudLocation sv_hud_location(const SvHud *, bool depth_in_feet);

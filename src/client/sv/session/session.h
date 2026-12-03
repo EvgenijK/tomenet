@@ -10,7 +10,9 @@
 #include "session/overview.h"
 #include "session/server-request.h"
 #include "session/temporary.h"
+#include "session/document.h"
 #include "session/target.h"
+#include "session/items.h"
 #define SV_MESSAGE_BYTES 256
 #define SV_MESSAGE_PENDING 64
 #define SV_MESSAGE_LINES 6
@@ -64,7 +66,7 @@ typedef enum { SV_CHANGE_HP, SV_CHANGE_MESSAGE, SV_CHANGE_KEY_REQUEST,
                SV_CHANGE_PING, SV_CHANGE_IDENTITY, SV_CHANGE_HUD, SV_CHANGE_MAP, SV_CHANGE_RENDERING,
                SV_CHANGE_TITLE, SV_CHANGE_STATE, SV_CHANGE_INVENTORY_REV,
                SV_CHANGE_TEMPORARY, SV_CHANGE_OVERVIEW, SV_CHANGE_TARGET,
-               SV_CHANGE_LEVITATION_BONUS } SvChangeKind;
+               SV_CHANGE_LEVITATION_BONUS, SV_CHANGE_ITEM } SvChangeKind;
 typedef struct { unsigned char column; bool active; } SvLevitationBonus;
 typedef struct { int32_t rtt_ms; unsigned char index; uint32_t id; } SvPingUpdate;
 typedef struct {
@@ -80,7 +82,7 @@ typedef struct {
             SvMapUpdate map; SvRenderingEvent rendering; SvTitleUpdate title;
             SvMovementUpdate movement; int32_t inventory_revision;
             SvTemporaryUpdate temporary; SvOverviewUpdate overview; SvTargetInfo target;
-            SvLevitationBonus levitation_bonus; };
+            SvLevitationBonus levitation_bonus; SvItemUpdate item; };
 } SvChange;
 typedef struct { uint32_t server_flags[4]; } SvControlState;
 typedef struct {
@@ -96,6 +98,8 @@ typedef struct {
 SvResult sv_session_configure_map(SvSession *, uint64_t generation, int rows,
     const int version[6]);
 const SvMap *sv_session_map(const SvSession *);
+const SvDocument *sv_session_document(const SvSession *);
+void sv_session_document_requested(SvSession *, int32_t first, bool searching);
 SvOverview *sv_session_overview(SvSession *);
 /* Read-only direct presentation over the current persistent terrain. */
 bool sv_session_map_direct(const SvSession *, int x, int y, SvMapCell *);
@@ -130,11 +134,16 @@ SvTitle sv_session_title(const SvSession *);
 SvMovementState sv_session_movement(const SvSession *);
 bool sv_session_levitating(const SvSession *);
 SvInventoryRevision sv_session_inventory_revision(const SvSession *);
+void sv_session_enable_bags(SvSession *, bool enabled);
+const SvItems *sv_session_items(const SvSession *);
+SvResult sv_session_assign_newest(SvSession *, int slot);
 SvTemporaryData sv_session_temporary_data(const SvSession *);
 SvTargetInfo sv_session_target(const SvSession *);
 void sv_session_ping_sent(SvSession *session);
 SvPingTelemetry sv_session_ping(const SvSession *session);
 SvResult sv_session_complete_request(SvSession *session, uint64_t sequence);
+SvServerRequest sv_session_item_request(const SvSession *);
+SvResult sv_session_complete_item_request(SvSession *, uint64_t sequence);
 /* Consume the one-shot ESC interruption without completing a strict CFR. */
 SvResult sv_session_consume_request_abort(SvSession *session, uint64_t sequence);
 SvTemporarySurfaces sv_session_temporary(const SvSession *);

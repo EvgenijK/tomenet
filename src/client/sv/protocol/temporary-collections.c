@@ -84,7 +84,7 @@ SvResult sv_temporary_collections_decode(SvTemporaryCollections *state,
         const int long_name[]={4,4,7,0,0,0},wide_extra[]={4,7,0,0,0,0};
         switch(type) {
         case PKT_SPECIAL_OTHER:
-            notice(&update,SV_TEMP_DOCUMENT_OPEN,"This document view is not available yet.");break;
+            update.kind=SV_TEMP_DOCUMENT_OPEN;break;
         case PKT_STORE:case PKT_STORE_WIDE: {
             skip(&r,10);string(&r,compare(config->version,long_name)>0?MSG_LEN:MAX_CHARS);
             skip(&r,2+(compare(config->version,store_gold)>=0?4u:2u));
@@ -113,8 +113,19 @@ SvResult sv_temporary_collections_decode(SvTemporaryCollections *state,
                 notice(&update,SV_TEMP_SELL,"Trade confirmation is not available. Cancel this offer or leave the store.");
             }
             break;
-        case PKT_SPECIAL_LINE:
-            skip(&r,compare(config->version,long_name)>0?9u:5u);string(&r,ONAME_LEN);break;
+        case PKT_SPECIAL_LINE: {
+            bool wide=compare(config->version,long_name)>0;
+            if(!skip(&r,wide?9u:5u))break;
+            const char *line=string(&r,ONAME_LEN);
+            if(line) {
+                update.kind=SV_TEMP_DOCUMENT_LINE;
+                update.document_total=wide?signed_word(bytes+1):signed_short(bytes+1);
+                update.value=wide?signed_word(bytes+5):signed_short(bytes+3);
+                update.document_attr=bytes[wide?9:5];
+                memcpy(update.text,line,strlen(line)+1);
+            }
+            break;
+        }
         case PKT_STORE_LEAVE:
             update.kind=SV_TEMP_STORE_CLOSE;break;
         case PKT_CHARDUMP: {
@@ -143,7 +154,12 @@ SvResult sv_temporary_collections_decode(SvTemporaryCollections *state,
             else if(mode!=0)return SV_DECODE_ERROR;
             break;
         }
-        case PKT_SPECIAL_LINE_POS:skip(&r,4);break;
+        case PKT_SPECIAL_LINE_POS:
+            if(skip(&r,4)) {
+                update.kind=SV_TEMP_DOCUMENT_POSITION;
+                update.value=signed_word(bytes+1);
+            }
+            break;
         case PKT_STORE_SPECIAL_ANIM:skip(&r,8);break;
         default:return SV_INVALID;
         }

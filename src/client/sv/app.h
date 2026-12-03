@@ -2,12 +2,16 @@
 #define SV_APP_H
 #include "session/alerts.h"
 #include "settings/audio.h"
+#include "settings/startup-ins.h"
 #include "result.h"
 #include "input/input.h"
 #include "input/keymap.h"
+#include "input/item-selector.h"
 #include "input/quantity.h"
 #include "input/server-request.h"
 #include "input/map-interaction.h"
+#include "input/document.h"
+#include "input/item-paste.h"
 #include "protocol/protocol.h"
 #include "protocol/visuals.h"
 #include "ui/flush-policy.h"
@@ -23,6 +27,11 @@ typedef struct {
     bool active, targeting, ready, server;
 } SvDirectionView;
 typedef struct {
+    bool active;
+    char text[SV_TEXT_CAPACITY + 1];
+    size_t length, cursor;
+} SvMessageInputView;
+typedef struct {
     uint64_t generation;
     uint64_t revision; /* Coherent presentation revision, including local outcomes. */
     SvStatus status;
@@ -32,6 +41,7 @@ typedef struct {
     SvMessage message_topline;
     uint64_t message_topline_revision;
     bool message_topline_visible;
+    SvMessageInputView message_input;
     bool message_audio_pending, idle_audio_pending;
     uint64_t message_page_sequence, idle_audio_sequence;
     bool insanity_death; /* Receive_message vegetable marker; C032 consumes. */
@@ -47,7 +57,10 @@ typedef struct {
     uint64_t redraw_revision;
     SvKeyRequest request;
     SvServerRequestDraft request_draft;
+    SvItemSelectorView item_selector;
     SvTemporarySurfaces temporary;
+    const SvDocument *document; /* Borrowed until the next owner-thread update. */
+    SvDocumentInputView document_input;
     SvMapInteractionView map_interaction;
     SvTargetInteractionView target_interaction;
     SvDirectionView direction;
@@ -116,6 +129,8 @@ SvResult sv_app_clear_message_topline(SvApp *, uint64_t generation, bool macro_p
 SvResult sv_app_set_message_reactions(SvApp *, SvMessageReactions);
 SvResult sv_app_message_time(SvApp *, uint64_t generation, time_t wall_time);
 SvResult sv_app_notice(SvApp *,uint64_t generation,const char *notice);
+SvResult sv_app_message_text(SvApp *,uint64_t generation,const char *text);
+SvResult sv_app_message_edit(SvApp *,uint64_t generation,SvEditKey key);
 SvResult sv_app_set_reporting_audio(SvApp *app, uint64_t generation,
                                     const SvSettingsAudioSnapshot *audio);
 SvResult sv_app_send_font(SvApp *app, uint64_t generation);
@@ -132,6 +147,7 @@ SvResult sv_app_set_alerts(SvApp *app, SvAlertOptions options, SvAttention atten
 SvResult sv_app_set_flush_options(SvApp *app, SvFlushOptions options);
 SvResult sv_app_frame(SvApp *app, uint64_t generation, uint64_t now_ms);
 SvAppView sv_app_view(const SvApp *app);
+const SvItems *sv_app_items(const SvApp *);
 /* Configure from the actual sent PLAY contract before any map bytes. The app
  * owns model/effects; borrowed pointers expire at close/open/destroy. */
 SvResult sv_app_configure_map(SvApp *, uint64_t generation, const SvMapDecodeConfig *);
@@ -145,6 +161,9 @@ SvResult sv_app_map_action(SvApp *,uint64_t generation,SvMapAction,int x,int y);
 /* Shared gameplay action for the effective keyboard binding and map menu. */
 SvResult sv_app_activity_action(SvApp *, uint64_t generation, SvActivityAction);
 SvResult sv_app_menu_search(SvApp *, uint64_t generation);
+SvResult sv_app_item_paste(SvApp *, uint64_t generation, int slot);
+SvResult sv_app_set_item_chat_mode(SvApp *, uint64_t generation, SvItemChatMode);
+unsigned char sv_app_item_list_binding(const SvApp *, unsigned char key);
 /* Accepted target actions retain one bounded output through pressure. Completion
  * is local baseline completion, never a new server acknowledgement. */
 SvResult sv_app_target_action(SvApp *,uint64_t generation,SvTargetAction,int direction);
@@ -165,6 +184,17 @@ SvResult sv_app_direction_action(SvApp *, uint64_t generation, uint64_t sequence
                                  SvDirectionAction, int direction);
 /* A native-only input owner may defer activation of new server directions. */
 SvResult sv_app_set_direction_blocked(SvApp *, uint64_t generation, bool blocked);
+bool sv_app_item_eligible(const SvApp *,int slot);
+SvResult sv_app_item_select_slot(SvApp *,uint64_t generation,int slot);
+SvResult sv_app_item_select_source(SvApp *,uint64_t generation,SvItemSource);
+SvResult sv_app_item_selector_move(SvApp *,uint64_t generation,int step);
+SvResult sv_app_item_selector_confirm(SvApp *,uint64_t generation,bool yes);
+SvResult sv_app_item_selector_text(SvApp *,uint64_t generation,const char *);
+SvResult sv_app_item_selector_edit(SvApp *,uint64_t generation,SvEditKey);
+SvResult sv_app_item_command(SvApp *,uint64_t generation,const char *);
+/* Set the bag after an activation that is waiting for its second ingredient.
+ * The activating caller clears it at completion/cancellation or on bag close. */
+SvResult sv_app_item_chemical_bag(SvApp *,uint64_t generation,int bag);
 SvResult sv_app_execute_map(SvApp *,uint64_t generation);
 /* Live host admits implemented GAME commands and C005 prefix continuations.
  * Unsupported completions consume the prefix without raw dispatch. */
@@ -173,6 +203,9 @@ SvResult sv_app_map_entry_physical(SvApp *, uint64_t generation, const unsigned 
 SvResult sv_app_map_repeat_physical(SvApp *, uint64_t generation, const unsigned char *, size_t);
 /* The active preparation owns these effective macros until app close. */
 SvResult sv_app_set_input_preferences(SvApp *, uint64_t generation, const SvPreferences *);
+/* The preparation owner retains the rules for the lifetime of this session. */
+SvResult sv_app_expect_startup_ins(SvApp *, uint64_t generation);
+SvResult sv_app_set_startup_ins(SvApp *, uint64_t generation, const SvStartupIns *);
 SvResult sv_app_cancel_map_entry(SvApp *, uint64_t generation);
 /* Current direct display cell, applied before weather/indicators; no TTL. */
 bool sv_app_map_direct(const SvApp *, int x, int y, SvMapCell *);
@@ -186,6 +219,8 @@ SvResult sv_app_set_character_setup(SvApp *app, uint64_t generation,
 /* Borrowed for this generation; the session owns the server-supplied data. */
 const SvContactSetup *sv_app_character_setup(const SvApp *app, uint64_t generation);
 SvResult sv_app_set_identity_name(SvApp *, uint64_t generation, const char *accepted_name);
+/* Apply the four feature words in live order (sflags0 through sflags3). */
+SvResult sv_app_set_server_flags(SvApp *, uint64_t generation, const uint32_t flags[4]);
 /* Retries only the owned Ctrl-R command. Queue backpressure retains it; an
  * accepted request invalidates projections once and cannot be taken again. */
 SvResult sv_app_execute_redraw(SvApp *, uint64_t generation);
@@ -215,6 +250,8 @@ SvResult sv_app_key(SvApp *app, uint64_t generation, uint64_t sequence, unsigned
 SvResult sv_app_request_text(SvApp *,uint64_t generation,uint64_t sequence,const char *);
 SvResult sv_app_request_paste(SvApp *,uint64_t generation,uint64_t sequence,const char *);
 SvResult sv_app_request_edit(SvApp *,uint64_t generation,uint64_t sequence,SvEditKey);
+SvResult sv_app_document_text(SvApp *,uint64_t generation,uint64_t sequence,const char *,bool paste);
+SvResult sv_app_document_edit(SvApp *,uint64_t generation,uint64_t sequence,SvEditKey);
 /* User-only close. The sequence identifies the surface observed by the input
  * owner; a server close invalidates it without emitting an echo. */
 SvResult sv_app_close_temporary(SvApp *,uint64_t generation,uint64_t sequence,bool document);

@@ -1,4 +1,5 @@
 #include "protocol/startup-prefix.h"
+#include "protocol/items.h"
 #define CLIENT_SIDE
 #include "../../../common/defines.h"
 #include "../../../common/pack.h"
@@ -27,18 +28,18 @@ static SvResult strings(const unsigned char *bytes,size_t available,size_t *at,s
 }
 bool sv_startup_prefix_supports(unsigned char type)
 {
+    if (sv_item_packet_supported(type)) return true;
     switch(type) {
     case PKT_PARTY: case PKT_GUILD: case PKT_GUILD_CFG:
-    case PKT_HISTORY: case PKT_SKILLS: case PKT_AUTOINSCRIBE: case PKT_SI_MOVE:
+    case PKT_HISTORY: case PKT_SKILLS:
     case PKT_WEATHERCOL: case PKT_PALETTE: case PKT_WEATHER:
     case PKT_SPELL_INFO: case PKT_POWERS_INFO:
     case PKT_SKILL_INIT: case PKT_SKILL_MOD: case PKT_SKILL_PTS:
     case PKT_TECHNIQUE_INFO: case PKT_BONI_COL: case PKT_INVENTORY_REV:
     case PKT_INDICATORS:
-    case PKT_INVEN: case PKT_EQUIP:
     case PKT_SFX_VOLUME: case PKT_SFX_AMBIENT: case PKT_MUSIC:
     case PKT_UNIQUE_MONSTER:
-    case PKT_INVEN_WIDE: case PKT_EQUIP_WIDE: case PKT_SOUND: case PKT_MUSIC_VOL:
+    case PKT_SOUND: case PKT_MUSIC_VOL:
     case PKT_LINE_INFO: case PKT_CHAR: case PKT_CHAR_DIRECT: return true;
     default:return false;
     }
@@ -54,6 +55,10 @@ SvResult sv_startup_prefix_decode(const SvStartupPrefixConfig *config,const void
     if(!sv_startup_prefix_supports(bytes[0]))return SV_INVALID;
     /* Only one frame is inspected, even if the caller supplies a larger batch. */
     if(available>SV_STARTUP_PREFIX_LIMIT)available=SV_STARTUP_PREFIX_LIMIT;
+    if (sv_item_packet_supported(bytes[0])) {
+        SvItemUpdate decoded;
+        return sv_item_packet_decode(config->version, bytes, available, &decoded, consumed);
+    }
     const int unicode[6]={4,8,1,0,0,0}, dual[6]={4,9,2,1,0,0};
     const int new_rle[6]={4,4,3,0,0,5}, weather_char[6]={4,7,4,6,0,0};
     unsigned width=version_compare(config->version,unicode)>=0?
@@ -80,22 +85,6 @@ SvResult sv_startup_prefix_decode(const SvStartupPrefixConfig *config,const void
             version_compare(config->version,third)>=0?4:3;
         NEED(body);at+=body;break;
     }
-    case PKT_INVEN_WIDE: {
-        const int artifact[6]={4,5,2,0,0,0}, wide[6]={4,7,0,0,0,0};
-        const int identified[6]={4,7,1,1,0,0}, item_name[6]={4,4,4,2,0,0};
-        size_t body=10+(version_compare(config->version,artifact)>0?2u:0u)+
-            (version_compare(config->version,wide)>0?18u:9u);
-        NEED(body);at+=body;
-        result=strings(bytes,available,&at,1,
-            version_compare(config->version,item_name)>0?ONAME_LEN:MAX_CHARS);
-        if(result!=SV_OK)break;
-        if(version_compare(config->version,identified)>0) { NEED(1);at++; }
-        break;
-    }
-    case PKT_EQUIP_WIDE:
-        NEED(13);at+=13;result=strings(bytes,available,&at,1,ONAME_LEN);
-        if(result!=SV_OK)break;
-        NEED(18);at+=18;break;
     case PKT_SFX_VOLUME: NEED(2);at+=2;break;
     case PKT_SFX_AMBIENT: NEED(4);at+=4;break;
     case PKT_MUSIC: {
@@ -108,30 +97,9 @@ SvResult sv_startup_prefix_decode(const SvStartupPrefixConfig *config,const void
     }
     case PKT_UNIQUE_MONSTER:
         NEED(8);at+=8;result=strings(bytes,available,&at,1,MAX_CHARS);break;
-    case PKT_INVEN: case PKT_EQUIP: {
-        /* Receive_inven/Receive_equip share the same versioned frame. %I is
-         * a plain NUL-terminated item-name field capped by ONAME_LEN, not %s
-         * (MAX_CHARS) or %S (MSG_LEN). No inventory application occurs here. */
-        const int artifact[6]={4,5,2,0,0,0}, direction[6]={4,4,5,10,0,0};
-        const int item_name[6]={4,4,4,2,0,0};
-        size_t body=version_compare(config->version,artifact)>0?13:
-            version_compare(config->version,direction)>0?11:10;
-        NEED(body);at+=body;
-        result=strings(bytes,available,&at,1,
-            version_compare(config->version,item_name)>0?ONAME_LEN:MAX_CHARS);
-        break;
-    }
     case PKT_HISTORY:
         NEED(2);at+=2;result=strings(bytes,available,&at,1,MAX_CHARS);break;
     case PKT_SKILLS: NEED(24);at+=24;break;
-    case PKT_AUTOINSCRIBE: {
-        const int wide_slot[6]={4,9,2,1,0,1};
-        size_t body=version_compare(config->version,wide_slot)<0?1u:2u;
-        NEED(body);at+=body;break;
-    }
-    case PKT_SI_MOVE:
-        /* Server-to-client Receive_subinven: bag/slot plus item fields. */
-        NEED(14);at+=14;result=strings(bytes,available,&at,1,ONAME_LEN);break;
     case PKT_PARTY: case PKT_GUILD:
         result=strings(bytes,available,&at,3,MAX_CHARS);break;
     case PKT_GUILD_CFG: {

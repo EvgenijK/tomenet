@@ -279,20 +279,26 @@ typedef struct {
     SDL_Event event;
     char text[256];
     uint64_t generation,request,direction,pause,epoch,map_epoch,target_epoch;
-    uint64_t store_sequence,document_sequence;
+    uint64_t store_sequence,document_sequence,item_sequence;
+    SvItemSelectPhase item_phase;
     SvInputContext context;
-    bool active,paused,store_open,document_open,sell_pending;
+    bool active,paused,store_open,document_open,sell_pending,message_input;
 } SvLiveNativePending;
 static void live_input_boundary(SvSessionPreparation *p,SvAppView before,bool retire_queue)
 {
     SvAppView after=sv_app_view(p->app);
     bool direction=sv_native_input_sync_direction(&p->native_input,after);
     bool owner_change=before.request.pending!=after.request.pending||
+        before.message_input.active!=after.message_input.active||
+        before.item_selector.phase!=after.item_selector.phase||
+        before.item_selector.sequence!=after.item_selector.sequence||
         before.request.sequence!=after.request.sequence||
         before.target_interaction.active!=after.target_interaction.active||
         before.target_interaction.epoch!=after.target_interaction.epoch||
         before.temporary.store_open!=after.temporary.store_open||
         before.temporary.document_open!=after.temporary.document_open||
+        before.temporary.document_sequence!=after.temporary.document_sequence||
+        before.document_input.edit!=after.document_input.edit||
         before.temporary.sell_pending!=after.temporary.sell_pending||
         before.quantity_active!=after.quantity_active||before.quantity_completed!=after.quantity_completed||
         before.map_interaction.overview!=after.map_interaction.overview||
@@ -325,6 +331,9 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
         pending->pause=view.pause_sequence;pending->paused=view.paused;pending->context=view.context;
         pending->store_sequence=view.temporary.store_sequence;
         pending->document_sequence=view.temporary.document_sequence;
+        pending->item_phase=view.item_selector.phase;
+        pending->item_sequence=view.item_selector.sequence;
+        pending->message_input=view.message_input.active;
         pending->store_open=view.temporary.store_open;
         pending->document_open=view.temporary.document_open;
         pending->sell_pending=view.temporary.sell_pending;
@@ -337,6 +346,9 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
        view.direction.sequence!=pending->direction ||
        view.temporary.store_sequence!=pending->store_sequence ||
        view.temporary.document_sequence!=pending->document_sequence ||
+       view.item_selector.phase!=pending->item_phase ||
+       view.item_selector.sequence!=pending->item_sequence ||
+       view.message_input.active!=pending->message_input ||
        view.temporary.store_open!=pending->store_open ||
        view.temporary.document_open!=pending->document_open ||
        view.temporary.sell_pending!=pending->sell_pending ||
@@ -350,7 +362,8 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
     }
     SvResult result=p->native_input.last_result;
     live_input_boundary(p,view,false);
-    if(result==SV_OK&&(view.context==SV_CONTEXT_GAME||view.context==SV_CONTEXT_LOCATE)&&
+    if(result==SV_OK&&!view.message_input.active&&!sv_app_view(p->app).message_input.active&&
+       (view.context==SV_CONTEXT_GAME||view.context==SV_CONTEXT_LOCATE)&&
        !(pending->event.type==SDL_EVENT_KEY_DOWN&&pending->event.key.key==SDLK_R&&(pending->event.key.mod&SDL_KMOD_CTRL)))
         (void)sv_app_clear_message_topline(p->app,view.generation,false);
     if(result==SV_BACKPRESSURE||result==SV_BUSY)p->native_input.latch=latch;
@@ -362,9 +375,13 @@ static bool live_input_result(SvResult result)
     return result==SV_OK||result==SV_WAITING||result==SV_STALE||result==SV_INVALID||
         result==SV_BACKPRESSURE||result==SV_BUSY;
 }
-static bool live_request_owns_control(SvAppView view)
+static bool live_request_owns_control(SvAppView view, const SvNativeMap *map)
 {
-    return view.direction.active||view.direction.ready||view.target_interaction.active||
+    const SvItemLists *items=sv_native_map_item_lists(map);
+    return view.temporary.document_open||view.item_selector.phase!=SV_ITEM_SELECT_CLOSED||
+        view.message_input.active||
+        (items&&items->page.kind!=SV_ITEM_LIST_CLOSED)||
+        view.direction.active||view.direction.ready||view.target_interaction.active||
         (view.request.pending&&(view.request.kind==SV_REQUEST_KEY||
         view.request.kind==SV_REQUEST_CONFIRM||sv_server_request_editable(view.request.kind)));
 }
@@ -387,6 +404,10 @@ static bool live_text_input(SDL_Window *window,SvAppView view,SvNativeMap *map)
     bool command=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||
         view.target_interaction.active||view.direction.active||view.direction.ready;
     bool text=!command||view.paused||view.request.pending||view.quantity_active||sv_native_map_message_text_input(map);
+    if(view.temporary.document_open&&!view.request.pending&&!view.paused)
+        text=view.document_input.edit!=SV_DOCUMENT_EDIT_NONE;
+    else if(view.item_selector.phase!=SV_ITEM_SELECT_CLOSED&&!view.request.pending&&!view.paused)
+        text=true;
     if(SDL_TextInputActive(window)==text)return true;
     return text?SDL_StartTextInput(window):SDL_StopTextInput(window);
 }
@@ -442,7 +463,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
          * remains serviceable while network/output capacity is unavailable. */
         if(pending_event.active){
             SvLiveQuit keyboard_quit={0};
-            if(!live_request_owns_control(sv_app_view(p->app)))
+            if(!live_request_owns_control(sv_app_view(p->app),native->map))
                 SDL_FilterEvents(take_lifecycle_quit,&keyboard_quit);
             if(keyboard_quit.quit) {
                 p->control.end=sv_live_user_quit_policy(flow->options.retry_login_disabled);quit=true;
@@ -460,7 +481,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
             }
             if(event.type==SDL_EVENT_KEY_DOWN && event.key.key==SDLK_Q &&
                (event.key.mod&SDL_KMOD_CTRL) && !event.key.repeat &&
-               !live_request_owns_control(sv_app_view(p->app))&&
+               !live_request_owns_control(sv_app_view(p->app),native->map)&&
                !(sv_native_map_recall(native->map)&&sv_native_map_recall(native->map)->open)){
                 p->control.end=sv_live_user_quit_policy(flow->options.retry_login_disabled);
                 quit=true;break;

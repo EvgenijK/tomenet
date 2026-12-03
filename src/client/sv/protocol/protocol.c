@@ -23,6 +23,7 @@
 #include "protocol/temporary-collections.h"
 #include "protocol/server-request.h"
 #include "protocol/overview.h"
+#include "protocol/items.h"
 static int identity_compare(const int version[6], const int threshold[6])
 {
     for (unsigned i = 0; i < 6; ++i)
@@ -193,6 +194,33 @@ SvResult sv_protocol_request_reply(SvProtocol *p,const SvServerRequestReply *rep
     if(size)queue_bytes(p,bytes,size);
     return SV_OK;
 }
+SvResult sv_protocol_send_document_page(SvProtocol *p,int32_t first,bool regexp,const char *text)
+{
+    if(!p||first<0||!text||
+       (regexp&&first>INT32_MAX-1000000000))return SV_INVALID;
+    unsigned char bytes[86];size_t size;
+    SvResult result=sv_special_line_encode(p->report_version,SPECIAL_FILE_OTHER,
+        first+(regexp?1000000000:0),text,bytes,sizeof(bytes),&size);
+    if(result!=SV_OK)return result;
+    if(size>sv_protocol_output_capacity(p))return SV_BACKPRESSURE;
+    queue_bytes(p,bytes,size);
+    return SV_OK;
+}
+bool sv_protocol_document_search(const SvProtocol *p)
+{
+    const int minimum[6]={4,7,4,5,0,0};
+    return p&&identity_compare(p->report_version,minimum)>0;
+}
+bool sv_protocol_document_regexp(const SvProtocol *p)
+{
+#ifdef REGEX_SEARCH
+    const int minimum[6]={4,9,0,0,0,0};
+    return p&&identity_compare(p->report_version,minimum)>=0;
+#else
+    (void)p;
+    return false;
+#endif
+}
 SvResult sv_protocol_receive(SvProtocol *p, const void *bytes, size_t size)
 {
     if (size && !bytes) return SV_INVALID;
@@ -213,14 +241,13 @@ static bool temporary_receive_stub(unsigned char type)
     case PKT_TECHNIQUE_INFO: case PKT_POWERS_INFO:
     case PKT_UNIQUE_MONSTER: case PKT_HISTORY:
     case PKT_SFX_VOLUME: case PKT_SFX_AMBIENT: case PKT_MUSIC:
-    case PKT_INVEN: case PKT_EQUIP: case PKT_SI_MOVE: case PKT_AUTOINSCRIBE:
         return true;
     default:return false;
     }
 }
 bool sv_protocol_supports_packet(unsigned char type)
 {
-    if (sv_status_packet_supported(type) || temporary_receive_stub(type) ||
+    if (sv_status_packet_supported(type) || sv_item_packet_supported(type) || temporary_receive_stub(type) ||
         sv_temporary_passive_supports(type) || sv_temporary_collections_supports(type) ||
         sv_server_request_supports(type)) return true;
     switch (type) {
@@ -556,6 +583,16 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         memcpy(change->target.bytes,source+3,length+1);
         p->previous_type=type;Sockbuf_advance(in,(int)(length+4));return SV_OK;
     }
+    if (sv_item_packet_supported(type)) {
+        size_t consumed = 0;
+        SvResult result = sv_item_packet_decode(p->report_version, in->ptr, available,
+            &change->item, &consumed);
+        if (result != SV_OK) return result;
+        change->kind = SV_CHANGE_ITEM;
+        p->previous_type = type;
+        Sockbuf_advance(in, (int)consumed);
+        return SV_OK;
+    }
     if(sv_temporary_passive_supports(type)) {
         SvTemporaryUpdate update={0};size_t consumed=0;
         SvResult result=sv_temporary_passive_decode(p->report_version,
@@ -857,6 +894,41 @@ SvResult sv_protocol_raw_key(SvProtocol *p, unsigned char key)
     const unsigned char packet[2] = {PKT_RAW_KEY, key};
     queue_bytes(p, packet, sizeof(packet));
     return SV_OK;
+}
+SvResult sv_protocol_send_inscription(SvProtocol *p, int slot, const char *tag)
+{
+    if (!p || !tag || slot < 0 || slot > INT16_MAX) return SV_INVALID;
+    size_t length = strlen(tag);
+    if (length >= INSCR_LEN) return SV_INVALID;
+    size_t body = length ? length + 1 : 0;
+    const unsigned char header[] = {
+        length ? PKT_INSCRIBE : PKT_UNINSCRIBE,
+        (unsigned char)((unsigned)slot >> 8), (unsigned char)slot
+    };
+    if (sv_protocol_output_capacity(p) < sizeof(header) + body) return SV_BACKPRESSURE;
+    queue_bytes(p, header, sizeof(header));
+    if (body) queue_bytes(p, (const unsigned char *)tag, body);
+    return SV_OK;
+}
+
+SvResult sv_protocol_send_message(SvProtocol *p, const char *text)
+{
+    if (!p || !text || strlen(text) >= MSG_LEN) return SV_INVALID;
+    size_t size = strlen(text) + 1;
+    if (sv_protocol_output_capacity(p) < size + 1) return SV_BACKPRESSURE;
+    const unsigned char type = PKT_MESSAGE;
+    queue_bytes(p, &type, 1);
+    queue_bytes(p, (const unsigned char *)text, size);
+    return SV_OK;
+}
+bool sv_protocol_item_paste_metadata(uint32_t flags)
+{
+#if defined(SERVER_ITEM_PASTE_DIZ)
+    return (flags & SFLG1_SIPD) != 0;
+#else
+    (void)flags;
+    return false;
+#endif
 }
 SvResult sv_protocol_keepalive(SvProtocol *p)
 {

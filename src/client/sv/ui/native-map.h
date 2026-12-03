@@ -5,6 +5,7 @@
 #include "settings/graphics.h"
 #include "ui/overview.h"
 #include "ui/messages.h"
+#include "ui/item-lists.h"
 typedef struct SvNativeMap SvNativeMap;
 /* Presented target controls use output pixels and the same interaction epoch
  * as keyboard input. No arbitrary cell-coordinate command is implied. */
@@ -35,4 +36,5 @@ const SvMapGeometry *sv_native_map_geometry_view(const SvNativeMap *);
 const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *);
 const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *);
 const SvTargetLayout *sv_native_map_target_layout(const SvNativeMap *);
+const SvItemLists *sv_native_map_item_lists(const SvNativeMap *);
 #endif
