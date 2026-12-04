@@ -1,2 +1,0 @@
-SV test display: {"DISPLAY": null, "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "dummy", "SDL_VIDEO_DRIVER": "dummy", "SV_TEST_DISPLAY": "headless"}
-C015 production map interactions: PASS

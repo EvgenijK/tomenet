@@ -1,7 +1,0 @@
-SV test display: {"DISPLAY": ":2", "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "SDL_VIDEODRIVER": "x11", "SDL_VIDEO_DRIVER": "x11", "SV_TEST_DISPLAY": "virtual", "virtualScreen": "1920x1080x24"}
-WARNING: SV cursor 3 unavailable: Injected optional cursor failure
-WARNING: SV cursor 11 unavailable: Injected optional cursor failure
-WARNING: SV cursor 10 unavailable: Injected optional cursor failure
-WARNING: SV cursor 2 unavailable: Injected optional cursor failure
-WARNING: SV cursor 0 unavailable: Injected optional cursor failure
-PASS: 12 real SDL cursor kinds; 32/40/48/64 hotspots; UI-scale independence; all 48 busy frames and wrap; wait delay/reset; live login/HUD precedence; optional failure fallback; focus and renderer cleanup

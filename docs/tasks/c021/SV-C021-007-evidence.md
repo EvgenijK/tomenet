@@ -55,8 +55,8 @@ Labels: enhancement, ready-for-agent
 - `do_cmd_observe` сервера открыл описание реального артефакта. Клиент запросил
   первую страницу, показал конец документа после уменьшения окна, нашёл
   `speed` и отправил один `SPECIAL_FILE_NONE`. Управление вернулось в тот же
-  Inventory. [Последняя страница](../../../.scratch/sv-c021/live/r9/captures/document-end.bmp) ·
-  [Ответ поиска](../../../.scratch/sv-c021/live/r10/captures/document-search.bmp).
+  Inventory. [Последняя страница](../../../.scratch/sv-c021/live/r9/captures/document-end.png) ·
+  [Ответ поиска](../../../.scratch/sv-c021/live/r10/captures/document-search.png).
 - `sv-map-ingress-check` и `sv-map-interaction-check` прошли в headless-режиме.
   Проверки ядра охватили normal/wide ingress, частичные пакеты, старые формы,
   REV/ACK, автонадписи до готовности профиля, очередь выбора, Rune и bag slot ID,

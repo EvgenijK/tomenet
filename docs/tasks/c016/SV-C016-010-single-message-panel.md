@@ -68,7 +68,7 @@ persistence не добавлялись.
 
 Actual local-server software/wide [r2 log](../../../.scratch/sv-c016-implementation/real-server/r2/client-stdout.log)
 показывает16 SDL steps/result0, включая три кнопки и независимые histories;
-[панель](../../../.scratch/sv-c016-implementation/real-server/r2/captures/live-panel.bmp)
+[панель](../../../.scratch/sv-c016-implementation/real-server/r2/captures/live-panel.png)
 и resized history просмотрены. Финальный source после narrow colour mapping
 fix проверен syntax-only с `-Wall -Wextra -Werror`; итоговые Linux build/runtime
 результаты добавляет общий evidence. Это реализация native caller `read-live`,
