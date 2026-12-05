@@ -21,6 +21,7 @@ typedef struct {
 } SvDocument;
 
 void sv_document_begin(SvDocument *, int map_rows);
+bool sv_document_dismiss_on_press(const SvDocument *);
 void sv_document_requested(SvDocument *, int32_t first, bool searching);
 void sv_document_line(SvDocument *, int32_t total, int32_t row,
     unsigned char attr, const char text[SV_DOCUMENT_TEXT_BYTES]);

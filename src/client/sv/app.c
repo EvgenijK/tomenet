@@ -2,6 +2,7 @@
 #include "protocol/protocol.h"
 #include "protocol/items.h"
 #include "settings/item-inscription.h"
+#include "input/item-inscription.h"
 #include "input/key-encoding.h"
 #include "input/map-route.h"
 #include "session/message-policy.h"
@@ -23,6 +24,15 @@ typedef struct {
     bool active, awaiting, running, open_run, walk_only;
 } SvMapRoute;
 typedef struct { uint64_t revision; int slot; } SvStartupInsRequest;
+typedef struct {
+    SvItemAction action;
+    SvItemActionStep step;
+    SvItemSelectPolicy policy;
+    uint64_t sequence, item_revision, bag_generation, direction_sequence;
+    bool text_first, inscription_append;
+    const char *edit_notice;
+    SvTextField text;
+} SvOwnedItemAction;
 enum { SV_STARTUP_INS_REQUESTS = SV_ITEM_TOTAL + SV_ITEM_SLOT_COUNT * SV_ITEM_SLOT_COUNT };
 struct SvApp {
     bool change_pending;
@@ -46,6 +56,7 @@ struct SvApp {
     bool startup_ins_waiting;
     SvStartupInsRequest startup_ins_requests[SV_STARTUP_INS_REQUESTS];
     size_t startup_ins_at, startup_ins_count;
+    SvItemInscriptionBatch item_inscription_batch;
     unsigned char input_macro[5];
     size_t input_macro_at, input_macro_size;
     uint64_t input_macro_request;
@@ -77,6 +88,8 @@ struct SvApp {
     SvQuantity quantity;
     SvServerRequestInput server_input;
     SvItemSelector item_selector;
+    SvOwnedItemAction item_action;
+    uint64_t item_action_sequence;
     int item_chemical_bag;
     SvDocumentInput document_input;
     SvCommand command;
@@ -117,7 +130,7 @@ static void message_topline(SvApp *app,const SvMessage *message)
     size_t offset=message->length>=2 && message->bytes[0]==255 && message->bytes[1]==255?2:0;
     if((offset && message_option(app,"topline_first")) || message_option(app,"topline_no_msg") ||
        app->view.request.pending || app->view.direction.active || app->quantity.active ||
-       app->item_selector.view.phase != SV_ITEM_SELECT_CLOSED ||
+       app->view.item_selector.phase != SV_ITEM_SELECT_CLOSED ||
        app->view.paused)return;
     app->view.message_topline_visible=false;
     app->view.message_topline=(SvMessage){0};
@@ -299,7 +312,7 @@ static void map_context(SvApp *app)
        app->view.temporary.document_open||app->view.temporary.sell_pending)
         app->keymap.prefix=0;
     if(app->view.request.pending)return;
-    SvInputContext context=app->item_selector.view.phase != SV_ITEM_SELECT_CLOSED?
+    SvInputContext context=app->view.item_selector.phase != SV_ITEM_SELECT_CLOSED?
         SV_CONTEXT_ITEM_SELECTION:
         app->view.target_interaction.active?
         (app->view.target_interaction.look?SV_CONTEXT_LOOK:SV_CONTEXT_TARGET):
@@ -453,8 +466,10 @@ static SvResult pump_target(SvApp *app,bool buffered_partial)
        (app->target_pending_action==SV_TARGET_CONFIRM&&!target->look)) {
         if(app->target_cancel_pending) {
             app->view.notice[0]=0;app->view.message_topline_visible=false;
-        } else if(app->target_pending_action==SV_TARGET_CONFIRM && !message_option(app,"taciturn_messages"))
-            snprintf(app->view.notice,sizeof(app->view.notice),"Target selected.");
+        } else if(app->target_pending_action==SV_TARGET_CONFIRM && !message_option(app,"taciturn_messages")) {
+            static const char selected[]="Target selected.";
+            local_topline(app,selected,sizeof(selected)-1);
+        }
         finish_target(app,app->target_cancel_pending);
         app->target_cancel_pending=false;
     }
@@ -655,6 +670,7 @@ static void release_session(SvApp *app)
     app->startup_ins=NULL;
     app->startup_ins_waiting=false;
     app->startup_ins_at=app->startup_ins_count=0;
+    app->item_inscription_batch=(SvItemInscriptionBatch){0};
     app->input_macro_at=app->input_macro_size=0;
     app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
     app->target_message_mode=app->suppress_message_topline=false;
@@ -667,6 +683,8 @@ static void release_session(SvApp *app)
     memset(&app->server_input,0,sizeof(app->server_input));
     sv_item_selector_reset(&app->item_selector);
     app->view.item_selector=app->item_selector.view;
+    app->item_action=(SvOwnedItemAction){0};
+    app->item_action_sequence=0;
     app->item_chemical_bag=-1;
     app->document_input=(SvDocumentInput){0};
     app->command_pending = app->master_commands = false;
@@ -965,11 +983,9 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
 }
 SvResult sv_app_target_action(SvApp *app,uint64_t generation,SvTargetAction action,int direction)
 {return target_action(app,generation,action,direction,false);}
-static SvResult begin_direction(SvApp *app,uint64_t generation,int preset,
+static SvResult start_direction(SvApp *app,int preset,
                                 SvDirectionalAction command,uint64_t *sequence)
 {
-    SvResult result=accepts(app,generation);
-    if(result!=SV_OK)return result;
     if(!sequence||preset<0||preset>11)return SV_INVALID;
     if(app->view.direction.sequence||app->command_pending||direction_input_busy(app))return SV_BUSY;
     if(app->direction_sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
@@ -980,6 +996,12 @@ static SvResult begin_direction(SvApp *app,uint64_t generation,int preset,
     map_context(app);
     publish(app,SV_PRESENT_INPUT,now(app),*sequence,!preset);
     return SV_OK;
+}
+static SvResult begin_direction(SvApp *app,uint64_t generation,int preset,
+                                SvDirectionalAction command,uint64_t *sequence)
+{
+    SvResult result=accepts(app,generation);
+    return result==SV_OK ? start_direction(app,preset,command,sequence) : result;
 }
 SvResult sv_app_begin_direction(SvApp *app,uint64_t generation,int preset,uint64_t *sequence)
 {
@@ -1026,6 +1048,9 @@ SvResult sv_app_direction_action(SvApp *app,uint64_t generation,uint64_t sequenc
     map_context(app);
     result=pump_direction(app,false,false);
     publish(app,SV_PRESENT_INPUT,now(app),sequence,0);
+    if (app->item_action.direction_sequence==sequence &&
+        (result==SV_OK || result==SV_WAITING || result==SV_BACKPRESSURE))
+        return refresh_item_selector(app,!app->change_pending && !sv_protocol_pending(app->protocol));
     return result==SV_WAITING||result==SV_BACKPRESSURE?SV_OK:result;
 }
 SvResult sv_app_set_direction_blocked(SvApp *app,uint64_t generation,bool blocked)
@@ -1590,6 +1615,7 @@ SvResult sv_app_notice(SvApp *app,uint64_t generation,const char *notice)
     if(result!=SV_OK)return result;
     if(!notice||strlen(notice)>=sizeof(app->view.notice))return SV_INVALID;
     memcpy(app->view.notice,notice,strlen(notice)+1);
+    local_topline(app,notice,strlen(notice));
     publish(app,SV_PRESENT_MESSAGE,now(app),0,0);return SV_OK;
 }
 static bool item_request_busy(const SvApp *app,bool chemical)
@@ -1620,19 +1646,212 @@ static SvItemSelectPolicy item_policy(const SvApp *app,unsigned hint,int bag)
 static void item_notice(SvApp *app,const char *notice)
 {
     snprintf(app->view.notice,sizeof(app->view.notice),"%s",notice);
+    local_topline(app,app->view.notice,strlen(app->view.notice));
 }
 static void assign_newest(SvApp *app,int slot)
 {
     const SvItem *item=sv_items_find(sv_app_items(app),slot);
     if(slot<0||slot>=SV_ITEM_TOTAL) {item_notice(app,"Choose an inventory or equipment slot.");return;}
     if(!item) {item_notice(app,"There is no item in that slot.");return;}
-    if(sv_session_assign_newest(app->session,slot)==SV_OK)
-        snprintf(app->view.notice,sizeof(app->view.notice),"Newest item now: %.142s",item->name);
+    if(sv_session_assign_newest(app->session,slot)==SV_OK) {
+        char notice[sizeof(app->view.notice)];
+        snprintf(notice,sizeof(notice),"Newest item now: %.142s",item->name);
+        item_notice(app,notice);
+    }
 }
 static void sync_item_selector(SvApp *app)
 {
     app->view.item_selector=app->item_selector.view;
+    const SvOwnedItemAction *action=&app->item_action;
+    SvItemSelectorView *view=&app->view.item_selector;
+    if (action->action && view->phase==SV_ITEM_SELECT_CLOSED) {
+        view->sequence=action->sequence;
+        const SvTextField *field=NULL;
+        switch (action->step.kind) {
+        case SV_ITEM_STEP_AMOUNT: {
+            view->phase=SV_ITEM_SELECT_NAME;
+            field=&app->quantity.field;
+            const SvItem *item=sv_items_find(sv_app_items(app),action->step.slot);
+            if(item)view->quantity_stack=item->count;
+            switch (action->action) {
+            case SV_ITEM_ACTION_DROP: view->quantity_title="DROP ITEM"; view->quantity_accept="Drop"; break;
+            case SV_ITEM_ACTION_DROP_GOLD: view->quantity_title="DROP GOLD"; view->quantity_accept="Drop"; break;
+            case SV_ITEM_ACTION_DESTROY: view->quantity_title="DESTROY ITEMS"; view->quantity_accept="Continue"; break;
+            case SV_ITEM_ACTION_TAKE_OFF: view->quantity_title="TAKE OFF"; view->quantity_accept="Take off"; break;
+            case SV_ITEM_ACTION_STACK: view->quantity_title="SPLIT STACK"; view->quantity_accept="Split"; break;
+            case SV_ITEM_ACTION_STOW: view->quantity_title="STOW ITEMS"; view->quantity_accept="Stow"; break;
+            case SV_ITEM_ACTION_UNSTOW: view->quantity_title="UNSTOW ITEMS"; view->quantity_accept="Unstow"; break;
+            default: break;
+            }
+            snprintf(view->prompt,sizeof(view->prompt),"%s",
+                action->step.notice ? action->step.notice : "How many items?");
+            break;
+        }
+        case SV_ITEM_STEP_TEXT:
+            view->phase=SV_ITEM_SELECT_NAME;
+            view->inscription=true;
+            view->inscription_append=action->inscription_append;
+            view->inscription_slot=action->step.slot;
+            field=&action->text;
+            snprintf(view->prompt,sizeof(view->prompt),"Inscription");
+            break;
+        case SV_ITEM_STEP_CONFIRM: {
+            const SvItem *item=sv_items_find(sv_app_items(app),action->step.slot);
+            view->phase=SV_ITEM_SELECT_VERIFY;
+            view->destroy_confirm=true;
+            if (item && item->count != action->step.amount)
+                snprintf(view->prompt,sizeof(view->prompt),"Really destroy %d of your %.122s?",
+                    (int)action->step.amount,item->name);
+            else snprintf(view->prompt,sizeof(view->prompt),"Really destroy %.143s?",item?item->name:"this item");
+            snprintf(view->hint,sizeof(view->hint),"Default: No");
+            break;
+        }
+        case SV_ITEM_STEP_SEND:
+            view->phase=SV_ITEM_SELECT_PICK;
+            view->answer_waiting=true;
+            snprintf(view->prompt,sizeof(view->prompt),"Sending item action...");
+            break;
+        default: break;
+        }
+        if (field) {
+            if (action->edit_notice) snprintf(view->hint,sizeof(view->hint),"%s",action->edit_notice);
+            view->length=field->length;
+            view->cursor=field->cursor;
+            view->anchor=field->anchor;
+            memcpy(view->text,field->bytes,field->length+1);
+        }
+    }
     map_context(app);
+}
+static void reset_item_action(SvApp *app)
+{
+    if (app->item_action.step.kind==SV_ITEM_STEP_AMOUNT) sv_quantity_reset(&app->quantity);
+    if (app->item_action.direction_sequence &&
+        app->item_action.direction_sequence==app->view.direction.sequence)
+        app->view.direction=(SvDirectionView){0};
+    app->item_action=(SvOwnedItemAction){0};
+}
+static void advance_item_action(SvApp *app,SvItemActionStep step,bool confirmed)
+{
+    SvOwnedItemAction *action=&app->item_action;
+    if (step.kind==SV_ITEM_STEP_FINISH) {
+        if (step.notice) item_notice(app,step.notice);
+        reset_item_action(app);
+        return;
+    }
+    if (step.kind==SV_ITEM_STEP_SEND && action->action==SV_ITEM_ACTION_DESTROY && !confirmed &&
+        !input_option(app,"no_verify_destroy"))
+        step.kind=SV_ITEM_STEP_CONFIRM;
+    action->step=step;
+    action->edit_notice=NULL;
+    if (step.kind==SV_ITEM_STEP_AMOUNT)
+        sv_quantity_begin(&app->quantity,step.amount,step.maximum,true);
+    if (step.kind==SV_ITEM_STEP_TEXT)
+        sv_text_begin(&action->text,"",59,false);
+}
+static SvResult send_owned_item_action(SvApp *app,const SvItem *item)
+{
+    SvOwnedItemAction *action=&app->item_action;
+    switch (action->action) {
+    case SV_ITEM_ACTION_INSCRIBE: case SV_ITEM_ACTION_UNINSCRIBE: case SV_ITEM_ACTION_AUTOINSCRIBE: {
+        char append[SV_TEXT_CAPACITY+2];
+        const char *text=action->text.bytes;
+        if (action->inscription_append) {
+            /* The server's existing single-backslash command appends atomically. */
+            append[0]='\\';
+            memcpy(append+1,text,action->text.length+1);
+            text=append;
+        }
+        return sv_item_inscription_send(app->protocol,app->startup_ins,item,action->step.slot,
+            text,action->action==SV_ITEM_ACTION_INSCRIBE ? SV_INSCRIBE_MANUAL :
+            action->action==SV_ITEM_ACTION_UNINSCRIBE ? SV_INSCRIBE_REMOVE : SV_INSCRIBE_AUTO,
+            !input_option(app,"auto_inscr_off"),input_option(app,"auto_inscr_server"),
+            input_option(app,"auto_inscr_server_ch"));
+    }
+    default:
+        return sv_protocol_send_item_action(app->protocol,action->step.packet,action->step.slot,
+                                           action->step.amount);
+    }
+}
+static SvResult pump_item_action(SvApp *app,bool allow_reply)
+{
+    SvOwnedItemAction *action=&app->item_action;
+    if (!action->action || action->step.kind==SV_ITEM_STEP_SELECT ||
+        app->view.paused || app->view.request.pending || app->view.temporary.document_open)
+        return SV_OK;
+    const SvItems *items=sv_app_items(app);
+    const SvItem *item=sv_items_find(items,action->step.slot);
+    if (action->item_revision && (!item || action->item_revision!=item->revision ||
+        (action->bag_generation && action->bag_generation!=sv_items_bag_generation(items,
+            action->step.slot / SV_ITEM_BAG_MULTIPLIER - 1)) ||
+        (action->policy.filter && !action->policy.filter(items,item,action->step.slot)))) {
+        if (action->direction_sequence && app->view.direction.targeting) return SV_OK;
+        item_notice(app,"The item changed. Choose it again.");
+        reset_item_action(app);
+        return SV_OK;
+    }
+    if (action->step.kind==SV_ITEM_STEP_AMOUNT) {
+        int32_t amount;
+        if (!sv_quantity_take(&app->quantity,&amount)) return SV_OK;
+        sv_quantity_reset(&app->quantity);
+        int version[6];
+        sv_protocol_version(app->protocol,version);
+        advance_item_action(app,sv_item_action_amount(action->action,action->step.slot,amount,version),false);
+    } else if (action->step.kind==SV_ITEM_STEP_DIRECTION) {
+        if (!action->direction_sequence) {
+            SvResult started=start_direction(app,0,SV_DIRECTIONAL_NONE,&action->direction_sequence);
+            return started==SV_BUSY ? SV_OK : started;
+        }
+        if (!app->view.direction.ready || direction_input_busy(app)) return SV_OK;
+        if (app->direction_result.cancelled) {
+            reset_item_action(app);
+            return SV_OK;
+        }
+        action->step.amount=app->direction_result.direction;
+        app->view.direction=(SvDirectionView){0};
+        action->step.kind=SV_ITEM_STEP_SEND;
+    }
+    if (action->action && action->step.kind==SV_ITEM_STEP_SEND && allow_reply) {
+        SvResult result=send_owned_item_action(app,item);
+        if (result==SV_BACKPRESSURE) return SV_OK;
+        if (result==SV_UNSUPPORTED) {
+            item_notice(app,"The server does not support this item action.");
+            result=SV_OK;
+        }
+        reset_item_action(app);
+        return result;
+    }
+    return SV_OK;
+}
+static void choose_item_action(SvApp *app,const SvItems *items,const SvItem *item,
+                               int slot,bool alternate,bool verified)
+{
+    SvOwnedItemAction *action=&app->item_action;
+    action->item_revision=item->revision;
+    if (slot>=SV_ITEM_BAG_MULTIPLIER)
+        action->bag_generation=sv_items_bag_generation(items,slot / SV_ITEM_BAG_MULTIPLIER - 1);
+    if (action->action==SV_ITEM_ACTION_INSCRIBE) {
+        advance_item_action(app,(SvItemActionStep){.slot=slot,
+            .kind=action->text_first?SV_ITEM_STEP_SEND:SV_ITEM_STEP_TEXT},false);
+    } else if (action->action==SV_ITEM_ACTION_UNINSCRIBE || action->action==SV_ITEM_ACTION_AUTOINSCRIBE) {
+        advance_item_action(app,(SvItemActionStep){.kind=SV_ITEM_STEP_SEND,.slot=slot},false);
+    } else {
+        int version[6];
+        sv_protocol_version(app->protocol,version);
+        advance_item_action(app,sv_item_action_selected(action->action,items,item,slot,
+            alternate,verified,input_option(app,"whole_ammo_stack"),version),false);
+    }
+}
+static void item_action_selection(SvApp *app,const SvItemSelector *selector,const SvItems *items)
+{
+    SvOwnedItemAction *action=&app->item_action;
+    if (selector->outcome==SV_ITEM_SELECT_SPECIAL) {
+        action->text_first=true;
+        advance_item_action(app,(SvItemActionStep){.kind=SV_ITEM_STEP_TEXT,.slot=-1},false);
+    } else if (selector->outcome==SV_ITEM_SELECT_CHOSEN) {
+        int slot=selector->selected_slot;
+        choose_item_action(app,items,sv_items_find(items,slot),slot,selector->alternate,selector->verified);
+    } else reset_item_action(app);
 }
 static SvResult pump_item_selector(SvApp *app,bool allow_reply)
 {
@@ -1643,6 +1862,9 @@ static SvResult pump_item_selector(SvApp *app,bool allow_reply)
         bool chemical=app->item_chemical_bag>=0 &&
             sv_items_bag_capacity(items,app->item_chemical_bag)!=0;
         if(selector->view.phase==SV_ITEM_SELECT_CLOSED) {
+            SvResult action=pump_item_action(app,allow_reply);
+            if (action!=SV_OK) return action;
+            if (app->item_action.action) break;
             if(!request.pending||item_request_busy(app,chemical)) break;
             sv_item_selector_begin(selector,items,
                 item_policy(app,request.hint,chemical?app->item_chemical_bag:-1),request.sequence,false);
@@ -1653,7 +1875,8 @@ static SvResult pump_item_selector(SvApp *app,bool allow_reply)
         if(selector->outcome==SV_ITEM_SELECT_PENDING) break;
         if(selector->outcome==SV_ITEM_SELECT_CHOSEN) {
             if(!allow_reply || item_request_busy(app,chemical||selector->local)) break;
-            if(selector->local) assign_newest(app,selector->selected_slot);
+            if(selector->local && app->item_action.action) item_action_selection(app,selector,items);
+            else if(selector->local) assign_newest(app,selector->selected_slot);
             else {
                 SvServerRequestReply reply={.kind=SV_REQUEST_ITEM,.send=true,
                     .value=selector->selected_slot};
@@ -1665,6 +1888,9 @@ static SvResult pump_item_selector(SvApp *app,bool allow_reply)
             if(selector->policy.safe_macros)app->input_macro_at=app->input_macro_size=0;
             item_notice(app,selector->view.hint);
         }
+        if (selector->local && app->item_action.action &&
+            selector->outcome != SV_ITEM_SELECT_CHOSEN)
+            item_action_selection(app,selector,items);
         if(!selector->local) {
             SvResult result=sv_session_complete_item_request(app->session,selector->view.sequence);
             if(result!=SV_OK) return result;
@@ -1678,13 +1904,12 @@ static SvResult pump_item_selector(SvApp *app,bool allow_reply)
 static SvResult refresh_item_selector(SvApp *app,bool allow_reply)
 {
     if(app->item_selector.view.phase==SV_ITEM_SELECT_CLOSED &&
-       !sv_session_item_request(app->session).pending) return SV_OK;
+       !app->item_action.action && !sv_session_item_request(app->session).pending) return SV_OK;
     SvItemSelectorView before=app->view.item_selector;
-    char notice[sizeof(app->view.notice)];
-    memcpy(notice,app->view.notice,sizeof(notice));
+    uint64_t message_revision=app->view.message_topline_revision;
     SvResult result=pump_item_selector(app,allow_reply);
     if(result==SV_OK && (memcmp(&before,&app->view.item_selector,sizeof(before)) ||
-       strcmp(notice,app->view.notice)))
+       message_revision!=app->view.message_topline_revision))
         publish(app,SV_PRESENT_REQUEST,now(app),app->item_selector.view.sequence,0);
     return result;
 }
@@ -1697,19 +1922,103 @@ static SvResult item_selector_access(SvApp *app,uint64_t generation)
 }
 static SvResult item_input_complete(SvApp *app)
 {
-    SvItemSelector *selector=&app->item_selector;
     bool ingress_clear=!app->change_pending && !sv_protocol_pending(app->protocol);
     SvResult result=pump_item_selector(app,ingress_clear);
     if(result==SV_OK) {
         sync_item_selector(app);
-        publish(app,SV_PRESENT_INPUT,now(app),selector->view.sequence,1);
+        publish(app,SV_PRESENT_INPUT,now(app),app->view.item_selector.sequence,1);
     }
     return result;
 }
-static bool newest_command(const char *text)
+static SvResult begin_item_action(SvApp *app,uint64_t generation,SvItemAction action,bool from_list)
 {
-    return text[0]=='/' && ascii_lower((unsigned char)text[1])=='n' &&
-        ascii_lower((unsigned char)text[2])=='e' && ascii_lower((unsigned char)text[3])=='w' && !text[4];
+    SvResult result=accepts(app,generation);
+    if (result!=SV_OK) return result;
+    if (!action) return SV_INVALID;
+    if (app->item_action.action || app->view.context!=SV_CONTEXT_GAME ||
+        app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED || item_request_busy(app,from_list) ||
+        app->view.temporary.store_open || app->command_pending) return SV_BUSY;
+    if (app->item_action_sequence==UINT64_MAX) return SV_EVENT_OVERFLOW;
+    SvOwnedItemAction *state=&app->item_action;
+    state->action=action;
+    state->sequence=++app->item_action_sequence;
+    app->view.notice[0]=0;
+    app->view.message_topline_visible=false;
+    return SV_OK;
+}
+SvResult sv_app_item_action(SvApp *app,uint64_t generation,SvItemAction action,
+                            unsigned char command,SvItemSource source,int bag)
+{
+    if (source==SV_ITEM_SOURCE_BAG && !sv_items_bag_capacity(sv_app_items(app),bag))
+        return SV_INVALID;
+    SvResult result=begin_item_action(app,generation,action,source!=0);
+    if (result!=SV_OK) return result;
+    SvOwnedItemAction *state=&app->item_action;
+    if (action==SV_ITEM_ACTION_DROP_GOLD) {
+        advance_item_action(app,(SvItemActionStep){.kind=SV_ITEM_STEP_AMOUNT,.slot=-1,
+            .amount=1,.maximum=-1,.notice="How much gold?"},false);
+    } else {
+        SvItemSelectPolicy policy=item_policy(app,0,source==SV_ITEM_SOURCE_BAG ? bag : -1);
+        policy.command=source==SV_ITEM_SOURCE_INVENTORY ? 'i' :
+            source==SV_ITEM_SOURCE_EQUIPMENT ? 'e' : source==SV_ITEM_SOURCE_BAG ? 'b' : command;
+        sv_item_action_policy(action,sv_app_items(app),&policy);
+        if (source==SV_ITEM_SOURCE_BAG) policy.sources &= SV_ITEM_SOURCE_BAG;
+        else if (source==SV_ITEM_SOURCE_EQUIPMENT) policy.sources &= SV_ITEM_SOURCE_EQUIPMENT;
+        else if (source==SV_ITEM_SOURCE_INVENTORY && action!=SV_ITEM_ACTION_STACK)
+            policy.sources &= SV_ITEM_SOURCE_INVENTORY | SV_ITEM_SOURCE_BAG;
+        state->policy=policy;
+        state->step.kind=SV_ITEM_STEP_SELECT;
+        sv_item_selector_begin(&app->item_selector,sv_app_items(app),policy,state->sequence,true);
+    }
+    return item_input_complete(app);
+}
+static const SvItem *item_action_candidate(const SvApp *app,SvItemAction action,int slot,
+                                           bool alternate,SvItemSelectPolicy *policy)
+{
+    if (slot<0 || (slot>=SV_ITEM_TOTAL && slot<SV_ITEM_BAG_MULTIPLIER) || action<=SV_ITEM_ACTION_NONE ||
+        action>SV_ITEM_ACTION_INSPECT || action==SV_ITEM_ACTION_DROP_GOLD) return NULL;
+    const SvItems *items=sv_app_items(app);
+    int bag=slot>=SV_ITEM_BAG_MULTIPLIER ? slot / SV_ITEM_BAG_MULTIPLIER - 1 : -1;
+    *policy=item_policy(app,0,bag);
+    sv_item_action_policy(action,items,policy);
+    if (bag>=0) policy->sources &= SV_ITEM_SOURCE_BAG;
+    const SvItem *item=sv_item_policy_candidate(policy,items,slot,policy->sources);
+    return item && sv_item_action_menu_allowed(action,item,slot,alternate) ? item : NULL;
+}
+bool sv_app_item_action_available(const SvApp *app,SvItemAction action,int slot,bool alternate)
+{
+    SvItemSelectPolicy policy;
+    return item_action_candidate(app,action,slot,alternate,&policy)!=NULL;
+}
+SvResult sv_app_item_action_at(SvApp *app,uint64_t generation,SvItemAction action,
+                              int slot,uint64_t revision,bool alternate)
+{
+    SvResult result=accepts(app,generation);
+    if (result!=SV_OK) return result;
+    const SvItem *current=sv_items_find(sv_app_items(app),slot);
+    if (!current || current->revision!=revision) return SV_STALE;
+    SvItemSelectPolicy policy;
+    const SvItem *item=item_action_candidate(app,action,slot,alternate,&policy);
+    if (!item) return SV_INVALID;
+    result=begin_item_action(app,generation,action,true);
+    if (result!=SV_OK) return result;
+    app->item_action.policy=policy;
+    choose_item_action(app,sv_app_items(app),item,slot,alternate,false);
+    return item_input_complete(app);
+}
+static bool exact_item_command(const char *text, const char *command)
+{
+    while (*command)
+        if (ascii_lower((unsigned char)*text++) != (unsigned char)*command++) return false;
+    return !*text;
+}
+static SvResult pump_item_inscriptions(SvApp *app)
+{
+    if (!app->item_inscription_batch.active || app->startup_ins_waiting) return SV_OK;
+    SvResult result = sv_item_inscription_batch(&app->item_inscription_batch, app->protocol,
+        sv_app_items(app), app->startup_ins, !input_option(app, "auto_inscr_off"),
+        input_option(app, "auto_inscr_server"), input_option(app, "auto_inscr_server_ch"));
+    return result == SV_BACKPRESSURE ? SV_OK : result;
 }
 SvResult sv_app_item_command(SvApp *app,uint64_t generation,const char *text)
 {
@@ -1717,15 +2026,27 @@ SvResult sv_app_item_command(SvApp *app,uint64_t generation,const char *text)
     if(result!=SV_OK) return result;
     if(!text) return SV_INVALID;
     SvItemSelector *selector=&app->item_selector;
-    if(app->view.request.pending || app->view.paused || selector->view.phase!=SV_ITEM_SELECT_CLOSED)
+    if(app->view.request.pending || app->view.paused || app->item_action.action ||
+       selector->view.phase!=SV_ITEM_SELECT_CLOSED)
         return SV_BUSY;
-    bool exact=newest_command(text);
+    if (exact_item_command(text, "/aai") || exact_item_command(text, "/apply_auto_inscriptions")) {
+        if (app->item_inscription_batch.active) return SV_BUSY;
+        app->item_inscription_batch = (SvItemInscriptionBatch){
+            .revision = sv_items_revision(sv_app_items(app)), .child = -1, .active = true
+        };
+        if (app->change_pending || sv_protocol_pending(app->protocol)) return SV_OK;
+        return pump_item_inscriptions(app);
+    }
+    bool exact=exact_item_command(text, "/new");
     if(!exact && strncmp(text,"/new ",5)) return SV_UNSUPPORTED;
     const SvItems *items=sv_app_items(app);
     int previous=sv_items_newest(items);
     const SvItem *current=sv_items_find(items,previous);
-    if(current)snprintf(app->view.notice,sizeof(app->view.notice),"Newest item was %.142s.",current->name);
-    else item_notice(app,"There was no newest item yet.");
+    if(current) {
+        char notice[sizeof(app->view.notice)];
+        snprintf(notice,sizeof(notice),"Newest item was %.142s.",current->name);
+        item_notice(app,notice);
+    } else item_notice(app,"There was no newest item yet.");
     if(exact || !text[5]) {
         SvItemSelectPolicy policy=item_policy(app,0,-1);
         policy.command=':';
@@ -1856,6 +2177,15 @@ SvResult sv_app_item_selector_move(SvApp *app,uint64_t generation,int step)
 }
 SvResult sv_app_item_selector_confirm(SvApp *app,uint64_t generation,bool yes)
 {
+    if (app->item_action.step.kind==SV_ITEM_STEP_CONFIRM) {
+        SvResult access=accepts(app,generation);
+        if (access!=SV_OK) return access;
+        if (app->view.request.pending || app->view.paused || app->view.temporary.document_open) return SV_BUSY;
+        SvItemActionStep step=app->item_action.step;
+        step.kind=yes ? SV_ITEM_STEP_SEND : SV_ITEM_STEP_FINISH;
+        advance_item_action(app,step,true);
+        return item_input_complete(app);
+    }
     SvResult result=item_selector_access(app,generation);
     if(result!=SV_OK) return result;
     sv_item_selector_confirm(&app->item_selector,sv_app_items(app),yes);
@@ -1863,6 +2193,21 @@ SvResult sv_app_item_selector_confirm(SvApp *app,uint64_t generation,bool yes)
 }
 SvResult sv_app_item_selector_text(SvApp *app,uint64_t generation,const char *text)
 {
+    SvItemActionStepKind step=app->item_action.step.kind;
+    if (step==SV_ITEM_STEP_TEXT || step==SV_ITEM_STEP_AMOUNT) {
+        SvResult access=accepts(app,generation);
+        if (access!=SV_OK) return access;
+        if (app->view.request.pending || app->view.paused || app->view.temporary.document_open) return SV_BUSY;
+        if (!text) return SV_INVALID;
+        if (text[0]=='`' && !text[1]) return sv_app_item_selector_edit(app,generation,SV_EDIT_CANCEL);
+        SvTextResult inserted=step==SV_ITEM_STEP_AMOUNT ? sv_quantity_text(&app->quantity,text) :
+            sv_text_insert_utf8(&app->item_action.text,text);
+        app->item_action.edit_notice=inserted==SV_TEXT_OK ? NULL :
+            inserted==SV_TEXT_TRUNCATED ?
+            (step==SV_ITEM_STEP_AMOUNT ? "Enter up to 10 bytes." : "Enter up to 59 bytes.") :
+            "This text cannot be entered here.";
+        return item_input_complete(app);
+    }
     SvResult result=item_selector_access(app,generation);
     if(result!=SV_OK) return result;
     if(!text) return SV_INVALID;
@@ -1872,10 +2217,42 @@ SvResult sv_app_item_selector_text(SvApp *app,uint64_t generation,const char *te
 }
 SvResult sv_app_item_selector_edit(SvApp *app,uint64_t generation,SvEditKey key)
 {
+    SvOwnedItemAction *action=&app->item_action;
+    if (action->step.kind==SV_ITEM_STEP_AMOUNT || action->step.kind==SV_ITEM_STEP_TEXT) {
+        SvResult access=accepts(app,generation);
+        if (access!=SV_OK) return access;
+        if (app->view.request.pending || app->view.paused || app->view.temporary.document_open) return SV_BUSY;
+        action->edit_notice=NULL;
+        if (action->step.kind==SV_ITEM_STEP_AMOUNT) sv_quantity_edit(&app->quantity,key);
+        else if (key==SV_EDIT_CANCEL) reset_item_action(app);
+        else if (key!=SV_EDIT_ACCEPT) sv_text_key(&action->text,key);
+        else if (action->inscription_append && !action->text.length)
+            action->edit_notice="Enter text to append.";
+        else if (action->inscription_append && action->text.bytes[0]=='\\')
+            action->edit_notice="Turn off Add to enter a backslash command.";
+        else if (action->text_first) {
+            action->step.kind=SV_ITEM_STEP_SELECT;
+            action->policy.sources=SV_ITEM_SOURCE_INVENTORY | SV_ITEM_SOURCE_EQUIPMENT;
+            action->policy.bag=-1;
+            action->policy.special=false;
+            sv_item_selector_begin(&app->item_selector,sv_app_items(app),action->policy,action->sequence,true);
+        } else action->step.kind=SV_ITEM_STEP_SEND;
+        return item_input_complete(app);
+    }
     SvResult result=item_selector_access(app,generation);
     if(result!=SV_OK) return result;
     if(!sv_item_selector_editable(&app->item_selector)) return SV_WAITING;
     sv_item_selector_edit(&app->item_selector,sv_app_items(app),key);
+    return item_input_complete(app);
+}
+SvResult sv_app_item_inscription_toggle(SvApp *app,uint64_t generation)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK) return result;
+    if(app->view.request.pending || app->view.paused || app->view.temporary.document_open) return SV_BUSY;
+    if(app->item_action.step.kind!=SV_ITEM_STEP_TEXT) return SV_STALE;
+    app->item_action.inscription_append=!app->item_action.inscription_append;
+    app->item_action.edit_notice=NULL;
     return item_input_complete(app);
 }
 SvResult sv_app_item_chemical_bag(SvApp *app,uint64_t generation,int bag)
@@ -2348,6 +2725,12 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
     }
     if (command.command == 27 || command.command == '-' || command.command == 13)
         return SV_OK;
+    SvItemAction item_action=sv_item_action_binding(command.command,0);
+    if (item_action) {
+        result=sv_app_item_action(app,generation,item_action,command.command,0,-1);
+        if (result==SV_BUSY) app->keymap=before;
+        return result;
+    }
     if(action!=SV_DIRECTIONAL_NONE) {
         if(command.direction)
             result=sv_protocol_send_directional(app->protocol,action,command.direction);
@@ -2423,6 +2806,23 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
             app->input_macro_at=app->input_macro_size=0;
         }
         return item_input_complete(app);
+    }
+    if(app->item_action.action && app->item_action.step.kind!=SV_ITEM_STEP_DIRECTION) {
+        if (repeat) return SV_WAITING;
+        switch (app->item_action.step.kind) {
+        case SV_ITEM_STEP_CONFIRM:
+            return sv_app_item_selector_confirm(app,generation,key=='y' || key=='Y');
+        case SV_ITEM_STEP_AMOUNT:
+            sv_quantity_key(&app->quantity,key);
+            return item_input_complete(app);
+        case SV_ITEM_STEP_TEXT:
+            if (key==27) return sv_app_item_selector_edit(app,generation,SV_EDIT_CANCEL);
+            if (key=='\r' || key=='\n') return sv_app_item_selector_edit(app,generation,SV_EDIT_ACCEPT);
+            if (key==8 || key==127) return sv_app_item_selector_edit(app,generation,SV_EDIT_BACKSPACE);
+            if (key>=32 && key<127) return sv_app_item_selector_text(app,generation,(char[]){(char)key,0});
+            return SV_WAITING;
+        default: return SV_WAITING;
+        }
     }
     if(app->view.temporary.store_open) {
         if(key!=27&&key!='n'&&key!='N')return SV_WAITING;
@@ -2588,7 +2988,7 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
         return result==SV_OK?sv_app_ack_pause(app,generation,app->view.pause_sequence):result;
     }
     bool prompt=app->view.request.pending;
-    bool item=app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED;
+    bool item=app->view.item_selector.phase!=SV_ITEM_SELECT_CLOSED;
     bool store=app->view.temporary.store_open||app->view.temporary.document_open||
         app->view.temporary.sell_pending;
     bool quantity=app->quantity.active||app->quantity.completed;
@@ -2600,7 +3000,7 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
     if(repeat&&!game&&(!map||prompt||store||quantity||item))return SV_WAITING;
     bool field=(prompt&&sv_server_request_editable(app->view.request.kind))||
         (!prompt&&!store&&quantity)||(target&&app->target_message_mode)||
-        message||(!prompt&&item&&sv_item_selector_editable(&app->item_selector))||
+        message||(!prompt&&item&&app->view.item_selector.phase==SV_ITEM_SELECT_NAME)||
         (!prompt&&app->view.temporary.document_open&&app->document_input.edit!=SV_DOCUMENT_EDIT_NONE);
     const SvPreferenceMacro *macro=input_preference(app,bytes,size,game,field);
     if(macro) {
@@ -2920,6 +3320,14 @@ SvStep sv_app_step(SvApp *app, size_t budget)
     }
     if((step.result==SV_OK||step.result==SV_WAITING)&&app->view.active) {
         bool ingress_current=step.processed<budget||!sv_protocol_pending(app->protocol);
+        if (ingress_current) {
+            SvResult inscription_result = pump_item_inscriptions(app);
+            if (inscription_result != SV_OK) {
+                fail_session(app, inscription_result);
+                step.result = inscription_result;
+                return step;
+            }
+        }
         SvResult item_result=refresh_item_selector(app,ingress_current);
         if(item_result!=SV_OK) {
             fail_session(app,item_result);step.result=item_result;

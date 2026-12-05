@@ -549,6 +549,7 @@ static void c021_item_ingress(void)
 
     const int old[] = {4,4,4,2,0,0};
     a = open_map(old,1,0,22);
+    assert(!sv_items_bags_supported(sv_app_items(a)));
     const unsigned char old_equipment[] = {31,'a',1,0,4,0,1,71,2,0,0,'E',0,145,255,135,255,END};
     feed(a,old_equipment,sizeof(old_equipment),4);
     item = sv_items_find(sv_app_items(a),SV_ITEM_EQUIPMENT);
@@ -606,6 +607,129 @@ static void c021_item_chat(void)
     assert(sv_app_take_output(app,generation,output,sizeof(output)).result==SV_WAITING);
     close_app(app);
     puts("C021 chat and item paste: PASS (message editor, cancellation, modes/color/escaping/metadata/backpressure)");
+}
+static void c022_bulk_inscriptions(void)
+{
+    const int version[] = {4,9,4,0,0,0};
+    SvApp *app = open_map(version,1,0,22);
+    uint64_t generation = sv_app_view(app).generation;
+    SvStartupIns *ins = calloc(1,sizeof(*ins)); assert(ins);
+    ins->count = 1;
+    ins->rules[0] = (SvStartupInsRule){.match = "Potion", .tag = "!q"};
+    assert(sv_app_set_startup_ins(app,generation,ins) == SV_OK);
+    unsigned char inventory[] = {
+        30,'a',6,0,15,0,2,71,3,0,0,0,0,0,
+        '{','1','}',' ','P','o','t','i','o','n',' ','{','o','l','d','}',0
+    };
+    feed(app,inventory,sizeof(inventory),1);
+    inventory[1] = 'b';
+    feed(app,inventory,sizeof(inventory),1);
+
+    /* Leave room for just one packet. The second must resume without
+     * applying the first again, even if its server update has not arrived. */
+    for (size_t i = 0; i < (SV_PROTOCOL_CAPACITY - 6) / 2; ++i)
+        assert(sv_app_raw_key(app,generation,'x') == SV_OK);
+    const unsigned char colon = ':';
+    assert(sv_app_physical(app,generation,&colon,1) == SV_OK);
+    assert(sv_app_message_text(app,generation,"/AaI") == SV_OK);
+    assert(sv_app_message_edit(app,generation,SV_EDIT_ACCEPT) == SV_OK);
+    assert(!sv_app_view(app).message_input.active);
+    unsigned char output[SV_PROTOCOL_CAPACITY];
+    SvOutput sent = sv_app_take_output(app,generation,output,sizeof(output));
+    const unsigned char first[] = {91,0,0,'!','q',0};
+    assert(sent.result == SV_OK && sent.size == sizeof(output) &&
+           !memcmp(output+sent.size-sizeof(first),first,sizeof(first)));
+    assert(sv_app_step(app,1).result == SV_WAITING);
+    sent = sv_app_take_output(app,generation,output,sizeof(output));
+    const unsigned char second[] = {91,0,1,'!','q',0};
+    assert(sent.result == SV_OK && sent.size == sizeof(second) &&
+           !memcmp(output,second,sizeof(second)));
+    assert(sv_app_take_output(app,generation,output,sizeof(output)).result == SV_WAITING);
+
+    const unsigned char inscribe = '{', uninscribe = '}', item = 'a';
+    assert(sv_app_physical(app,generation,&inscribe,1) == SV_OK);
+    assert(sv_app_physical(app,generation,&item,1) == SV_OK);
+    assert(sv_app_item_selector_edit(app,generation,SV_EDIT_ACCEPT) == SV_OK);
+    const unsigned char manual_empty[] = {91,0,0,0};
+    sent = sv_app_take_output(app,generation,output,sizeof(output));
+    assert(sent.result == SV_OK && sent.size == sizeof(manual_empty) &&
+           !memcmp(output,manual_empty,sizeof(manual_empty)));
+    assert(sv_app_physical(app,generation,&uninscribe,1) == SV_OK);
+    assert(sv_app_physical(app,generation,&item,1) == SV_OK);
+    const unsigned char remove[] = {92,0,0};
+    sent = sv_app_take_output(app,generation,output,sizeof(output));
+    assert(sent.result == SV_OK && sent.size == sizeof(remove) &&
+           !memcmp(output,remove,sizeof(remove)));
+
+    assert(sv_app_physical(app,generation,&inscribe,1) == SV_OK);
+    assert(sv_app_physical(app,generation,&item,1) == SV_OK);
+    assert(sv_app_item_inscription_toggle(app,generation) == SV_OK);
+    assert(sv_app_item_selector_edit(app,generation,SV_EDIT_ACCEPT) == SV_OK);
+    assert(sv_app_take_output(app,generation,output,sizeof(output)).result == SV_WAITING);
+    assert(sv_app_item_selector_text(app,generation," tag") == SV_OK);
+    assert(sv_app_item_selector_edit(app,generation,SV_EDIT_ACCEPT) == SV_OK);
+    const unsigned char append[] = {91,0,0,'\\',' ','t','a','g',0};
+    sent = sv_app_take_output(app,generation,output,sizeof(output));
+    assert(sent.result == SV_OK && sent.size == sizeof(append) &&
+           !memcmp(output,append,sizeof(append)));
+
+    const unsigned char reverse = '-';
+    assert(sv_app_physical(app,generation,&inscribe,1) == SV_OK);
+    assert(sv_app_physical(app,generation,&reverse,1) == SV_OK);
+    char long_tag[71];
+    memset(long_tag,'s',sizeof(long_tag)-1);
+    long_tag[sizeof(long_tag)-1] = 0;
+    assert(sv_app_item_selector_text(app,generation,long_tag) == SV_OK);
+    assert(sv_app_item_selector_edit(app,generation,SV_EDIT_ACCEPT) == SV_OK);
+    assert(sv_app_physical(app,generation,&item,1) == SV_OK);
+    sent = sv_app_take_output(app,generation,output,sizeof(output));
+    assert(sent.result == SV_OK && sent.size == 63 && output[0] == 91 &&
+           !output[1] && !output[2] && !output[62] && !memcmp(output+3,long_tag,59));
+
+    SvSettingsOptions options;
+    sv_settings_options_defaults(&options);
+    assert(sv_settings_option_set(&options,"auto_inscr_off",true));
+    assert(sv_settings_option_set(&options,"auto_inscr_server",true));
+    assert(sv_app_message_options(app,&options,NULL) == SV_OK);
+    assert(sv_app_item_command(app,generation,"/apply_auto_inscriptions") == SV_OK);
+    const unsigned char fallback[] = {135,0,0,135,0,1};
+    sent = sv_app_take_output(app,generation,output,sizeof(output));
+    assert(sent.result == SV_OK && sent.size == sizeof(fallback) &&
+           !memcmp(output,fallback,sizeof(fallback)));
+    close_app(app);
+    free(ins);
+    puts("C022 inscriptions: PASS (forced rule, ordered retry, text boundary, empty/remove and server fallback)");
+}
+static void item_document_dismissal(void)
+{
+    SvApp *app=ti_app();
+    SvNativeInput native={.generation=sv_app_view(app).generation};
+    const unsigned char open=50;
+    const unsigned char title[]="\100\0\0\0\43\377\377\377\377\1"
+        "    \377W- [\377wItem Details\377W] -    ";
+    const unsigned char untitled[]="\100\0\0\0\43\377\377\377\377\1"
+        "    \377W- [\377wInformation\377W] -    ";
+    const unsigned char close[]={64,0,0,0,0,0,0};
+    const struct { const unsigned char *title; size_t size; SDL_Event event; } cases[]={
+        {title,sizeof(title),{.key={.type=SDL_EVENT_KEY_DOWN,.key=SDLK_S,.scancode=SDL_SCANCODE_S}}},
+        {title,sizeof(title),{.key={.type=SDL_EVENT_KEY_DOWN,.key=SDLK_DOWN,.scancode=SDL_SCANCODE_DOWN}}},
+        {title,sizeof(title),{.key={.type=SDL_EVENT_KEY_DOWN,.key=SDLK_F13,.scancode=SDL_SCANCODE_F13}}},
+        {NULL,0,{.key={.type=SDL_EVENT_KEY_DOWN,.key=SDLK_S,.scancode=SDL_SCANCODE_S}}},
+        {untitled,sizeof(untitled),{.text={.type=SDL_EVENT_TEXT_INPUT,.text="й"}}},
+        {title,sizeof(title),{.button={.type=SDL_EVENT_MOUSE_BUTTON_DOWN,.button=SDL_BUTTON_LEFT}}},
+        {title,sizeof(title),{.button={.type=SDL_EVENT_MOUSE_BUTTON_DOWN,.button=SDL_BUTTON_RIGHT}}},
+        {NULL,0,{.button={.type=SDL_EVENT_MOUSE_BUTTON_DOWN,.button=SDL_BUTTON_MIDDLE}}},
+    };
+    unsigned char output[32];
+    for(size_t i=0;i<sizeof(cases)/sizeof(*cases);++i) {
+        ti_receive(app,&open,1,1);
+        assert(ti_output(app,output,sizeof(output))==sizeof(close));
+        if(cases[i].title) ti_receive(app,cases[i].title,cases[i].size,1);
+        assert(sv_native_input(&native,app,&cases[i].event)&&native.last_result==SV_OK);
+        assert(!sv_app_view(app).document);
+        assert(ti_output(app,output,sizeof(output))==sizeof(close)&&!memcmp(output,close,sizeof(close)));
+    }
+    close_app(app);
 }
 static void temporary_effects_and_surfaces(void)
 {
@@ -812,6 +936,146 @@ static void c017_abort_and_retry(void)
     assert(sv_app_destroy(a)==SV_OK);
 }
 #include "target.inc"
+static void c022_use_and_split(void)
+{
+    SvApp *app = ti_app();
+    unsigned char output[16];
+    c018_key(app, 'q');
+    SvAppView empty_quaff = sv_app_view(app);
+    assert(empty_quaff.message_topline_visible && empty_quaff.message_topline.local &&
+        !strcmp((const char *)empty_quaff.message_topline.bytes, "You don't have any potions."));
+    assert(!ti_output(app, output, sizeof(output)));
+    ti_item(app, 30, 'a', 65, "Wand");
+    const unsigned char stack[] = {
+        30, 'b', 6, 0, 15, 0, 5, 71, 3, 0, 0, 0, 0, 0, 'P', 'o', 't', 'i', 'o', 'n',
+        ' ', '{', '!', 'G', '2', '}', 0
+    };
+    ti_receive(app, stack, sizeof(stack), 1);
+
+    c018_key(app, 'F');
+    assert(strstr(sv_app_view(app).notice, "not wielding a light source"));
+    assert(!ti_output(app, output, sizeof(output)));
+    c018_key(app, 'q');
+    c018_key(app, 'a');
+    assert(sv_app_view(app).item_selector.phase == SV_ITEM_SELECT_PICK);
+    c018_key(app, 'b');
+    const unsigned char quaff[] = {82, 0, 1};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(quaff) &&
+        !memcmp(output, quaff, sizeof(quaff)));
+
+    c018_key(app, 'a');
+    c018_key(app, 'a');
+    assert(sv_app_view(app).direction.active);
+    c018_key(app, 27);
+    assert(!sv_app_view(app).direction.sequence && !ti_output(app, output, sizeof(output)));
+    c018_key(app, 'a');
+    c018_key(app, 'a');
+    c018_key(app, '6');
+    const unsigned char aim[] = {73, 0, 0, 6};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(aim) &&
+        !memcmp(output, aim, sizeof(aim)));
+
+    c018_key(app, 'a');
+    c018_key(app, 'a');
+    assert(sv_app_view(app).direction.active);
+    ti_item(app, 30, 'a', 65, "Wand (0 charges) {@a%}");
+    assert(!sv_app_view(app).direction.sequence && !ti_output(app, output, sizeof(output)));
+    ti_item(app, 30, 'c', 65, "Wand (1 charge) {@a%}");
+    c018_key(app, 'a');
+    assert(sv_app_view(app).direction.active);
+    c018_key(app, '6');
+    const unsigned char ready_wand[] = {73, 0, 2, 6};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(ready_wand) &&
+        !memcmp(output, ready_wand, sizeof(ready_wand)));
+
+    c018_key(app, 'a');
+    c018_key(app, '*');
+    assert(sv_app_view(app).direction.targeting && sv_app_view(app).target_interaction.active);
+    c018_output(app, 90, 0, 2);
+    c018_key(app, 't');
+    assert(!sv_app_step(app, 32).processed);
+    const unsigned char aim_at_target[] = {90, 0, 5, 73, 0, 2, 5};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(aim_at_target) &&
+        !memcmp(output, aim_at_target, sizeof(aim_at_target)));
+    assert(!sv_app_view(app).direction.sequence && !sv_app_view(app).target_interaction.active);
+
+    c018_key(app, 'K');
+    c018_key(app, 'B');
+    assert(sv_app_view(app).quantity_active);
+    c018_key(app, 13);
+    const unsigned char split[] = {215, 0, 1, 0, 3};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(split) &&
+        !memcmp(output, split, sizeof(split)));
+
+    c018_key(app, 'I');
+    c018_key(app, 'b');
+    const unsigned char observe[] = {151, 0, 1};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(observe) &&
+        !memcmp(output, observe, sizeof(observe)));
+    close_app(app);
+}
+static void c022_transfer_wire_versions(void)
+{
+    const int versions[][6] = {{4, 7, 4, 4, 0, 0}, {4, 7, 4, 4, 0, 1}, {4, 9, 2, 0, 0, 0}};
+    const unsigned char old[] = {204, 0, 4, 205, 0, 2, 0, 7};
+    const unsigned char current[] = {204, 0, 4, 0, 7, 205, 0, 2, 0, 7, 0, 8};
+    for (size_t i = 0; i < SDL_arraysize(versions); ++i) {
+        SvProtocol *protocol = sv_protocol_create(versions[i]);
+        assert(protocol);
+        SvResult expected = i ? SV_OK : SV_UNSUPPORTED;
+        assert(sv_protocol_send_item_action(protocol, SV_ITEM_PACKET_SI_MOVE, 4, 7) == expected);
+        assert(sv_protocol_send_item_action(protocol, SV_ITEM_PACKET_SI_REMOVE, 307, 8) == expected);
+        unsigned char bytes[16];
+        SvOutput output = sv_protocol_output(protocol, bytes, sizeof(bytes));
+        if (i == 0) assert(output.result == SV_WAITING && !output.size);
+        else if (i == 1) assert(output.result == SV_OK && output.size == sizeof(old) &&
+            !memcmp(bytes, old, sizeof(old)));
+        else assert(output.result == SV_OK && output.size == sizeof(current) &&
+            !memcmp(bytes, current, sizeof(current)));
+        sv_protocol_destroy(protocol);
+    }
+}
+static void c022_bag_row_action(void)
+{
+    SvApp *app = ti_app();
+    uint64_t generation = sv_app_view(app).generation;
+    const unsigned char bag[] = {30,'c',1,0,15,0,1,126,0,0,3,0,0,0,'B','a','g',0};
+    const unsigned char stack[] = {204,2,'b',1,0,15,0,5,71,0,0,0,0,0,0,'x',0};
+    const unsigned char empty[] = {30,'c',1,0,0,0,0,0,0,0,0,0,0,0,0};
+    const int slot = 3 * SV_ITEM_BAG_MULTIPLIER + 1;
+    unsigned char output[16];
+
+    ti_receive(app, bag, sizeof(bag), 1);
+    ti_receive(app, stack, sizeof(stack), 1);
+    const SvItem *item = sv_items_find(sv_app_items(app), slot);
+    assert(item && item->count == 5);
+    uint64_t revision = item->revision;
+    assert(sv_app_item_action_available(app, SV_ITEM_ACTION_UNSTOW, slot, false));
+    assert(!sv_app_item_action_available(app, SV_ITEM_ACTION_UNSTOW, slot - 1, false));
+    assert(!sv_app_item_action_available(app, SV_ITEM_ACTION_UNSTOW, 2, false));
+    assert(!sv_app_item_action_available(app, SV_ITEM_ACTION_SWAP, slot, false));
+    assert(!sv_app_item_action_available(app, SV_ITEM_ACTION_TAKE_OFF, slot, false));
+
+    assert(sv_app_item_action_at(app, generation, SV_ITEM_ACTION_UNSTOW, slot, revision, false) == SV_OK);
+    assert(sv_app_view(app).quantity_active && !ti_output(app, output, sizeof(output)));
+    c018_key(app, 27);
+    assert(!sv_app_view(app).quantity_active && !ti_output(app, output, sizeof(output)));
+
+    assert(sv_app_item_action_at(app, generation, SV_ITEM_ACTION_UNSTOW, slot, revision, false) == SV_OK);
+    c018_key(app, '2');
+    c018_key(app, 13);
+    const unsigned char unstow[] = {205,0,2,0,1,0,2};
+    assert(ti_output(app, output, sizeof(output)) == sizeof(unstow) &&
+        !memcmp(output, unstow, sizeof(unstow)));
+
+    assert(sv_app_item_action_at(app, generation, SV_ITEM_ACTION_UNSTOW, slot, revision, false) == SV_OK);
+    ti_receive(app, empty, sizeof(empty), 1);
+    ti_receive(app, bag, sizeof(bag), 1);
+    ti_receive(app, stack, sizeof(stack), 1);
+    assert(!sv_app_view(app).quantity_active && !ti_output(app, output, sizeof(output)));
+    assert(sv_app_item_action_at(app, generation, SV_ITEM_ACTION_UNSTOW, slot, revision, false) == SV_STALE);
+    close_app(app);
+}
 static void c019_direction_for_caller(void)
 {
     SvApp *app = ti_app();
@@ -1347,6 +1611,14 @@ static void c020_activity_input(void)
         sv_native_input_begin(&input, app);
         input.map_entry_only = true; /* Same gameplay entry gate as the native loop. */
         unsigned char output[16];
+        /* An obsolete pickup prompt must not take input or answer the server. */
+        const unsigned char pickup[] = {56, 'P', 'i', 'c', 'k', '?', 0, END};
+        const size_t split = sizeof(pickup) - 2;
+        feed(app, pickup, split, 0);
+        feed(app, pickup + split, sizeof(pickup) - split, 2);
+        assert(!sv_app_view(app).request.pending);
+        assert(sv_app_view(app).context == SV_CONTEXT_GAME);
+        assert(!ti_output(app, output, sizeof(output)));
         for (size_t i = 0; i < SDL_arraysize(commands); ++i) {
             SDL_Event event = {.type = SDL_EVENT_KEY_DOWN};
             event.key.timestamp = 1;
@@ -1761,6 +2033,62 @@ static void hover_empty_map_cell(void)
         close_app(a);
     }
 }
+static void c022_drop_destroy_equip(void)
+{
+    SvApp *app=ti_app();
+    unsigned char out[SV_PROTOCOL_CAPACITY];
+    uint64_t generation=sv_app_view(app).generation;
+    const unsigned char stack[]={30,'a',6,0,15,0,5,71,3,0,0,0,0,0,
+        'P','o','t','i','o','n',' ','{','!','G','2','}',0};
+    ti_receive(app,stack,sizeof(stack),1);
+    c018_key(app,'d');
+    c018_key(app,'a');
+    assert(sv_app_quantity_view(app,generation).predef==3);
+    c018_key(app,27);
+    assert(ti_output(app,out,sizeof(out))==5 && !memcmp(out,(unsigned char[]){74,0,0,0,0},5));
+    c018_key(app,'$');
+    c018_key(app,' ');
+    assert(ti_output(app,out,sizeof(out))==5 && !memcmp(out,(unsigned char[]){110,119,53,148,0},5));
+
+    c018_key(app,'k');
+    c018_key(app,'a');
+    c018_key(app,13);
+    assert(sv_app_view(app).item_selector.phase==SV_ITEM_SELECT_VERIFY);
+    c018_key(app,13);
+    assert(!ti_output(app,out,sizeof(out)));
+    c018_key(app,'k');
+    c018_key(app,'a');
+    c018_key(app,13);
+    c018_key(app,'y');
+    assert(ti_output(app,out,sizeof(out))==5 && !memcmp(out,(unsigned char[]){77,0,0,0,1},5));
+    c018_key(app,'d');
+    c018_key(app,'a');
+    ti_item(app,30,'a',71,"Replacement");
+    assert(sv_app_view(app).item_selector.phase==SV_ITEM_SELECT_CLOSED);
+    assert(!ti_output(app,out,sizeof(out)));
+
+    const unsigned char ammo[]={31,'n',6,0,1,0,7,17,0,0,0,0,0,0,'A','r','r','o','w','s',0};
+    ti_receive(app,ammo,sizeof(ammo),1);
+    c018_key(app,'t');
+    c018_key(app,'N');
+    c018_key(app,'y');
+    assert(sv_app_view(app).quantity_active);
+    c018_key(app,27);
+    assert(ti_output(app,out,sizeof(out))==5 && !memcmp(out,(unsigned char[]){66,0,37,0,0},5));
+
+    ti_item(app,30,'b',23,"Sword {@x1}");
+    ti_item(app,31,'a',23,"Sword {@x2}");
+    ti_item(app,31,'b',23,"Sword {@x1}");
+    c018_key(app,'x');
+    c018_key(app,'1');
+    assert(ti_output(app,out,sizeof(out))==3 && !memcmp(out,(unsigned char[]){170,0,1},3));
+    ti_item(app,31,'a',23,"Sword {@x1}");
+    c018_key(app,'x');
+    c018_key(app,'/');
+    c018_key(app,'a');
+    assert(ti_output(app,out,sizeof(out))==1 && out[0]==194);
+    close_app(app);
+}
 int main(void)
 {
     hover_empty_map_cell();
@@ -1770,6 +2098,12 @@ int main(void)
     startup_batch_receivers();
     c021_item_ingress();
     c021_item_chat();
+    c022_bulk_inscriptions();
+    c022_use_and_split();
+    c022_transfer_wire_versions();
+    c022_bag_row_action();
+    c022_drop_destroy_equip();
+    puts("C022 production item actions: PASS (filters, charged tags, direction cancel, split, inspect, transfer wire versions)");
     sv_test_temporary_passive();
     sv_test_temporary_collections();
     sv_test_temporary_interactive();
@@ -1796,6 +2130,7 @@ int main(void)
     c020_command_interrupt();
     puts("C020 production command interrupt: PASS (version/bindings/once-only retry/relog)");
     temporary_effects_and_surfaces();
+    item_document_dismissal();
     puts("C013 production map ingress: PASS (width/RLE/two-mask/atomic/order/backpressure/reset)");
     return 0;
 }

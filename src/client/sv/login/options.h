@@ -106,6 +106,7 @@ typedef struct {
     /* Borrowed only through preparation: named refs are copied; native runner
      * adopts the already-prepared graphics owner on a successful move. */
     const SvSettingsConfig *client_config;
+    unsigned *widget_visibility; /* Saved in the running client profile. */
     const char *effective_text_font;
     SvGraphics *graphics_owner;
     const SvPreferences *graphics_font_base; /* Borrowed immutable font stage. */

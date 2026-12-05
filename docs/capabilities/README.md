@@ -16,10 +16,12 @@ Ticket 11 adds settings, resources, files and platform outcomes; see the
 [final policy snapshot](settings-policy.md) for ownership, defaults and exclusions.
 Ticket 12 reconciles the full inventory corpus and adds explicit live HUD,
 input and network outcomes; see the [complete reconciliation](complete-reconciliation.md).
-The current registry contains 925 active outcomes, all pending, with no accepted
-native claims, plus one retained deprecated ID. Stages A=8 and B=54 remain
-frozen. The remaining 863 outcomes are allocated to the ordered functional
-stages C001–C064 in [`stages.json`](stages.json); each post-B stage owns exactly
+The current registry contains 923 active outcomes, all pending, with no accepted
+native claims. It also retains one deprecated ID and two retired IDs for the
+[pickup confirmation](../tasks/c022/questions.md#подтверждение-подбора-на-сервере).
+Stages A=8 and B=54 remain frozen. The remaining 861 outcomes are allocated
+to the ordered functional stages C001–C064 in [`stages.json`](stages.json).
+Each post-B stage owns exactly
 one capability namespace and no post-B stage owns more than 50 outcomes. The
 governing decision is
 [post-B functional reallocation](../../.scratch/single-window-sdl3-client/issues/38-reallocate-post-b-by-functional-block.md#answer).

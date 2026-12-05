@@ -919,8 +919,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -1140,16 +1138,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -3152,8 +3140,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -3373,16 +3359,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -3751,8 +3727,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -3998,16 +3972,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -4604,8 +4568,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -4859,16 +4821,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -5997,8 +5949,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -6605,16 +6555,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -7284,8 +7224,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -7807,16 +7745,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -9109,8 +9037,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -9330,16 +9256,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -10031,8 +9947,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -10240,16 +10154,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -10827,8 +10731,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -11032,16 +10934,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -13222,22 +13114,10 @@
       "sha256": "123db2f3082b880cc780d6c5b47e2fcfe41a421284a4c58db46766591fc1a46e",
       "disposition": "required",
       "capabilities": [
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.world.stay",
         "capability.world.stay-one"
       ],
       "obligations": [
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.world.stay-one.allocation-checks",
         "obligation.world.stay-one.lifecycle",
         "obligation.world.stay-one.result",
@@ -14689,8 +14569,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -14894,16 +14772,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -17395,8 +17263,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -17600,16 +17466,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -22102,24 +21958,10 @@
       "inventory": "single-window-packet-state",
       "line": 66,
       "sha256": "ec42badcfd9ae85941d12005b0498c7c36f52665695a9dbf109a5a961f8c7343",
-      "disposition": "required",
-      "capabilities": [
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline"
-      ],
-      "obligations": [
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire"
-      ],
-      "rationale": "Retain the exact inventory contract, gates and caller-specific results; shared primitives do not accept their callers."
+      "disposition": "excluded",
+      "capabilities": [],
+      "obligations": [],
+      "rationale": "Pickup confirmation is retired for SV by the 2026-12-04 decision. The legacy frame is consumed without a dialog or reply."
     },
     {
       "inventory": "single-window-packet-state",
@@ -27919,24 +27761,10 @@
       "inventory": "single-window-packet-state",
       "line": 280,
       "sha256": "80084224128e375d85048a1b4c13898d4414a182b393e57be56328a183cdc0d4",
-      "disposition": "required",
-      "capabilities": [
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline"
-      ],
-      "obligations": [
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire"
-      ],
-      "rationale": "Retain the exact inventory contract, gates and caller-specific results; shared primitives do not accept their callers."
+      "disposition": "excluded",
+      "capabilities": [],
+      "obligations": [],
+      "rationale": "Pickup confirmation is retired for SV by the 2026-12-04 decision. The legacy frame is consumed without a dialog or reply."
     },
     {
       "inventory": "single-window-packet-state",
@@ -31600,24 +31428,10 @@
       "inventory": "single-window-packet-state",
       "line": 429,
       "sha256": "0c55d4bb2d6d503bd77ddb1640f7cc233dfc6d865baae0e645e9577f5087978b",
-      "disposition": "required",
-      "capabilities": [
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline"
-      ],
-      "obligations": [
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire"
-      ],
-      "rationale": "Retain the exact inventory contract, gates and caller-specific results; shared primitives do not accept their callers."
+      "disposition": "excluded",
+      "capabilities": [],
+      "obligations": [],
+      "rationale": "Pickup confirmation is retired for SV by the 2026-12-04 decision. The legacy frame is consumed without a dialog or reply."
     },
     {
       "inventory": "single-window-packet-state",
@@ -32174,8 +31988,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -32458,16 +32270,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -33197,8 +32999,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -33418,16 +33218,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -37689,8 +37479,6 @@
       "sha256": "8841c4f60f33718cd9a15dc471c3adb5ee390190a7731eb31643692bce8d8245",
       "disposition": "required",
       "capabilities": [
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.store.accept-offer",
         "capability.store.decline-offer",
         "capability.store.donate",
@@ -37698,16 +37486,6 @@
         "capability.store.transaction-rejected"
       ],
       "obligations": [
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.store.accept-offer.input",
         "obligation.store.accept-offer.lifecycle",
         "obligation.store.accept-offer.result",
@@ -37900,8 +37678,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -38105,16 +37881,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -38718,8 +38484,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -38923,16 +38687,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -39127,8 +38881,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -39332,16 +39084,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -39653,8 +39395,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -39883,16 +39623,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -40102,8 +39832,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -40307,16 +40035,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -66975,24 +66693,10 @@
       "inventory": "source-text-and-server-field-byte-contracts",
       "line": 387,
       "sha256": "a78b0924e0f4a8bbe66f1e7692e7b491ccdc0750ac6b063d3cce7322b6106706",
-      "disposition": "required",
-      "capabilities": [
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline"
-      ],
-      "obligations": [
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire"
-      ],
-      "rationale": "Retain the exact inventory contract, gates and caller-specific results; shared primitives do not accept their callers."
+      "disposition": "excluded",
+      "capabilities": [],
+      "obligations": [],
+      "rationale": "Pickup confirmation is retired for SV by the 2026-12-04 decision. The legacy frame is consumed without a dialog or reply."
     },
     {
       "inventory": "source-text-and-server-field-byte-contracts",
@@ -80707,8 +80411,6 @@
         "capability.items.paste-bag",
         "capability.items.paste-equipment",
         "capability.items.paste-inventory",
-        "capability.items.pickup-accept",
-        "capability.items.pickup-decline",
         "capability.items.quaff",
         "capability.items.read",
         "capability.items.read-bag",
@@ -81096,16 +80798,6 @@
         "obligation.items.paste-inventory.lifecycle",
         "obligation.items.paste-inventory.result",
         "obligation.items.paste-inventory.wire",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.items.pickup-accept.input",
-        "obligation.items.pickup-accept.lifecycle",
-        "obligation.items.pickup-accept.result",
-        "obligation.items.pickup-accept.wire",
-        "obligation.items.pickup-decline.allocation-checks",
-        "obligation.items.pickup-decline.input",
-        "obligation.items.pickup-decline.lifecycle",
-        "obligation.items.pickup-decline.result",
-        "obligation.items.pickup-decline.wire",
         "obligation.items.quaff.input",
         "obligation.items.quaff.lifecycle",
         "obligation.items.quaff.result",
@@ -83989,96 +83681,110 @@
     },
     {
       "id": "scenario.option-consumer.auto-untag",
-      "description": "Full option effect at stage B. Правило удаления временного тега вызывается непосредственно pickup B для заранее подготовленного предмета; не требует native drop. Consumer: src/server/cmd1.c:2682: if (p_ptr->auto_untag && o_ptr->note_utag && o_ptr->note) { B fixture обязан реально вызвать ранний server consumer через production SV option→wire→state/events. C/D caller-specific acceptance остаётся pending; loading flags само по себе не является проверкой. Apply auto_untag: Remove unique monster inscription on pick-up — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept",
+      "description": "Full option effect at stage B. Правило удаления временного тега вызывается непосредственно pickup B для заранее подготовленного предмета; не требует native drop. Consumer: src/server/cmd1.c:2682: if (p_ptr->auto_untag && o_ptr->note_utag && o_ptr->note) { B fixture обязан реально вызвать ранний server consumer через production SV option→wire→state/events. C/D caller-specific acceptance остаётся pending; loading flags само по себе не является проверкой. Apply auto_untag: Remove unique monster inscription on pick-up — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay",
       "capabilities": [
         "capability.options.auto-untag",
-        "capability.items.pickup-accept"
+        "capability.world.stay"
       ],
       "obligations": [
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.auto-untag.allocation-checks"
+        "obligation.options.auto-untag.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.clear-inscr",
-      "description": "Full option effect at stage B. Правило удаления опасных inscriptions вызывается непосредственно pickup B чужого предмета; mail/передача позднее требуют собственной регрессии. Consumer: src/server/cmd1.c:2661: if (p_ptr->id != o_ptr->owner && o_ptr->note && p_ptr->clear_inscr) {; src/server/xtra2.c:15897: if (q_ptr->note && p2_ptr->clear_inscr) { B fixture обязан реально вызвать ранний server consumer через production SV option→wire→state/events. C/D caller-specific acceptance остаётся pending; loading flags само по себе не является проверкой. Apply clear_inscr: Clear @-inscriptions on taking item ownership — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept",
+      "description": "Full option effect at stage B. Правило удаления опасных inscriptions вызывается непосредственно pickup B чужого предмета; mail/передача позднее требуют собственной регрессии. Consumer: src/server/cmd1.c:2661: if (p_ptr->id != o_ptr->owner && o_ptr->note && p_ptr->clear_inscr) {; src/server/xtra2.c:15897: if (q_ptr->note && p2_ptr->clear_inscr) { B fixture обязан реально вызвать ранний server consumer через production SV option→wire→state/events. C/D caller-specific acceptance остаётся pending; loading flags само по себе не является проверкой. Apply clear_inscr: Clear @-inscriptions on taking item ownership — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay",
       "capabilities": [
         "capability.options.clear-inscr",
-        "capability.items.pickup-accept"
+        "capability.world.stay"
       ],
       "obligations": [
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.clear-inscr.allocation-checks"
+        "obligation.options.clear-inscr.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.auto-inscr-server",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/c-cmd.c:1744: && (c_cfg.auto_inscr_server || (c_cfg.auto_inscr_server_ch && tv == TV_CHEMICAL))) {; src/client/c-cmd.c:1754: && (c_cfg.auto_inscr_server || (c_cfg.auto_inscr_server_ch && tv == TV_CHEMICAL))) { B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_inscr_server: Also use predefined server-side auto-inscriptions — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/c-cmd.c:1744: && (c_cfg.auto_inscr_server || (c_cfg.auto_inscr_server_ch && tv == TV_CHEMICAL))) {; src/client/c-cmd.c:1754: && (c_cfg.auto_inscr_server || (c_cfg.auto_inscr_server_ch && tv == TV_CHEMICAL))) { B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_inscr_server: Also use predefined server-side auto-inscriptions — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.auto-inscr-server",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.stay"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.auto-inscr-server.allocation-checks"
+        "obligation.options.auto-inscr-server.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.stack-force-notes",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/object2.c:4158: if (!(tolerance & 0x4) && (!Ind || !p_ptr->stack_force_notes) && (o_ptr->note != j_ptr->note)) return(FALSE);; src/server/store.c:6660: if ((!Ind || !p_ptr->stack_force_notes) && (o_ptr->note != j_ptr->note)) return(FALSE); B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply stack_force_notes: Merge inscriptions when stacking — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/object2.c:4158: if (!(tolerance & 0x4) && (!Ind || !p_ptr->stack_force_notes) && (o_ptr->note != j_ptr->note)) return(FALSE);; src/server/store.c:6660: if ((!Ind || !p_ptr->stack_force_notes) && (o_ptr->note != j_ptr->note)) return(FALSE); B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply stack_force_notes: Merge inscriptions when stacking — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.stack-force-notes",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.stay"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.stack-force-notes.allocation-checks"
+        "obligation.options.stack-force-notes.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.stack-force-costs",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/object2.c:4162: if (!(tolerance & 0x4) && (!Ind || !p_ptr->stack_force_costs) && (o_ptr->discount != j_ptr->discount)) return(FALSE);; src/server/store.c:6663: if ((!Ind || !p_ptr->stack_force_costs) && (o_ptr->discount != j_ptr->discount)) return(FALSE); B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply stack_force_costs: Merge discounts when stacking — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/object2.c:4162: if (!(tolerance & 0x4) && (!Ind || !p_ptr->stack_force_costs) && (o_ptr->discount != j_ptr->discount)) return(FALSE);; src/server/store.c:6663: if ((!Ind || !p_ptr->stack_force_costs) && (o_ptr->discount != j_ptr->discount)) return(FALSE); B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply stack_force_costs: Merge discounts when stacking — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.stack-force-costs",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.stay"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.stack-force-costs.allocation-checks"
+        "obligation.options.stack-force-costs.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.stack-allow-items",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/object2.c:3699: stack_allow_items = p_ptr->stack_allow_items;; src/server/object2.c:3688: stack_allow_items = TRUE; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply stack_allow_items: Allow weapons and armor to stack — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/object2.c:3699: stack_allow_items = p_ptr->stack_allow_items;; src/server/object2.c:3688: stack_allow_items = TRUE; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply stack_allow_items: Allow weapons and armor to stack — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.stack-allow-items",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.stay"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.stack-allow-items.allocation-checks"
+        "obligation.options.stack-allow-items.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.stack-allow-devices",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/object2.c:3698: stack_allow_devices = p_ptr->stack_allow_devices;; src/server/object2.c:3692: stack_allow_devices = FALSE; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply stack_allow_devices: Allow wands/staffs/rods to stack — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/object2.c:3698: stack_allow_devices = p_ptr->stack_allow_devices;; src/server/object2.c:3692: stack_allow_devices = FALSE; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply stack_allow_devices: Allow wands/staffs/rods to stack — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.stack-allow-devices",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.stay"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.stack-allow-devices.allocation-checks"
+        "obligation.options.stack-allow-devices.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
@@ -84113,16 +83819,18 @@
     },
     {
       "id": "scenario.option-consumer.always-pickup",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/cmd1.c:9429: move_player(Ind, p_ptr->find_current, p_ptr->always_pickup, consume_full_energy); B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply always_pickup: Pick things up by default — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/cmd1.c:9429: move_player(Ind, p_ptr->find_current, p_ptr->always_pickup, consume_full_energy); B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply always_pickup: Pick things up by default — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.walk capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.always-pickup",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.walk"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.always-pickup.allocation-checks"
+        "obligation.options.always-pickup.allocation-checks",
+        "obligation.world.walk.result",
+        "obligation.world.walk.lifecycle",
+        "obligation.world.walk.allocation-checks"
       ]
     },
     {
@@ -85161,44 +84869,50 @@
     },
     {
       "id": "scenario.option-consumer.auto-pickup",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6806: } else if (c_cfg.auto_pickup && auto_inscription_autopickup[i]) {; src/client/c-cmd.c:8311: c_cfg.auto_pickup = !c_cfg.auto_pickup; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_pickup: Automatically pickup items (see '/apickup') — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6806: } else if (c_cfg.auto_pickup && auto_inscription_autopickup[i]) {; src/client/c-cmd.c:8311: c_cfg.auto_pickup = !c_cfg.auto_pickup; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_pickup: Automatically pickup items (see '/apickup') — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.walk capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.auto-pickup",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.walk"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.auto-pickup.allocation-checks"
+        "obligation.options.auto-pickup.allocation-checks",
+        "obligation.world.walk.result",
+        "obligation.world.walk.lifecycle",
+        "obligation.world.walk.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.auto-destroy",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6711: if (!(c_cfg.auto_pickup && auto_inscription_autopickup[i]) && !(c_cfg.auto_destroy && auto_inscription_autodestroy[i]) && !dau; src/client/c-cmd.c:8316: c_cfg.auto_destroy = !c_cfg.auto_destroy; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_destroy: Automatically destroy items (see '/adestroy') — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6711: if (!(c_cfg.auto_pickup && auto_inscription_autopickup[i]) && !(c_cfg.auto_destroy && auto_inscription_autodestroy[i]) && !dau; src/client/c-cmd.c:8316: c_cfg.auto_destroy = !c_cfg.auto_destroy; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_destroy: Automatically destroy items (see '/adestroy') — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.walk capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.auto-destroy",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.walk"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.auto-destroy.allocation-checks"
+        "obligation.options.auto-destroy.allocation-checks",
+        "obligation.world.walk.result",
+        "obligation.world.walk.lifecycle",
+        "obligation.world.walk.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.destroy-all-unmatched",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6685: bool found = FALSE, dau = c_cfg.destroy_all_unmatched && c_cfg.auto_destroy;; src/client/c-cmd.c:8321: c_cfg.destroy_all_unmatched = !c_cfg.destroy_all_unmatched; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply destroy_all_unmatched: Destroys ALL unmatched items. (Like A'#' in &.) — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6685: bool found = FALSE, dau = c_cfg.destroy_all_unmatched && c_cfg.auto_destroy;; src/client/c-cmd.c:8321: c_cfg.destroy_all_unmatched = !c_cfg.destroy_all_unmatched; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply destroy_all_unmatched: Destroys ALL unmatched items. (Like A'#' in &.) — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.walk capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.destroy-all-unmatched",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.walk"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.destroy-all-unmatched.allocation-checks"
+        "obligation.options.destroy-all-unmatched.allocation-checks",
+        "obligation.world.walk.result",
+        "obligation.world.walk.lifecycle",
+        "obligation.world.walk.allocation-checks"
       ]
     },
     {
@@ -85347,16 +85061,18 @@
     },
     {
       "id": "scenario.option-consumer.auto-inscr-off",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/c-cmd.c:1736: if (c_cfg.auto_inscr_off) return;; src/client/nclient.c:6815: Always returns 'FALSE' if auto_inscr_off is enabled ie all auto-inscriptions are disabled. B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_inscr_off: Disable all client-side auto-inscriptions — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/c-cmd.c:1736: if (c_cfg.auto_inscr_off) return;; src/client/nclient.c:6815: Always returns 'FALSE' if auto_inscr_off is enabled ie all auto-inscriptions are disabled. B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_inscr_off: Disable all client-side auto-inscriptions — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.auto-inscr-off",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.stay"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.auto-inscr-off.allocation-checks"
+        "obligation.options.auto-inscr-off.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
@@ -85457,16 +85173,18 @@
     },
     {
       "id": "scenario.option-consumer.autopickup-chemicals",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/cmd1.c:2351: if (o_ptr->tval == TV_CHEMICAL && o_ptr->sval != SV_MIXTURE && (o_ptr->mode & MODE_NEWLOOT_ITEM) && p_ptr->autopickup_chemicals) force_pickup = TRUE;; src/server/slash.c:6714: p_ptr->autopickup_chemicals = !p_ptr->autopickup_chemicals; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply autopickup_chemicals: Automatically pick up freshly dropped chemicals — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/server/cmd1.c:2351: if (o_ptr->tval == TV_CHEMICAL && o_ptr->sval != SV_MIXTURE && (o_ptr->mode & MODE_NEWLOOT_ITEM) && p_ptr->autopickup_chemicals) force_pickup = TRUE;; src/server/slash.c:6714: p_ptr->autopickup_chemicals = !p_ptr->autopickup_chemicals; B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply autopickup_chemicals: Automatically pick up freshly dropped chemicals — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.walk capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.autopickup-chemicals",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.walk"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.autopickup-chemicals.allocation-checks"
+        "obligation.options.autopickup-chemicals.allocation-checks",
+        "obligation.world.walk.result",
+        "obligation.world.walk.lifecycle",
+        "obligation.world.walk.allocation-checks"
       ]
     },
     {
@@ -85569,16 +85287,18 @@
     },
     {
       "id": "scenario.option-consumer.auto-inscr-server-ch",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/c-cmd.c:1744: && (c_cfg.auto_inscr_server || (c_cfg.auto_inscr_server_ch && tv == TV_CHEMICAL))) {; src/client/c-cmd.c:1754: && (c_cfg.auto_inscr_server || (c_cfg.auto_inscr_server_ch && tv == TV_CHEMICAL))) { B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_inscr_server_ch: Server-defined auto-inscriptions for chemicals — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/c-cmd.c:1744: && (c_cfg.auto_inscr_server || (c_cfg.auto_inscr_server_ch && tv == TV_CHEMICAL))) {; src/client/c-cmd.c:1754: && (c_cfg.auto_inscr_server || (c_cfg.auto_inscr_server_ch && tv == TV_CHEMICAL))) { B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply auto_inscr_server_ch: Server-defined auto-inscriptions for chemicals — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.auto-inscr-server-ch",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.stay"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.auto-inscr-server-ch.allocation-checks"
+        "obligation.options.auto-inscr-server-ch.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
@@ -85639,44 +85359,50 @@
     },
     {
       "id": "scenario.option-consumer.autoinsc-debug",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6798: if (c_cfg.autoinsc_debug) c_msg_format(\"Auto-inscription rule in line #%d matched, rule 'ignore'.\", i + 1);; src/client/nclient.c:6804: if (c_cfg.autoinsc_debug) c_msg_format(\"Auto-inscription rule in line #%d matched, rule 'destroy'.\", i + 1); B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply autoinsc_debug: Displays extra info on auto-inscriptions matching — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6798: if (c_cfg.autoinsc_debug) c_msg_format(\"Auto-inscription rule in line #%d matched, rule 'ignore'.\", i + 1);; src/client/nclient.c:6804: if (c_cfg.autoinsc_debug) c_msg_format(\"Auto-inscription rule in line #%d matched, rule 'destroy'.\", i + 1); B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply autoinsc_debug: Displays extra info on auto-inscriptions matching — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.stay capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.autoinsc-debug",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.stay"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.autoinsc-debug.allocation-checks"
+        "obligation.options.autoinsc-debug.allocation-checks",
+        "obligation.world.stay.result",
+        "obligation.world.stay.lifecycle",
+        "obligation.world.stay.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.autoloot-dunonly",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6698: (c_cfg.autoloot_dunonly && !p_ptr->wpos.wz) || B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply autoloot_dunonly: Suppress auto-pickup/destroy while not in dungeon — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6698: (c_cfg.autoloot_dunonly && !p_ptr->wpos.wz) || B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply autoloot_dunonly: Suppress auto-pickup/destroy while not in dungeon — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.walk capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.autoloot-dunonly",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.walk"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.autoloot-dunonly.allocation-checks"
+        "obligation.options.autoloot-dunonly.allocation-checks",
+        "obligation.world.walk.result",
+        "obligation.world.walk.lifecycle",
+        "obligation.world.walk.allocation-checks"
       ]
     },
     {
       "id": "scenario.option-consumer.autoloot-dununown",
-      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6699: (c_cfg.autoloot_dununown && !(p_ptr->wpos.wz || unowned))) B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply autoloot_dununown: Suppress auto-pck/des if owned and not in dungeon — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.items.pickup-accept capability.items.autoinscribe-on-update",
+      "description": "Full option effect at stage B. Baseline pickup/inventory-update автоматически применяет правила, inscription или stack policy; это достижимо при движении B. Редактирование правил — отдельный workflow. Consumer: src/client/nclient.c:6699: (c_cfg.autoloot_dununown && !(p_ptr->wpos.wz || unowned))) B принимает перечисленный ранний effect; C/D/E callers требуют своих end-to-end регрессий, общий OPT/parser не принимает их автоматически. Apply autoloot_dununown: Suppress auto-pck/des if owned and not in dungeon — обе BOOL-ветви через production SV и указанный реальный consumer, не standalone parser. OPT default/slot, own global/character Save→reload, Preview→Cancel, macro directive override; применимые compile/version guards. Повторить caller-specific проверки при C/D/E; поздний caller остаётся pending до его этапа. Для server-owned значения: Send_options→sync_options→consumer→наблюдаемый ответ; сохранить инверсию slot и актуальную server-version ветвь. Для local-only значения не изобретать server effect. Consumer fixtures: capability.world.walk capability.items.autoinscribe-on-update",
       "capabilities": [
         "capability.options.autoloot-dununown",
-        "capability.items.pickup-accept",
-        "capability.items.autoinscribe-on-update"
+        "capability.items.autoinscribe-on-update",
+        "capability.world.walk"
       ],
       "obligations": [
         "obligation.items.autoinscribe-on-update.allocation-checks",
-        "obligation.items.pickup-accept.allocation-checks",
-        "obligation.options.autoloot-dununown.allocation-checks"
+        "obligation.options.autoloot-dununown.allocation-checks",
+        "obligation.world.walk.result",
+        "obligation.world.walk.lifecycle",
+        "obligation.world.walk.allocation-checks"
       ]
     },
     {

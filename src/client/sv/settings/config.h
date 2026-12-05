@@ -24,6 +24,24 @@ typedef struct SvSettingsConfigRecord {
     int inert; /* recognized compatibility data without an SV consumer */
 } SvSettingsConfigRecord;
 
+typedef enum {
+    SV_WIDGET_MESSAGES,
+    SV_WIDGET_INVENTORY,
+    SV_WIDGET_EQUIPMENT,
+    SV_WIDGET_BAGS,
+    SV_WIDGET_CHARACTER,
+    SV_WIDGET_COUNT
+} SvWidget;
+enum {
+    SV_WIDGET_ALL = (1u << SV_WIDGET_COUNT) - 1,
+    SV_WIDGET_DEFAULT = SV_WIDGET_ALL & ~(1u << SV_WIDGET_EQUIPMENT)
+};
+typedef struct {
+    const char *key;
+    const char *label;
+} SvWidgetField;
+extern const SvWidgetField sv_widget_fields[SV_WIDGET_COUNT];
+
 typedef struct {
     char nick[SV_SETTINGS_TEXT_MAX], name[SV_SETTINGS_TEXT_MAX];
     char meta[SV_SETTINGS_TEXT_MAX], server[SV_SETTINGS_TEXT_MAX];
@@ -31,6 +49,7 @@ typedef struct {
     int port, fullauto, fps;
     char layout[16], window_mode[16];
     int window_width, window_height, ui_scale_percent;
+    unsigned widget_visibility;
     char text_font[SV_SETTINGS_TEXT_MAX], map_font[SV_SETTINGS_TEXT_MAX];
     char text_profile[SV_SETTINGS_TEXT_MAX], map_profile[SV_SETTINGS_TEXT_MAX];
     char graphics_filter[16], pcf_filter[16];
@@ -78,6 +97,12 @@ enum {
 SvFileResult sv_settings_config_save_resources(const SvFilePath *target,
     const SvSettingsConfig *opening, const SvSettingsConfig *edited, unsigned mask,
     unsigned *saved, unsigned *conflicts);
+
+/* Baseline for explicit widget Save. Edits are limited to changed bits and
+ * the current CFG's other keys, including unknown widget IDs, are retained. */
+bool sv_settings_config_read_widget_visibility(const SvFilePath *target, unsigned *visibility);
+SvFileResult sv_settings_config_save_widget_visibility(const SvFilePath *target,
+    unsigned opening, unsigned edited, unsigned changed);
 
 /* Persist only the last authenticated account name; never a password. */
 SvFileResult sv_settings_config_remember_account(const char *root, const char *account);

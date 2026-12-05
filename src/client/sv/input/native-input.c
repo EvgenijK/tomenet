@@ -82,6 +82,12 @@ static unsigned char keypad_text(SDL_Scancode code)
     default:return 0;
     }
 }
+bool sv_native_document_press(SvAppView view, const SDL_Event *event)
+{
+    return (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_TEXT_INPUT ||
+        event->type == SDL_EVENT_MOUSE_BUTTON_DOWN) && !view.paused && !view.request.pending &&
+        sv_document_dismiss_on_press(view.document);
+}
 bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
 {
     SvAppView view = sv_app_view(app);
@@ -104,7 +110,9 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         sv_native_input_boundary(input);
         return false;
     }
-    if (event->type != SDL_EVENT_TEXT_INPUT && event->type != SDL_EVENT_KEY_DOWN) return false;
+    bool document_press=sv_native_document_press(view,event);
+    if (!document_press && event->type != SDL_EVENT_TEXT_INPUT && event->type != SDL_EVENT_KEY_DOWN)
+        return false;
     /* Native backends need not timestamp events with the SDL tick clock.
      * The queue order, its boundaries and the generation establish ownership. */
     if (input->generation != view.generation || input->unfocused) {
@@ -133,6 +141,15 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         if (input->last_result == SV_OK) {
             sv_native_input_pause(input, sv_app_view(app));
         }
+        return true;
+    }
+    if (document_press) {
+        if (event->type == SDL_EVENT_KEY_DOWN && event->key.repeat) return true;
+        if (event->type == SDL_EVENT_TEXT_INPUT &&
+            (!event->text.text || !*event->text.text || input->repeated_text)) return true;
+        input->last_result=sv_app_close_temporary(app,view.generation,
+            view.temporary.document_sequence,true);
+        if (input->last_result == SV_OK) SDL_FlushEvent(SDL_EVENT_TEXT_INPUT);
         return true;
     }
     if (event->type == SDL_EVENT_TEXT_INPUT) {

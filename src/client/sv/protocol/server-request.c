@@ -19,7 +19,7 @@ static SvResult string(const unsigned char *p,size_t size,size_t *at,char out[SV
 bool sv_server_request_supports(unsigned char type)
 {
     switch(type) {
-    case PKT_PICKUP_CHECK:case PKT_DIRECTION:case PKT_ITEM:case PKT_SPELL:
+    case PKT_DIRECTION:case PKT_ITEM:case PKT_SPELL:
     case PKT_REQUEST_AMT:case PKT_REQUEST_NUM:case PKT_REQUEST_STR:case PKT_REQUEST_CFR:return true;
     default:return false;
     }
@@ -33,8 +33,6 @@ SvResult sv_server_request_decode(const int version[6],const void *data,size_t a
     const int item_hint[6]={4,5,2,0,0,0},confirm_default[6]={4,5,6,0,0,1};
 #define NEED(n) do{if((n)>available-at)return SV_WAITING;}while(0)
     switch(p[0]) {
-    case PKT_PICKUP_CHECK:
-        out.kind=SV_REQUEST_PICKUP;r=string(p,available,&at,(char *)out.prompt);if(r!=SV_OK)return r;break;
     case PKT_DIRECTION:
         out.kind=SV_REQUEST_DIRECTION;break;
     case PKT_ITEM:

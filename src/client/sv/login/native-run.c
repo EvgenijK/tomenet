@@ -257,6 +257,7 @@ static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
         native->map=sv_native_map_create(p->app,renderer,font,native->map_font,p->graphics,
             flow->options.client_config,&effective_options);
         if(!native->map){SDL_free(native);return false;}
+        sv_native_map_set_widget_settings(native->map,flow->options.widget_visibility,p->root);
         uint32_t rain[5];
         for(unsigned i=0;i<5;++i)rain[i]=p->resources.map_font.definitions.kinds[822+i].character;
         sv_map_effects_weather_glyphs(sv_app_map_effects(p->app),rain,
@@ -362,7 +363,9 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
     }
     SvResult result=p->native_input.last_result;
     live_input_boundary(p,view,false);
-    if(result==SV_OK&&!view.message_input.active&&!sv_app_view(p->app).message_input.active&&
+    SvAppView after=sv_app_view(p->app);
+    if(result==SV_OK&&!view.message_input.active&&!after.message_input.active&&
+       view.message_topline_revision==after.message_topline_revision&&
        (view.context==SV_CONTEXT_GAME||view.context==SV_CONTEXT_LOCATE)&&
        !(pending->event.type==SDL_EVENT_KEY_DOWN&&pending->event.key.key==SDLK_R&&(pending->event.key.mod&SDL_KMOD_CTRL)))
         (void)sv_app_clear_message_topline(p->app,view.generation,false);
@@ -378,9 +381,10 @@ static bool live_input_result(SvResult result)
 static bool live_request_owns_control(SvAppView view, const SvNativeMap *map)
 {
     const SvItemLists *items=sv_native_map_item_lists(map);
-    return view.temporary.document_open||view.item_selector.phase!=SV_ITEM_SELECT_CLOSED||
+    return sv_native_map_settings_open(map)||
+        view.temporary.document_open||view.item_selector.phase!=SV_ITEM_SELECT_CLOSED||
         view.message_input.active||
-        (items&&items->page.kind!=SV_ITEM_LIST_CLOSED)||
+        (items&&(items->page.kind!=SV_ITEM_LIST_CLOSED||items->menu.open))||
         view.direction.active||view.direction.ready||view.target_interaction.active||
         (view.request.pending&&(view.request.kind==SV_REQUEST_KEY||
         view.request.kind==SV_REQUEST_CONFIRM||sv_server_request_editable(view.request.kind)));
@@ -408,6 +412,7 @@ static bool live_text_input(SDL_Window *window,SvAppView view,SvNativeMap *map)
         text=view.document_input.edit!=SV_DOCUMENT_EDIT_NONE;
     else if(view.item_selector.phase!=SV_ITEM_SELECT_CLOSED&&!view.request.pending&&!view.paused)
         text=true;
+    if(sv_native_map_settings_open(map))text=false;
     if(SDL_TextInputActive(window)==text)return true;
     return text?SDL_StartTextInput(window):SDL_StopTextInput(window);
 }
@@ -501,14 +506,17 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
             const SvRecall *message_owner=sv_native_map_recall(native->map);
             bool history_open=message_owner&&message_owner->open;
             SvRecallQuery query=message_owner?message_owner->query:SV_RECALL_QUERY_NONE;
-            if(sv_native_map_event(native->map,&event)){
+            bool settings_open=sv_native_map_settings_open(native->map);
+            bool document_press=sv_native_document_press(view,&event);
+            if(!document_press&&sv_native_map_event(native->map,&event)){
                 message_owner=sv_native_map_recall(native->map);
                 bool message_boundary=message_owner&&(history_open!=message_owner->open||query!=message_owner->query);
                 live_input_boundary(p,view,event.type!=SDL_EVENT_KEY_DOWN&&event.type!=SDL_EVENT_TEXT_INPUT);
-                if(message_boundary)sv_native_input_boundary(&p->native_input);
+                if(message_boundary||settings_open!=sv_native_map_settings_open(native->map))
+                    sv_native_input_boundary(&p->native_input);
                 continue;
             }
-            if(event.type==SDL_EVENT_KEY_DOWN||event.type==SDL_EVENT_TEXT_INPUT){
+            if(document_press||event.type==SDL_EVENT_KEY_DOWN||event.type==SDL_EVENT_TEXT_INPUT){
                 SvResult accepted=live_native_input(p,&pending_event,&event);
                 if(!live_input_result(accepted)){result=1;break;}
             }
@@ -1347,6 +1355,7 @@ int sv_endpoint_run(SvEndpointOptions options)
     options.graphics_tiles=sv_graphics_name(graphics);
     options.settings = sv_preferences_options(preferences);
     options.client_config=&config;
+    options.widget_visibility=&config.widget_visibility;
     options.effective_text_font=sv_font_resource(font);
     options.graphics_owner=graphics;
     options.graphics_font_base=graphics_font_base;options.graphics_tail_record=graphics_tail_record;

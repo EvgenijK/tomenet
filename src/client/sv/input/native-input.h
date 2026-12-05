@@ -25,5 +25,6 @@ bool sv_native_input_sync_direction(SvNativeInput *input, SvAppView view);
  * or second queue is created here. */
 /* Called only after the PAUSE frame was successfully presented. */
 void sv_native_input_pause(SvNativeInput *input, SvAppView view);
+bool sv_native_document_press(SvAppView view, const SDL_Event *event);
 bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event);
 #endif

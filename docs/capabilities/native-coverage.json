@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "consumer": "native-sv",
-  "manifestSha256": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+  "manifestSha256": "53b7a84a0b2992aeb0a17c22ff7af9bc750b05a1019f5825bb7e767899f6fbd1",
   "coverage": [
     {
       "capabilityId": "capability.status.read-hp",
@@ -7144,192 +7144,6 @@
       "evidenceIds": []
     },
     {
-      "capabilityId": "capability.items.pickup-accept",
-      "acceptanceStage": "C022",
-      "prerequisites": [
-        "capability.input.confirm",
-        "capability.input.keymap",
-        "capability.input.text-edit",
-        "capability.items.read-floor",
-        "capability.items.read-inventory"
-      ],
-      "conditions": {
-        "sources": [
-          "source.behavior.items-receive-pickup-check",
-          "source.protocol.items-send-stay",
-          "source.acceptance.items-allocation",
-          "source.protocol.items-receive-pickup-check",
-          "source.behavior.items-c-get-item",
-          "source.baseline.session-shutdown"
-        ],
-        "serverVersions": [
-          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md.",
-          "Receive_pickup_check: always"
-        ],
-        "builds": [
-          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
-        ],
-        "platforms": [
-          "linux",
-          "windows"
-        ],
-        "scope": "Ticket 09 planning allocation. Accept the server pickup check with default-no confirmation and send Send_stay exactly once; observe authoritative pickup/inventory updates. Full outcome allocation: stage C022. B: Receive_inven/equip/subinven/floor и close/read-only children нужны pickup, chat substitution и final review; live mutations отдельно принадлежат C."
-      },
-      "evidenceObligations": [
-        {
-          "id": "obligation.items.pickup-accept.result",
-          "description": "Accept the server pickup check with default-no confirmation and send Send_stay exactly once; observe authoritative pickup/inventory updates.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.behavior.items-c-inven-callbacks"
-          ]
-        },
-        {
-          "id": "obligation.items.pickup-accept.lifecycle",
-          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.behavior.items-c-inven-callbacks"
-          ]
-        },
-        {
-          "id": "obligation.items.pickup-accept.wire",
-          "description": "Capture the exact Send_stay bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.behavior.items-c-inven-callbacks"
-          ]
-        },
-        {
-          "id": "obligation.items.pickup-accept.input",
-          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.policy.session",
-            "source.baseline.session-keymap",
-            "source.baseline.session-general-macros",
-            "source.behavior.items-c-inven-callbacks"
-          ]
-        },
-        {
-          "id": "obligation.items.pickup-accept.allocation-checks",
-          "description": "Точная branch ID: normal/wide wire/slot identity/empty update, ENABLE_SUBINVEN и версия при применимости; live/final-review parents, без принятия transaction C. Точный проверяемый результат: Accept the server pickup check with default-no confirmation and send Send_stay exactly once; observe authoritative pickup/inventory updates.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.behavior.items-c-get-item",
-            "source.baseline.session-shutdown"
-          ]
-        }
-      ],
-      "implementation": "pending",
-      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
-      "evidenceStatus": "pending",
-      "evidenceIds": []
-    },
-    {
-      "capabilityId": "capability.items.pickup-decline",
-      "acceptanceStage": "C022",
-      "prerequisites": [
-        "capability.input.confirm",
-        "capability.input.keymap",
-        "capability.input.text-edit",
-        "capability.items.read-floor",
-        "capability.items.read-inventory"
-      ],
-      "conditions": {
-        "sources": [
-          "source.behavior.items-receive-pickup-check",
-          "source.protocol.items-send-stay",
-          "source.acceptance.items-allocation",
-          "source.protocol.items-receive-pickup-check",
-          "source.behavior.items-c-get-item",
-          "source.baseline.session-shutdown"
-        ],
-        "serverVersions": [
-          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md.",
-          "Receive_pickup_check: always"
-        ],
-        "builds": [
-          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
-        ],
-        "platforms": [
-          "linux",
-          "windows"
-        ],
-        "scope": "Ticket 09 planning allocation. Decline or Escape the pickup check: no Send_stay and no generic request reply; restore the movement owner. Full outcome allocation: stage C022. B: Receive_inven/equip/subinven/floor и close/read-only children нужны pickup, chat substitution и final review; live mutations отдельно принадлежат C."
-      },
-      "evidenceObligations": [
-        {
-          "id": "obligation.items.pickup-decline.result",
-          "description": "Decline or Escape the pickup check: no Send_stay and no generic request reply; restore the movement owner.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.behavior.items-c-inven-callbacks"
-          ]
-        },
-        {
-          "id": "obligation.items.pickup-decline.lifecycle",
-          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.behavior.items-c-inven-callbacks"
-          ]
-        },
-        {
-          "id": "obligation.items.pickup-decline.wire",
-          "description": "Capture the exact Send_stay bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.behavior.items-c-inven-callbacks"
-          ]
-        },
-        {
-          "id": "obligation.items.pickup-decline.input",
-          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.policy.session",
-            "source.baseline.session-keymap",
-            "source.baseline.session-general-macros",
-            "source.behavior.items-c-inven-callbacks"
-          ]
-        },
-        {
-          "id": "obligation.items.pickup-decline.allocation-checks",
-          "description": "Точная branch ID: normal/wide wire/slot identity/empty update, ENABLE_SUBINVEN и версия при применимости; live/final-review parents, без принятия transaction C. Точный проверяемый результат: Decline or Escape the pickup check: no Send_stay and no generic request reply; restore the movement owner.",
-          "sources": [
-            "source.behavior.items-receive-pickup-check",
-            "source.protocol.items-send-stay",
-            "source.acceptance.items-allocation",
-            "source.behavior.items-c-get-item",
-            "source.baseline.session-shutdown"
-          ]
-        }
-      ],
-      "implementation": "pending",
-      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
-      "evidenceStatus": "pending",
-      "evidenceIds": []
-    },
-    {
       "capabilityId": "capability.store.enter",
       "acceptanceStage": "C027",
       "prerequisites": [
@@ -10844,7 +10658,7 @@
     },
     {
       "capabilityId": "capability.items.cancel-activate",
-      "acceptanceStage": "C022",
+      "acceptanceStage": "C025",
       "prerequisites": [
         "capability.input.confirm",
         "capability.input.keymap",
@@ -60066,5 +59880,5 @@
       "evidenceIds": []
     }
   ],
-  "stageCatalogSha256": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21"
+  "stageCatalogSha256": "26a384682eb1256750bb6f4839fb82259530121b7c70cc9773b60fc468b16c00"
 }

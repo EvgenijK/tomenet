@@ -423,8 +423,8 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
     if(!draw_panel(u,h))return false;
     u->layout.topline=(SDL_FRect){0};
     const char *direction_prompt=sv_hud_direction_topline(v.direction);
-    bool prompt=v.target_interaction.active||direction_prompt;
-    if((!u->recall.open||prompt)&&!v.map_interaction.overview&&(!suspended(v)||prompt)){
+    bool prompt=v.paused||v.target_interaction.active||direction_prompt;
+    if((!u->recall.open||prompt)&&(!v.map_interaction.overview||v.paused)&&(!suspended(v)||prompt)){
         u->layout.topline=bar;
         if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND)||!fill(r,bar,(SDL_Color){4,7,6,184})||
            !fill(r,(SDL_FRect){bar.x,bar.y+bar.h-scale,bar.w,scale},(SDL_Color){153,126,66,158}))return false;
@@ -436,7 +436,10 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
             static const char locate_help[]="Directions examine panels | Space / Esc close";
             static const char locate_separator[]=" \377w| ";
             char locate_caption[sizeof(v.map_interaction.status)+sizeof(locate_help)+sizeof(locate_separator)];
-            if(v.target_interaction.active){
+            if(v.paused){
+                source="Paused - press a key to continue";
+                revision=UINT64_MAX/16;
+            }else if(v.target_interaction.active){
                 if(u->target_text_revision!=v.target_interaction.info.text_revision||
                    u->target_description_visible!=v.target_interaction.description_visible||strcmp(u->target_notice,v.notice)){
                     source=v.notice[0]?v.notice:v.target_interaction.description_visible?(const char*)v.target_interaction.info.text:"";
@@ -576,6 +579,10 @@ bool sv_messages_ui_event(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,const SDL_E
         if(key&&e->key.repeat&&(e->key.key==SDLK_ESCAPE||
            (sv_messages_ui_editing(u)&&(e->key.key==SDLK_RETURN||e->key.key==SDLK_KP_ENTER))))return true;
         if(e->type==SDL_EVENT_MOUSE_BUTTON_DOWN){
+            if(u->layout.history.w>0&&!hit(u->layout.history,x,y)){
+                if(sv_messages_ui_editing(u))cancel_query(u);
+                sv_recall_close(&u->recall);input_boundary(u);return true;
+            }
             if(e->button.button==SDL_BUTTON_LEFT)for(int i=0;i<SV_MESSAGES_KIND_COUNT;++i)if(hit(u->layout.modes[i],x,y)){
                 if((int)u->recall.kind!=i)open_history(u,app,h,(SvMessageKind)i,v.generation);return true;
             }

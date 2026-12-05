@@ -37,6 +37,19 @@ bool sv_protocol_document_regexp(const SvProtocol *);
 SvResult sv_protocol_raw_key(SvProtocol *protocol, unsigned char key);
 SvResult sv_protocol_send_message(SvProtocol *, const char *);
 SvResult sv_protocol_send_inscription(SvProtocol *, int slot, const char *tag);
+SvResult sv_protocol_inscribe(SvProtocol *, int slot, const char *text);
+SvResult sv_protocol_autoinscribe(SvProtocol *, int slot);
+typedef enum {
+    SV_ITEM_PACKET_DROP, SV_ITEM_PACKET_DROP_GOLD, SV_ITEM_PACKET_DESTROY,
+    SV_ITEM_PACKET_WIELD, SV_ITEM_PACKET_WIELD2, SV_ITEM_PACKET_WIELD3,
+    SV_ITEM_PACKET_TAKE_OFF, SV_ITEM_PACKET_TAKE_OFF_AMT,
+    SV_ITEM_PACKET_QUAFF, SV_ITEM_PACKET_READ, SV_ITEM_PACKET_FILL,
+    SV_ITEM_PACKET_EAT, SV_ITEM_PACKET_AIM, SV_ITEM_PACKET_USE,
+    SV_ITEM_PACKET_ZAP, SV_ITEM_PACKET_ZAP_DIR, SV_ITEM_PACKET_FORCE_STACK,
+    SV_ITEM_PACKET_SPLIT_STACK, SV_ITEM_PACKET_SI_MOVE, SV_ITEM_PACKET_SI_REMOVE,
+    SV_ITEM_PACKET_OBSERVE
+} SvItemPacket;
+SvResult sv_protocol_send_item_action(SvProtocol *, SvItemPacket, int slot, int32_t amount);
 bool sv_protocol_item_paste_metadata(uint32_t server_flags);
 SvResult sv_protocol_keepalive(SvProtocol *protocol);
 SvResult sv_protocol_set_ping_clock(SvProtocol *protocol, SvPingClock clock);

@@ -6,6 +6,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define WIDGET_KEY "svBlockVisible_"
+const SvWidgetField sv_widget_fields[SV_WIDGET_COUNT] = {
+    [SV_WIDGET_MESSAGES] = {WIDGET_KEY "msgChat", "Messages"},
+    [SV_WIDGET_INVENTORY] = {WIDGET_KEY "inventory", "Inventory"},
+    [SV_WIDGET_EQUIPMENT] = {WIDGET_KEY "equipment", "Equipment"},
+    [SV_WIDGET_BAGS] = {WIDGET_KEY "bags", "Bags"},
+    [SV_WIDGET_CHARACTER] = {WIDGET_KEY "character", "Character"}
+};
+
 /* SDL3 client CFG spellings; source/default dispositions are recorded in C002. */
 typedef enum { NUMBER, STRING, FLAG, CHOICE, SCALE } Kind;
 typedef struct {
@@ -68,6 +77,7 @@ void sv_settings_config_defaults(SvSettingsConfig *config)
     size_t i;
     memset(config,0,sizeof(*config));
     for (i=0;i<sizeof(fields)/sizeof(fields[0]);i++) field_default(config,&fields[i]);
+    config->widget_visibility=SV_WIDGET_DEFAULT;
     memcpy(config->palette,palette,sizeof(palette));
     config->overwrite_allowed=1;
 }
@@ -159,7 +169,7 @@ static int inert_key(const char *key)
     /* No approved HTML metadata/bounds yet: keep requested records inert. */
     return !strcmp(key,"disableGfxCache") || !strcmp(key,"hintBigmap") || !strcmp(key,"hintSound") ||
         !strcmp(key,"svPanelLeftWidth") || !strcmp(key,"svPanelRightWidth") ||
-        !strncmp(key,"svBlockVisible_",15) || !strncmp(key,"svWidgetOrder_",14);
+        !strncmp(key,WIDGET_KEY,sizeof(WIDGET_KEY)-1) || !strncmp(key,"svWidgetOrder_",14);
 }
 
 static int parse_line(SvSettingsConfig *config, char *line, size_t length, size_t line_number)
@@ -182,6 +192,20 @@ static int parse_line(SvSettingsConfig *config, char *line, size_t length, size_
     end=value+strlen(value);
     while (end>value && (end[-1]==' ' || end[-1]=='\t')) *--end=0;
     if (!strcmp(key,"pass")) return 1;
+    if (!strncmp(key,WIDGET_KEY,sizeof(WIDGET_KEY)-1)) {
+        for (i=0;i<SV_WIDGET_COUNT;++i) {
+            if (strcmp(key,sv_widget_fields[i].key)) continue;
+            unsigned bit=1u<<i;
+            int visible;
+            if (malformed || !number(value,0,1,&visible)) {
+                visible=(SV_WIDGET_DEFAULT&bit)!=0;
+                config->diagnostics++;
+                fprintf(stderr,"SV settings: invalid %s at CFG line %zu; using default\n",key,line_number);
+            }
+            config->widget_visibility=(config->widget_visibility&~bit)|(visible?bit:0);
+            return 1;
+        }
+    }
     for (i=0;i<sizeof(fields)/sizeof(fields[0]);i++)
         if (!strcmp(key,fields[i].key)) { field=&fields[i]; break; }
     if (field) {

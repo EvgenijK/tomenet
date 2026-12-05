@@ -255,7 +255,8 @@ bool sv_protocol_supports_packet(unsigned char type)
     case PKT_REQUEST_ABORT: case PKT_KEEPALIVE: case PKT_END: case PKT_KEYPRESS:
     case PKT_PAUSE: case PKT_FLUSH: case PKT_CONFIRM: case PKT_SFLAGS:
     case PKT_PING: case PKT_CHAR_INFO: case PKT_TITLE: case PKT_STATE:
-    case PKT_INVENTORY_REV: case PKT_TARGET_INFO: case PKT_BONI_COL: return true;
+    case PKT_INVENTORY_REV: case PKT_TARGET_INFO: case PKT_BONI_COL:
+    case PKT_PICKUP_CHECK: return true;
     default: return false;
     }
 }
@@ -641,7 +642,7 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         Sockbuf_advance(in, (int)consumed);
         return SV_OK;
     }
-    if(type==PKT_BONI_COL || temporary_receive_stub(type)) {
+    if(type==PKT_BONI_COL || type==PKT_PICKUP_CHECK || temporary_receive_stub(type)) {
         SvStartupPrefixConfig config={0};
         memcpy(config.version,p->report_version,sizeof(config.version));
         size_t consumed=0;
@@ -895,20 +896,95 @@ SvResult sv_protocol_raw_key(SvProtocol *p, unsigned char key)
     queue_bytes(p, packet, sizeof(packet));
     return SV_OK;
 }
-SvResult sv_protocol_send_inscription(SvProtocol *p, int slot, const char *tag)
+SvResult sv_protocol_send_item_action(SvProtocol *p, SvItemPacket action, int slot,
+                                      int32_t amount)
 {
-    if (!p || !tag || slot < 0 || slot > INT16_MAX) return SV_INVALID;
-    size_t length = strlen(tag);
-    if (length >= INSCR_LEN) return SV_INVALID;
-    size_t body = length ? length + 1 : 0;
+    static const unsigned char types[] = {
+        [SV_ITEM_PACKET_DROP]=PKT_DROP, [SV_ITEM_PACKET_DROP_GOLD]=PKT_DROP_GOLD,
+        [SV_ITEM_PACKET_DESTROY]=PKT_DESTROY, [SV_ITEM_PACKET_WIELD]=PKT_WIELD,
+        [SV_ITEM_PACKET_WIELD2]=PKT_WIELD2, [SV_ITEM_PACKET_WIELD3]=PKT_WIELD3,
+        [SV_ITEM_PACKET_TAKE_OFF]=PKT_TAKE_OFF, [SV_ITEM_PACKET_TAKE_OFF_AMT]=PKT_TAKE_OFF_AMT,
+        [SV_ITEM_PACKET_QUAFF]=PKT_QUAFF, [SV_ITEM_PACKET_READ]=PKT_READ,
+        [SV_ITEM_PACKET_FILL]=PKT_FILL, [SV_ITEM_PACKET_EAT]=PKT_EAT,
+        [SV_ITEM_PACKET_AIM]=PKT_AIM_WAND, [SV_ITEM_PACKET_USE]=PKT_USE,
+        [SV_ITEM_PACKET_ZAP]=PKT_ZAP, [SV_ITEM_PACKET_ZAP_DIR]=PKT_ZAP_DIR,
+        [SV_ITEM_PACKET_FORCE_STACK]=PKT_FORCE_STACK, [SV_ITEM_PACKET_SPLIT_STACK]=PKT_SPLIT_STACK,
+        [SV_ITEM_PACKET_SI_MOVE]=PKT_SI_MOVE, [SV_ITEM_PACKET_SI_REMOVE]=PKT_SI_REMOVE,
+        [SV_ITEM_PACKET_OBSERVE]=PKT_OBSERVE
+    };
+    if (!p || (unsigned)action >= sizeof(types)) return SV_INVALID;
+    unsigned char packet[7] = {types[action]};
+    size_t size = 1;
+    if (action == SV_ITEM_PACKET_DROP_GOLD) {
+        if (amount <= 0) return SV_INVALID;
+        uint32_t gold = (uint32_t)amount;
+        packet[size++] = (unsigned char)(gold >> 24);
+        packet[size++] = (unsigned char)(gold >> 16);
+        packet[size++] = (unsigned char)(gold >> 8);
+        packet[size++] = (unsigned char)gold;
+    } else if (action != SV_ITEM_PACKET_WIELD3) {
+        if (slot < 0 || slot > INT16_MAX) return SV_INVALID;
+        bool transfer = action == SV_ITEM_PACKET_SI_MOVE || action == SV_ITEM_PACKET_SI_REMOVE;
+        if (transfer && identity_compare(p->report_version, (int[6]){4,7,4,4,0,0}) <= 0)
+            return SV_UNSUPPORTED;
+        if (action == SV_ITEM_PACKET_SI_REMOVE) {
+            if (slot < SV_ITEM_BAG_MULTIPLIER) return SV_INVALID;
+            int bag = slot / SV_ITEM_BAG_MULTIPLIER - 1;
+            packet[size++] = (unsigned char)(bag >> 8);
+            packet[size++] = (unsigned char)bag;
+            slot %= SV_ITEM_BAG_MULTIPLIER;
+        }
+        packet[size++] = (unsigned char)(slot >> 8);
+        packet[size++] = (unsigned char)slot;
+        if (action == SV_ITEM_PACKET_AIM || action == SV_ITEM_PACKET_ZAP_DIR) {
+            if (amount < 1 || amount > 11) return SV_INVALID;
+            packet[size++] = (unsigned char)amount;
+        } else if (action == SV_ITEM_PACKET_DROP || action == SV_ITEM_PACKET_DESTROY ||
+                   action == SV_ITEM_PACKET_TAKE_OFF_AMT || action == SV_ITEM_PACKET_SPLIT_STACK ||
+                   (transfer && identity_compare(p->report_version, (int[6]){4,9,2,0,0,0}) >= 0)) {
+            if (amount < 0 || amount > INT16_MAX) return SV_INVALID;
+            packet[size++] = (unsigned char)(amount >> 8);
+            packet[size++] = (unsigned char)amount;
+        }
+    }
+    if (sv_protocol_output_capacity(p) < size) return SV_BACKPRESSURE;
+    queue_bytes(p, packet, size);
+    return SV_OK;
+}
+
+static SvResult send_item_inscription(SvProtocol *p, int slot, unsigned char type,
+    const char *text)
+{
+    if (!p || slot < 0 || slot > INT16_MAX) return SV_INVALID;
+    size_t body = text ? strlen(text) + 1 : 0;
+    if (body > INSCR_LEN) return SV_INVALID;
     const unsigned char header[] = {
-        length ? PKT_INSCRIBE : PKT_UNINSCRIBE,
-        (unsigned char)((unsigned)slot >> 8), (unsigned char)slot
+        type, (unsigned char)((unsigned)slot >> 8), (unsigned char)slot
     };
     if (sv_protocol_output_capacity(p) < sizeof(header) + body) return SV_BACKPRESSURE;
     queue_bytes(p, header, sizeof(header));
-    if (body) queue_bytes(p, (const unsigned char *)tag, body);
+    if (body) queue_bytes(p, (const unsigned char *)text, body);
     return SV_OK;
+}
+
+SvResult sv_protocol_send_inscription(SvProtocol *p, int slot, const char *tag)
+{
+    if (!tag) return SV_INVALID;
+    return *tag ? sv_protocol_inscribe(p, slot, tag) :
+        send_item_inscription(p, slot, PKT_UNINSCRIBE, NULL);
+}
+
+SvResult sv_protocol_inscribe(SvProtocol *p, int slot, const char *text)
+{
+    if (!text) return SV_INVALID;
+    return send_item_inscription(p, slot, PKT_INSCRIBE, text);
+}
+
+SvResult sv_protocol_autoinscribe(SvProtocol *p, int slot)
+{
+    if (!p) return SV_INVALID;
+    if (identity_compare(p->report_version, (const int[6]){4,5,5,0,0,0}) <= 0) return SV_OK;
+    return send_item_inscription(p, slot, PKT_AUTOINSCRIBE, NULL);
 }
 
 SvResult sv_protocol_send_message(SvProtocol *p, const char *text)

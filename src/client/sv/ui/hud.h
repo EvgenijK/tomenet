@@ -6,6 +6,7 @@
 #include "ui/font.h"
 #include "ui/document.h"
 #include "ui/hud-icons.h"
+#include "ui/sidebar-items.h"
 #define SV_HUD_ROWS 96
 #define SV_HUD_ROW_TEXT 256
 typedef struct {
@@ -15,6 +16,9 @@ typedef struct {
     /* Zero selects the initial viewport-derived default; explicit selections
      * are logical panel extents and survive resize/DPI changes. */
     int left_width, right_width;
+    unsigned widget_visibility;
+    int bags_height;
+    bool controls_blocked;
 } SvHudPreferences;
 typedef struct {
     bool available, next_floor;
@@ -75,7 +79,9 @@ typedef struct {
     SvHudRow rows[SV_HUD_ROWS];
     size_t row_count;
     SDL_FRect shortcut, primary, widget, messages;
+    SvSidebarLayout sidebar;
     SvHudRequestLayout request;
+    SDL_FRect store;
     SvDocumentViewport document;
 } SvHudPresentation;
 SvHudPreferences sv_hud_preferences(const SvSettingsConfig *, const SvSettingsOptions *);
@@ -100,6 +106,7 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *,SDL_Renderer *,SvFont *,SvApp
     SvHudBackground,void *,SvHudForeground,void *);
 /* Existing forged theme for another native primary surface; area is output pixels. */
 bool sv_hud_surface(SDL_Renderer *, SDL_FRect area, float output_scale);
+bool sv_hud_modal_frame(SDL_Renderer *, SDL_FRect area, float scale, float header_height);
 /* Inset widget material used by Character and the permanent message feed. */
 bool sv_hud_widget_surface(SDL_Renderer *,SDL_FRect area,float output_scale);
 /* Caller routes events here only in ordinary game input. Pending requests retain ownership. */

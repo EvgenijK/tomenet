@@ -12949,7 +12949,7 @@
       "id": "capability.items.pickup-accept",
       "title": "items.pickup-accept",
       "description": "Accept the server pickup check with default-no confirmation and send Send_stay exactly once; observe authoritative pickup/inventory updates.",
-      "lifecycle": "active",
+      "lifecycle": "retired",
       "sources": [
         "source.behavior.items-receive-pickup-check",
         "source.protocol.items-send-stay",
@@ -12964,7 +12964,7 @@
       "id": "capability.items.pickup-decline",
       "title": "items.pickup-decline",
       "description": "Decline or Escape the pickup check: no Send_stay and no generic request reply; restore the movement owner.",
-      "lifecycle": "active",
+      "lifecycle": "retired",
       "sources": [
         "source.behavior.items-receive-pickup-check",
         "source.protocol.items-send-stay",
@@ -24653,7 +24653,7 @@
       "id": "action.items.pickup-accept",
       "title": "items.pickup-accept",
       "description": "Accept the server pickup check with default-no confirmation and send Send_stay exactly once; observe authoritative pickup/inventory updates.",
-      "lifecycle": "active",
+      "lifecycle": "retired",
       "sources": [
         "source.behavior.items-receive-pickup-check",
         "source.protocol.items-send-stay",
@@ -24664,7 +24664,7 @@
       "id": "action.items.pickup-decline",
       "title": "items.pickup-decline",
       "description": "Decline or Escape the pickup check: no Send_stay and no generic request reply; restore the movement owner.",
-      "lifecycle": "active",
+      "lifecycle": "retired",
       "sources": [
         "source.behavior.items-receive-pickup-check",
         "source.protocol.items-send-stay",
@@ -34747,7 +34747,7 @@
       "id": "binding.items.pickup-accept",
       "title": "items.pickup-accept",
       "description": "Baseline gesture within this owner; macro expansion and keyset translation retain their caller-specific order.",
-      "lifecycle": "active",
+      "lifecycle": "retired",
       "sources": [
         "source.behavior.items-receive-pickup-check",
         "source.protocol.items-send-stay",
@@ -34761,7 +34761,7 @@
       "id": "binding.items.pickup-decline",
       "title": "items.pickup-decline",
       "description": "Baseline gesture within this owner; macro expansion and keyset translation retain their caller-specific order.",
-      "lifecycle": "active",
+      "lifecycle": "retired",
       "sources": [
         "source.behavior.items-receive-pickup-check",
         "source.protocol.items-send-stay",
@@ -38903,7 +38903,7 @@
       "id": "context.items.pickup",
       "title": "items.pickup",
       "description": "Input owned by items.pickup; retain baseline macro policy and return to the actual invoking surface.",
-      "lifecycle": "active",
+      "lifecycle": "retired",
       "sources": [
         "source.behavior.items-receive-pickup-check"
       ]

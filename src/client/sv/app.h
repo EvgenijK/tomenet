@@ -7,6 +7,7 @@
 #include "input/input.h"
 #include "input/keymap.h"
 #include "input/item-selector.h"
+#include "input/item-action.h"
 #include "input/quantity.h"
 #include "input/server-request.h"
 #include "input/map-interaction.h"
@@ -186,11 +187,17 @@ SvResult sv_app_direction_action(SvApp *, uint64_t generation, uint64_t sequence
 SvResult sv_app_set_direction_blocked(SvApp *, uint64_t generation, bool blocked);
 bool sv_app_item_eligible(const SvApp *,int slot);
 SvResult sv_app_item_select_slot(SvApp *,uint64_t generation,int slot);
+SvResult sv_app_item_action(SvApp *,uint64_t generation,SvItemAction,
+                            unsigned char command,SvItemSource source,int bag);
+bool sv_app_item_action_available(const SvApp *,SvItemAction,int slot,bool alternate);
+SvResult sv_app_item_action_at(SvApp *,uint64_t generation,SvItemAction,
+                              int slot,uint64_t revision,bool alternate);
 SvResult sv_app_item_select_source(SvApp *,uint64_t generation,SvItemSource);
 SvResult sv_app_item_selector_move(SvApp *,uint64_t generation,int step);
 SvResult sv_app_item_selector_confirm(SvApp *,uint64_t generation,bool yes);
 SvResult sv_app_item_selector_text(SvApp *,uint64_t generation,const char *);
 SvResult sv_app_item_selector_edit(SvApp *,uint64_t generation,SvEditKey);
+SvResult sv_app_item_inscription_toggle(SvApp *,uint64_t generation);
 SvResult sv_app_item_command(SvApp *,uint64_t generation,const char *);
 /* Set the bag after an activation that is waiting for its second ingredient.
  * The activating caller clears it at completion/cancellation or on bag close. */

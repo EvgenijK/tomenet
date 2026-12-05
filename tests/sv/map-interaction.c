@@ -257,13 +257,13 @@ static void native_input_parity(void)
     key(app,'W');expect(app,98,0);
     /* Unsupported prefix completions cannot reach raw/local command dispatch. */
     assert(native_text(&input,app,"\\")==SV_WAITING);
-    assert(native_text(&input,app,"a")==SV_WAITING);empty(app);
+    assert(native_text(&input,app,"v")==SV_WAITING);empty(app);
     SvCommand command;assert(sv_app_take_command(app,generation(app),&command)==SV_WAITING);
     assert(native_text(&input,app,"^")==SV_WAITING);
     SDL_Event focus={.type=SDL_EVENT_WINDOW_FOCUS_LOST};assert(!sv_native_input(&input,app,&focus));
-    assert(native_text(&input,app,"W")==SV_STALE);empty(app);
+    assert(native_text(&input,app,"v")==SV_STALE);empty(app);
     focus.type=SDL_EVENT_WINDOW_FOCUS_GAINED;assert(!sv_native_input(&input,app,&focus));
-    assert(native_text(&input,app,"W")==SV_WAITING);empty(app);
+    assert(native_text(&input,app,"v")==SV_WAITING);empty(app);
     assert(native_text(&input,app,"\\")==SV_WAITING);
     assert(native_key(&input,app,SDLK_ESCAPE,SDL_SCANCODE_ESCAPE,false)==SV_OK);
     assert(native_text(&input,app,"L")==SV_OK);expect(app,71,6); /* Rogue run after bypass cancellation. */

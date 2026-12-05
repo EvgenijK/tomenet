@@ -64,7 +64,19 @@ def snapshot():
     for match in re.finditer(r'(\w+):\'(<svg.*?</svg>)\'', block):
         add('SOURCE_' + match[1].upper(), match[2], 'js/data/game-data.js',
             'CHARACTER_SOURCE_ICONS.' + match[1], '1.45')
-    source_files = ['index.html', 'js/data/game-data.js', 'css/hud.css', 'css/shortcuts.css']
+    for name, selector in (('INVENTORY', 'inventoryShortcut'), ('EQUIPMENT', 'equipmentShortcut'),
+                           ('GAME_MENU', 'gameMenuShortcut')):
+        match = re.search(r'id="' + selector + r'"[^>]*>\s*(<svg.*?</svg>)', html)
+        assert match, selector
+        add(name, match[1], 'index.html', '#' + selector + ' svg', '1.45')
+    block = data.split('const INVENTORY_ICONS = {', 1)[1].split('\n  };', 1)[0]
+    for name in ('bag', 'scroll', 'rod', 'wand', 'ammo', 'staff', 'potion', 'oil',
+                 'ingredient', 'trap', 'food', 'book'):
+        match = re.search(r'\b' + name + r":'(<svg.*?</svg>)'", block)
+        assert match, name
+        add('ITEM_' + name.upper(), match[1], 'js/data/game-data.js', 'INVENTORY_ICONS.' + name, '1.55')
+    source_files = ['index.html', 'js/data/game-data.js', 'css/hud.css', 'css/shortcuts.css',
+                    'css/right-panel.css']
     manifest = dict(prototype_root=str(PROTOTYPE), source_files_sha256={f: digest((PROTOTYPE / f).read_bytes()) for f in source_files},
                     vector_format=SOURCE_FORMAT,
                     icons=items)

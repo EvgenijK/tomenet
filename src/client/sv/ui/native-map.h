@@ -26,6 +26,9 @@ SvNativeMap *sv_native_map_create(SvApp *,SDL_Renderer *,SvFont *text_font,
     SvFont *map_font,SvGraphics *,const SvSettingsConfig *,const SvSettingsOptions *);
 void sv_native_map_destroy(SvNativeMap *);
 void sv_native_map_reset(SvNativeMap *);
+/* Saved visibility belongs to the client profile across live sessions. */
+void sv_native_map_set_widget_settings(SvNativeMap *,unsigned *visibility,const char *profile_root);
+bool sv_native_map_settings_open(const SvNativeMap *);
 bool sv_native_map_draw(void *,SvAppView);
 bool sv_native_map_event(SvNativeMap *,const SDL_Event *);
 SvResult sv_native_map_tick(SvNativeMap *,uint64_t now_ms);

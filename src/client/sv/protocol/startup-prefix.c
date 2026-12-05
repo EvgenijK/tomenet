@@ -31,7 +31,7 @@ bool sv_startup_prefix_supports(unsigned char type)
     if (sv_item_packet_supported(type)) return true;
     switch(type) {
     case PKT_PARTY: case PKT_GUILD: case PKT_GUILD_CFG:
-    case PKT_HISTORY: case PKT_SKILLS:
+    case PKT_HISTORY: case PKT_SKILLS: case PKT_PICKUP_CHECK:
     case PKT_WEATHERCOL: case PKT_PALETTE: case PKT_WEATHER:
     case PKT_SPELL_INFO: case PKT_POWERS_INFO:
     case PKT_SKILL_INIT: case PKT_SKILL_MOD: case PKT_SKILL_PTS:
@@ -99,6 +99,8 @@ SvResult sv_startup_prefix_decode(const SvStartupPrefixConfig *config,const void
         NEED(8);at+=8;result=strings(bytes,available,&at,1,MAX_CHARS);break;
     case PKT_HISTORY:
         NEED(2);at+=2;result=strings(bytes,available,&at,1,MAX_CHARS);break;
+    case PKT_PICKUP_CHECK:
+        result=strings(bytes,available,&at,1,MAX_CHARS);break;
     case PKT_SKILLS: NEED(24);at+=24;break;
     case PKT_PARTY: case PKT_GUILD:
         result=strings(bytes,available,&at,3,MAX_CHARS);break;

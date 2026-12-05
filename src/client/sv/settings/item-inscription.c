@@ -31,14 +31,19 @@ static bool matching_rule(const char *pattern, const char *name)
     return strstr(name, pattern) != NULL;
 }
 
-const char *sv_item_inscription(const SvStartupIns *ins, const SvItem *item, bool in_bag)
+static const char *inscription(const SvStartupIns *ins, const SvItem *item,
+    bool in_bag, bool force, bool *already_inscribed)
 {
-    if (!ins || !item || !item->tval) return NULL;
+    if (already_inscribed) *already_inscribed = false;
+    if (!item || !item->tval) return NULL;
     const char *requirement = strchr(item->name, '{');
     if (!requirement) return NULL;
     const char *original = strchr(requirement + 1, '{');
     char existing[2 * SV_ITEM_NAME + 3] = {0};
     if (original) strcpy(existing, original);
+    if (already_inscribed && original)
+        *already_inscribed = !NAME_DISCARDABLE_INSCR(original);
+    if (!ins) return NULL;
     if (item->inscription_start && item->inscription_length) {
         if (!original) strcpy(existing, "{");
         size_t used = strlen(existing);
@@ -49,9 +54,7 @@ const char *sv_item_inscription(const SvStartupIns *ins, const SvItem *item, boo
         existing[used++] = '}';
         existing[used] = 0;
     }
-    bool replace = !*existing || NAME_DISCARDABLE_INSCR_FLOOR(existing);
-    /* A rule tagged force can change a meaningful inscription even on the
-     * server-triggered path, but must never resubmit the same text. */
+    bool replace = force || !*existing || NAME_DISCARDABLE_INSCR_FLOOR(existing);
     char tag[sizeof(existing)] = {0};
     size_t length = strlen(existing);
     if (length > 2) memcpy(tag, existing + 1, length - 2);
@@ -64,4 +67,15 @@ const char *sv_item_inscription(const SvStartupIns *ins, const SvItem *item, boo
         return DISCARDABLE_INSCR_FLOOR(rule->tag) ? NULL : rule->tag;
     }
     return NULL;
+}
+
+const char *sv_item_inscription(const SvStartupIns *ins, const SvItem *item, bool in_bag)
+{
+    return inscription(ins, item, in_bag, false, NULL);
+}
+
+const char *sv_item_inscription_forced(const SvStartupIns *ins, const SvItem *item,
+    bool in_bag, bool *already_inscribed)
+{
+    return inscription(ins, item, in_bag, true, already_inscribed);
 }

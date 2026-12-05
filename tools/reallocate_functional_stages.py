@@ -42,7 +42,7 @@ ITEM_DATA = capabilities(
     'details-search', 'details-close', 'close-inventory', 'paste-inventory',
     'close-equipment', 'paste-equipment', 'close-bag', 'paste-bag')
 ITEM_ACTIONS = capabilities(
-    'items', 'pickup-accept', 'pickup-decline', 'drop', 'cancel-drop',
+    'items', 'drop', 'cancel-drop',
     'drop-gold', 'cancel-drop-gold', 'wield', 'cancel-wield',
     'wield-secondary', 'cancel-wield-secondary', 'take-off',
     'cancel-take-off', 'swap', 'cancel-swap', 'destroy', 'cancel-destroy',
@@ -50,7 +50,7 @@ ITEM_ACTIONS = capabilities(
     'autoinscribe-one', 'cancel-autoinscribe-one', 'quaff', 'cancel-quaff',
     'read', 'cancel-read', 'aim-wand', 'cancel-aim-wand', 'use-staff',
     'cancel-use-staff', 'zap-rod', 'cancel-zap-rod', 'refill',
-    'cancel-refill', 'eat', 'cancel-eat', 'cancel-activate', 'force-stack',
+    'cancel-refill', 'eat', 'cancel-eat', 'force-stack',
     'cancel-force-stack', 'split-stack', 'cancel-split-stack', 'stow',
     'cancel-stow', 'unstow', 'cancel-unstow', 'inspect', 'cancel-inspect',
     'autoinscribe-all')
@@ -129,9 +129,9 @@ STAGE_OVERRIDES = {
                          'portal-relogin', 'quit'),
     'C021': ITEM_DATA,
     'C022': ITEM_ACTIONS,
-    'C025': capabilities('items', 'activate', 'server-spell-answer',
-                         'server-spell-cancel', 'use-selected',
-                         'cancel-use-selected'),
+    'C025': capabilities('items', 'activate', 'cancel-activate',
+                         'server-spell-answer', 'server-spell-cancel',
+                         'use-selected', 'cancel-use-selected'),
     'C036': capabilities('store', 'service'),
     'C045': OPTIONS_INPUT_MESSAGES_ALERTS,
     'C046': OPTIONS_HUD_LIGHTING,
@@ -301,10 +301,10 @@ def reallocate(ledger, catalog, catalog_sha256):
             raise ValueError(
                 f'{identifier} has blocks {sorted(blocks[identifier])}, '
                 f'expected only {stage["block"]}')
-    if sum(counts[s] for s in counts if s.startswith('C')) != 863:
-        raise ValueError('post-B allocation must contain exactly 863 outcomes')
-    if len(output['coverage']) != 925:
-        raise ValueError('canonical ledger must contain exactly 925 outcomes')
+    if sum(counts[s] for s in counts if s.startswith('C')) != 861:
+        raise ValueError('post-B allocation must contain exactly 861 outcomes')
+    if len(output['coverage']) != 923:
+        raise ValueError('canonical ledger must contain exactly 923 outcomes')
     return output, sorted(removed_edges), sorted(added_edges), counts
 
 

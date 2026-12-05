@@ -5,6 +5,8 @@ Labels: enhancement, ready-for-agent
 Тип: обязательная продуктовая интеграция C006 и удаление временного UI; 0 новых IDs.
 Зависимости: production resource core C006 и согласованная Settings surface C044.
 Связка: [001 — explicit preference load и общий Save owner](SV-C044-001-explicit-preference-load.md).
+Путь через Game Menu и перенос видимости правой панели в тот же продуктовый
+экран описывает [006](SV-C044-006-product-widget-settings.md).
 
 ## Решение и результат
 

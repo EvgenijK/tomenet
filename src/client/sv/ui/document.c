@@ -1,4 +1,5 @@
 #include "ui/document.h"
+#include "ui/cursor.h"
 #include "ui/hud.h"
 #define CLIENT_SIDE
 #include "../../../common/defines.h"
@@ -185,6 +186,60 @@ static void prepare_viewport(SvDocumentViewport *viewport,SvAppView view,SDL_FRe
     viewport->first=document->first;
 }
 
+static bool inspect_panel(SvDocumentViewport *viewport, SDL_Renderer *renderer, SvFont *font,
+    SvDocumentCache *cache, SvAppView view, SDL_FRect safe, float scale, SvFontMetrics metrics)
+{
+    const SvDocument *document = view.document;
+    int rows = SDL_clamp(document->total-document->first,0,document->page_size);
+    int cw = SDL_max(1,(int)SDL_roundf(metrics.width*scale*.9f));
+    int ch = SDL_max(1,(int)SDL_roundf(metrics.height*scale*.9f));
+    float step=SDL_max(ch+2*scale,18*scale),pad=20*scale;
+    float w=SDL_min(safe.w,680*scale);
+    int frame_rows=SDL_min(document->total,document->rows-1);
+    float h=SDL_min(safe.h,77*scale+SDL_max(300*scale,46*scale+frame_rows*step));
+    SDL_FRect frame={safe.x+(safe.w-w)/2,safe.y+(safe.h-h)/2,w,h};
+    float left=frame.x+pad, width=frame.w-2*pad, top=frame.y+34*scale;
+    float footer=frame.y+frame.h-43*scale, content=top+17*scale;
+    int columns=(int)(width/cw);
+    int visible=SDL_clamp((int)((footer-content-23*scale)/step),0,rows);
+    prepare_viewport(viewport,view,frame,rows,visible);
+    if(columns<1) return true;
+    SDL_Color gold={229,195,84,255}, quiet={155,157,144,255};
+    SDL_FRect body={frame.x+scale,top+scale,frame.w-2*scale,footer-top-scale};
+    SDL_FRect cross={frame.x+w-34*scale,frame.y+scale,33*scale,33*scale};
+    sv_cursor_interactive(renderer,cross);
+    if(!sv_hud_modal_frame(renderer,frame,scale,34*scale)||
+       !caption(renderer,font,"OBJECT INFORMATION",frame.x+11*scale,frame.y+10*scale,w-50*scale,gold,11,scale)||
+       !caption(renderer,font,"×",cross.x+11*scale,cross.y+5*scale,cross.w,quiet,20,scale)||
+       !SDL_SetRenderDrawColor(renderer,84,69,37,255)||
+       !SDL_RenderLine(renderer,cross.x,cross.y,cross.x,top)||
+       !SDL_SetRenderDrawColor(renderer,1,3,2,255)||!SDL_RenderFillRect(renderer,&body))return false;
+    if(!SDL_SetRenderDrawColor(renderer,7,10,7,255))return false;
+    for(float y=body.y+17*scale;y<footer;y+=18*scale)
+        if(!SDL_RenderLine(renderer,body.x,y,body.x+body.w,y))return false;
+    if(!document->requested || (!document->lines[0].present && rows))
+        return caption(renderer,font,"Waiting for server",left,content,width,quiet,12,scale);
+    for(int row=0;row<visible;++row) {
+        int source=viewport->offset+row;
+        bool name=!document->first&&!source;
+        float y=content+row*step;
+        if(!document->first&&!viewport->offset&&!name)y+=17*scale;
+        if(!cells(renderer,font,&cache->lines[source],&document->lines[source],
+            left,y,view.document_input.column,columns,cw,ch,true))return false;
+        if(name&&(!SDL_SetRenderDrawColor(renderer,61,67,47,255)||
+            !SDL_RenderLine(renderer,left,y+ch+7*scale,left+width,y+ch+7*scale)))return false;
+    }
+    float close=frame.x+frame.w-93*scale;
+    SDL_FRect button={close,footer+7*scale,83*scale,28*scale};
+    sv_cursor_interactive(renderer,button);
+    return SDL_SetRenderDrawColor(renderer,78,66,40,255)&&
+        SDL_RenderLine(renderer,frame.x+scale,footer,frame.x+frame.w-scale,footer)&&
+        SDL_SetRenderDrawColor(renderer,17,19,14,255)&&SDL_RenderFillRect(renderer,&button)&&
+        SDL_SetRenderDrawColor(renderer,101,83,45,255)&&SDL_RenderRect(renderer,&button)&&
+        caption(renderer,font,"Close",close+24*scale,footer+13*scale,58*scale,quiet,11,scale)&&
+        caption(renderer,font,"Any key or mouse button closes",left,footer+13*scale,close-left-8*scale,quiet,11,scale);
+}
+
 bool sv_document_draw(SvDocumentViewport *viewport,SDL_Renderer *renderer,SvFont *font,
     uint64_t font_revision,SvAppView view,
     SDL_FRect safe,float scale)
@@ -194,10 +249,21 @@ bool sv_document_draw(SvDocumentViewport *viewport,SDL_Renderer *renderer,SvFont
         viewport->bounds=(SDL_FRect){0};
         return true;
     }
+    bool inspect=document->title.present&&sv_document_dismiss_on_press(document);
+    /* SPECIAL_OTHER opens before the caption identifies the document.
+     * The first item line supplies the total used to size the Inspect frame. */
+    if(document->page_revision<=1&&!document->lines[0].present&&
+       (!document->title.present||inspect)) {
+        viewport->valid=false;
+        viewport->bounds=(SDL_FRect){0};
+        return true;
+    }
     SvDocumentCache *cache=document_cache(renderer,font,font_revision);
     if(!cache)return false;
     SvFontMetrics metrics;
     if(!sv_font_metrics(font,&metrics))return false;
+    if(inspect)
+        return inspect_panel(viewport,renderer,font,cache,view,safe,scale,metrics);
     float width=SDL_min(safe.w,1040*scale);
     float height=SDL_min(safe.h,760*scale),pad=18*scale;
     SDL_FRect box={safe.x+(safe.w-width)/2,safe.y+(safe.h-height)/2,width,height};
@@ -227,7 +293,8 @@ bool sv_document_draw(SvDocumentViewport *viewport,SDL_Renderer *renderer,SvFont
     }
 
     SvDocumentInputView input=view.document_input;
-    if(input.edit!=SV_DOCUMENT_EDIT_NONE) {
+    bool dismiss_on_press=sv_document_dismiss_on_press(document);
+    if(!dismiss_on_press&&input.edit!=SV_DOCUMENT_EDIT_NONE) {
         const char *label=input.edit==SV_DOCUMENT_EDIT_GOTO?"Go to line":
             input.edit==SV_DOCUMENT_EDIT_REGEXP?"Regular expression":"Search text";
         if(!caption(renderer,font,label,x,footer,content_width,gold,12,scale))return false;
@@ -252,7 +319,8 @@ bool sv_document_draw(SvDocumentViewport *viewport,SDL_Renderer *renderer,SvFont
     long long first=visible?start+1:0,last=visible?start+visible:0;
     snprintf(position,sizeof(position),"%lld-%lld / %d   Column %d",
         first,SDL_max(first,last),document->total,input.column+1);
-    snprintf(bindings,sizeof(bindings),"Esc Close   Arrows / PgUp / PgDn   # Go to%s%s",
+    if(dismiss_on_press) SDL_strlcpy(bindings,"Any key or mouse button closes",sizeof(bindings));
+    else snprintf(bindings,sizeof(bindings),"Esc Close   Arrows / PgUp / PgDn   # Go to%s%s",
         input.search_available?"   s Search":"",input.regexp_available?"   r Regexp":"");
     return caption(renderer,font,position,x,footer,content_width,gold,12,scale)&&
         caption(renderer,font,bindings,x,footer+21*scale,content_width,muted,11,scale);
@@ -287,7 +355,7 @@ bool sv_document_scroll_event(SvDocumentViewport *viewport,SvApp *app,SvAppView 
         float wheel=event->wheel.y;
         if(event->wheel.direction==SDL_MOUSEWHEEL_FLIPPED)wheel=-wheel;
         delta=wheel>0?-3:wheel<0?3:0;
-    }else if(event->type==SDL_EVENT_KEY_DOWN) {
+    }else if(event->type==SDL_EVENT_KEY_DOWN&&!sv_document_dismiss_on_press(document)) {
         delta=scroll_key(&event->key);
         /* Within the protocol's line range preserve existing keyboard paging.
          * At its limit, expose the portion of the page still below our frame. */

@@ -45,13 +45,13 @@ static int weight_limit(unsigned hint)
     return hint == ITH_MAX_WEIGHT ? 4 : (int)(hint - ITH_MAX_WEIGHT);
 }
 
-static const SvItem *eligible(const SvItemSelector *selector,const SvItems *items,int slot,
-                              unsigned sources)
+const SvItem *sv_item_policy_candidate(const SvItemSelectPolicy *policy,const SvItems *items,
+                                       int slot,unsigned sources)
 {
     if (slot < 0 || !(sources & source_of(slot))) return NULL;
     const SvItem *item = sv_items_find(items,slot);
     if (!item || item->tval == TV_GOLD) return NULL;
-    const SvItemSelectPolicy *policy = &selector->policy;
+    if (policy->filter && !policy->filter(items,item,slot)) return NULL;
     if (policy->tval && item->tval != policy->tval) return NULL;
     int weight = policy->max_weight ? policy->max_weight : weight_limit(policy->hint);
     if (weight && (int64_t)item->weight * item->count > weight) return NULL;
@@ -95,6 +95,12 @@ static const SvItem *eligible(const SvItemSelector *selector,const SvItems *item
     return allowed ? item : NULL;
 }
 
+static const SvItem *eligible(const SvItemSelector *selector,const SvItems *items,int slot,
+                              unsigned sources)
+{
+    return sv_item_policy_candidate(&selector->policy,items,slot,sources);
+}
+
 static const char *name_prompt(unsigned hint)
 {
     switch (hint) {
@@ -121,7 +127,7 @@ static void hint(SvItemSelector *selector,const char *text)
 static void pick_phase(SvItemSelector *selector)
 {
     selector->view.phase = SV_ITEM_SELECT_PICK;
-    prompt(selector,"Which item?");
+    prompt(selector,selector->policy.prompt ? selector->policy.prompt : "Which item?");
     selector->selected_slot = -1;
     selector->selected_revision = 0;
     selector->view.answer_waiting = false;
@@ -305,23 +311,63 @@ static int search(const SvItemSelector *selector,const SvItems *items,unsigned s
     return search_range(selector,items,SV_ITEM_EQUIPMENT,SV_ITEM_TOTAL,sources,tag,name,ready);
 }
 
-static void shortcut(SvItemSelector *selector,const SvItems *items,unsigned char tag,const char *name)
+static bool swap_duplicate(const SvItem *item, const SvItem *equipped)
+{
+    if (item->sval != 255 || item->tval == TV_BOOK) {
+        return item->tval == equipped->tval && item->sval == equipped->sval &&
+            (item->tval == TV_RING || (item->tval == TV_BOOK &&
+             (item->sval != SV_SPELLBOOK || item->pval == equipped->pval)));
+    }
+    const char *name = strstr(item->name, " of ");
+    const char *equipped_name = strstr(equipped->name, " of ");
+    return !name || !equipped_name || !strcmp(name,equipped_name);
+}
+
+static int swap_tag(const SvItemSelector *selector,const SvItems *items,int first,
+                    unsigned char tag,const char *name)
+{
+    const SvItem *item = sv_items_find(items,first);
+    if (first < 0 || first >= SV_ITEM_EQUIPMENT || !item ||
+        !(selector->view.sources & SV_ITEM_SOURCE_EQUIPMENT)) return first;
+    bool duplicate = false;
+    for (int slot = SV_ITEM_EQUIPMENT; slot < SV_ITEM_TOTAL; ++slot) {
+        const SvItem *equipped = eligible(selector,items,slot,selector->view.sources);
+        if (equipped && matches(equipped,selector->policy.command,tag,name) &&
+            swap_duplicate(item,equipped)) {
+            duplicate = true;
+            break;
+        }
+    }
+    if (!duplicate) return first;
+    for (int slot = first + 1; slot < SV_ITEM_PACK; ++slot) {
+        const SvItem *alternative = eligible(selector,items,slot,selector->view.sources);
+        if (!alternative || (item->tval == TV_RING &&
+            item->tval == alternative->tval && item->sval == alternative->sval)) continue;
+        if (matches(alternative,selector->policy.command,tag,name)) return slot;
+    }
+    return first;
+}
+
+static int search_shortcut(const SvItemSelector *selector,const SvItems *items,
+                           unsigned char tag,const char *name)
 {
     unsigned sources = selector->view.sources;
     int slot = search(selector,items,sources,tag,name,false,selector->policy.inventory_first);
+    if (selector->policy.check_multi) slot=swap_tag(selector,items,slot,tag,name);
     const SvItem *item = eligible(selector,items,slot,sources);
-    if (!item) {
-        hint(selector,name?"No matching item.":"No matching tag.");
-        return;
-    }
-    if (selector->policy.check_charged && charging(item)) {
+    if (item && selector->policy.check_charged && charging(item)) {
         int ready = search(selector,items,sources,tag,name,true,false);
-        if (ready >= 0) {
-            slot = ready;
-            item = eligible(selector,items,slot,sources);
-        }
+        if (ready >= 0) return ready;
     }
-    chosen(selector,item,slot,false);
+    return slot;
+}
+
+static void shortcut(SvItemSelector *selector,const SvItems *items,unsigned char tag,const char *name)
+{
+    int slot = search_shortcut(selector,items,tag,name);
+    const SvItem *item = eligible(selector,items,slot,selector->view.sources);
+    if (item) chosen(selector,item,slot,false);
+    else hint(selector,name?"No matching item.":"No matching tag.");
 }
 
 void sv_item_selector_begin(SvItemSelector *selector,const SvItems *items,SvItemSelectPolicy policy,
@@ -347,12 +393,12 @@ void sv_item_selector_begin(SvItemSelector *selector,const SvItems *items,SvItem
     int pack = first_for(selector,items,SV_ITEM_SOURCE_INVENTORY);
     int equipment = first_for(selector,items,SV_ITEM_SOURCE_EQUIPMENT);
     if (policy.bag >= 0 && first_in_bag(selector,items,policy.bag) < 0) automatically = -1;
-    int immediate = search(selector,items,policy.sources,'%',NULL,false,policy.inventory_first);
+    int immediate = search_shortcut(selector,items,'%',NULL);
     const SvItem *item = eligible(selector,items,immediate,policy.sources);
     if (item) { chosen(selector,item,immediate,false); return; }
     if (pack < 0 && equipment < 0 && automatically < 0) {
         selector->outcome = SV_ITEM_SELECT_UNAVAILABLE;
-        hint(selector,"You do not have an eligible item.");
+        hint(selector,policy.empty ? policy.empty : "You do not have an eligible item.");
         return;
     }
     SvItemSource source = policy.equipment_first || !(policy.sources & SV_ITEM_SOURCE_INVENTORY) ?

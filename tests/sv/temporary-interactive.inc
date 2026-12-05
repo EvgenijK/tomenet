@@ -35,7 +35,6 @@ static TiFrame ti_request(unsigned type)
 {
     TiFrame f={0};ti_byte(&f,type);
     switch(type) {
-    case 56:ti_text(&f,"Pick it up?");break;
     case 60:break;
     case 61:ti_byte(&f,2);break;
     case 79:ti_int(&f,42);break;
@@ -49,7 +48,7 @@ static TiFrame ti_request(unsigned type)
 }
 static void ti_reply_and_cancel(void)
 {
-    const unsigned types[]={56,61,79,185,218,186,187};unsigned char out[2048];
+    const unsigned types[]={61,79,185,218,186,187};unsigned char out[2048];
     for(size_t t=0;t<sizeof(types)/sizeof(types[0]);t++) {
         TiFrame f=ti_request(types[t]);
         for(size_t split=0;split<f.size;split++) {

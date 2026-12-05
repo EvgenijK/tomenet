@@ -4,9 +4,10 @@
 > Windows/MinGW/Wine сборки и проверки временно отложены для всех задач и этапов
 > и не блокируют текущую приёмку; прежние matrix и результаты ниже сохраняются.
 
-2026-10-06. Этапы A (8 outcomes) и B (54 outcomes) заморожены. Новое
-разбиение C001–C064 применяется к 863 outcomes прежних C–G; полный denominator
-остаётся равен 925. Machine-readable authority —
+Этапы A (8 outcomes) и B (54 outcomes) заморожены. Разбиение C001–C064
+от 2026-10-06 охватывало 863 outcomes прежних C–G. После исключения
+подтверждения подбора 2026-12-04 в C001–C064 остался 861 outcome,
+а всего в реестре 923 активных результата. Machine-readable authority —
 [`capabilities/stages.json`](capabilities/stages.json), schema —
 [`capabilities/stages.schema.json`](capabilities/stages.schema.json).
 
@@ -148,6 +149,25 @@ C021: [состав этапа и задачи 001–007](tasks/c021/README.md),
 и команд над картой, совмещаемые рамки выбора и новейшего предмета и `+`
 с отступом рядом с буквой слота.
 
+C022: [состав этапа и задачи](tasks/c022/README.md),
+[сверка с legacy](tasks/c022/source-contract.md), [вопросы и решения](tasks/c022/questions.md)
+и [снимок 45 возможностей / 182 обязательства](tasks/c022/coverage.json).
+2026-12-03 подготовлен план обычных предметных действий. 2026-12-04
+пользователь перенёс отмену активации вместе с самой активацией
+в [C025](tasks/c025/README.md) и
+[исключил диалог подтверждения подбора](tasks/c022/questions.md#подтверждение-подбора-на-сервере).
+Обычные предметные действия подключены в SV. [Отчёт 010](tasks/c022/SV-C022-010-evidence.md)
+фиксирует проверки ядра и игрового поведения на локальном сервере Linux,
+а [реестр проверок](tasks/c022/implementation-evidence.json) содержит
+границы доказательств по каждому обязательству.
+В C022 также реализованы [виджеты Inventory и Equipment и временная вкладка
+видимости правой панели](tasks/c022/README.md). В том же этапе реализован
+[виджет Bags с переключателем видимости](tasks/c022/SV-C022-014-bags-sidebar-widget.md).
+Продуктовая замена временной вкладки входит в
+[SV-C044-006](tasks/c044/SV-C044-006-product-widget-settings.md).
+[C022 и задачи 002–008, 010–014 приняты пользователем](sv-stage-c022-acceptance.md)
+2026-12-05 в проверенных границах Linux.
+
 ## Найденные доработки принятых этапов
 
 Решение пользователя2026-11-21: в уже принятые этапы новые работы не добавляются.
@@ -195,10 +215,10 @@ B2 принят пользователем 2026-10-30: [решение](sv-stage
 | C019 | `direction` | 6 | Direction selection |
 | C020 | `world` | 19 | World movement и interaction |
 | C021 | `items` | 23 | Inventory data и item-selection surfaces |
-| C022 | `items` | 48 | Ordinary item actions |
+| C022 | `items` | 45 | Ordinary item actions |
 | C023 | `skills` | 6 | Skills и abilities |
 | C024 | `spells` | 34 | Spells и special abilities |
-| C025 | `items` | 5 | Spell-dependent item actions |
+| C025 | `items` | 6 | Spell-dependent item actions |
 | C026 | `combat` | 11 | Combat actions |
 | C027 | `store` | 28 | Ordinary stores без `store.service` |
 | C028 | `chat` | 6 | Chat |
@@ -217,7 +237,7 @@ B2 принят пользователем 2026-10-30: [решение](sv-stage
 | C041 | `admin` | 46 | Administration |
 | C042 | `clipboard` | 4 | Clipboard |
 | C043 | `social` | 23 | Party, guild и hostility |
-| C044 | `settings` | 22 | Settings interface |
+| C044 | `settings` | 22 | [Продуктовый Settings и замена временной вкладки](tasks/c044/README.md) |
 | C045 | `options` | 32 | Input, messages и alert options |
 | C046 | `options` | 35 | HUD, lighting и visibility options |
 | C047 | `options` | 44 | Map identity, animation, movement и targeting options |
@@ -229,7 +249,7 @@ B2 принят пользователем 2026-10-30: [решение](sv-stage
 | C053 | `input` | 3 | Macro input runtime |
 | C054 | `macros` | 35 | Macro management |
 | C055 | `audio` | 25 | Audio |
-| C056 | `configuration` | 34 | Editable client configuration |
+| C056 | `configuration` | 34 | Editable client configuration в [продуктовом Settings C044](tasks/c044/SV-C044-006-product-widget-settings.md) |
 | C057 | `platform` | 5 | Optional platform capabilities |
 | C058 | `lua` | 1 | Local Lua execution |
 | C059 | `files` | 1 | Shared INS files |
@@ -238,7 +258,7 @@ B2 принят пользователем 2026-10-30: [решение](sv-stage
 | C062 | `guide` | 14 | Guide core без bookmarks |
 | C063 | `files` | 2 | Guide bookmark persistence |
 | C064 | `guide` | 3 | Guide bookmark actions |
-| **C001–C064** | **46 namespaces** | **863** | Все outcomes прежних C–G |
+| **C001–C064** | **46 namespaces** | **861** | Активные outcomes прежних C–G |
 
 C013: [спецификация основной live-карты](sv-stage-c013-spec.md),
 [план задач 001–005](tasks/c013/README.md),
@@ -460,9 +480,10 @@ Windows-only проверочная работа остаётся отложен
 2. Повтор namespace продолжает production-путь предыдущего slice.
 3. Перенос меняет порядок acceptance, но не behavior description, implementation,
    evidence status или evidence obligations.
-4. Сумма C001–C064 обязана быть 863, каждый прежний C–G outcome назначается один
-   раз. Каждый Cnnn владеет не более чем 50 outcomes; замороженный B54 является
-   явным исключением. A/B rows сохраняются semantic deep-equal.
+4. Сумма C001–C064 составляет 861 активный outcome. Каждый активный C–G
+   outcome назначается один раз. Каждый Cnnn владеет не более чем 50
+   outcomes. Замороженный B54 является явным исключением. A/B rows
+   сохраняются semantic deep-equal.
 5. `stageCatalogSha256` ledger связывает schema v3 с exact bytes каталога.
 
 ## Late-block policy

@@ -23,6 +23,10 @@ typedef struct {
     int bag, focus_slot;
     bool show_list, show_weights, short_names, answer_waiting;
     char prompt[160], hint[160], text[SV_TEXT_CAPACITY + 1];
+    const char *quantity_title, *quantity_accept;
+    int quantity_stack;
+    bool inscription, inscription_append, destroy_confirm;
+    int inscription_slot;
     size_t length, cursor, anchor;
 } SvItemSelectorView;
 typedef struct {
@@ -32,6 +36,9 @@ typedef struct {
     bool inventory_first, equipment_first, unprefer_bag, prefer_bag, autoswitch;
     bool show_list, show_weights, short_names, id_selection;
     bool name_search, check_charged, caps_alt, special, safe_macros;
+    bool check_multi;
+    const char *prompt, *empty;
+    bool (*filter)(const SvItems *,const SvItem *,int);
 } SvItemSelectPolicy;
 typedef struct {
     SvItemSelectorView view;
@@ -50,6 +57,7 @@ void sv_item_selector_begin(SvItemSelector *,const SvItems *,SvItemSelectPolicy,
 void sv_item_selector_reset(SvItemSelector *);
 void sv_item_selector_check(SvItemSelector *,const SvItems *);
 bool sv_item_selector_eligible(const SvItemSelector *,const SvItems *,int);
+const SvItem *sv_item_policy_candidate(const SvItemSelectPolicy *,const SvItems *,int,unsigned sources);
 bool sv_item_selector_current(const SvItemSelector *,const SvItems *);
 bool sv_item_selector_editable(const SvItemSelector *);
 void sv_item_selector_text(SvItemSelector *,const char *);

@@ -7,6 +7,18 @@ void sv_document_begin(SvDocument *document, int map_rows)
     *document = (SvDocument){.rows = rows, .page_size = rows - 2};
 }
 
+bool sv_document_dismiss_on_press(const SvDocument *document)
+{
+    if (!document) return false;
+    /* SPECIAL_OTHER has no document type. Allow dismissal while the
+     * caption is loading, and recognise the captions used for item info. */
+    if (!document->title.present) return true;
+    const char *title = document->title.text;
+    return strstr(title, "Item Details") || strstr(title, "Basic Item Information") ||
+        strstr(title, "Cheque Details") || !strcmp(title, "Information") ||
+        strstr(title, "\377wInformation\377W]");
+}
+
 void sv_document_requested(SvDocument *document, int32_t first, bool searching)
 {
     document->requested = true;

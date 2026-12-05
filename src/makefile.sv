@@ -55,10 +55,13 @@ SV_CLIENT_OBJECTS += protocol/startup-prefix.o protocol/lifecycle.o
 SV_CLIENT_OBJECTS += protocol/status-update.o protocol/map-update.o
 SV_CLIENT_OBJECTS += protocol/temporary-passive.o protocol/temporary-collections.o protocol/server-request.o input/server-request.o
 SV_CLIENT_OBJECTS += ui/hud.o ui/hud-icons.o ui/native-map.o
+SV_CLIENT_OBJECTS += ui/sidebar-items.o ui/widget-settings.o
 SV_CLIENT_OBJECTS += protocol/overview.o session/overview.o input/map-interaction.o input/map-route.o ui/overview.o
 SV_CLIENT_OBJECTS += messages/history.o messages/recall.o ui/messages.o
 SV_CLIENT_OBJECTS += session/items.o protocol/items.o settings/item-inscription.o
+SV_CLIENT_OBJECTS += input/item-inscription.o
 SV_CLIENT_OBJECTS += input/item-selector.o input/item-paste.o ui/item-lists.o
+SV_CLIENT_OBJECTS += input/item-action.o input/item-use.o
 SV_CLIENT_OBJECTS += session/document.o input/document.o ui/document.o
 # Existing Lua 4 engine, compiled into this SV build directory only.
 SV_LUA_NAMES := lapi lcode ldebug ldo lfunc lgc llex lmem lobject lparser lstate lstring ltable ltm lundump lvm lzio lauxlib lbaselib ldblib lstrlib

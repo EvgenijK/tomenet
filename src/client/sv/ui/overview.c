@@ -339,9 +339,12 @@ bool sv_overview_ui_event(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,const SDL_
         ui->hover_y=(y-ui->layout.cells.y)/ui->layout.cell_height;
         ui->hover=ui->viewport||pointer_cell(map,ui->hover_x,ui->hover_y);
     }
+    if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&!inside(ui->layout.window,x,y)){
+        action(ui,app,v.generation,SV_MAP_CLOSE,0,0);return true;
+    }
     if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event->button.button==SDL_BUTTON_LEFT){
         SvMapAction a;bool dispatch=true;
-        if(inside(ui->layout.close,x,y)||!inside(ui->layout.window,x,y)){a=SV_MAP_CLOSE;ui->focus=3;}
+        if(inside(ui->layout.close,x,y)){a=SV_MAP_CLOSE;ui->focus=3;}
         else if(inside(ui->layout.local,x,y)){a=SV_MAP_OPEN_LOCAL;ui->focus=1;}
         else if(inside(ui->layout.world,x,y)){a=SV_MAP_OPEN_WORLD;ui->focus=2;}
         else if(!ui->viewport&&map&&map->ready&&inside(ui->layout.cells,x,y)){

@@ -4,7 +4,8 @@
     "index.html": "5a6616906da9072561044afe251c32fc0f161002fa61b21b11b73fce63cbbc9c",
     "js/data/game-data.js": "45d9bc2794cb7f7341ba940e22052389ecfa786f31f91fe3d5d0943db1a7d1b6",
     "css/hud.css": "76c1c916d0b12964093db3ae986f0589a595da11ef458a8c0ab97e9da52dfe63",
-    "css/shortcuts.css": "562782e9323cbe3119438a86853cf20f45c334363b7663f2dcdf2644957eea04"
+    "css/shortcuts.css": "562782e9323cbe3119438a86853cf20f45c334363b7663f2dcdf2644957eea04",
+    "css/right-panel.css": "6c302c81b140f28c82d4906665cd1b66a4b1016ceaed7580003937e9e15b5393"
   },
   "vector_format": "svg-stroke-commands-v1",
   "icons": [
@@ -610,7 +611,142 @@
       "stroke_width": "1.45",
       "source_svg_sha256": "b6a03b9f8ba1034f7e0edde517bf5f37a63f2225ea698cf67684c8161d3cffa9",
       "snapshot_sha256": "ed32dec84f09eec3f1c302a2739f9afb05d45bf222ead7b8acabb7704091a211"
+    },
+    {
+      "name": "INVENTORY",
+      "file": "inventory.svg",
+      "source": "index.html",
+      "selector": "#inventoryShortcut svg",
+      "stroke_width": "1.45",
+      "source_svg_sha256": "494135c04dc67a0821008776b58379057a78934cd14e4bcced5f7568f1e3b276",
+      "snapshot_sha256": "13db7ed58e54111e40dbdfa252d33430d754fb25e8720132c9db24ec136a5b91"
+    },
+    {
+      "name": "EQUIPMENT",
+      "file": "equipment.svg",
+      "source": "index.html",
+      "selector": "#equipmentShortcut svg",
+      "stroke_width": "1.45",
+      "source_svg_sha256": "d1933bb7b0c86b7a0c2beb4ea933281f690d915f92383a099b2676f59ad2ff53",
+      "snapshot_sha256": "7b12253f742f0a062491e1c57cf88d49b84fdf13bb21080d64cfc88940415d39"
+    },
+    {
+      "name": "GAME_MENU",
+      "file": "game-menu.svg",
+      "source": "index.html",
+      "selector": "#gameMenuShortcut svg",
+      "stroke_width": "1.45",
+      "source_svg_sha256": "7daf2d813db2e14e2e2328f24bccb4e8c40f37d100f610096df8dc331ba220cb",
+      "snapshot_sha256": "ceecb7e0dc2bcfecb9688799fed6a1ccab8bada18d4660df7634371e739f43fe"
+    },
+    {
+      "name": "ITEM_BAG",
+      "file": "item-bag.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.bag",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "99b8ad6314b6193dcb7533f58e569da63c4c521c9b6dad2ed4923ad0a15880ed",
+      "snapshot_sha256": "6c07338583d6c140d4e1b54fbc2562ea93c4d81d88313b7b9f51e05178230cfb"
+    },
+    {
+      "name": "ITEM_SCROLL",
+      "file": "item-scroll.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.scroll",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "79584674b2492cbd69a551b5f6d426ec78cde1dbdc471f16bdca23e5579e7087",
+      "snapshot_sha256": "75c54cb80e6c64bdfbcb5763d777b4ff7e18beadabe7f396f56a0a10422fd436"
+    },
+    {
+      "name": "ITEM_ROD",
+      "file": "item-rod.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.rod",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "adca6dc3931ad79a05ad48ab83ac74e341c14a5dfd7475a6997c30c11b156f17",
+      "snapshot_sha256": "a7c98ce7aa1dac6619a9aad6c433b036aed44cc50297a2471004ad85e0fa3250"
+    },
+    {
+      "name": "ITEM_WAND",
+      "file": "item-wand.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.wand",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "d874dbe51cd30fbaa6beb9d3948dad388c31397bcd0810acb0f896368b2f1310",
+      "snapshot_sha256": "2bf38f6b48a9e8829931e2aca3662c53b7ea9651c7857c95357cc355cc542fda"
+    },
+    {
+      "name": "ITEM_AMMO",
+      "file": "item-ammo.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.ammo",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "afafbe23c8619db9c06c6a52c9151bbe912abe5ac8df05823e30102d68207c57",
+      "snapshot_sha256": "90946c82be6693543fbf63f1104841f6fae533181712d5b87e81651d0246270d"
+    },
+    {
+      "name": "ITEM_STAFF",
+      "file": "item-staff.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.staff",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "3d1d1a130eada31e63547c264bc5c5705e33b0c898a938c1a29062c0dc7d3da9",
+      "snapshot_sha256": "bcc0d4433d84be89e91143aed68d83f40962916b081a70f158767794e324bd95"
+    },
+    {
+      "name": "ITEM_POTION",
+      "file": "item-potion.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.potion",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "2f03fdea29425fac60c06ede1d4fd08164112e1835b57761b176ffcb319f43aa",
+      "snapshot_sha256": "eedd9871b6eeef14d62dd2fff3ec5dfac146681f0daa8e8ef3ca5552c240757c"
+    },
+    {
+      "name": "ITEM_OIL",
+      "file": "item-oil.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.oil",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "5d938ee3db054d7b9f1eda7d4995feb5a8050c7ae787495657bbf6e0c56d6868",
+      "snapshot_sha256": "356d0bad1ae54d93699ca59b7682e79fa04884b75a9f9cc36df833a42e1025d9"
+    },
+    {
+      "name": "ITEM_INGREDIENT",
+      "file": "item-ingredient.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.ingredient",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "265d8d1fefedebb41afbed9a95efaab959bd569ed76aeaa38ff243a809d68091",
+      "snapshot_sha256": "c20a760f5702733e6f6690ab77c7ac8753675bd539ba80da8a900f57b5b2eef0"
+    },
+    {
+      "name": "ITEM_TRAP",
+      "file": "item-trap.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.trap",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "2443598736c3a0534f311dbc72b207e093848bda0829b2b829fd350452638883",
+      "snapshot_sha256": "dc098e2917aa49be3b5542dcfe355e2199559507c0e00f205e5be0d5f206a38a"
+    },
+    {
+      "name": "ITEM_FOOD",
+      "file": "item-food.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.food",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "66abf7f2a605b3faa881fa216c9186302b387e1c8865995303b2ce306a3ff5f5",
+      "snapshot_sha256": "21e5272b96e126397fdab0f9feb5f8cbc72f6725e85c8a26c0821cbab117388d"
+    },
+    {
+      "name": "ITEM_BOOK",
+      "file": "item-book.svg",
+      "source": "js/data/game-data.js",
+      "selector": "INVENTORY_ICONS.book",
+      "stroke_width": "1.55",
+      "source_svg_sha256": "5255185e8797d0e152e4998b001cc80281b15acb62c6d1691a04a9983f961c3e",
+      "snapshot_sha256": "b6a56331bdf07fd9a5a85f345b3a57997e24fb0f0dcc3d8a0608d71d2a412bbc"
     }
   ],
-  "source_generation": "79c1fae16cb9bc97"
+  "source_generation": "37a421d70709cee6"
 }

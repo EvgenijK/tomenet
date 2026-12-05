@@ -2,7 +2,7 @@
 #include "ui/document.h"
 #include "ui/cursor.h"
 #include "ui/item-lists.h"
-#include "ui/message-text.h"
+#include "ui/widget-settings.h"
 #include "login/ui/scale.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +35,11 @@ struct SvNativeMap {
     SvTargetLayout target;
     SvActivityMenu activity;
     SvItemLists items;
+    SvSidebarItems sidebar_items;
+    SvSidebarItemStyle sidebar_style;
+    SvWidgetSettingsUi settings;
+    SvFilePath settings_target;
+    unsigned local_widget_visibility, *widget_visibility;
     SvNativeItemSelector item_selector;
 };
 static bool flag(const SvSettingsOptions *o,const char *name)
@@ -64,6 +69,10 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
     n->preferences=sv_hud_preferences(config,options);
     n->items.show_weights=flag(options,"show_weights");
     n->items.show_newest=flag(options,"show_newest");
+    n->sidebar_style=(SvSidebarItemStyle){.show_weights=n->items.show_weights,
+        .equip_set_colour=flag(options,"equip_set_colour"),.equip_text_colour=flag(options,"equip_text_colour")};
+    n->local_widget_visibility=config->widget_visibility;
+    n->widget_visibility=&n->local_widget_visibility;
     n->filter=sv_resource_filter(config->pcf_filter,SV_RESOURCE_NEAREST);
     memcpy(n->palette,config->palette,sizeof(n->palette));n->font_generation=1;n->focused=true;
     if(!sv_app_map_effects(app)){sv_native_map_destroy(n);return NULL;}
@@ -82,8 +91,17 @@ void sv_native_map_reset(SvNativeMap *n)
     n->activity.open = false;
     n->movement_layout_valid = false;
     n->items.layout_valid = false;
+    n->items.menu.open = false;
+    sv_sidebar_items_invalidate(&n->sidebar_items);
+    sv_widget_settings_invalidate_layout(&n->settings);
     memset(&n->item_selector,0,sizeof(n->item_selector));
     n->walk_click_generation = 0;
+}
+void sv_native_map_set_widget_settings(SvNativeMap *n,unsigned *visibility,const char *profile_root)
+{
+    if (!n) return;
+    if (visibility) n->widget_visibility=visibility;
+    (void)sv_file_path(&n->settings_target,profile_root,"sv/tomenet.cfg",SV_FILE_PROFILE);
 }
 void sv_native_map_destroy(SvNativeMap *n)
 {if(n){sv_map_renderer_destroy(n->map_renderer);sv_overview_ui_destroy(n->overview);sv_messages_ui_destroy(n->messages);free(n);}}
@@ -217,6 +235,33 @@ static bool items_available(const SvNativeMap *n, SvAppView view)
     return n->focused && !items_suspended(view) &&
         !n->hud.character_open && !sv_messages_ui_open(n->messages);
 }
+static bool sidebar_available(const SvNativeMap *n,SvAppView view)
+{
+    return items_available(n,view) && !view.message_input.active &&
+        !view.map_interaction.overview && !view.map_interaction.locate &&
+        view.item_selector.phase==SV_ITEM_SELECT_CLOSED &&
+        n->items.page.kind==SV_ITEM_LIST_CLOSED && !n->activity.open &&
+        view.generation==n->hud.generation;
+}
+static bool settings_owns_input(const SvNativeMap *n,SvAppView view)
+{
+    return n->settings.generation==view.generation && sv_widget_settings_active(&n->settings) &&
+        sidebar_available(n,view);
+}
+static bool sidebar_bag_menu_current(const SvNativeMap *n,SvAppView view)
+{
+    const SvItemActionMenu *menu=&n->items.menu;
+    if(!menu->open||menu->slot<SV_ITEM_BAG_MULTIPLIER)return true;
+    SvSidebarItemHit hit=sv_sidebar_items_hit(&n->sidebar_items,sv_app_items(n->app),
+        menu->anchor.x,menu->anchor.y);
+    return hit.target==SV_SIDEBAR_ITEM_ACTION&&hit.generation==view.generation&&
+        hit.slot==menu->slot&&hit.revision==menu->revision&&
+        hit.bag_generation==menu->bag_generation;
+}
+bool sv_native_map_settings_open(const SvNativeMap *n)
+{
+    return n && settings_owns_input(n,sv_app_view(n->app));
+}
 static SDL_FRect activity_row(SvActivityMenu menu, int index, float scale)
 {
     return (SDL_FRect){menu.bounds.x + 4*scale, menu.bounds.y + (4 + 30*index)*scale,
@@ -256,29 +301,6 @@ static bool activity_menu_draw(SvNativeMap *n, SvAppView view)
     }
     return true;
 }
-/* Local nonfatal notices share the existing map status-text treatment. They
- * are presentation state, never server messages or file/history sink input. */
-static bool notice(SvNativeMap *n,const char *value,float scale,float y)
-{
-    SvMessage encoded={.length=strlen(value)};
-    memcpy(encoded.bytes,value,encoded.length);
-    SvMessageText display=sv_message_text(&encoded);
-    value=display.text;
-    size_t length=display.length,begin=0;float width=SDL_max(1,n->geometry.bounds.w-16);
-    while(begin<length){size_t end=begin;char part[160];int w,h;
-        do{++end;memcpy(part,value+begin,end-begin);part[end-begin]=0;
-            if(!sv_font_measure(n->text_font,part,12,scale,&w,&h,false))return false;
-        }while(end<length&&w<=width);
-        if(w>width&&end>begin+1)--end;
-        memcpy(part,value+begin,end-begin);part[end-begin]=0;
-        SDL_Surface *surface=sv_font_render_surface(n->text_font,part,12,scale,(SDL_Color){235,209,92,255},false);if(!surface)return false;
-        SDL_Texture *texture=SDL_CreateTextureFromSurface(n->renderer,surface);
-        SDL_FRect rect={(float)n->geometry.bounds.x+8,y,(float)surface->w,(float)surface->h};SDL_DestroySurface(surface);
-        bool ok=texture&&SDL_RenderTexture(n->renderer,texture,NULL,&rect);SDL_DestroyTexture(texture);if(!ok)return false;
-        y+=rect.h+2*scale;begin=end;
-    }
-    return true;
-}
 static bool foreground(void *context,SvAppView view)
 {
     SvNativeMap *n=context;
@@ -288,14 +310,20 @@ static bool foreground(void *context,SvAppView view)
      * Keep its complete grid visible; the live history owner still draws its
      * separate surface above overview, below a server request child. */
     SDL_FRect panel=view.map_interaction.overview&&!view.target_interaction.active?(SDL_FRect){0}:n->hud.messages;
+    bool settings_open=settings_owns_input(n,view);
+    if(!sv_sidebar_items_draw(&n->sidebar_items,n->renderer,n->text_font,n->app,view,
+        &n->hud.sidebar,ui_scale,n->sidebar_style,sidebar_available(n,view)&&!settings_open))return false;
+    if(n->items.page.kind==SV_ITEM_LIST_CLOSED&&!sidebar_bag_menu_current(n,view))
+        n->items.menu.open=false;
     bool overview=view.target_interaction.active||
         sv_overview_ui_draw(n->overview,n->app,n->renderer,n->text_font,n->map_font,
             n->graphics,view,ui_scale,n->filter);
     return overview&&sv_messages_ui_draw(n->messages,n->app,n->renderer,n->text_font,view,panel,n->topline,ui_scale,n->hud.character_open)&&
         target_draw(n,view)&&activity_menu_draw(n,view)&&
         sv_item_lists_draw(&n->items,n->app,view,n->renderer,n->text_font,n->hud.shortcut,ui_scale,
-            items_available(n,view),items_suspended(view))&&
-        sv_item_selector_draw(&n->item_selector,n->app,view,n->renderer,n->text_font,ui_scale);
+            items_available(n,view)&&!settings_open,items_suspended(view))&&
+        sv_item_selector_draw(&n->item_selector,n->app,view,n->renderer,n->text_font,ui_scale)&&
+        (!settings_open || sv_widget_settings_draw(&n->settings,n->renderer,n->text_font,ui_scale));
 }
 static bool draw_scene(void *context,SvAppView view)
 {
@@ -303,24 +331,17 @@ static bool draw_scene(void *context,SvAppView view)
     /* A new map primary replaces Character; closing it must not resurrect the
      * already-replaced primary. Server requests merely suspend this owner. */
     if(!view.target_interaction.active&&(view.map_interaction.overview||view.map_interaction.locate))n->hud.character_open=false;
+    if(sv_widget_settings_active(&n->settings)&&n->settings.generation!=view.generation)
+        sv_widget_settings_reset(&n->settings);
+    if(n->items.page.kind==SV_ITEM_LIST_CLOSED && !sidebar_available(n,view))n->items.menu.open=false;
+    if(sv_widget_settings_active(&n->settings)&&!settings_owns_input(n,view))
+        sv_widget_settings_invalidate_layout(&n->settings);
+    n->preferences.widget_visibility=sv_widget_settings_visibility(&n->settings,*n->widget_visibility);
+    n->preferences.bags_height=sv_sidebar_bags_height(&n->sidebar_items,sv_app_items(n->app),view.generation);
+    n->preferences.controls_blocked=sv_widget_settings_active(&n->settings);
     float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
-    if(!sv_hud_draw_scene_layered(&n->hud,n->renderer,n->text_font,view,n->preferences,scale,
-        n->font_generation,background,n,foreground,n))return false;
-    /* Overview lays out its own feedback band; other map contexts retain the
-     * ordinary notice owner. Do not paint through the overview title. */
-    if(view.notice[0]&&!view.map_interaction.overview&&!view.target_interaction.active&&!view.direction.active&&
-       !view.temporary.document_open&&!view.message_input.active&&view.item_selector.phase==SV_ITEM_SELECT_CLOSED&&
-       n->items.page.kind==SV_ITEM_LIST_CLOSED&&
-       !notice(n,view.notice,scale,n->geometry.bounds.y+8+(view.paused?24*scale:0)))return false;
-    if(view.paused) {
-        SDL_Surface *s=sv_font_render_surface(n->text_font,"Paused - press a key to continue",12,
-            scale,(SDL_Color){235,235,235,255},false);
-        if(!s)return false;
-        SDL_Texture *t=SDL_CreateTextureFromSurface(n->renderer,s);
-        SDL_FRect rect={(float)n->geometry.bounds.x+8,(float)n->geometry.bounds.y+8,(float)s->w,(float)s->h};
-        SDL_DestroySurface(s);bool ok=t&&SDL_RenderTexture(n->renderer,t,NULL,&rect);SDL_DestroyTexture(t);return ok;
-    }
-    return true;
+    return sv_hud_draw_scene_layered(&n->hud,n->renderer,n->text_font,view,n->preferences,scale,
+        n->font_generation,background,n,foreground,n);
 }
 bool sv_native_map_draw(void *context,SvAppView view)
 {
@@ -430,7 +451,7 @@ static bool activity_menu_event(SvNativeMap *n, SvAppView view, const SDL_Event 
         if (motion || target_hit(menu->bounds, x, y)) return true;
     }
     menu->open = false;
-    return false;
+    return true;
 }
 static bool target_event(SvNativeMap *n,SvAppView v,const SDL_Event *event)
 {
@@ -474,7 +495,112 @@ static void sync_direction_blocker(SvNativeMap *n,SvAppView view)
     if(view.active)
         (void)sv_app_set_direction_blocked(n->app,view.generation,
             n->hud.character_open||sv_messages_ui_open(n->messages)||
-            n->items.page.kind!=SV_ITEM_LIST_CLOSED);
+            n->items.page.kind!=SV_ITEM_LIST_CLOSED||n->items.menu.open||
+            settings_owns_input(n,view));
+}
+static void claim_local_input(SvNativeMap *n,SvAppView view)
+{
+    n->walk_click_generation=0;
+    sync_direction_blocker(n,view);
+    (void)sv_app_cancel_map_entry(n->app,view.generation);
+    (void)sv_app_cancel_route(n->app,view.generation);
+    (void)sv_app_map_hover(n->app,view.generation,0,0,false);
+}
+static bool widget_settings_event(SvNativeMap *n,SvAppView view,const SDL_Event *event)
+{
+    if(sv_widget_settings_active(&n->settings)&&n->settings.generation!=view.generation)
+        sv_widget_settings_reset(&n->settings);
+    if(!sidebar_available(n,view))return false;
+    float density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(n->renderer));
+    if(settings_owns_input(n,view)) {
+        SDL_Event local=*event;
+        switch(local.type) {
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            local.button.x*=density;
+            local.button.y*=density;
+            break;
+        case SDL_EVENT_MOUSE_MOTION:
+            local.motion.x*=density;
+            local.motion.y*=density;
+            break;
+        case SDL_EVENT_KEY_DOWN:
+        case SDL_EVENT_KEY_UP:
+        case SDL_EVENT_TEXT_INPUT:
+        case SDL_EVENT_TEXT_EDITING:
+        case SDL_EVENT_MOUSE_WHEEL:
+            break;
+        default:
+            return false;
+        }
+        bool click=local.type==SDL_EVENT_MOUSE_BUTTON_DOWN&&local.button.button==SDL_BUTTON_LEFT;
+        if(click&&n->items.layout_valid&&n->settings.layer==SV_WIDGET_SETTINGS_MENU&&
+           target_hit(n->items.game_menu,local.button.x,local.button.y))
+            sv_widget_settings_reset(&n->settings);
+        else {
+            unsigned before=sv_widget_settings_visibility(&n->settings,*n->widget_visibility);
+            sv_widget_settings_event(&n->settings,n->widget_visibility,&n->settings_target,&local);
+            if(before!=sv_widget_settings_visibility(&n->settings,*n->widget_visibility)) {
+                n->movement_layout_valid=false;
+                sv_sidebar_items_invalidate(&n->sidebar_items);
+            }
+        }
+        sync_direction_blocker(n,view);
+        return true;
+    }
+    if(n->items.menu.open)return false;
+    bool escape=event->type==SDL_EVENT_KEY_DOWN&&event->key.key==SDLK_ESCAPE&&
+        !(event->key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT|SDL_KMOD_GUI|SDL_KMOD_SHIFT));
+    bool click=n->items.layout_valid&&event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&
+        event->button.button==SDL_BUTTON_LEFT&&
+        target_hit(n->items.game_menu,event->button.x*density,event->button.y*density);
+    if(!escape&&!click)return false;
+    if(click||!event->key.repeat) {
+        sv_widget_settings_open(&n->settings,view.generation);
+        claim_local_input(n,view);
+    }
+    return true;
+}
+static bool sidebar_item_event(SvNativeMap *n,SvAppView view,const SDL_Event *event)
+{
+    if(!sidebar_available(n,view))return false;
+    float density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(n->renderer));
+    if(event->type==SDL_EVENT_MOUSE_WHEEL)
+        return sv_sidebar_items_scroll(&n->sidebar_items,event->wheel.mouse_x*density,
+            event->wheel.mouse_y*density,event->wheel.y);
+    if(event->type!=SDL_EVENT_MOUSE_BUTTON_DOWN||event->button.button!=SDL_BUTTON_LEFT)return false;
+    SDL_FPoint point={event->button.x*density,event->button.y*density};
+    if(!target_hit(n->hud.sidebar.inventory,point.x,point.y)&&
+       !target_hit(n->hud.sidebar.equipment,point.x,point.y)&&
+       !target_hit(n->hud.sidebar.bags,point.x,point.y))return false;
+    const SvItems *items=sv_app_items(n->app);
+    SvSidebarItemHit hit=sv_sidebar_items_hit(&n->sidebar_items,items,point.x,point.y);
+    if(hit.generation!=view.generation)return true;
+    bool opened=false;
+    switch(hit.target) {
+    case SV_SIDEBAR_INVENTORY:
+    case SV_SIDEBAR_EQUIPMENT:
+        sv_item_lists_open(&n->items,hit.target==SV_SIDEBAR_EQUIPMENT?SV_ITEM_LIST_EQUIPMENT:SV_ITEM_LIST_INVENTORY);
+        opened=true;
+        break;
+    case SV_SIDEBAR_BROWSE:
+        opened=sv_item_lists_open_browse(&n->items,n->app);
+        break;
+    case SV_SIDEBAR_BAG:
+        if(hit.bag_generation==sv_items_bag_generation(items,hit.slot))
+            opened=sv_item_lists_open_bag(&n->items,n->app,hit.slot);
+        break;
+    case SV_SIDEBAR_ITEM_ACTION:
+        if(hit.slot<SV_ITEM_BAG_MULTIPLIER||
+           hit.bag_generation==sv_items_bag_generation(items,hit.slot/SV_ITEM_BAG_MULTIPLIER-1))
+            opened=sv_item_lists_open_action(&n->items,n->app,view,
+                (SvItemListRow){.slot=hit.slot,.revision=hit.revision},point);
+        break;
+    case SV_SIDEBAR_NONE:
+        break;
+    }
+    if(opened)claim_local_input(n,view);
+    return true;
 }
 static bool movement_click(SvNativeMap *n, SvAppView view, SDL_MouseButtonEvent button, bool first_click)
 {
@@ -510,6 +636,8 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
             (void)sv_app_cancel_route(n->app, view.generation);
         }
         n->hud.pointer_known=false;
+        n->items.menu.open=false;
+        sv_widget_settings_invalidate_layout(&n->settings);
         if(view.target_interaction.active)(void)sv_app_target_cell(n->app,view.generation,-1,-1,false);
         sv_app_map_hover(n->app,view.generation,0,0,false);
     }else if(event->type==SDL_EVENT_WINDOW_FOCUS_GAINED)n->focused=true;
@@ -520,7 +648,11 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
     if (layout_changed) {
         n->movement_layout_valid = false;
         n->items.layout_valid = false;
+        n->items.menu.open = false;
+        sv_sidebar_items_invalidate(&n->sidebar_items);
+        sv_widget_settings_invalidate_layout(&n->settings);
         n->hud.document.bounds=(SDL_FRect){0};
+        n->hud.primary=n->hud.store=(SDL_FRect){0};
         memset(&n->item_selector,0,sizeof(n->item_selector));
     }
     bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||
@@ -531,12 +663,24 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         return pointer;
     }
     if (sv_item_selector_pointer(&n->item_selector,n->app,view,n->renderer,event)) return true;
+    if(widget_settings_event(n,view,event))return true;
+    if(n->items.page.kind==SV_ITEM_LIST_CLOSED && n->items.menu.open) {
+        if(!sidebar_available(n,view))n->items.menu.open=false;
+        else {
+            if(!sidebar_bag_menu_current(n,view)) {
+                n->items.menu.open=false;
+                sync_direction_blocker(n,view);
+                return true;
+            }
+            bool consumed=sv_item_lists_sidebar_menu_event(&n->items,n->app,view,n->renderer,event);
+            if(!consumed&&n->movement_layout_valid)(void)sidebar_item_event(n,view,event);
+            sync_direction_blocker(n,view);
+            if(consumed||pointer)return true;
+        }
+    }
     if (sv_item_lists_event(&n->items,n->app,view,n->renderer,event,items_available(n,view),
                            !n->focused||items_suspended(view))) {
-        sync_direction_blocker(n,view);
-        (void)sv_app_cancel_map_entry(n->app,view.generation);
-        (void)sv_app_cancel_route(n->app,view.generation);
-        (void)sv_app_map_hover(n->app,view.generation,0,0,false);
+        claim_local_input(n,view);
         return true;
     }
     bool map_actions = map_actions_available(n, view);
@@ -553,9 +697,25 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
     if (activity_menu_event(n, view, event)) return true;
     if(n->focused&&sv_document_scroll_event(&n->hud.document,n->app,view,n->renderer,
         event,&n->request_result))return true;
-    if(view.temporary.document_open&&pointer) {
-        if(view.request.pending)
-            (void)sv_hud_request_event(&n->hud,n->app,n->renderer,event,&n->request_result);
+    if((view.temporary.document_open||view.temporary.store_open)&&pointer) {
+        if(sv_hud_request_event(&n->hud,n->app,n->renderer,event,&n->request_result))return true;
+        if(n->focused&&!view.paused&&event->type==SDL_EVENT_MOUSE_BUTTON_DOWN) {
+            bool document=view.temporary.document_open;
+            const SvDocumentViewport *doc=&n->hud.document;
+            bool current=document?doc->valid&&doc->generation==view.generation&&
+                doc->sequence==view.temporary.document_sequence:n->hud.generation==view.generation;
+            const SDL_FRect bounds=document?doc->bounds:n->hud.store;
+            float density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(n->renderer));
+            if(current&&bounds.w>0&&!target_hit(bounds,event->button.x*density,event->button.y*density)) {
+                if(document)
+                    n->request_result=sv_app_close_temporary(n->app,view.generation,
+                        view.temporary.document_sequence,true);
+                else {
+                    const unsigned char escape=27;
+                    n->request_result=sv_app_physical(n->app,view.generation,&escape,1);
+                }
+            }
+        }
         return true;
     }
     if(view.direction.active){
@@ -573,6 +733,14 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         if(target_event(n,view,event))return true;
         return false;
     }
+    bool sidebar_pointer=false;
+    if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||event->type==SDL_EVENT_MOUSE_WHEEL) {
+        float density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(n->renderer));
+        float x=event->type==SDL_EVENT_MOUSE_WHEEL?event->wheel.mouse_x:event->button.x;
+        float y=event->type==SDL_EVENT_MOUSE_WHEEL?event->wheel.mouse_y:event->button.y;
+        sidebar_pointer=target_hit(n->hud.sidebar.panel,x*density,y*density);
+    }
+    if(sidebar_pointer && sidebar_available(n,view) && !n->movement_layout_valid)return true;
     bool covered_feed=view.map_interaction.overview&&!sv_messages_ui_open(n->messages)&&pointer;
     if(!n->hud.character_open&&!covered_feed&&sv_messages_ui_event(n->messages,n->app,n->renderer,event)){
         if(sv_messages_ui_open(n->messages))n->hud.character_open=false;
@@ -589,12 +757,14 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         if(event->type==SDL_EVENT_MOUSE_MOTION)sv_app_map_hover(n->app,view.generation,0,0,false);
         return false;
     }
+    if(sidebar_pointer&&sidebar_item_event(n,view,event))return true;
     if (map_actions && event->type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
         event->button.button == SDL_BUTTON_RIGHT && activity_menu_open(n, view, event->button)) return true;
     if(sv_hud_event(&n->hud,view,event)){
         sync_direction_blocker(n,view);
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;
     }
+    if(sidebar_pointer)return true;
     if (movement_allowed && event->type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
         event->button.button == SDL_BUTTON_LEFT)
         return movement_click(n, view, event->button, first_click);
