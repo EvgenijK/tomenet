@@ -1,0 +1,47 @@
+{
+  "platform": "Linux",
+  "automaticDisplay": "Xvfb/headless software; dummy audio",
+  "build": "PASS",
+  "shellSmoke": "PASS",
+  "diffCheck": "PASS",
+  "binarySha256": "9be8057e4182fb5b196ade0bde9e84b789cddc8fc178a6b037cb49ac230d7343",
+  "sourcesSha256": {
+    "src/client/sv/input/map-interaction.c": "09edd9c9ec92c96aaaeb82bd0c878c6467dd9a314b5671cf086d42f5ff3ac4fe",
+    "src/client/sv/login/characters/login-interaction.c": "c868ddb9f827fc702177881a80d71b51a693cd48d9c8b7cd7eacac1e6b35befa",
+    "src/client/sv/login/characters/native-login.c": "e740b891894e8fa7240eaa48f93150082a8ce694be7c4dd786db085eb5eb1ea6",
+    "src/client/sv/login/login-view.c": "a4e505b89863f2b4ab32aaa7f1e4f095aeccd48a286ee60db654ef5c45316eac",
+    "src/client/sv/login/native-run.c": "1ac8f2963db6e08f4d7ce412434f9f9c269aa35fe0c98be35e711909b8bebf40",
+    "src/client/sv/login/ui/endpoint-scene.c": "93d70606b6dc9e12369cbc20d68bf5064fc3ca484bd0f5f4411adb9717f13c15",
+    "src/client/sv/login/ui/login-shell.c": "74f89bc3aab8abf474bdb7f6ec1d7990c29705b848b9162809c9c937f2d7aeb5",
+    "src/client/sv/login/ui/view.h": "5f5e441ebac9ef7724e15f0e7874ddb797eddd7ea2fff6fa788fbb70066be78f",
+    "src/client/sv/main.c": "09f43e779e24aba4160b2d7bb12c0edaec99413cdfaa5a916cd61fcb95a397c8",
+    "src/client/sv/settings/config.c": "96acfa32bfef02b087313450a6c0789b90f66598c35580cba1c454f18e532767",
+    "src/client/sv/ui/cursor-gallery.c": "dd9feeecd5d42fa5bdc481dfdb27d7d487b76e7edbca32aa4ef5d30bdc5e5650",
+    "src/client/sv/ui/cursor-gallery.h": "2653bf8e8d677afab86c3f1c1c0502c58c0d2a51b95bbcd2e845c71e3923ce72",
+    "src/client/sv/ui/cursor.c": "1546ac98a445d00ccd1ad941843464cdc22b5cc51e402732805996345ea25153",
+    "src/client/sv/ui/cursor.h": "a179a52aa49c7d134a89fad534869f36daf01c71b3881cb28116821e295f711f",
+    "src/client/sv/ui/font-editor.c": "80079ef46d8e2d342db0abccb526435357ad08a6f6c984e04a9cd26ecc38a1c0",
+    "src/client/sv/ui/hud.c": "2e135ad3783b2c0e6238c5844b5f55ff0737bfa49364128724f23b31810a665e",
+    "src/client/sv/ui/native-map.c": "7fa00cf4ac6e0ee7e719fcf9b058a2309fa4bd257a539c03c11af16bf10ddb64",
+    "src/client/sv/ui/overview.c": "c7aba4355832e64e1acc1736ab9f39d7f86ee20518f20716b31fb0fcb568a5cd",
+    "src/makefile.sv": "2aec8ada7be4e7aa097beecc9e8940931ed0add7b7e7293205aafb90e61147fb",
+    "tests/sv/map-interaction.c": "da3c65bf7a4483d36ed7f1d4dda384b6282c97b643975e99a8dcd5572fc7598c"
+  },
+  "openIssues": [
+    10
+  ],
+  "localWildernessScope": "already received main-map viewport; not full wilderness sector",
+  "graphUpdate": "PASS",
+  "resolvedIssues": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    11,
+    12,
+    13
+  ]
+}

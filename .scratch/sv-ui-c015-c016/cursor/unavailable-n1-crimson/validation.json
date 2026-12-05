@@ -1,0 +1,79 @@
+{
+  "hotspot40": [
+    4,
+    3
+  ],
+  "pointer_geometry_unchanged": true,
+  "emblem": {
+    "centre": [
+      28,
+      28
+    ],
+    "outer_radius": 8.15,
+    "aperture_radius": 5.25,
+    "bar_width": 3,
+    "construction": "continuous compound paths; two transparent apertures"
+  },
+  "pngs": {
+    "32": {
+      "hotspot": [
+        3,
+        2
+      ],
+      "bounds": [
+        2,
+        2,
+        30,
+        30
+      ]
+    },
+    "40": {
+      "hotspot": [
+        4,
+        3
+      ],
+      "bounds": [
+        3,
+        2,
+        37,
+        37
+      ]
+    },
+    "48": {
+      "hotspot": [
+        5,
+        4
+      ],
+      "bounds": [
+        4,
+        3,
+        44,
+        44
+      ]
+    },
+    "64": {
+      "hotspot": [
+        6,
+        5
+      ],
+      "bounds": [
+        5,
+        4,
+        59,
+        59
+      ]
+    },
+    "200": {
+      "hotspot": [
+        20,
+        15
+      ],
+      "bounds": [
+        18,
+        13,
+        183,
+        183
+      ]
+    }
+  }
+}

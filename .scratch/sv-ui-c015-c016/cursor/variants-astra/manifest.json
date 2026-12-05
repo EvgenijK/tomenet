@@ -1,0 +1,41 @@
+{
+  "canvas": [
+    32,
+    32
+  ],
+  "hotspot": [
+    3,
+    3
+  ],
+  "status": "proposal, not installed",
+  "crop_scale": 1,
+  "sources": {
+    "login": {
+      "path": "/home/svechnik/Projects/tomenet_modern_client/docs/evidence/sv-b2-006-corrections/software-default-fullscreen-server.png",
+      "crop": [
+        590,
+        355,
+        210,
+        130
+      ]
+    },
+    "character": {
+      "path": "/home/svechnik/Projects/tomenet_modern_client/.scratch/sv-c012/browser-visual/html-character-final.jpg",
+      "crop": [
+        510,
+        212,
+        210,
+        130
+      ]
+    },
+    "tiles": {
+      "path": "/home/svechnik/Projects/tomenet_modern_client/.scratch/sv-c012/browser-visual/html-wide-final.jpg",
+      "crop": [
+        810,
+        610,
+        210,
+        130
+      ]
+    }
+  }
+}

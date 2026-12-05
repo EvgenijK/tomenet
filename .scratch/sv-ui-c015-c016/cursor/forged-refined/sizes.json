@@ -1,0 +1,50 @@
+{
+  "status": "design prototype; native cursor untested",
+  "sizes": {
+    "32": {
+      "canvas_px": [
+        32,
+        32
+      ],
+      "proposed_hotspot_px": [
+        3,
+        2
+      ],
+      "master_scale": 0.8,
+      "optical_translation_px": [
+        -0.2,
+        -0.4
+      ]
+    },
+    "40": {
+      "canvas_px": [
+        40,
+        40
+      ],
+      "proposed_hotspot_px": [
+        4,
+        3
+      ],
+      "master_scale": 1.0,
+      "optical_translation_px": [
+        0.0,
+        0.0
+      ]
+    },
+    "48": {
+      "canvas_px": [
+        48,
+        48
+      ],
+      "proposed_hotspot_px": [
+        5,
+        4
+      ],
+      "master_scale": 1.2,
+      "optical_translation_px": [
+        0.2,
+        0.4
+      ]
+    }
+  }
+}
