@@ -3,6 +3,9 @@
 #include "app.h"
 #include "ui/font.h"
 #include "ui/hud-icons.h"
+#include "ui/item-ui-config.h"
+#include "ui/gameplay-dialogs-config.h"
+#include "ui/hud-config.h"
 
 typedef enum {
     SV_ITEM_LIST_CLOSED, SV_ITEM_LIST_INVENTORY, SV_ITEM_LIST_EQUIPMENT,
@@ -17,7 +20,7 @@ typedef struct {
     uint64_t revision, bag_generation;
     SDL_FPoint anchor;
     SDL_FRect bounds;
-    float row_height;
+    float row_height, inset;
     unsigned char choices[24];
 } SvItemActionMenu;
 typedef struct {
@@ -56,13 +59,14 @@ SvHudIcon sv_item_list_icon(const SvItem *);
 SvHudIcon sv_equipment_slot_icon(int position, const SvItem *);
 SDL_Color sv_item_list_container_colour(SvApp *, const SvItem *);
 bool sv_item_list_name(SvApp *, SDL_Renderer *, SvFont *, const SvItem *, const char *,
-                       SDL_FRect bounds, float scale);
+                       SDL_FRect bounds, float points, float scale);
 bool sv_item_lists_draw(SvItemLists *, SvApp *, SvAppView, SDL_Renderer *, SvFont *,
-                        SDL_FRect shortcut, float scale, bool allow_open, bool suspended);
+                        const SvHudShortcutLayout *, float scale, bool allow_open, bool suspended,
+                        const SvItemListUi *, const SvHudShortcutsUi *);
 bool sv_item_lists_event(SvItemLists *, SvApp *, SvAppView, SDL_Renderer *,
                          const SDL_Event *, bool allow_open, bool suspended);
 bool sv_item_selector_draw(SvNativeItemSelector *, SvApp *, SvAppView, SDL_Renderer *,
-                           SvFont *, float scale);
+                           SvFont *, float scale, const SvItemListUi *, const SvGameplayDialogsUi *);
 bool sv_item_selector_pointer(SvNativeItemSelector *, SvApp *, SvAppView, SDL_Renderer *,
                               const SDL_Event *);
 #endif

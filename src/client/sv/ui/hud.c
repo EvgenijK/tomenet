@@ -1,4 +1,5 @@
 #include "ui/hud.h"
+#include "ui/widget-settings-config.h"
 #include "ui/cursor.h"
 #include "ui/document.h"
 #define CLIENT_SIDE
@@ -270,18 +271,78 @@ static void prepare_conditions(SvHudPresentation *p,const SvHud *h,SvActivityDis
         else if(h->stun>50){c->severity=2;c->critical=true;c->colour=css_colour(0xe47731);}
         else{c->severity=1;c->colour=css_colour(0xe4a03a);}}
 }
-/* Actual fixed block extents mirror the draw order below. Source CSS uses the
- * short three-row icon grid; no guessed framebuffer height is involved. */
-static float left_content_height(SvHudPreferences p,bool compact)
+static SvSidebarLayout sidebar_layout(SDL_FRect panel, float scale, bool messages,
+    bool inventory, bool equipment, int bags_height, bool character,
+    const SvSidebarItemsUi *ui, const SvHudSidebarUi *geometry)
 {
-    bool expanded=!p.small&&(p.huge[0]||p.huge[1]||p.huge[3]);
-    int ordinary=3-(expanded&&p.huge[0])-(expanded&&p.huge[1]);
-    float top=compact?9:12,sanity=expanded&&p.huge[3]?46:47;
-    float resources=ordinary*38-4+(expanded?4:9)*2-(expanded?0:9)+(p.huge[2]?12:0);
-    float effects=(compact?20:25)+3*(compact?22:28)+2*(compact?2:3)+(compact?6:9);
-    return top+50+41+39+43+132+sanity+resources+39+34+34+effects+(expanded?(compact?104:144):0)+100;
+    SvSidebarLayout layout = {.panel = panel};
+    bool bags = bags_height > 0;
+    const bool visible[] = {messages, inventory, equipment, bags, character};
+    SDL_FRect *areas[] = {&layout.messages, &layout.inventory, &layout.equipment,
+        &layout.bags, &layout.character};
+    int count = messages + inventory + equipment + bags + character;
+    if (!count || panel.w <= 0 || panel.h <= 0 || scale <= 0) return layout;
+
+    float inset = SDL_min(geometry->inset * scale, SDL_min(panel.w / 6, panel.h / (3 * (count + 1))));
+    float available = panel.h - (count + 1) * inset;
+    float minimum[] = {geometry->feed_minimum, 0, 0, 0, geometry->character_minimum};
+    float wanted[] = {geometry->feed_minimum, 0, 0, bags_height,
+        SDL_max((float)geometry->character_minimum, (panel.h - 2 * inset) * (geometry->character_share / 100.f) / scale)};
+    /* The HUD-only diagnostic presents the message feed and Character. */
+    if (ui) {
+        int base = ui->header_height + 2, step = ui->row_height;
+        minimum[1] = minimum[2] = base + ui->minimum_rows * step;
+        minimum[3] = SDL_min(bags_height, minimum[1] + ui->bag_header_height);
+        wanted[1] = base + SV_ITEM_PACK * step;
+        wanted[2] = base + (SV_ITEM_TOTAL - SV_ITEM_EQUIPMENT) * step;
+    }
+    float min_total = 0, want_total = 0;
+    for (size_t i = 0; i < SDL_arraysize(visible); ++i) {
+        if (!visible[i]) continue;
+        min_total += minimum[i] * scale;
+        want_total += wanted[i] * scale;
+    }
+    float minimum_fit = min_total > 0 ? SDL_min(1.f, available / min_total) : 1.f;
+    float extra_fit = want_total > min_total ?
+        SDL_clamp((available - min_total) / (want_total - min_total), 0.f, 1.f) : 0.f;
+    float y = panel.y + inset;
+    for (size_t i = 0; i < SDL_arraysize(visible); ++i) {
+        if (!visible[i]) continue;
+        float height = (minimum[i] * minimum_fit + (wanted[i] - minimum[i]) * extra_fit) * scale;
+        /* Any room left after the item lists reach their full height goes to the feed. */
+        if (areas[i] == &layout.messages) height += SDL_max(0.f, available - want_total);
+        *areas[i] = (SDL_FRect){panel.x + inset, y, panel.w - 2 * inset, height};
+        y += height + inset;
+    }
+    return layout;
 }
-bool sv_hud_prepare(SvHudPresentation *p,SvAppView view,SvHudPreferences preferences,int w,int h,float scale,uint64_t font_revision)
+
+typedef struct {
+    float sanity, resources, resource_pad, stamina_extra, effects, total;
+} HudLeftMetrics;
+
+static HudLeftMetrics left_metrics(SvHudPreferences p, const SvHudUi *ui, const SvHudDensityUi *density,
+    bool expanded)
+{
+    const SvHudGroupsUi *groups=&ui->groups;
+    const SvHudResourcesUi *resources=&ui->meters.resources;
+    int ordinary=3-(expanded&&p.huge[0])-(expanded&&p.huge[1]);
+    HudLeftMetrics m={
+        .sanity=expanded&&p.huge[3]?groups->armor_only:groups->sanity,
+        .resource_pad=expanded?resources->expanded_top:resources->top,
+        .stamina_extra=p.huge[2]?resources->tall_stamina:0,
+        .effects=density->effects_heading_height+3*density->tile_height+2*density->tile_gap+density->effects_bottom
+    };
+    m.resources=(ordinary-1)*groups->resource_step+resources->height+m.resource_pad+
+        (expanded?resources->expanded_bottom:resources->bottom)+m.stamina_extra;
+    m.total=density->top+groups->experience+groups->gold+groups->encumbrance+groups->ping+
+        groups->stats+m.sanity+m.resources+groups->enemy+groups->speed+groups->blows+
+        m.effects+(expanded?density->expanded_minimum:0)+ui->shortcuts.tray_height;
+    return m;
+}
+
+static bool prepare_hud(SvHudPresentation *p,SvAppView view,SvHudPreferences preferences,
+    int w,int h,float scale,uint64_t font_revision,const SvHudUi *ui,HudLeftMetrics left_metrics)
 {
     if(!p||w<=0||h<=0||scale<=0)return false;
     bool generation=!p->valid||p->generation!=view.generation;
@@ -295,16 +356,44 @@ bool sv_hud_prepare(SvHudPresentation *p,SvAppView view,SvHudPreferences prefere
     }
     if(status_changed||p->preferences.depth_in_feet!=preferences.depth_in_feet)
         p->location=sv_hud_location(&view.hud,preferences.depth_in_feet);
-    if(!p->widths_selected){float initial=SDL_clamp(w/scale/1672.f,.82f,1.18f);p->left_width=(int)SDL_roundf(320*initial);p->right_width=(int)SDL_roundf(481*initial);p->widths_selected=true;}
+    const SvHudModeUi *mode=preferences.small?&ui->small:&ui->wide;
+    if(!p->widths_selected) {
+        p->initial_width_factor=SDL_clamp(w/scale/ui->reference_width,
+            ui->width_min_percent/100.f,ui->width_max_percent/100.f);
+        p->right_width=(int)SDL_roundf(ui->wide.right_width*p->initial_width_factor);
+    }
+    if(!p->widths_selected||p->preferences.small!=preferences.small)
+        p->left_width=(int)SDL_roundf(mode->left_width*p->initial_width_factor);
+    p->widths_selected=true;
     if(preferences.left_width>0)p->left_width=preferences.left_width;
     if(preferences.right_width>0)p->right_width=preferences.right_width;
     p->generation=view.generation;p->redraw_revision=view.redraw_revision;
     p->preferences=preferences;p->width=w;p->height=h;p->scale=scale*preferences.ui_scale_percent/100.f;p->font_revision=font_revision;p->valid=true;
-    p->left_content_height=left_content_height(preferences,w/scale<=1400);
-    p->left_scale=p->scale;
-    if(preferences.small){p->left_scale=SDL_min(p->left_scale,(h-8*scale)/p->left_content_height);p->left_scale=SDL_min(p->left_scale,p->left_width*scale/220.f);}
+    p->left_content_height=left_metrics.total;
+    float margin=SDL_min(ui->map.inset_x*scale,(w-1)/2.f);
+    float right=preferences.small?0:p->right_width*scale;
+    float left=p->left_width*scale;
+    float available=SDL_max(1.f,w-2*margin);
+    float reserved=SDL_min(ui->map.minimum_width*scale,available/2);
+    float fit=SDL_min(1.f,(available-reserved)/(left+right));
+    p->left_extent=left*fit;
+    p->right_extent=right*fit;
+    p->left_scale=SDL_min(p->scale,p->left_extent/ui->minimum_left_content);
+    if(mode->fit_height)
+        p->left_scale=SDL_min(p->left_scale,SDL_max(1.f,h-mode->fit_bottom*scale)/p->left_content_height);
     return true;
 }
+bool sv_hud_prepare(SvHudPresentation *p,SvAppView view,SvHudPreferences prefs,
+    int w,int h,float scale,uint64_t revision)
+{
+    const SvWidgetSettingsConfig *defaults=sv_widget_settings_config_builtin(NULL,0);
+    if(!defaults||scale<=0)return false;
+    const SvHudUi *ui=&defaults->hud;
+    const SvHudDensityUi *density=w/scale<=ui->compact_below?&ui->compact:&ui->regular;
+    bool expanded=!prefs.small&&(prefs.huge[0]||prefs.huge[1]||prefs.huge[3]);
+    return prepare_hud(p,view,prefs,w,h,scale,revision,ui,left_metrics(prefs,ui,density,expanded));
+}
+
 static bool fill(SDL_Renderer *r,float s,float x,float y,float w,float h,SDL_Color c)
 { SDL_FRect b={x*s,y*s,w*s,h*s};return SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)&&SDL_RenderFillRect(r,&b); }
 static bool text(SDL_Renderer *r,SvFont *f,float s,float x,float y,const char *str,SDL_Color c,float points)
@@ -433,76 +522,193 @@ static SDL_Texture *forged_texture(SDL_Renderer *r,int width,int height,float sc
     HudRaster *slot=&cache->raster[cache->next++%SDL_arraysize(cache->raster)];if(slot->texture)SDL_DestroyTexture(slot->texture);*slot=(HudRaster){width,height,scale,texture};
     return texture;
 }
-static bool forged(SDL_Renderer *r,float s,float x,float y,float w,float h)
+static bool forged_frame(SDL_Renderer *r,float s,float x,float y,float w,float h,const SDL_Color rim_colours[3])
 {
     if(w<=0||h<=0)return true;int pw=(int)SDL_ceilf(w*s),ph=(int)SDL_ceilf(h*s);SDL_Texture *t=forged_texture(r,pw,ph,s);if(!t)return false;
     SDL_FRect target={x*s,y*s,w*s,h*s};if(!SDL_RenderTexture(r,t,NULL,&target))return false;
-    return rim(r,s,x,y,w,h,(SDL_Color){93,93,82,255})&&rim(r,s,x+2,y+2,w-4,h-4,(SDL_Color){20,22,17,255})&&rim(r,s,x+3,y+3,w-6,h-6,(SDL_Color){95,87,64,255});
+    return rim(r,s,x,y,w,h,rim_colours[0])&&rim(r,s,x+2,y+2,w-4,h-4,rim_colours[1])&&rim(r,s,x+3,y+3,w-6,h-6,rim_colours[2]);
 }
-bool sv_hud_surface(SDL_Renderer *r,SDL_FRect area,float scale)
-{return r&&scale>0&&forged(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale);}
-bool sv_hud_modal_frame(SDL_Renderer *r,SDL_FRect b,float s,float header)
+bool sv_hud_surface_with_rim(SDL_Renderer *r,SDL_FRect area,float scale,const SDL_Color rims[3])
 {
-    const SDL_FColor top={.085f,.079f,.052f,1},bottom={.024f,.035f,.023f,1};
+    return r&&scale>0&&forged_frame(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale,rims);
+}
+bool sv_hud_dialog_frame(SDL_Renderer *r,SDL_FRect b,float s,float header,const SvDialogFrameUi *ui)
+{
+    SDL_FColor top=ui->header_top,bottom=ui->header_bottom;
     float x=b.x+s,y=b.y+s,right=b.x+b.w-s,end=b.y+header;
     const SDL_Vertex vertices[]={
         {{x,y},top,{0}},{{right,y},top,{0}},{{right,end},bottom,{0}},{{x,end},bottom,{0}}
     };
     const int indices[]={0,1,2,0,2,3};
-    return sv_hud_surface(r,b,s)&&
-        fill(r,1,x,end,b.w-2*s,b.h-header-s,(SDL_Color){7,9,7,255})&&
+    return sv_hud_surface_with_rim(r,b,s,ui->rims)&&
+        fill(r,1,x,end,b.w-2*s,b.h-header-s,ui->body)&&
         SDL_RenderGeometry(r,NULL,vertices,4,indices,6)&&
-        line(r,1,x,end,right,end,(SDL_Color){117,91,44,255})&&
-        rim(r,1,b.x,b.y,b.w,b.h,(SDL_Color){154,123,61,255});
+        line(r,1,x,end,right,end,ui->rule)&&
+        sv_ui_outline(r,b,ui->border);
 }
-static bool card(SDL_Renderer *r,float s,float x,float y,float w,float h)
+
+static const struct {
+    SvHudIcon icon;
+    const char *key, *tooltip;
+} hud_shortcuts[SV_HUD_SHORTCUT_COUNT] = {
+    {SV_HUD_ICON_CHARACTER,"C",NULL},
+    {SV_HUD_ICON_INVENTORY,"i","Inventory · i"},
+    {SV_HUD_ICON_EQUIPMENT,"e","Equipment · e"},
+    {SV_HUD_ICON_GAME_MENU,"Esc","Game Menu · Esc"}
+};
+
+bool sv_hud_shortcut_draw(SDL_Renderer *r, SvFont *font, SDL_FRect box, float scale,
+    SvHudShortcut id, bool hover, const SvHudShortcutsUi *ui)
+{
+    bool character = id == SV_HUD_SHORTCUT_CHARACTER;
+    const SvUiPaint *paint = !hover ? &ui->base : character ? &ui->character_hover : &ui->action_hover;
+    float size = (character ? ui->character_icon_size : ui->icon_size)*scale;
+    float offset = character ? ui->character_icon_offset_y*scale : 0;
+    SDL_FRect icon = {box.x + (box.w-size)/2, box.y + (box.h-size+2*offset)/2, size, size};
+    float inset = ui->inner_inset*scale;
+    SDL_FRect inner = {box.x+inset,box.y+inset,box.w-2*inset,box.h-2*inset};
+    if (!sv_ui_box(r,box,paint->background,paint->border) ||
+        (!character && !sv_ui_outline(r,inner,hover ? ui->inner_hover : ui->inner)) ||
+        !sv_hud_icon_draw(r,hud_shortcuts[id].icon,icon,paint->text)) return false;
+    const char *key = hud_shortcuts[id].key;
+    float right = box.x+box.w, bottom = box.y+box.h;
+    if (character)
+        return text(r,font,scale,right/scale-ui->character_key_right,bottom/scale-ui->character_key_bottom,
+            key,ui->key,ui->key_size);
+    float w = (key[1] ? ui->long_badge_width : ui->badge_width)*scale;
+    float h = ui->badge_height*scale;
+    SDL_FRect badge = {right-w-ui->badge_right*scale,
+        bottom-(ui->badge_height+ui->badge_bottom)*scale,w,h};
+    return sv_ui_fill(r,badge,ui->key_background) &&
+        sv_ui_label(r,font,badge,key,ui->key_size,scale,ui->key,true);
+}
+
+bool sv_hud_shortcut_tooltip(SDL_Renderer *r, SvFont *font, SDL_FRect anchor, float scale,
+    SvHudShortcut id, const SvHudShortcutTooltipUi *ui)
+{
+    const char *label = hud_shortcuts[id].tooltip;
+    int w,h;
+    if (!label || !sv_font_measure(font,label,ui->text_size,scale,&w,&h,false)) return false;
+    SDL_FRect tip = {anchor.x,anchor.y-h-(2*ui->inset_y+ui->gap)*scale,
+        w+2*ui->inset_x*scale,h+2*ui->inset_y*scale};
+    if (ui->centered[id]) tip.x += (anchor.w-tip.w)/2;
+    return sv_ui_box(r,tip,ui->paint.background,ui->paint.border) &&
+        sv_ui_label(r,font,tip,label,ui->text_size,scale,ui->paint.text,true);
+}
+
+static bool status_tooltip(SDL_Renderer *r, SvFont *font, float scale, float left, float height, float y,
+    const char *label, const SvHudStatusTooltipUi *ui, const SDL_Color rims[3])
+{
+    int w,h;
+    if (!sv_font_measure(font,label,ui->text_size,scale,&w,&h,false)) return false;
+    float x = left+ui->map_gap;
+    y = SDL_min(y,height-(ui->height+ui->bottom));
+    float width = w/scale+2*ui->inset_x;
+    SDL_FRect bounds = {x*scale,y*scale,width*scale,ui->height*scale};
+    return forged_frame(r,scale,x,y,width,ui->height,rims) &&
+        (!ui->paint.background.a ||
+            fill(r,scale,x+4,y+4,width-8,ui->height-8,ui->paint.background)) &&
+        (!ui->paint.border.a || sv_ui_outline(r,bounds,ui->paint.border)) &&
+        text(r,font,scale,x+ui->inset_x,y+ui->text_top,label,ui->paint.text,ui->text_size);
+}
+
+static SvHudShortcutLayout shortcut_layout(const SvHudShortcutsUi *ui, float left, float height, float scale)
+{
+    float width=(left-2*ui->inset-2*ui->gap)/3;
+    float x=(ui->inset+width+ui->gap)*scale;
+    float y=(height-ui->bottom-ui->height)*scale;
+    SDL_FRect buttons[SV_HUD_SHORTCUT_COUNT];
+    for (size_t i = 0; i < SDL_arraysize(buttons); ++i) {
+        SDL_Point cell = ui->positions[i];
+        buttons[i] = (SDL_FRect){x+(cell.x-1)*(width+ui->gap)*scale,
+            y+(cell.y-1)*(ui->height+ui->gap)*scale,width*scale,ui->height*scale};
+    }
+    return (SvHudShortcutLayout){buttons[SV_HUD_SHORTCUT_CHARACTER],buttons[SV_HUD_SHORTCUT_INVENTORY],
+        buttons[SV_HUD_SHORTCUT_EQUIPMENT],buttons[SV_HUD_SHORTCUT_MENU],scale};
+}
+
+static bool inset_reflection(SDL_Renderer *r, float s, float x, float y, float w, float h)
+{
+    for (int i = 0; i < (int)SDL_ceilf(w*s); ++i) {
+        float t = i/(w*s);
+        SDL_Color shade = t < .24f ? (SDL_Color){190,201,195,(Uint8)(11*(1-t/.24f))} :
+            t < .73f ? (SDL_Color){0,0,0,(Uint8)(59*(t-.24f)/.49f)} :
+            (SDL_Color){0,0,0,(Uint8)(59*(1-(t-.73f)/.27f))};
+        if (!sv_ui_fill(r,(SDL_FRect){x*s+i,y*s,1,h*s},shade)) return false;
+    }
+    return true;
+}
+
+static bool card(SDL_Renderer *r,float s,float x,float y,float w,float h,const SvHudChromeUi *chrome)
 {
     if(w<=0||h<=0)return true;SDL_BlendMode previous;SDL_GetRenderDrawBlendMode(r,&previous);if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))return false;
-    bool ok=fill(r,s,x,y,w,h,(SDL_Color){1,3,2,168});
-    /* --forged-inset: horizontal reflection/blackening over the parent surface. */
-    for(int i=0;ok&&i<(int)SDL_ceilf(w*s);++i){float t=(float)i/(w*s);SDL_Color shade=t<.24f?(SDL_Color){190,201,195,(unsigned char)(11*(1-t/.24f))}:t<.73f?(SDL_Color){0,0,0,(unsigned char)(59*(t-.24f)/.49f)}:(SDL_Color){0,0,0,(unsigned char)(59*(1-(t-.73f)/.27f))};SDL_FRect band={x*s+i,y*s,1,h*s};ok=SDL_SetRenderDrawColor(r,shade.r,shade.g,shade.b,shade.a)&&SDL_RenderFillRect(r,&band);}
-    ok=ok&&line(r,s,x,y,x+w,y,(SDL_Color){220,230,225,15})&&line(r,s,x,y+h-1,x+w,y+h-1,(SDL_Color){0,0,0,209});
-    SDL_SetRenderDrawBlendMode(r,previous);return ok&&line(r,s,x,y+h,x+w,y+h,(SDL_Color){92,78,48,255});
+    bool ok=fill(r,s,x,y,w,h,chrome->card_fill)&&inset_reflection(r,s,x,y,w,h)&&
+        line(r,s,x,y,x+w,y,chrome->card_top)&&line(r,s,x,y+h-1,x+w,y+h-1,chrome->card_shadow);
+    SDL_SetRenderDrawBlendMode(r,previous);return ok&&line(r,s,x,y+h,x+w,y+h,chrome->card_rule);
 }
-static bool character_panel(SDL_Renderer *r,float s,float x,float y,float w,float h)
+
+static bool character_panel(SDL_Renderer *r, float s, SDL_FRect b, SDL_Color background)
 {
-    SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))return false;
-    bool ok=fill(r,s,x,y,w,h,(SDL_Color){1,3,2,130});
-    for(int i=0;ok&&i<(int)SDL_ceilf(w*s);++i){float t=i/(w*s);SDL_Color c=t<.24f?(SDL_Color){190,201,195,(Uint8)(11*(1-t/.24f))}:t<.73f?(SDL_Color){0,0,0,(Uint8)(59*(t-.24f)/.49f)}:(SDL_Color){0,0,0,(Uint8)(59*(1-(t-.73f)/.27f))};SDL_FRect band={x*s+i,y*s,1,h*s};ok=SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)&&SDL_RenderFillRect(r,&band);}
-    SDL_SetRenderDrawBlendMode(r,old);return ok;
+    SDL_BlendMode previous;
+    if (!SDL_GetRenderDrawBlendMode(r,&previous) || !SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))
+        return false;
+    bool ok = fill(r,s,b.x,b.y,b.w,b.h,background)&&inset_reflection(r,s,b.x,b.y,b.w,b.h);
+    return SDL_SetRenderDrawBlendMode(r,previous) && ok;
 }
-bool sv_hud_widget_surface(SDL_Renderer *r,SDL_FRect area,float scale)
+bool sv_hud_widget_surface(SDL_Renderer *r,SDL_FRect area,float scale,const SvHudChromeUi *chrome)
 {
-    return r&&scale>0&&card(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale)&&
-        rim(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale,(SDL_Color){94,80,51,255});
+    return r&&scale>0&&card(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale,chrome)&&
+        rim(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale,chrome->widget_border);
 }
-static bool block_card(SDL_Renderer *r,float s,float x,float y,float w,float h)
+static bool block_card(SDL_Renderer *r,float s,float x,float y,float w,float h,const SvHudChromeUi *chrome)
 {
-    if(!card(r,s,x,y,w,h))return false;
+    if(!card(r,s,x,y,w,h,chrome))return false;
     /* .block::after: a 5px square rotated 45deg, right9px/bottom-3px. */
     float cx=x+w-11.5f,cy=y+h-.5f,radius=3.535534f;
     SDL_Vertex vertices[4]={{{cx*s,(cy-radius)*s},{.09f,.08f,.06f,1},{0,0}},{{(cx+radius)*s,cy*s},{.09f,.08f,.06f,1},{0,0}},{{cx*s,(cy+radius)*s},{.09f,.08f,.06f,1},{0,0}},{{(cx-radius)*s,cy*s},{.09f,.08f,.06f,1},{0,0}}};int indices[]={0,1,2,0,2,3};
     if(!SDL_RenderGeometry(r,NULL,vertices,4,indices,6))return false;
     SDL_FPoint points[5]={{cx*s,(cy-radius)*s},{(cx+radius)*s,cy*s},{cx*s,(cy+radius)*s},{(cx-radius)*s,cy*s},{cx*s,(cy-radius)*s}};
-    return SDL_SetRenderDrawColor(r,128,105,61,255)&&SDL_RenderLines(r,points,5);
+    SDL_Color corner=chrome->block_corner;
+    return SDL_SetRenderDrawColor(r,corner.r,corner.g,corner.b,corner.a)&&SDL_RenderLines(r,points,5);
 }
-static bool level_badge(SDL_Renderer *r,float s,float cx,float cy)
+static bool level_badge(SDL_Renderer *r,float s,float cx,float cy,const SvHudExperienceUi *ui)
 {
-    const float radius=21.92031f;int extent=(int)SDL_ceilf(radius*s),pixels=extent*2;SDL_Surface *surface=SDL_CreateSurface(pixels,pixels,SDL_PIXELFORMAT_RGBA32);if(!surface)return false;
-    static const HudStop stops[]={{0,{41,37,26,255}},{.54,{18,19,14,255}},{.56,{5,6,5,255}},{1,{5,6,5,255}}};
-    for(int y=0;y<pixels;++y){unsigned char *pixel=(unsigned char*)surface->pixels+y*surface->pitch;for(int x=0;x<pixels;++x){float u=(x+.5f-extent)/s,v=(y+.5f-extent)/s,edge=(radius-SDL_fabsf(u)-SDL_fabsf(v))*.70710678f;SDL_Color c=gradient(stops,4,SDL_sqrtf(u*u+v*v)/radius);if(edge<0)c.a=0;else if(edge<1)c=(SDL_Color){182,152,81,255};else if(edge<3)c=(SDL_Color){8,9,6,255};else if(edge<4)c=(SDL_Color){77,66,41,255};else if(edge>=4&&edge<5)c=(SDL_Color){61,53,30,255};pixel[x*4]=c.r;pixel[x*4+1]=c.g;pixel[x*4+2]=c.b;pixel[x*4+3]=c.a;}}
+    float radius=ui->badge_radius;
+    int extent=(int)SDL_ceilf(radius*s),pixels=extent*2;
+    SDL_Surface *surface=SDL_CreateSurface(pixels,pixels,SDL_PIXELFORMAT_RGBA32);
+    if(!surface)return false;
+    const HudStop stops[]={{0,ui->badge_light},{.54,ui->badge_middle},{.56,ui->badge_dark},{1,ui->badge_dark}};
+    for(int y=0;y<pixels;++y){
+        unsigned char *pixel=(unsigned char*)surface->pixels+y*surface->pitch;
+        for(int x=0;x<pixels;++x){
+            float u=(x+.5f-extent)/s,v=(y+.5f-extent)/s;
+            float edge=(radius-SDL_fabsf(u)-SDL_fabsf(v))*.70710678f;
+            SDL_Color colour=gradient(stops,SDL_arraysize(stops),SDL_sqrtf(u*u+v*v)/radius);
+            if(edge<0)colour.a=0;
+            else if(edge<1)colour=ui->badge_edge;
+            else if(edge<3)colour=ui->badge_outer;
+            else if(edge<4)colour=ui->badge_inner;
+            else if(edge<5)colour=ui->badge_detail;
+            pixel[x*4]=colour.r;pixel[x*4+1]=colour.g;pixel[x*4+2]=colour.b;pixel[x*4+3]=colour.a;
+        }
+    }
     SDL_Texture *texture=SDL_CreateTextureFromSurface(r,surface);SDL_DestroySurface(surface);if(!texture)return false;SDL_FRect target={cx*s-extent,cy*s-extent,(float)pixels,(float)pixels};bool ok=SDL_RenderTexture(r,texture,NULL,&target);SDL_DestroyTexture(texture);return ok;
 }
-static bool inactive_enemy(SDL_Renderer *r,float s,float x,float y,float w,float h)
+static bool inactive_enemy(SDL_Renderer *r,float s,SDL_FRect box,const SvHudEnemyMeterUi *ui)
 {
+    float x=box.x,y=box.y,w=box.w,h=box.h;
     SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))return false;
-    bool ok=fill(r,s,x,y,w,h,(SDL_Color){2,3,2,148})&&rim(r,s,x-1,y-1,w+2,h+2,(SDL_Color){16,18,15,148})&&rim(r,s,x,y,w,h,(SDL_Color){37,40,33,148})&&line(r,s,x+1,y+1,x+w-1,y+1,(SDL_Color){0,0,0,148});SDL_SetRenderDrawBlendMode(r,old);return ok;
+    bool ok=fill(r,s,x,y,w,h,ui->inactive_fill)&&rim(r,s,x-1,y-1,w+2,h+2,ui->inactive_outer)&&
+        rim(r,s,x,y,w,h,ui->inactive_border)&&line(r,s,x+1,y+1,x+w-1,y+1,ui->inactive_rule);
+    return SDL_SetRenderDrawBlendMode(r,old)&&ok;
 }
-static bool wide_badge(SDL_Renderer *r,float s,float x,float y,float w,float h)
+static bool wide_badge(SDL_Renderer *r,float s,float x,float y,float w,float h,const SvHudExpandedMetersUi *ui)
 {
     SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))return false;bool ok=true;int rows=(int)SDL_ceilf(h*s);
-    for(int i=0;ok&&i<rows;++i){SDL_Color c=colour_mix((SDL_Color){20,23,19,224},(SDL_Color){2,4,3,209},(float)i/rows);SDL_FRect stripe={x*s,y*s+i,w*s,1};ok=SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)&&SDL_RenderFillRect(r,&stripe);}
-    ok=ok&&rim(r,s,x,y,w,h,(SDL_Color){190,163,99,122})&&rim(r,s,x+1,y+1,w-2,h-2,(SDL_Color){0,0,0,140})&&line(r,s,x+2,y+1,x+w-2,y+1,(SDL_Color){255,255,255,20});SDL_SetRenderDrawBlendMode(r,old);return ok;
+    for(int i=0;ok&&i<rows;++i){SDL_Color c=colour_mix(ui->badge_top,ui->badge.background,(float)i/rows);SDL_FRect stripe={x*s,y*s+i,w*s,1};ok=SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)&&SDL_RenderFillRect(r,&stripe);}
+    ok=ok&&rim(r,s,x,y,w,h,ui->badge.border)&&rim(r,s,x+1,y+1,w-2,h-2,ui->badge_inner)&&
+        line(r,s,x+2,y+1,x+w-2,y+1,ui->badge_rule);
+    SDL_SetRenderDrawBlendMode(r,old);return ok;
 }
 static bool right_text(SDL_Renderer *r,SvFont *f,float s,float right,float y,const char *v,SDL_Color c,float points)
 { int w,h;if(!*v)return true;if(!sv_font_measure(f,v,points,s,&w,&h,false))return false;return text(r,f,s,right-w/s,y,v,c,points); }
@@ -515,10 +721,10 @@ static bool clipped_text(SDL_Renderer *r,SvFont *f,float s,float x,float y,float
     return SDL_SetRenderClipRect(r,enabled?&old:NULL)&&ok;
 }
 static bool draw_location(SDL_Renderer *r,SvFont *f,SDL_FRect row,float scale,
-    const SvHudLocation *location,bool align_right)
+    const SvHudLocation *location,bool align_right,const SvHudLocationTextUi *ui)
 {
     if(!location->available||row.w<1||row.h<1)return true;
-    const float points=11;
+    const float points=ui->size;
     enum { SECTOR, PLACE, DEPTH, MARKER, PART_COUNT };
     const char *parts[PART_COUNT]={location->sector,location->name,location->depth,location->next_floor?"*":""};
     SDL_Color colours[PART_COUNT]={location->sector_colour,location->depth_colour,
@@ -540,7 +746,7 @@ static bool draw_location(SDL_Renderer *r,SvFont *f,SDL_FRect row,float scale,
     const int priority[]={MARKER,SECTOR,PLACE};
     for(size_t i=0;i<SDL_arraysize(priority);++i){
         int part=priority[i];
-        float gap=(part==MARKER?4:10)*scale;
+        float gap=(part==MARKER?ui->marker_gap:ui->gap)*scale;
         widths[part]=SDL_min(widths[part],SDL_max(0,remaining-gap));
         if(widths[part]<1){widths[part]=0;continue;}
         gaps[part]=gap;
@@ -558,33 +764,40 @@ static bool draw_location(SDL_Renderer *r,SvFont *f,SDL_FRect row,float scale,
     return true;
 }
 bool sv_hud_draw_map_location(SDL_Renderer *r,SvFont *f,SDL_FRect footer,float scale,
-    const SvHudLocation *location)
+    const SvHudLocation *location,int inset,const SvHudLocationTextUi *ui)
 {
-    footer.x+=10*scale;
-    footer.w-=20*scale;
-    return draw_location(r,f,footer,scale,location,true);
+    footer.x+=inset*scale;
+    footer.w-=2*inset*scale;
+    return draw_location(r,f,footer,scale,location,true,ui);
 }
-/* Roles follow the final Northern Kingdom resource declarations. */
-static bool enamel_kind(SDL_Renderer *r,float s,float x,float y,float w,float h,double current,double maximum,int role,bool solid)
+static bool enamel_meter(SDL_Renderer *r,float s,SDL_FRect box,double current,double maximum,bool solid,
+    const SvHudEnamelFrameUi *frame,SDL_Color border,const SvHudEnamelUi *ui)
 {
-    SDL_Color edge=role==0?(SDL_Color){141,117,66,255}:role==4?(SDL_Color){132,100,64,255}:(SDL_Color){130,108,67,255};
-    if(!rim(r,s,x-2,y-2,w+4,h+4,(SDL_Color){69,71,63,255})||!rim(r,s,x-1,y-1,w+2,h+2,(SDL_Color){23,25,20,255})||!fill(r,s,x,y,w,h,(SDL_Color){3,3,3,255}))return false;
-    float fraction=maximum>0?(float)(current/maximum):0;fraction=SDL_clamp(fraction,0,1);
-    static const HudStop stops[][3]={
-        {{0,{255,255,255,255}},{.57,{220,227,231,255}},{1,{143,153,159,255}}},
-        {{0,{201,54,45,255}},{.62,{133,23,17,255}},{1,{75,12,8,255}}},
-        {{0,{43,181,210,255}},{.61,{23,111,155,255}},{1,{11,56,88,255}}},
-        {{0,{88,184,61,255}},{.62,{44,121,37,255}},{1,{21,63,21,255}}},
-        {{0,{185,45,39,255}},{.62,{116,19,15,255}},{1,{62,9,7,255}}},
-        {{0,{82,120,255,255}},{.52,{23,75,255,255}},{1,{8,41,216,255}}}};
-    SDL_Color highlight=role==1?(SDL_Color){255,198,178,82}:role==2?(SDL_Color){192,246,255,87}:role==3?(SDL_Color){213,255,184,77}:role==4?(SDL_Color){255,194,171,71}:role==5?(SDL_Color){193,220,255,107}:(SDL_Color){255,255,255,168};
+    float x=box.x,y=box.y,w=box.w,h=box.h;
+    if(!rim(r,s,x-2,y-2,w+4,h+4,frame->outer_rim)||
+       !rim(r,s,x-1,y-1,w+2,h+2,frame->middle_rim)||
+       !fill(r,s,x,y,w,h,frame->paint.background))return false;
+    float fraction=maximum>0?(float)(current/maximum):0;
+    fraction=SDL_clamp(fraction,0,1);
+    const SvHudMeterGradient *g=&ui->gradient;
+    const HudStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
     int rows=(int)SDL_ceilf((h-2)*s);
-    for(int i=0;i<rows;++i){float t=rows>1?(float)i/(rows-1):0;HudRgb c=rgb(gradient(stops[role],3,t));float highlight_end=role==0||role==5?.38f:.28f;
-        if(t<highlight_end)c=over(c,highlight,1-t/highlight_end);c=over(c,(SDL_Color){0,0,0,255},.3f*SDL_expf(-(1-t)*(1-t)*h*h/32.f));
+    for(int i=0;i<rows;++i){
+        float t=rows>1?(float)i/(rows-1):0;
+        HudRgb c=rgb(gradient(stops,SDL_arraysize(stops),t));
+        if(t<ui->highlight_end)c=over(c,ui->highlight,1-t/ui->highlight_end);
+        c=over(c,(SDL_Color){0,0,0,255},.3f*SDL_expf(-(1-t)*(1-t)*h*h/32.f));
         SDL_FRect band={(x+1)*s,(y+1)*s+i,(w-2)*fraction*s,1};
-        if(!SDL_SetRenderDrawColor(r,c.r,c.g,c.b,255)||!SDL_RenderFillRect(r,&band))return false;}
-    if(!solid)for(float at=24;at<w*fraction;at+=24)if(!fill(r,s,x+at,y+1,1,h-2,(SDL_Color){12,17,12,255}))return false;
-    return rim(r,s,x,y,w,h,edge)&&line(r,s,x+1,y+1,x+w-1,y+1,(SDL_Color){53,49,35,255});
+        if(!SDL_SetRenderDrawColor(r,c.r,c.g,c.b,255)||!SDL_RenderFillRect(r,&band))return false;
+    }
+    if(!solid)for(int at=frame->segment_step;at<w*fraction;at+=frame->segment_step)
+        if(!fill(r,s,x+at,y+1,1,h-2,frame->segment))return false;
+    return rim(r,s,x,y,w,h,border)&&line(r,s,x+1,y+1,x+w-1,y+1,frame->top_rule);
+}
+
+static bool enemy_meter(SDL_Renderer *r,float s,SDL_FRect box,int health,const SvHudEnemyMeterUi *ui)
+{
+    return enamel_meter(r,s,box,health,10,true,&ui->frame,ui->frame.paint.border,&ui->enamel);
 }
 static bool icon(SDL_Renderer *r,float s,float x,float y,float size,SvHudIcon id,SDL_Color colour)
 {
@@ -608,43 +821,45 @@ static bool right_source_text(SDL_Renderer *r,SvFont *f,float s,float right,floa
  * as messages. Wrap by measured glyphs, including unbroken strings, rather
  * than clipping data or interpreting words as independent indicators. */
 typedef struct { SvMessageText visual; size_t starts[SV_STATUS_TEXT]; size_t count; } HudExtra;
-static bool extra_layout(HudExtra *out,SvFont *font,float scale,float width,const SvHud *hud)
+static bool extra_layout(HudExtra *out,SvFont *font,float scale,float width,const SvHud *hud,
+    const SvHudEffectsContentUi *ui)
 {
     *out=(HudExtra){0};if(!sv_hud_has(hud,SV_HUD_EXTRA))return true;
     SvMessage message={0};while(message.length<SV_STATUS_TEXT-1&&hud->extra[message.length]){message.bytes[message.length]=(unsigned char)hud->extra[message.length];++message.length;}
     out->visual=sv_message_text(&message);if(!out->visual.length)return true;
     out->starts[out->count++]=0;size_t begin=0;
     for(size_t i=0;i<out->visual.length;++i){char part[SV_STATUS_TEXT];size_t size=i-begin+1;memcpy(part,out->visual.text+begin,size);part[size]=0;int w,h;
-        if(!sv_font_measure(font,part,11,scale,&w,&h,false))return false;
+        if(!sv_font_measure(font,part,ui->extra_size,scale,&w,&h,false))return false;
         if(w>width*scale&&i>begin){out->starts[out->count++]=i;begin=i;}}
     return true;
 }
-static bool extra_draw(const HudExtra *extra,SDL_Renderer *r,SvFont *font,float scale,float x,float y)
+static bool extra_draw(const HudExtra *extra,SDL_Renderer *r,SvFont *font,float scale,float x,float y,
+    const SvHudEffectsContentUi *ui)
 {
     for(size_t line=0;line<extra->count;++line){size_t end=line+1<extra->count?extra->starts[line+1]:extra->visual.length;float at=x;
         for(size_t a=extra->starts[line];a<end;){size_t b=a+1;while(b<end&&extra->visual.colors[b]==extra->visual.colors[a])++b;
             char part[SV_STATUS_TEXT];memcpy(part,extra->visual.text+a,b-a);part[b-a]=0;int w,h;
-            if(!text(r,font,scale,at,y+line*16,part,term_colour(extra->visual.colors[a]),11)||!sv_font_measure(font,part,11,scale,&w,&h,false))return false;
+            if(!text(r,font,scale,at,y+line*ui->extra_step,part,term_colour(extra->visual.colors[a]),ui->extra_size)||
+                !sv_font_measure(font,part,ui->extra_size,scale,&w,&h,false))return false;
             at+=w/scale;a=b;}}
     return true;
 }
-static bool pair(SDL_Renderer *r,SvFont *f,float s,float x,float y,float w,const char *label,const char *value,SDL_Color c,float points)
+static bool character_pair(SDL_Renderer *r,SvFont *f,float s,float x,float y,float w,
+    const char *label,const char *value,SDL_Color c,float points,const SvCharacterBodyUi *ui)
 {
     if(SDL_RenderClipEnabled(r)){SDL_Rect clip;SDL_GetRenderClipRect(r,&clip);if(y*s>=clip.y+clip.h||(y+points*3)*s<clip.y)return true;}
     int vw,vh;if(!sv_font_measure(f,value,points,s,&vw,&vh,false))return false;
-    float label_width=SDL_max(0,w-vw/s-10);
-    if(label_width>0&&!clipped_text(r,f,s,x,y,label_width,label,(SDL_Color){255,255,255,255},points))return false;
-    if(vw/s>w-label_width-6){float offset=label_width+6;if(!clipped_text(r,f,s,x+offset,y,SDL_max(1,w-offset),value,c,points))return false;}
+    float label_width=SDL_max(0,w-vw/s-ui->label_gap);
+    if(label_width>0&&!clipped_text(r,f,s,x,y,label_width,label,ui->label,points))return false;
+    if(vw/s>w-label_width-ui->value_gap){float offset=label_width+ui->value_gap;if(!clipped_text(r,f,s,x+offset,y,SDL_max(1,w-offset),value,c,points))return false;}
     else if(!right_text(r,f,s,x+w,y,value,c,points))return false;
-    for(float at=0;at<w;at+=2)if(!fill(r,s,x+at,y+points*1.17f,1,1,(SDL_Color){28,29,24,255}))return false;
+    for(float at=0;at<w;at+=2)if(!fill(r,s,x+at,y+points*1.17f,1,1,ui->row_rule))return false;
     return true;
 }
 static bool tracked_text(SDL_Renderer *r,SvFont *f,float s,float x,float y,const char *label,SDL_Color colour,float points,float tracking)
 {
     for(const char *a=label;*a;++a){char ch[2]={*a,0};int w,h;if(!text(r,f,s,x,y,ch,colour,points)||!sv_font_measure(f,ch,points,s,&w,&h,false))return false;x+=w/s+points*tracking;}return true;
 }
-static bool heading(SDL_Renderer *r,SvFont *f,float s,float x,float y,float w,const char *title,float points)
-{ (void)w;return tracked_text(r,f,s,x,y,title,(SDL_Color){199,157,85,255},points,.07f); }
 static void integer(char *out,size_t n,int64_t v)
 {
     char digits[32];snprintf(digits,sizeof(digits),"%lld",(long long)v);size_t len=strlen(digits),at=0;
@@ -662,8 +877,57 @@ static void stat_number(char *out,size_t size,int value,bool linear)
 }
 static void stat_display_number(char *out,size_t size,int value,bool linear)
 { char number[24];stat_number(number,sizeof(number),value,linear);if(!linear&&value>18)snprintf(out,size,"18 / %s",number+3);else SDL_strlcpy(out,number,size); }
-static float character_tab_width(float width)
-{ return width<600?SDL_max(48,(width-256)/3):104; }
+static SDL_FRect character_primary_bounds(const SvCharacterLayoutUi *ui, float width, float height,
+    float left, bool resists)
+{
+    float available_width = width - left - 2 * ui->margin;
+    float available_height = height - 2 * ui->margin;
+    float panel_width = SDL_min(SDL_min((float)ui->maximum_width,width * ui->width_share),available_width);
+    float base_height = SDL_min(SDL_max(height * ui->height_share,(float)ui->minimum_height),available_height);
+    float panel_height = resists ? SDL_min(ui->resists_height,available_height) : base_height;
+    return (SDL_FRect){SDL_max(left + ui->margin,(width - panel_width) / 2),
+        SDL_min((height - base_height) / 2,height - ui->margin - panel_height),panel_width,panel_height};
+}
+
+static SvHudCharacterLayout character_layout(SDL_FRect panel, const SvCharacterUi *ui, bool primary)
+{
+    const SvCharacterDensityUi *density = primary ? &ui->primary : &ui->widget;
+    const SvCharacterLayoutUi *g = &ui->layout;
+    SvHudCharacterLayout out = {0};
+    float h = density->header_height;
+    if (panel.w <= 2 || panel.h < h + 2) return out;
+    float x = panel.x + 1, y = panel.y + 1, w = panel.w - 2;
+    out.panel = panel;
+    out.header = (SDL_FRect){x,y,w,h};
+    out.body = (SDL_FRect){x,y+h,w,SDL_max(1,panel.h-h-2)};
+    float end = x + w;
+    if (primary) {
+        float close = SDL_min((float)g->close_width,w/4);
+        float dump = SDL_min((float)g->dump_width,w/3);
+        out.close = (SDL_FRect){end-close,y,close,h};
+        out.dump = (SDL_FRect){end-close-dump,y,dump,h};
+        float free = w-close-dump;
+        float tab = w < g->compact_below ?
+            SDL_max((float)g->compact_minimum,(free-g->title_reserve)/SV_HUD_CHARACTER_COUNT) : g->tab_width;
+        tab = SDL_min(tab,free/SV_HUD_CHARACTER_COUNT);
+        float start = out.dump.x - SV_HUD_CHARACTER_COUNT*tab;
+        for (int i = 0; i < SV_HUD_CHARACTER_COUNT; ++i)
+            out.tabs[i] = (SDL_FRect){start+i*tab,y,tab,h};
+        float notice_width = SDL_min((float)ui->notice_width,panel.w);
+        out.notice = (SDL_FRect){panel.x+panel.w-notice_width,
+            SDL_max(0,panel.y-ui->notice_gap-ui->notice_height),notice_width,ui->notice_height};
+    } else {
+        float content = SDL_max(0,w-g->widget_end);
+        float tab_scale = SDL_min(1.f,content/(g->summary_width+g->resists_width));
+        float summary = g->summary_width*tab_scale, resists = g->resists_width*tab_scale;
+        float start = x+content-summary-resists;
+        out.tabs[SV_HUD_CHARACTER_PROFILE] = (SDL_FRect){start,y,summary,h};
+        out.tabs[SV_HUD_CHARACTER_RESISTS] = (SDL_FRect){start+summary,y,resists,h};
+    }
+    out.title = (SDL_FRect){x,y,SDL_max(0,out.tabs[SV_HUD_CHARACTER_PROFILE].x-x),h};
+    return out;
+}
+
 static void character_select(SvHudPresentation *p,SvHudCharacterPage page)
 {
     if(page==p->character_page)return;
@@ -671,9 +935,11 @@ static void character_select(SvHudPresentation *p,SvHudCharacterPage page)
     p->character_page=page;if(page!=SV_HUD_CHARACTER_RESISTS)p->summary_page=page;
     p->scroll=p->page_scroll[page];p->widget_scroll=p->page_widget_scroll[page];p->scroll_max=0;p->widget_scroll_max=0;p->dump_notice=false;
 }
-static bool character_resists(SvHudPresentation *p,SDL_Renderer *r,SvFont *f,float x,float y,float width,float height,bool primary,int *scroll)
+static bool character_resists(SvHudPresentation *p,SDL_Renderer *r,SvFont *f,SDL_FRect body,
+    bool primary,int *scroll,float em,const SvCharacterResistsUi *ui)
 {
-    float s=p->scale,em=primary?12:9,pad=em*.7f,row=em+1,start=y,at=start+pad;
+    float s=p->scale,x=body.x,y=body.y,width=body.w,height=body.h;
+    float pad=em*ui->padding,row=em+ui->row_gap,start=y,at=start+pad;
     SDL_Rect clip={(int)(x*s),(int)(y*s),(int)(width*s),(int)(height*s)};if(!SDL_SetRenderClipRect(r,&clip))return false;
     bool ok=true;
 #define DRAW(v) do { if(!(v)){ok=false;goto done;} }while(0)
@@ -683,106 +949,120 @@ static bool character_resists(SvHudPresentation *p,SDL_Renderer *r,SvFont *f,flo
     const SDL_Color colours[]={{242,241,231,255},{228,189,77,255},{217,59,52,255},{105,223,99,255},{255,103,91,255},{89,200,239,255},{240,221,67,255},{242,241,231,255},{208,209,202,255},{130,127,116,255}};
     int widths[10],heights[10];float total=0;for(int i=0;i<10;++i){DRAW(sv_font_measure(f,legend[i],em,s,&widths[i],&heights[i],false));total+=widths[i]/s;}
     float legend_gap=SDL_clamp((width-2*pad-total)/9,em*.35f,em*1.1f),lx=x+pad;
-    float gap=em*.45f,labelw=em*2.4f+3,cw=(width-2*pad-3*gap)/4,cell=(cw-labelw)/15;
+    float gap=em*ui->group_gap,labelw=em*2.4f+ui->label_extra;
+    float inner=SDL_max(1,width-2*pad);
+    float cw=(inner-3*gap)/4,cell=(cw-labelw)/15;
     int glyph_width,glyph_height;DRAW(sv_font_measure(f,"M",em,s,&glyph_width,&glyph_height,false));
     int columns=4;
-    /* Keep the wide prototype composition. Only a primary whose actual font
-     * no longer fits the source cells reflows the same groups into two rows;
-     * font/UI scale and the protected left HUD are never reduced to make room. */
-    if(primary&&cell<glyph_width/s+2){float minimum=labelw+15*SDL_max(14,glyph_width/s+2);columns=width-2*pad>=2*minimum+gap?2:1;cw=(width-2*pad-(columns-1)*gap)/columns;cell=(cw-labelw)/15;}
-    int group_rows=(4+columns-1)/columns;float group_height=em*1.55f+20*row+26,group_gap=em;
+    /* The primary reflows at the actual glyph size. The sidebar keeps its
+     * dense grid unless its configured typography leaves no cell width. */
+    if ((primary && cell<glyph_width/s+ui->cell_gap) || cell<=0) {
+        float minimum=labelw+15*SDL_max(ui->cell_minimum,glyph_width/s+ui->cell_gap);
+        columns=inner>=2*minimum+gap?2:1;
+        cw=(inner-(columns-1)*gap)/columns;
+        labelw=SDL_min(labelw,cw/2);
+        cell=(cw-labelw)/15;
+    }
+    int group_rows=(4+columns-1)/columns;float group_height=em*1.55f+20*row+ui->footer_height,group_gap=em;
     float legend_height=em*2.05f;
     for(int i=0;i<10;++i){if(lx+widths[i]/s>x+width-pad+.1f){lx=x+pad;legend_height+=em*1.45f;}lx+=widths[i]/s+legend_gap;}
     float content_height=2*pad+legend_height+group_rows*group_height+(group_rows-1)*group_gap;
     int maximum=SDL_max(0,(int)SDL_ceilf(content_height-height));*scroll=SDL_clamp(*scroll,0,maximum);
     if(primary)p->scroll_max=maximum;else p->widget_scroll_max=maximum;
     start=y-*scroll;at=start+pad;lx=x+pad;
-    for(int i=0;i<10;++i){if(lx+widths[i]/s>x+width-pad+.1f){lx=x+pad;at+=em*1.45f;}const char *space=SDL_strchr(legend[i],' ');size_t prefix=space?(size_t)(space-legend[i]):1;char mark[8];SDL_memcpy(mark,legend[i],prefix);mark[prefix]=0;int mw,mh;DRAW(text(r,f,s,lx,at,mark,colours[i],em));DRAW(sv_font_measure(f,mark,em,s,&mw,&mh,false));DRAW(text(r,f,s,lx+mw/s,at,legend[i]+prefix,(SDL_Color){132,137,129,255},em));lx+=widths[i]/s+legend_gap;}
+    for(int i=0;i<10;++i){if(lx+widths[i]/s>x+width-pad+.1f){lx=x+pad;at+=em*1.45f;}const char *space=SDL_strchr(legend[i],' ');size_t prefix=space?(size_t)(space-legend[i]):1;char mark[8];SDL_memcpy(mark,legend[i],prefix);mark[prefix]=0;int mw,mh;DRAW(text(r,f,s,lx,at,mark,colours[i],em));DRAW(sv_font_measure(f,mark,em,s,&mw,&mh,false));DRAW(text(r,f,s,lx+mw/s,at,legend[i]+prefix,ui->legend_text,em));lx+=widths[i]/s+legend_gap;}
     at+=em*2.05f;
     const char *titles[]={"RESISTANCES","ABILITIES","BONUSES","SLAYS / BRANDS"};
     const char *labels[4][19]={{"Fire","Cold","Elec","Acid","Pois","Blnd","Lite","Dark","Soun","Shrd","Nexu","Neth","Conf","Chao","Dise","Watr","Time","Mana","Mind"},{"Fear","Para","HLif","Tele","FFal","Lvtn","Clmb","SInv","Invs","Refl","Wrth","RgHP","RgMP","Food","Vamp","AuID","AMSh","AMFi","Aggr"},{"Spd","Slth","Srch","Infr","Lite","Tunn","Blow","Crit","Shot","Mght","MxHP","MxMP","Luck","STR","INT","WIS","DEX","CON","CHR"},{"Spid","Anim","Orcs","Trol","Gian","Drgn","Demn","Undd","Evil","Dgri","Good","Nonl","Uniq","Fire","Cold","Elec","Acid","Pois","Vorp"}};
     const int slots[]={0,1,2,2,3,4,5,6,7,8,9,10,11,12,13};
-    for(int group=0;group<4;++group){float cx=x+pad+(group%columns)*(cw+gap),gy=at+(group/columns)*(group_height+group_gap);DRAW(text(r,f,s,cx,gy,titles[group],(SDL_Color){213,185,92,255},em));float top=gy+em*1.55f;
-        DRAW(fill(r,s,cx,top,cw,row,(SDL_Color){8,10,7,255}));DRAW(text(r,f,s,cx,top,"Flag",(SDL_Color){174,176,168,255},em));
-        for(int col=0;col<15;++col){char key[2]={(char)(col==14?'@':'a'+col),0};DRAW(text(r,f,s,cx+labelw+col*cell,top,key,(SDL_Color){216,189,101,255},em));}
-        for(int j=0;j<19;++j){float yy=top+(j+1)*row;DRAW(text(r,f,s,cx,yy,labels[group][j],(SDL_Color){174,176,168,255},em));for(int col=0;col<15;++col)DRAW(text(r,f,s,cx+labelw+col*cell,yy,"?",(SDL_Color){100,105,98,255},em));}
-        float foot=top+20*row;DRAW(fill(r,s,cx,foot,cw,26,(SDL_Color){8,10,7,255}));DRAW(line(r,s,cx,foot,cx+cw,foot,(SDL_Color){85,70,36,255}));DRAW(line(r,s,cx+labelw-1,top,cx+labelw-1,foot+26,(SDL_Color){109,88,46,255}));
-        for(int col=0;col<15;++col){float iw=SDL_min(14,cell),ix=cx+labelw+col*cell+(cell-iw)/2;DRAW(sv_hud_icon_shadow_draw(r,(SvHudIcon)(SV_HUD_ICON_SOURCE_WEAPON+slots[col]),(SDL_FRect){ix*s,(foot+2)*s,iw*s,22*s},(SDL_Color){119,123,115,255},2*s,0,0));DRAW(sv_hud_icon_draw(r,(SvHudIcon)(SV_HUD_ICON_SOURCE_WEAPON+slots[col]),(SDL_FRect){ix*s,(foot+2)*s,iw*s,22*s},(SDL_Color){119,123,115,255}));}
+    for(int group=0;group<4;++group){float cx=x+pad+(group%columns)*(cw+gap),gy=at+(group/columns)*(group_height+group_gap);DRAW(text(r,f,s,cx,gy,titles[group],ui->heading,em));float top=gy+em*1.55f;
+        DRAW(fill(r,s,cx,top,cw,row,ui->background));DRAW(text(r,f,s,cx,top,"Flag",ui->label,em));
+        for(int col=0;col<15;++col){char key[2]={(char)(col==14?'@':'a'+col),0};DRAW(text(r,f,s,cx+labelw+col*cell,top,key,ui->column_label,em));}
+        for(int j=0;j<19;++j){float yy=top+(j+1)*row;DRAW(text(r,f,s,cx,yy,labels[group][j],ui->label,em));for(int col=0;col<15;++col)DRAW(text(r,f,s,cx+labelw+col*cell,yy,"?",ui->unknown,em));}
+        float foot=top+20*row;DRAW(fill(r,s,cx,foot,cw,ui->footer_height,ui->background));DRAW(line(r,s,cx,foot,cx+cw,foot,ui->rule));DRAW(line(r,s,cx+labelw-1,top,cx+labelw-1,foot+ui->footer_height,ui->divider));
+        for(int col=0;col<15;++col){float iw=SDL_max(0,SDL_min(ui->icon_width,cell)),ix=cx+labelw+col*cell+(cell-iw)/2;DRAW(sv_hud_icon_shadow_draw(r,(SvHudIcon)(SV_HUD_ICON_SOURCE_WEAPON+slots[col]),(SDL_FRect){ix*s,(foot+ui->icon_top)*s,iw*s,ui->icon_height*s},ui->icon,2*s,0,0));DRAW(sv_hud_icon_draw(r,(SvHudIcon)(SV_HUD_ICON_SOURCE_WEAPON+slots[col]),(SDL_FRect){ix*s,(foot+ui->icon_top)*s,iw*s,ui->icon_height*s},ui->icon));}
     }
 done:SDL_SetRenderClipRect(r,NULL);return ok;
 #undef DRAW
 }
-static bool character_content(SvHudPresentation *p,SDL_Renderer *r,SvFont *f,SvAppView view,float x,float y,float width,float height,bool primary,int *scroll)
+static bool character_content(SvHudPresentation *p,SDL_Renderer *r,SvFont *f,SvAppView view,SDL_FRect body,
+    bool primary,int *scroll,const SvCharacterUi *config,const SvHudLocationTextUi *location)
 {
-    float s=p->scale;const SvHud *h=&view.hud;
-    if(p->character_page==SV_HUD_CHARACTER_RESISTS)return character_resists(p,r,f,x,y,width,height,primary,scroll);
+    float s=p->scale,x=body.x,y=body.y,width=body.w,height=body.h;
+    const SvHud *h=&view.hud;
+    const SvCharacterBodyUi *ui=&config->body;
+    float em=primary?config->primary.body_size:config->widget.body_size;
+    if(p->character_page==SV_HUD_CHARACTER_RESISTS)return character_resists(p,r,f,body,primary,scroll,em,&config->resists);
     SDL_Rect clip={(int)(x*s),(int)(y*s),(int)(width*s),(int)(height*s)};
     if(!SDL_SetRenderClipRect(r,&clip))return false;
-    float start=y-*scroll,em=primary?12:9,step=em*1.322f,padding=em*1.05f,at=start+em*.45f,gap=em*1.3f;char val[SV_HUD_ROW_TEXT];
+    float start=y-*scroll,step=em*ui->row_step,padding=em*ui->padding,at=start+em*ui->top,gap=em*1.3f;char val[SV_HUD_ROW_TEXT];
 #define DRAW(expression) do{if(!(expression))goto failed;}while(0)
-    float left_col=(width-2*padding-16)*1.15f/2.15f,right_col=(width-2*padding-16)/2.15f,right=x+padding+left_col+16,overview_top=at;
-    DRAW(text(r,f,s,x+padding,at,view.identity.name_available&&view.identity.name[0]?view.identity.name:"Character",(SDL_Color){0,255,255,255},em*1.25f));
-    DRAW(text(r,f,s,x+padding,at+em*1.73f,"Level",(SDL_Color){255,255,255,255},em));DRAW(text(r,f,s,x+padding+em*3.6f,at+em*1.73f,sv_hud_has(h,SV_HUD_EXPERIENCE)?p->level_value:"--",p->level_colour,em));
+    float inner = SDL_max(0,width-2*padding-ui->column_gap);
+    float left_col=inner*ui->columns_ratio/(1+ui->columns_ratio),right_col=inner/(1+ui->columns_ratio);
+    float right=x+padding+left_col+ui->column_gap,overview_top=at;
+    DRAW(text(r,f,s,x+padding,at,view.identity.name_available&&view.identity.name[0]?view.identity.name:"Character",ui->name,em*1.25f));
+    DRAW(text(r,f,s,x+padding,at+em*1.73f,"Level",ui->label,em));DRAW(text(r,f,s,x+padding+em*3.6f,at+em*1.73f,sv_hud_has(h,SV_HUD_EXPERIENCE)?p->level_value:"--",p->level_colour,em));
     at+=em*3.45f;
-    source_text(h->demographics.body,val);DRAW(pair(r,f,s,x+padding,at,left_col,"Body",sv_hud_has(h,SV_HUD_DEMOGRAPHICS)?val:"--",(SDL_Color){0,255,255,255},em));
+    source_text(h->demographics.body,val);DRAW(character_pair(r,f,s,x+padding,at,left_col,"Body",sv_hud_has(h,SV_HUD_DEMOGRAPHICS)?val:"--",ui->name,em,ui));
     /* Fields outside the status core keep their place but do not acquire
      * invented prototype values. The full Character capability owns them. */
-    DRAW(pair(r,f,s,x+padding,at+step,left_col,"Trait","--",muted,em));
+    DRAW(character_pair(r,f,s,x+padding,at+step,left_col,"Trait","--",ui->unavailable,em,ui));
     const char *progress_labels[]={"Experience","Max Exp","Exp to Adv."};
     int64_t progress_values[]={h->experience.current,h->experience.maximum,(int64_t)h->experience.advance-h->experience.current};if(progress_values[2]<0)progress_values[2]=0;
-    for(int i=0;i<3;++i){integer(val,sizeof(val),progress_values[i]);DRAW(pair(r,f,s,x+padding,at+(i+2)*step,left_col,progress_labels[i],sv_hud_has(h,SV_HUD_EXPERIENCE)?val:"--",(SDL_Color){0,255,0,255},em));}
-    DRAW(pair(r,f,s,x+padding,at+5*step,left_col,"Mode","--",muted,em));
-    DRAW(pair(r,f,s,x+padding,at+6*step+em*1.08f,left_col,"Status","--",muted,em));
-    integer(val,sizeof(val),h->currency.carried);DRAW(pair(r,f,s,x+padding,at+7*step+em*1.08f,left_col,"Gold",sv_hud_has(h,SV_HUD_CURRENCY)?val:"--",(SDL_Color){0,255,0,255},em));
+    for(int i=0;i<3;++i){integer(val,sizeof(val),progress_values[i]);DRAW(character_pair(r,f,s,x+padding,at+(i+2)*step,left_col,progress_labels[i],sv_hud_has(h,SV_HUD_EXPERIENCE)?val:"--",(SDL_Color){0,255,0,255},em,ui));}
+    DRAW(character_pair(r,f,s,x+padding,at+5*step,left_col,"Mode","--",ui->unavailable,em,ui));
+    DRAW(character_pair(r,f,s,x+padding,at+6*step+em*1.08f,left_col,"Status","--",ui->unavailable,em,ui));
+    integer(val,sizeof(val),h->currency.carried);DRAW(character_pair(r,f,s,x+padding,at+7*step+em*1.08f,left_col,"Gold",sv_hud_has(h,SV_HUD_CURRENCY)?val:"--",(SDL_Color){0,255,0,255},em,ui));
     const char *resource_names[]={"HP","MP","Stamina"};const SvHudResource *resources[]={&h->hp,&h->mana,&h->stamina};
-    for(int i=0;i<3;++i){bool numeric=resource_numeric(h,i);snprintf(val,sizeof(val),"%d / %d",resources[i]->current,resources[i]->maximum);DRAW(pair(r,f,s,right,overview_top+(i==2?3:i)*step,right_col,resource_names[i],numeric?val:"--",!numeric?muted:resources[i]->current>=resources[i]->maximum?(SDL_Color){0,255,0,255}:resources[i]->current>resources[i]->maximum/10?gold:red,em));}
-    DRAW(pair(r,f,s,right,overview_top+2*step,right_col,"Sanity",p->rows[3].value,p->rows[3].colour,em));
-    DRAW(line(r,s,right,overview_top+4*step+em*.35f,right+right_col,overview_top+4*step+em*.35f,(SDL_Color){54,47,30,255}));
+    for(int i=0;i<3;++i){bool numeric=resource_numeric(h,i);snprintf(val,sizeof(val),"%d / %d",resources[i]->current,resources[i]->maximum);DRAW(character_pair(r,f,s,right,overview_top+(i==2?3:i)*step,right_col,resource_names[i],numeric?val:"--",!numeric?ui->unavailable:resources[i]->current>=resources[i]->maximum?(SDL_Color){0,255,0,255}:resources[i]->current>resources[i]->maximum/10?gold:red,em,ui));}
+    DRAW(character_pair(r,f,s,right,overview_top+2*step,right_col,"Sanity",p->rows[3].value,p->rows[3].colour,em,ui));
+    DRAW(line(r,s,right,overview_top+4*step+em*.35f,right+right_col,overview_top+4*step+em*.35f,ui->divider));
     static const char *stat_names[]={"STR","INT","WIS","DEX","CON","CHR"};
-    for(int i=0;i<6;++i){stat_display_number(val,sizeof(val),h->stats[i].current,p->preferences.linear_stats);DRAW(pair(r,f,s,right,overview_top+em*6.15f+i*step,right_col,stat_names[i],h->stats[i].available?val:"--",p->rows[6+i].colour,em));}
-    float overview_height=em*(3.45f+1.08f+1.f)+8*step;DRAW(line(r,s,right-8,overview_top,right-8,overview_top+overview_height-em*.8f,(SDL_Color){78,68,43,255}));at=overview_top+overview_height;
-    DRAW(line(r,s,x,at,x+width,at,(SDL_Color){36,35,27,255}));at+=em*.65f;
-    const char *groups[]={"MELEE","RANGED","OTHER"};float cw=(width-2*padding-2*em)/3;
-    for(int i=0;i<3;++i){float cx=x+padding+i*(cw+em);DRAW(tracked_text(r,f,s,cx,at,groups[i],(SDL_Color){199,157,85,255},em*.9f,.06f));DRAW(line(r,s,cx,at+em*1.26f,cx+cw,at+em*1.26f,(SDL_Color){54,47,30,255}));
-        for(int j=0;j<6;++j){const char *label="",*value="--";SDL_Color colour=muted;
+    for(int i=0;i<6;++i){stat_display_number(val,sizeof(val),h->stats[i].current,p->preferences.linear_stats);DRAW(character_pair(r,f,s,right,overview_top+em*6.15f+i*step,right_col,stat_names[i],h->stats[i].available?val:"--",p->rows[6+i].colour,em,ui));}
+    float overview_height=em*(3.45f+1.08f+1.f)+8*step;DRAW(line(r,s,right-ui->column_gap/2.f,overview_top,right-ui->column_gap/2.f,overview_top+overview_height-em*.8f,ui->column_divider));at=overview_top+overview_height;
+    DRAW(line(r,s,x,at,x+width,at,ui->rule));at+=em*ui->section_gap;
+    const char *groups[]={"MELEE","RANGED","OTHER"};float group_gap=em*ui->combat_gap,cw=SDL_max(0,width-2*padding-2*group_gap)/3;
+    for(int i=0;i<3;++i){float cx=x+padding+i*(cw+group_gap);DRAW(tracked_text(r,f,s,cx,at,groups[i],ui->section,em*.9f,.06f));DRAW(line(r,s,cx,at+em*1.26f,cx+cw,at+em*1.26f,ui->divider));
+        for(int j=0;j<6;++j){const char *label="",*value="--";SDL_Color colour=ui->unavailable;
             if(i<2){static const char *labels[2][6]={{"Fighting","Hit","Damage","Blows / Round","","Total AC"},{"Bows / Throw","Hit","Damage","Shots / Round","","Infra-Vision"}};label=labels[i][j];
                 if(j==1||j==2){snprintf(val,sizeof(val),"%+d",i==0?(j==1?h->combat.melee_hit:h->combat.melee_damage):(j==1?h->combat.ranged_hit:h->combat.ranged_damage));if(sv_hud_has(h,SV_HUD_COMBAT)){value=val;colour=(SDL_Color){0,255,0,255};}}
                 else if(i==0&&j==3&&sv_hud_has(h,SV_HUD_BLOWS)){source_text(h->blows.label,val);if(h->blows.value<254)SDL_snprintf(val,sizeof(val),"%u",h->blows.value);else if(!*val)SDL_snprintf(val,sizeof(val),"%s",h->blows.value==255?"Wraith":"PbTrav");value=val;colour=term_colour(h->blows.attribute);}
                 else if(i==0&&j==5&&sv_hud_has(h,SV_HUD_ARMOUR)){snprintf(val,sizeof(val),"%d %+d%s",h->armour.base,h->armour.bonus,h->armour.unknown?" ?":"");if(!h->armour.bonus)snprintf(val,sizeof(val),"%d%s",h->armour.base,h->armour.unknown?" ?":"");value=val;colour=p->rows[12].colour;}}
             else {static const char *labels[]={"Stealth","Disarming","Perception","Magic Device","Saving Throw","Searching"};label=labels[j];}
-            if(*label)DRAW(pair(r,f,s,cx,at+em*1.57f+j*step,cw,label,value,colour,em));}
+            if(*label)DRAW(character_pair(r,f,s,cx,at+em*1.57f+j*step,cw,label,value,colour,em,ui));}
     }
-    at+=em*1.57f+6*step+em*.8f;DRAW(line(r,s,x,at,x+width,at,(SDL_Color){36,35,27,255}));
+    at+=em*1.57f+6*step+em*.8f;DRAW(line(r,s,x,at,x+width,at,ui->rule));
     if(primary){
-        at+=em*.65f;
+        at+=em*ui->section_gap;
         if(p->character_page==SV_HUD_CHARACTER_PROFILE){
-            DRAW(heading(r,f,s,x+padding,at,width-2*padding,"CHARACTER BACKGROUND",em));
-            DRAW(text(r,f,s,x+padding,at+em*1.75f,"--",muted,em));at+=em*8.2f;
+            DRAW(tracked_text(r,f,s,x+padding,at,"CHARACTER BACKGROUND",ui->section,em,.07f));
+            DRAW(text(r,f,s,x+padding,at+em*1.75f,"--",ui->unavailable,em));at+=em*8.2f;
         }else{
-            DRAW(heading(r,f,s,x+padding,at,width-2*padding,"DETAILS",em));at+=em*1.7f;
+            DRAW(tracked_text(r,f,s,x+padding,at,"DETAILS",ui->section,em,.07f));at+=em*1.7f;
             const char *names[]={"Sex","Age","Height","Weight","Social Class"};int values[]={0,h->demographics.age,h->demographics.height,h->demographics.weight,h->demographics.social_class};
-            int cols=SDL_clamp((int)((width-2*padding+gap)/(116+gap)),1,5);float dw=(width-2*padding-gap*(cols-1))/cols;
-            for(int j=0;j<5;++j){SDL_snprintf(val,sizeof(val),"%d",values[j]);DRAW(pair(r,f,s,x+padding+(j%cols)*(dw+gap),at+(j/cols)*step,dw,names[j],j&&sv_hud_has(h,SV_HUD_DEMOGRAPHICS)?val:"--",(SDL_Color){0,255,255,255},em));}
+            int cols=SDL_clamp((int)((width-2*padding+gap)/(ui->detail_minimum+gap)),1,5);float dw=(width-2*padding-gap*(cols-1))/cols;
+            for(int j=0;j<5;++j){SDL_snprintf(val,sizeof(val),"%d",values[j]);DRAW(character_pair(r,f,s,x+padding+(j%cols)*(dw+gap),at+(j/cols)*step,dw,names[j],j&&sv_hud_has(h,SV_HUD_DEMOGRAPHICS)?val:"--",ui->name,em,ui));}
             at+=((5+cols-1)/cols)*step+em*.8f;
         }
-        DRAW(line(r,s,x,at,x+width,at,(SDL_Color){36,35,27,255}));
+        DRAW(line(r,s,x,at,x+width,at,ui->rule));
     }
     at+=em*.7f;
-    if(p->location.available)DRAW(draw_location(r,f,(SDL_FRect){(x+padding)*s,at*s,(width-2*padding)*s,18*s},s,&p->location,false));
-    else DRAW(text(r,f,s,x+padding,at,"--",(SDL_Color){157,157,157,255},em));
+    if(p->location.available)DRAW(draw_location(r,f,(SDL_FRect){(x+padding)*s,at*s,(width-2*padding)*s,
+        ui->location_height*s},s,&p->location,false,location));
+    else DRAW(text(r,f,s,x+padding,at,"--",ui->location_missing,em));
     at+=em*2.0f;
-    {int maximum=(int)(at-start-height+12);if(maximum<0)maximum=0;if(*scroll>maximum)*scroll=maximum;if(primary)p->scroll_max=maximum;else p->widget_scroll_max=maximum;}
+    {int maximum=(int)(at-start-height+ui->bottom);if(maximum<0)maximum=0;if(*scroll>maximum)*scroll=maximum;if(primary)p->scroll_max=maximum;else p->widget_scroll_max=maximum;}
     return SDL_SetRenderClipRect(r,NULL);
 failed:SDL_SetRenderClipRect(r,NULL);return false;
 #undef DRAW
 }
-static bool coin(SDL_Renderer *r,float s,float x,float y)
+static bool coin(SDL_Renderer *r,float s,float x,float y,int size)
 {
     /* .gold-icon: 21px circular brass radial gradient, not a generic glyph. */
     static const HudStop stops[]={{0,{255,241,132,255}},{.32,{216,163,31,255}},{.72,{104,65,7,255}},{1,{104,65,7,255}}};
-    int pixels=(int)SDL_ceilf(21*s);SDL_Surface *surface=SDL_CreateSurface(pixels,pixels,SDL_PIXELFORMAT_RGBA32);if(!surface)return false;
+    int pixels=(int)SDL_ceilf(size*s);SDL_Surface *surface=SDL_CreateSurface(pixels,pixels,SDL_PIXELFORMAT_RGBA32);if(!surface)return false;
     for(int yy=0;yy<pixels;++yy){unsigned char *p=(unsigned char*)surface->pixels+surface->pitch*yy;for(int xx=0;xx<pixels;++xx){float u=(xx+.5f)/pixels,v=(yy+.5f)/pixels,d=SDL_sqrtf((u-.5f)*(u-.5f)+(v-.5f)*(v-.5f));SDL_Color c=gradient(stops,4,SDL_sqrtf((u-.35f)*(u-.35f)+(v-.30f)*(v-.30f))/.9f);if(d>.5f)c.a=0;else if(d>.455f)c=(SDL_Color){208,157,35,255};p[xx*4]=c.r;p[xx*4+1]=c.g;p[xx*4+2]=c.b;p[xx*4+3]=c.a;}}
-    SDL_Texture *texture=SDL_CreateTextureFromSurface(r,surface);SDL_DestroySurface(surface);if(!texture)return false;SDL_FRect target={x*s,y*s,21*s,21*s};bool ok=SDL_RenderTexture(r,texture,NULL,&target);SDL_DestroyTexture(texture);return ok;
+    SDL_Texture *texture=SDL_CreateTextureFromSurface(r,surface);SDL_DestroySurface(surface);if(!texture)return false;SDL_FRect target={x*s,y*s,size*s,size*s};bool ok=SDL_RenderTexture(r,texture,NULL,&target);SDL_DestroyTexture(texture);return ok;
 }
 typedef struct {int width,height,phase,severity;float scale;Uint32 colour;bool active,critical;SDL_Texture *texture;} HudTileRaster;
 typedef struct {HudTileRaster raster[96];unsigned next;} HudTileCache;
@@ -835,7 +1115,7 @@ static bool shield_mark(SDL_Renderer *r,float s,float x,float y,int type,SDL_Col
 /* CSS opacity belongs to the composed tile, not independently to its
  * background and SVG. A renderer-owned scratch target flattens the group once. */
 typedef struct {SDL_Texture *texture;int width,height;} HudTileGroup;
-static bool condition_tile(SDL_Renderer *r,float s,float x,float y,float w,float h,SDL_Color colour,bool active,int severity,bool critical,int phase,SvHudIcon glyph,float icon_size,int shield)
+static bool condition_tile(SDL_Renderer *r,float s,float x,float y,float w,float h,SDL_Color colour,bool active,int severity,bool critical,int phase,SvHudIcon glyph,float icon_size,int shield,bool compact)
 {
     SDL_PropertiesID properties=SDL_GetRendererProperties(r);const char *key="sv.hud.tile-group-target";
     HudTileGroup *group=SDL_GetPointerProperty(properties,key,NULL);
@@ -858,7 +1138,7 @@ static bool condition_tile(SDL_Renderer *r,float s,float x,float y,float w,float
     if(!active){float gray=.2126f*colour.r+.7152f*colour.g+.0722f*colour.b;colour=(SDL_Color){gray*.9664f+colour.r*.0336f,gray*.9664f+colour.g*.0336f,gray*.9664f+colour.b*.0336f,255};}
     else if(critical)colour=critical_tint(colour,severity,phase);
     if(ok)ok=icon(r,s,tx+(w-icon_size)/2,ty+(h-icon_size)/2,icon_size,glyph,colour);
-    if(ok&&shield>=0){float mark_scale=s*(icon_size==15?.72f:1);ok=shield_mark(r,mark_scale,tx*s/mark_scale+(w*s/mark_scale-11)/2,ty*s/mark_scale+(h*s/mark_scale-11)/2,shield,colour);}
+    if(ok&&shield>=0){float mark_scale=s*(compact?.72f:1);ok=shield_mark(r,mark_scale,tx*s/mark_scale+(w*s/mark_scale-11)/2,ty*s/mark_scale+(h*s/mark_scale-11)/2,shield,colour);}
     /* Preserve automatic viewport semantics: restoring its old rectangle as an
      * explicit viewport freezes the window size across subsequent resizes. */
     bool restored=SDL_SetRenderTarget(r,previous)&&SDL_SetRenderViewport(r,viewport_set?&viewport:NULL)&&SDL_SetRenderClipRect(r,clipped?&clip:NULL)&&SDL_SetRenderDrawBlendMode(r,blend);
@@ -869,73 +1149,156 @@ static bool condition_tile(SDL_Renderer *r,float s,float x,float y,float w,float
     SDL_FRect source={0,0,width,height},target={origin_x,origin_y,width,height};
     return SDL_SetTextureColorMod(group->texture,opacity,opacity,opacity)&&SDL_SetTextureAlphaMod(group->texture,opacity)&&SDL_RenderTexture(r,group->texture,&source,&target);
 }
-static bool wide_ground(SDL_Renderer *r,float s,float x,float y,float w,float h,int kind)
+static bool wide_ground(SDL_Renderer *r,float s,float x,float y,float w,float h,const SvHudMeterGradient *g)
 {
-    SDL_Color first=kind==0?(SDL_Color){57,5,4,255}:kind==1?(SDL_Color){3,11,37,255}:(SDL_Color){50,16,8,255};
-    SDL_Color middle=kind==0?(SDL_Color){118,11,8,255}:kind==1?(SDL_Color){7,25,75,255}:(SDL_Color){101,30,13,255};
-    SDL_Color last=kind==0?(SDL_Color){48,3,2,255}:kind==1?(SDL_Color){2,8,31,255}:(SDL_Color){41,11,5,255};HudStop stops[]={{0,first},{.48,middle},{1,last}};
-    int cols=(int)SDL_ceilf(w*s);for(int i=0;i<cols;++i){SDL_Color c=gradient(stops,3,(float)i/cols);SDL_FRect band={x*s+i,y*s,1,h*s};if(!SDL_SetRenderDrawColor(r,c.r,c.g,c.b,255)||!SDL_RenderFillRect(r,&band))return false;}return true;
+    const HudStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
+    int cols=(int)SDL_ceilf(w*s);
+    for(int i=0;i<cols;++i){
+        SDL_Color c=gradient(stops,SDL_arraysize(stops),(float)i/cols);
+        SDL_FRect band={x*s+i,y*s,1,h*s};
+        if(!SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)||!SDL_RenderFillRect(r,&band))return false;
+    }
+    return true;
 }
 static bool wide_reflection(SDL_Renderer *r,float s,float x,float y,float w,float h)
 {
     SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))return false;bool ok=true;
     int cols=(int)SDL_ceilf(w*s);for(int i=0;ok&&i<cols;++i){float t=(float)i/cols;SDL_Color c=t<.22f?(SDL_Color){213,236,255,(unsigned char)(77*(1-t/.22f))}:t>.76f?(SDL_Color){0,0,0,(unsigned char)(46*(t-.76f)/.24f)}:(SDL_Color){0,0,0,0};SDL_FRect band={x*s+i,y*s,1,h*s};ok=SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)&&SDL_RenderFillRect(r,&band);}SDL_SetRenderDrawBlendMode(r,old);return ok;
 }
-static bool xp_drained(SDL_Renderer *r,float s,float x,float y,float w,float h)
+static bool xp_drained(SDL_Renderer *r,float s,float x,float y,float w,float h,const SvHudEnamelUi *ui)
 {
-    static const HudStop stops[]={{0,{185,138,40,255}},{.68,{114,80,19,255}},{1,{62,42,11,255}}};int rows=(int)SDL_ceilf(h*s);
-    for(int row=0;row<rows;++row){float t=rows>1?(float)row/(rows-1):0;HudRgb c=rgb(gradient(stops,3,t));if(t<.30f)c=over(c,(SDL_Color){255,241,158,71},1-t/.3f);c=over(c,(SDL_Color){0,0,0,77},SDL_expf(-(1-t)*(1-t)*h*h/32));float jag=t<.21f?3-2*t/.21f:t<.43f?1+2*(t-.21f)/.22f:t<.61f?3-3*(t-.43f)/.18f:t<.79f?3*(t-.61f)/.18f:3-2*(t-.79f)/.21f;SDL_FRect band={(x+jag)*s,y*s+row,SDL_max(0,(w-jag)*s),1};if(!SDL_SetRenderDrawColor(r,c.r,c.g,c.b,245)||!SDL_RenderFillRect(r,&band))return false;}
+    const SvHudMeterGradient *g=&ui->gradient;
+    const HudStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
+    int rows=(int)SDL_ceilf(h*s);
+    for(int row=0;row<rows;++row){float t=rows>1?(float)row/(rows-1):0;HudRgb c=rgb(gradient(stops,3,t));if(t<ui->highlight_end)c=over(c,ui->highlight,1-t/ui->highlight_end);c=over(c,(SDL_Color){0,0,0,77},SDL_expf(-(1-t)*(1-t)*h*h/32));float jag=t<.21f?3-2*t/.21f:t<.43f?1+2*(t-.21f)/.22f:t<.61f?3-3*(t-.43f)/.18f:t<.79f?3*(t-.61f)/.18f:3-2*(t-.79f)/.21f;SDL_FRect band={(x+jag)*s,y*s+row,SDL_max(0,(w-jag)*s),1};if(!SDL_SetRenderDrawColor(r,c.r,c.g,c.b,245)||!SDL_RenderFillRect(r,&band))return false;}
     return true;
 }
 /* Match overview: composite a dim layer over the freshly drawn live scene.
  * No framebuffer readback/cache: weather and colour effects keep every frame. */
-static bool modal_backdrop(SDL_Renderer *r,int width,int height)
+static bool modal_backdrop(SDL_Renderer *r,int width,int height,SDL_Color colour)
 {
     SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);
     if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))return false;
-    bool ok=fill(r,1,0,0,width,height,(SDL_Color){0,2,1,194});
+    bool ok=sv_ui_fill(r,(SDL_FRect){0,0,width,height},colour);
     return SDL_SetRenderDrawBlendMode(r,old)&&ok;
 }
-static bool character_head(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,float s,float x,float y,float width,bool primary,bool enabled)
+static SDL_FRect character_pixels(SDL_FRect box, float s)
 {
-    float height=primary?38:30;
-    if(!fill(r,s,x,y,width,height,(SDL_Color){8,11,8,255}))return false;
-    SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);for(int j=0;j<(int)height;++j)if(!fill(r,s,x,y+j,width,1,(SDL_Color){141,112,55,(Uint8)(41*SDL_max(0,1-j/(height*.7f)))})){SDL_SetRenderDrawBlendMode(r,old);return false;}SDL_SetRenderDrawBlendMode(r,old);
-    if(!line(r,s,x,y+height-1,x+width,y+height-1,(SDL_Color){141,113,56,255})||!tracked_text(r,font,s,x+13,y+(primary?10:9),"CHARACTER",(SDL_Color){228,196,83,255},primary?13:10,.09f))return false;
-    float title_width=primary?0:width-151;
-    if(!primary&&enabled&&pointer_hit(p,s,x-1,y-1,title_width+1,height)){
-        SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
-        bool ok=fill(r,s,x,y,title_width,height-1,(SDL_Color){206,171,86,34});SDL_SetRenderDrawBlendMode(r,blend);if(!ok)return false;
-    }
-    if(!primary){
-        const char *labels[]={"PROFILE / SKILLS","RESISTS"};const float widths[]={98,50};float tx=x+width-151;
-        for(int i=0;i<2;++i){float tab_width=widths[i];
-            if(!line(r,s,tx,y,tx,y+height,(SDL_Color){58,49,27,255}))return false;
-            if((p->character_page==SV_HUD_CHARACTER_RESISTS)==(i==1)){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);bool ok=fill(r,s,tx,y,tab_width,height,(SDL_Color){174,137,62,20});SDL_SetRenderDrawBlendMode(r,blend);if(!ok||!line(r,s,tx,y+height-1,tx+tab_width,y+height-1,(SDL_Color){157,122,53,255}))return false;}
-            bool hovered=enabled&&pointer_hit(p,s,tx,y-1,tab_width,height);
-            if(hovered){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);bool ok=fill(r,s,tx,y,tab_width,height-1,(SDL_Color){206,171,86,42});SDL_SetRenderDrawBlendMode(r,blend);if(!ok)return false;}
-            int tw,th;if(!sv_font_measure(font,labels[i],8,s,&tw,&th,false)||!text(r,font,s,tx+(tab_width-tw/s)/2,y+(height-th/s)/2,labels[i],((p->character_page==SV_HUD_CHARACTER_RESISTS)==(i==1))?(SDL_Color){255,255,0,255}:hovered?ink:muted,8))return false;
-            tx+=tab_width;
-        }
-        return true;
-    }
-    float close=primary?38:0,dump=primary?58:0,tab_width=primary?104:74;
-    if(primary)tab_width=character_tab_width(width);
-    float start=x+width-close-dump-3*tab_width;
-    const char *labels[]={"PROFILE","SKILLS","RESISTS"};
-    for(int i=0;i<3;++i){float tx=start+i*tab_width;
-        if(!line(r,s,tx,y,tx,y+height,(SDL_Color){58,49,27,255}))return false;
-        if(i==(int)p->character_page){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);bool ok=fill(r,s,tx,y,tab_width,height,(SDL_Color){161,126,48,24});SDL_SetRenderDrawBlendMode(r,blend);if(!ok||!line(r,s,tx,y+height-2,tx+tab_width,y+height-2,(SDL_Color){200,157,64,255}))return false;}
-        bool hovered=enabled&&pointer_hit(p,s,tx,y,tab_width,height);
-        if(hovered){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);bool ok=fill(r,s,tx,y,tab_width,height-2,(SDL_Color){206,171,86,42});SDL_SetRenderDrawBlendMode(r,blend);if(!ok)return false;}
-        int tw,th;float points=primary?9:8;if(!sv_font_measure(font,labels[i],points,s,&tw,&th,false)||!text(r,font,s,tx+(tab_width-tw/s)/2,y+(height-th/s)/2,labels[i],i==(int)p->character_page?(SDL_Color){240,202,90,255}:hovered?ink:muted,points))return false;
-    }
-    if(primary){float dx=x+width-close-dump;if(!line(r,s,dx,y,dx,y+height,(SDL_Color){58,49,27,255})||!text(r,font,s,dx+17,y+15,"DUMP",(SDL_Color){88,89,80,255},9)||!line(r,s,x+width-close,y,x+width-close,y+height,(SDL_Color){58,49,27,255}))return false;
-        bool hovered=enabled&&pointer_hit(p,s,x+width-close,y,close,height);
-        if(hovered&&!fill(r,s,x+width-close+1,y+1,close-2,height-2,(SDL_Color){63,53,31,255}))return false;
-        float cx=x+width-close/2,cy=y+height/2;SDL_Color cross=hovered?(SDL_Color){244,221,154,255}:(SDL_Color){170,169,159,255};if(!line(r,s,cx-4,cy-4,cx+4,cy+4,cross)||!line(r,s,cx+4,cy-4,cx-4,cy+4,cross))return false;}
-    return true;
+    return (SDL_FRect){box.x*s,box.y*s,box.w*s,box.h*s};
 }
+
+static bool character_hover(const SvHudPresentation *p, SDL_FRect box, bool enabled)
+{
+    return enabled && pointer_hit(p,p->scale,box.x,box.y,box.w,box.h);
+}
+
+static bool character_fill(SDL_Renderer *r, float s, SDL_FRect box, SDL_Color colour)
+{
+    if (!colour.a || box.w <= 0 || box.h <= 0) return true;
+    SDL_BlendMode previous;
+    if (!SDL_GetRenderDrawBlendMode(r,&previous) || !SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))
+        return false;
+    bool ok = sv_ui_fill(r,character_pixels(box,s),colour);
+    return SDL_SetRenderDrawBlendMode(r,previous) && ok;
+}
+
+static bool character_tab(const SvHudPresentation *p, SDL_Renderer *r, SvFont *font, SDL_FRect box,
+    const char *label, const SvCharacterUi *ui, const SvCharacterDensityUi *density,
+    bool selected, bool enabled)
+{
+    float s = p->scale;
+    const SvUiPaint *normal = sv_ui_control_paint(&ui->tab,enabled,false,false);
+    bool hovered = character_hover(p,box,enabled);
+    const SvUiPaint *paint = sv_ui_control_paint(&ui->tab,enabled,hovered,false);
+    float rule = box.y+box.h-density->underline_inset;
+    if (!character_fill(r,s,box,normal->background) ||
+        !line(r,s,box.x,box.y,box.x,box.y+box.h,paint->border)) return false;
+    if (selected) {
+        const SvUiPaint *selection = sv_ui_control_paint(&density->selected_tab,enabled,hovered,false);
+        if (!character_fill(r,s,box,selection->background) ||
+            !line(r,s,box.x,rule,box.x+box.w,rule,selection->border)) return false;
+        normal = selection;
+    }
+    if (hovered) {
+        SDL_FRect highlight = box;
+        highlight.h -= density->underline_inset;
+        if (!character_fill(r,s,highlight,paint->background)) return false;
+    }
+    return sv_ui_label(r,font,character_pixels(box,s),label,density->tab_size,s,
+        (selected ? normal : paint)->text,true);
+}
+
+static bool character_head(SvHudPresentation *p, SDL_Renderer *r, SvFont *font,
+    const SvHudCharacterLayout *layout, const SvCharacterUi *ui, bool primary, bool enabled)
+{
+    const SvCharacterDensityUi *density = primary ? &ui->primary : &ui->widget;
+    float s = p->scale;
+    SDL_FRect header = layout->header;
+    if (!sv_ui_fill(r,character_pixels(header,s),ui->header.background)) return false;
+    SDL_BlendMode previous;
+    if (!SDL_GetRenderDrawBlendMode(r,&previous) || !SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))
+        return false;
+    bool ok = true;
+    for (int j = 0; ok && j < (int)header.h; ++j) {
+        SDL_Color glow = ui->header_glow;
+        glow.a = (Uint8)(glow.a*SDL_max(0,1-j/(header.h*.7f)));
+        ok = fill(r,s,header.x,header.y+j,header.w,1,glow);
+    }
+    if (!SDL_SetRenderDrawBlendMode(r,previous) || !ok ||
+        !line(r,s,header.x,header.y+header.h-1,header.x+header.w,header.y+header.h-1,ui->header.border))
+        return false;
+    SDL_FRect title = layout->title;
+    const SvUiPaint *title_paint = sv_ui_control_paint(&ui->widget_title,enabled,
+        character_hover(p,title,enabled),false);
+    if (title.w > ui->layout.title_inset) {
+        SDL_Rect clip = {(int)SDL_floorf(title.x*s),(int)SDL_floorf(title.y*s),
+            (int)SDL_ceilf(title.w*s),(int)SDL_ceilf(title.h*s)};
+        if (!SDL_SetRenderClipRect(r,&clip)) return false;
+        ok = tracked_text(r,font,s,title.x+ui->layout.title_inset,title.y+density->title_top,
+            "CHARACTER",primary ? ui->header.text : title_paint->text,density->title_size,.09f);
+        if (!SDL_SetRenderClipRect(r,NULL) || !ok) return false;
+    }
+    title.h -= 1;
+    if (!primary && !character_fill(r,s,title,title_paint->background)) return false;
+    const char *labels[] = {primary ? "PROFILE" : "PROFILE / SKILLS","SKILLS","RESISTS"};
+    for (int i = 0; i < SV_HUD_CHARACTER_COUNT; ++i) {
+        SDL_FRect tab = layout->tabs[i];
+        if (tab.w <= 0) continue;
+        bool selected = primary ? i == (int)p->character_page :
+            (i == SV_HUD_CHARACTER_RESISTS) == (p->character_page == SV_HUD_CHARACTER_RESISTS);
+        if (!character_tab(p,r,font,tab,labels[i],ui,density,selected,enabled)) return false;
+    }
+    if (!primary) return true;
+    SDL_FRect dump = layout->dump, close = layout->close;
+    const SvUiPaint *dump_paint = sv_ui_control_paint(&ui->dump,false,false,false);
+    float dump_inset = SDL_min((float)ui->layout.title_inset+4,dump.w/2);
+    SDL_FRect dump_label = {dump.x+dump_inset,dump.y+SDL_max(0,(dump.h-density->tab_size)/2+.5f),
+        dump.w-dump_inset,dump.h};
+    const SvUiPaint *close_paint = sv_ui_control_paint(&ui->close,enabled,character_hover(p,close,enabled),false);
+    float cx = close.x+close.w/2, cy = close.y+close.h/2;
+    float mark = SDL_min(4.f,close.w/2);
+    return character_fill(r,s,dump,dump_paint->background) &&
+        line(r,s,dump.x,dump.y,dump.x,dump.y+dump.h,dump_paint->border) &&
+        sv_ui_label_top(r,font,character_pixels(dump_label,s),"DUMP",density->tab_size,s,dump_paint->text) &&
+        line(r,s,close.x,close.y,close.x,close.y+close.h,close_paint->border) &&
+        character_fill(r,s,(SDL_FRect){close.x+1,close.y+1,close.w-2,close.h-2},close_paint->background) &&
+        line(r,s,cx-mark,cy-mark,cx+mark,cy+mark,close_paint->text) &&
+        line(r,s,cx+mark,cy-mark,cx-mark,cy+mark,close_paint->text);
+}
+
+static void character_cursor(SDL_Renderer *r, const SvHudCharacterLayout *layout, float s, bool primary)
+{
+    if (!layout->panel.w) return;
+    for (int i = 0; i < SV_HUD_CHARACTER_COUNT; ++i)
+        if (layout->tabs[i].w > 0) sv_cursor_interactive(r,character_pixels(layout->tabs[i],s));
+    if (primary) {
+        sv_cursor_interactive(r,character_pixels(layout->close,s));
+        sv_cursor_unavailable(r,character_pixels(layout->dump,s));
+    } else {
+        sv_cursor_interactive(r,character_pixels(layout->title,s));
+    }
+}
+
 typedef struct {size_t begin[160],end[160],count;} RequestLines;
 static RequestLines request_lines(const unsigned char *value,size_t length,size_t columns)
 {
@@ -988,16 +1351,14 @@ static size_t request_prompt(const unsigned char *raw,unsigned char *glyph,unsig
     }return count;
 }
 static bool request_button(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
-    SDL_FRect box,const char *label,bool primary,bool enabled,float s)
+    SDL_FRect box,const char *label,bool primary,bool enabled,float s,const SvGameplayDialogsUi *ui)
 {
     bool hover=enabled&&p->pointer_known&&p->pointer_x>=box.x&&p->pointer_x<box.x+box.w&&
         p->pointer_y>=box.y&&p->pointer_y<box.y+box.h;
-    SDL_Color edge=enabled?(hover?gold:primary?(SDL_Color){165,132,62,255}:(SDL_Color){100,88,57,255}):muted;
-    if(!fill(r,1,box.x,box.y,box.w,box.h,hover?(SDL_Color){55,47,27,255}:(SDL_Color){9,14,10,255})||
-       !rim(r,1,box.x,box.y,box.w,box.h,edge))return false;
-    int w,h;if(!sv_font_measure(font,label,11,s,&w,&h,false))return false;
-    if(enabled)sv_cursor_interactive(r,box);
-    return text(r,font,1,box.x+(box.w-w)/2,box.y+(box.h-h)/2,label,enabled?ink:muted,11*s);
+    SDL_Color ink;
+    const SvUiStyle *style=primary?&ui->request.primary:&ui->request.button;
+    return sv_ui_control_draw(r,(SvUiControl){.bounds=box,.enabled=enabled},style,hover,false,&ink)&&
+        sv_ui_label(r,font,box,label,ui->button_size,s,ink,true);
 }
 const char *sv_hud_direction_topline(SvDirectionView direction)
 {
@@ -1012,8 +1373,9 @@ const char *sv_hud_direction_topline(SvDirectionView direction)
     }
 }
 static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
-    SvAppView view,float ui_scale,int width,int height)
+    SvAppView view,float ui_scale,int width,int height,const SvGameplayDialogsUi *dialogs)
 {
+    const SvServerDialogUi *ui=&dialogs->request;
     SvServerRequest q=view.request;SvServerRequestDraft draft=view.request_draft;
     bool amount=q.kind==SV_REQUEST_AMOUNT;
     unsigned char prompt[SV_REQUEST_BYTES],colours[SV_REQUEST_BYTES];
@@ -1031,157 +1393,483 @@ static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
         "Choose Y or N. Enter and Esc keep this request open.",sizeof(hint));
     else SDL_strlcpy(hint,q.kind==SV_REQUEST_KEY?"Press a key to answer. Esc: cancel.":"Esc: decline this request.",sizeof(hint));
     SvFontMetrics metrics;if(!sv_font_metrics(font,&metrics))return false;
-    const float rule_points=10.f;
     float s=SDL_min(ui_scale,SDL_min(width/400.f,height/360.f)),bw=0,bh=0,pad=0,line_height=0,small_line=0;
+    int header=amount?ui->amount_header:ui->standard_header;
+    int footer=(draft.editable?ui->footer_gap:ui->read_only_footer_gap)+ui->button_height+ui->button_bottom;
     int cw=1,ch=1,sw=1,sh=1;RequestLines question={0},rules={0},feedback={0};
     for(int pass=0;pass<4;++pass){
-        pad=(amount?13:18)*s;bw=SDL_min((amount?286:640)*s,width-24*s);
-        cw=SDL_max(1,(int)SDL_roundf(metrics.width*s*14/18));ch=SDL_max(1,(int)SDL_roundf(metrics.height*s*14/18));
-        sw=SDL_max(1,(int)SDL_roundf(metrics.width*s*rule_points/18));
-        sh=SDL_max(1,(int)SDL_roundf(metrics.height*s*rule_points/18));
-        line_height=ch+5*s;small_line=sh+4*s;
+        pad=(amount?ui->amount_inset:ui->standard_inset)*s;
+        bw=SDL_min((amount?ui->amount_width:ui->standard_width)*s,width-2*ui->margin*s);
+        cw=SDL_max(1,(int)SDL_roundf(metrics.width*s*ui->prompt_size/18));
+        ch=SDL_max(1,(int)SDL_roundf(metrics.height*s*ui->prompt_size/18));
+        sw=SDL_max(1,(int)SDL_roundf(metrics.width*s*ui->hint_size/18));
+        sh=SDL_max(1,(int)SDL_roundf(metrics.height*s*ui->hint_size/18));
+        line_height=ch+ui->prompt_row_gap*s;small_line=sh+ui->hint_row_gap*s;
         question=request_lines(prompt,length,(size_t)SDL_max(1,(int)((bw-2*pad)/cw)));
         rules=request_lines((const unsigned char*)hint,strlen(hint),(size_t)SDL_max(1,(int)((bw-2*pad)/sw)));
         feedback=request_lines((const unsigned char*)draft.hint,strlen(draft.hint),(size_t)SDL_max(1,(int)((bw-2*pad)/sw)));
-        bh=54*s+SDL_max(1,question.count)*line_height+(draft.editable?ch+30*s:8*s)+
-            rules.count*small_line+(feedback.count?feedback.count*small_line+8*s:0)+60*s;
-        if(bh<=height-24*s)break;
-        s*=SDL_max(.1f,(height-24*s)/bh);
+        float editor=draft.editable?ch+(ui->editor_gap+2*ui->editor_inset+ui->editor_after)*s:ui->hint_gap*s;
+        bh=(ui->prompt_top+footer)*s+SDL_max(1,question.count)*line_height+editor+
+            rules.count*small_line+(feedback.count?feedback.count*small_line+ui->feedback_gap*s:0);
+        if(bh<=height-2*ui->margin*s||pass==3)break;
+        s*=SDL_max(.1f,(height-2*ui->margin*s)/bh);
     }
     SDL_FRect box={(width-bw)/2,(height-bh)/2,bw,bh};SvHudRequestLayout previous=p->request;
     SvHudRequestLayout layout={.generation=view.generation,.sequence=q.sequence,
         .valid=true,.editable=draft.editable,.confirm=q.kind==SV_REQUEST_CONFIRM,
-        .window=box,.cell_width=cw,.cell_height=ch,.scale=s};
+        .window=box,.cell_width=cw,.cell_height=ch};
     bool same=previous.valid&&previous.generation==layout.generation&&previous.sequence==layout.sequence&&
         previous.window.x==box.x&&previous.window.y==box.y&&previous.window.w==box.w&&previous.window.h==box.h;
     layout.entered_ns=same?previous.entered_ns:SDL_GetTicksNS();
-    if(!(amount?sv_hud_modal_frame(r,box,s,34*s):
-        sv_hud_surface(r,box,s)&&fill(r,1,box.x+s,box.y+s,box.w-2*s,36*s,(SDL_Color){8,11,8,255})&&
-        line(r,1,box.x+2*s,box.y+37*s,box.x+box.w-2*s,box.y+37*s,(SDL_Color){141,113,56,255}))||
-       !text(r,font,s,box.x/s+pad/s,box.y/s+12,amount?"QUANTITY":"SERVER REQUEST",gold,12))return false;
-    float y=box.y+49*s;
+    if(!(amount?sv_hud_dialog_frame(r,box,s,header*s,&dialogs->frame):
+        sv_hud_surface_with_rim(r,box,s,dialogs->frame.rims)&&
+        sv_ui_fill(r,(SDL_FRect){box.x+s,box.y+s,box.w-2*s,(header-1)*s},ui->flat_header)&&
+        line(r,1,box.x+2*s,box.y+header*s,box.x+box.w-2*s,box.y+header*s,ui->flat_rule))||
+       !text(r,font,s,(box.x+pad)/s,box.y/s+ui->title_top,amount?"QUANTITY":"SERVER REQUEST",ui->title,ui->title_size))return false;
+    float y=box.y+ui->prompt_top*s;
     for(size_t i=0;i<question.count;++i){size_t begin=question.begin[i];
-        if(!request_glyphs(r,font,prompt+begin,colours+begin,question.end[i]-begin,box.x+pad,y,cw,ch,ink))return false;
+        if(!request_glyphs(r,font,prompt+begin,colours+begin,question.end[i]-begin,box.x+pad,y,cw,ch,ui->field.text))return false;
         y+=line_height;
     }
     if(!question.count)y+=line_height;
     bool enabled=view.active&&!view.paused;
     if(draft.editable){
-        layout.editor=(SDL_FRect){box.x+pad,y+7*s,box.w-2*pad,ch+16*s};
-        SDL_FRect b=layout.editor;size_t columns=(size_t)SDL_max(1,(int)((b.w-16*s)/cw));
+        float inset=ui->editor_inset*s;
+        layout.editor=(SDL_FRect){box.x+pad,y+ui->editor_gap*s,box.w-2*pad,ch+2*inset};
+        SDL_FRect b=layout.editor;size_t columns=(size_t)SDL_max(1,(int)((b.w-2*inset)/cw));
+        layout.editor_text_x=b.x+inset;
         size_t cursor=SDL_min(draft.cursor,draft.length),anchor=SDL_min(draft.anchor,draft.length);
         size_t first=cursor>=columns?cursor-columns+1:0;layout.first=first;
         size_t end=SDL_min(draft.length,first+columns),a=SDL_min(cursor,anchor),z=SDL_max(cursor,anchor);
-        if(!fill(r,1,b.x,b.y,b.w,b.h,(SDL_Color){3,7,5,255})||!rim(r,1,b.x,b.y,b.w,b.h,enabled?gold:muted))return false;
+        if(!sv_ui_box(r,b,ui->field.background,enabled?ui->field.border:ui->inactive_border))return false;
         if(z>a&&z>first&&a<end){size_t begin=SDL_max(first,a),finish=SDL_min(end,z);
-            if(!fill(r,1,b.x+8*s+(begin-first)*cw,b.y+8*s,(finish-begin)*cw,ch,(SDL_Color){59,72,49,255}))return false;}
-        if(!request_glyphs(r,font,(const unsigned char*)draft.text+first,NULL,end-first,b.x+8*s,b.y+8*s,cw,ch,ink))return false;
+            if(!sv_ui_fill(r,(SDL_FRect){layout.editor_text_x+(begin-first)*cw,b.y+inset,(finish-begin)*cw,ch},ui->selection))return false;}
+        if(!request_glyphs(r,font,(const unsigned char*)draft.text+first,NULL,end-first,layout.editor_text_x,b.y+inset,cw,ch,ui->field.text))return false;
         if(enabled){
             sv_cursor_text(r,b);
-            if(!fill(r,1,b.x+8*s+(cursor-first)*cw,b.y+6*s,SDL_max(1,s),ch+4*s,gold))return false;
+            float caret=ui->caret_inset*s;
+            if(!sv_ui_fill(r,(SDL_FRect){layout.editor_text_x+(cursor-first)*cw,b.y+inset-caret,
+                SDL_max(1,s),ch+2*caret},ui->field.border))return false;
         }
-        y=b.y+b.h+12*s;
-    }else y+=8*s;
+        y=b.y+b.h+ui->editor_after*s;
+    }else y+=ui->hint_gap*s;
     for(size_t i=0;i<rules.count;++i){
         size_t begin=rules.begin[i],length=rules.end[i]-begin;
         if(!request_glyphs(r,font,(const unsigned char*)hint+begin,NULL,length,
-            box.x+pad,y,sw,sh,muted))return false;
+            box.x+pad,y,sw,sh,ui->hint))return false;
         y+=small_line;
     }
-    if(feedback.count)y+=8*s;
+    if(feedback.count)y+=ui->feedback_gap*s;
     for(size_t i=0;i<feedback.count;++i){size_t begin=feedback.begin[i];
-        if(!request_glyphs(r,font,(const unsigned char*)draft.hint+begin,NULL,feedback.end[i]-begin,box.x+pad,y,sw,sh,gold))return false;y+=small_line;}
-    float button_width=SDL_min((amount?82:132)*s,(box.w-2*pad-12*s)/2),button_y=box.y+box.h-46*s;
-    layout.cancel=(SDL_FRect){box.x+box.w-pad-button_width,button_y,button_width,30*s};
+        if(!request_glyphs(r,font,(const unsigned char*)draft.hint+begin,NULL,feedback.end[i]-begin,box.x+pad,y,sw,sh,ui->title))return false;y+=small_line;}
+    float gap=ui->button_gap*s,button_height=ui->button_height*s;
+    float button_width=SDL_min((amount?ui->amount_button_width:ui->button_width)*s,(box.w-2*pad-gap)/2);
+    float button_y=box.y+box.h-(ui->button_bottom+ui->button_height)*s;
+    layout.cancel=(SDL_FRect){box.x+box.w-pad-button_width,button_y,button_width,button_height};
     if(draft.editable||layout.confirm){
-        layout.accept=layout.cancel;layout.accept.x-=button_width+12*s;
-        if(!request_button(p,r,font,layout.accept,layout.confirm?"Yes":"Send",!layout.confirm||q.default_choice==1,enabled,s)||
-           !request_button(p,r,font,layout.cancel,layout.confirm?"No":q.kind==SV_REQUEST_STRING?"Cancel":"Cancel (0)",layout.confirm&&q.default_choice&&q.default_choice!=1,enabled,s))return false;
-    }else if(!request_button(p,r,font,layout.cancel,"Cancel",false,enabled,s))return false;
+        layout.accept=layout.cancel;layout.accept.x-=button_width+gap;
+        if(!request_button(p,r,font,layout.accept,layout.confirm?"Yes":"Send",!layout.confirm||q.default_choice==1,enabled,s,dialogs)||
+           !request_button(p,r,font,layout.cancel,layout.confirm?"No":q.kind==SV_REQUEST_STRING?"Cancel":"Cancel (0)",layout.confirm&&q.default_choice&&q.default_choice!=1,enabled,s,dialogs))return false;
+    }else if(!request_button(p,r,font,layout.cancel,"Cancel",false,enabled,s,dialogs))return false;
     p->request=layout;return true;
 }
-bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float display_scale,uint64_t font_revision,SvHudBackground background,void *context,SvHudForeground foreground,void *foreground_context)
+static bool draw_store(SDL_Renderer *r, SvFont *font, SDL_FRect box, float scale,
+    const SvTemporarySurfaces *surface, const SvStoreUi *ui)
 {
-    int w,h;if(!SDL_GetCurrentRenderOutputSize(r,&w,&h)||!sv_hud_prepare(p,view,prefs,w,h,display_scale,font_revision))return false;
+    if (box.w <= 2*scale || box.h <= 2*scale) return true;
+    SDL_BlendMode blend;
+    if (!SDL_GetRenderDrawBlendMode(r,&blend) || !SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))
+        return false;
+    float header = SDL_min(ui->header_height*scale, box.h-scale);
+    bool ok = sv_hud_dialog_frame(r,box,scale,header,&ui->frame);
+    if (!SDL_SetRenderDrawBlendMode(r,blend) || !ok) return false;
+
+    char details[SV_STATUS_TEXT];
+    source_text(surface->store_text,details);
+    const char *hint = surface->sell_pending ? "Sale is not confirmed. Esc or N: decline." :
+        "Store actions are not available yet. Esc: leave store.";
+    float x = box.x/scale + ui->text_inset;
+    float y = box.y/scale;
+    float width = box.w/scale - ui->text_inset - ui->text_right_inset;
+    if (width <= 0) return true;
+    return clipped_text(r,font,scale,x,y+ui->title_top,width,"STORE",ui->title_text,ui->title_size) &&
+        clipped_text(r,font,scale,x,y+ui->details_top,width,details,ui->details_text,ui->details_size) &&
+        clipped_text(r,font,scale,x,y+ui->hint_top,width,hint,ui->hint_text,ui->hint_size);
+}
+
+static bool draw_experience_meter(SDL_Renderer *r,SvFont *font,uint64_t font_revision,float s,SDL_FRect row,
+    const SvHud *hud,const SvHudPresentation *p,SvHudPreferences prefs,const SvHudMetersUi *meters)
+{
+    const SvHudExperienceUi *ui=&meters->experience;
+    const SvHudExperience *xp=&hud->experience;
+    bool available=sv_hud_has(hud,SV_HUD_EXPERIENCE);
+
+    SDL_FRect bar={row.x+ui->bar_inset,row.y+ui->bar_top,row.w-ui->bar_inset,ui->height};
+    bool near_level=p->experience_fraction>=.9;
+    const SvHudEnamelUi *enamel=near_level?&ui->near_level:&ui->normal;
+    SDL_Color border=near_level?ui->near_level_border:ui->border;
+    if(!enamel_meter(r,s,bar,prefs.experience_bar?p->experience_fraction:0,1,prefs.solid,
+        &meters->enamel,border,enamel))return false;
+    if(prefs.experience_bar&&xp->maximum>xp->current){
+        float begin=(float)p->experience_fraction,end=(float)p->experience_maximum_fraction;
+        if(end>begin&&!xp_drained(r,s,bar.x+bar.w*begin,bar.y+1,bar.w*(end-begin),bar.h-2,&ui->drained))
+            return false;
+    }
+
+    char value[SV_HUD_ROW_TEXT], next[32];
+    SDL_snprintf(value,sizeof(value),"%d",xp->level);
+    const char *level=available?value:"--";
+    int tw,th;
+    float center=bar.y+bar.h/2;
+    if(!level_badge(r,s,bar.x,center,ui)||
+       !sv_font_measure(font,level,ui->level_size,s,&tw,&th,false)||
+       !text(r,font,s,bar.x-tw/s/2,center-th/s/2,level,p->level_colour,ui->level_size))return false;
+    if(available&&xp->maximum_level<xp->maximum_player_level){
+        SDL_snprintf(value,sizeof(value),"(%d)",xp->maximum_player_level);
+        if(!clipped_text(r,font,s,row.x+ui->cap_left,bar.y+ui->cap_top,SDL_max(0,row.w-ui->cap_reserve),
+            value,ui->cap_text,ui->cap_size))return false;
+    }
+    integer(value,sizeof(value),xp->current);
+    integer(next,sizeof(next),xp->advance);
+    size_t n=strlen(value);
+    SDL_snprintf(value+n,sizeof(value)-n," / %s",next);
+    return right_overlay_text(r,font,font_revision,s,row.x+row.w-ui->value_right,bar.y+ui->value_top,
+        available?value:"Awaiting server",xp->current<xp->maximum?p->experience_colour:ui->value_text,
+        ui->value_size,ui->value_shadow);
+}
+
+static bool draw_ping_meter(SDL_Renderer *r,SvFont *font,uint64_t font_revision,float s,SDL_FRect row,
+    const SvPingTelemetry *ping,const SvHudPingUi *ui,SDL_Color label_colour)
+{
+    SDL_FRect bar={row.x+ui->label_width,row.y+ui->bar_top,row.w-ui->label_width,ui->height};
+    if(!text(r,font,s,row.x,row.y+ui->label_top,"PING",label_colour,ui->label_size)||
+       !fill(r,s,bar.x,bar.y,bar.w,bar.h,ui->paint.background)||
+       !rim(r,s,bar.x-1,bar.y-1,bar.w+2,bar.h+2,ui->outer_rim)||
+       !rim(r,s,bar.x,bar.y,bar.w,bar.h,ui->paint.border))return false;
+    char value[SV_HUD_ROW_TEXT]="--";
+    if(ping->average_count>0&&ping->latest_ms>=0){
+        int ms=ping->latest_ms, low=ms/100*100;
+        SDL_Color tint=ms<100?ui->good:ms<200?ui->fair:ms<400?ui->slow:ui->poor;
+        float fraction=SDL_clamp((low+100)/1000.f,0,1);
+        if(!fill(r,s,bar.x+1,bar.y+1,(bar.w-2)*fraction,bar.h-2,tint))return false;
+        SDL_snprintf(value,sizeof(value),"%d-%d ms",low,low+100);
+    }
+    return right_overlay_text(r,font,font_revision,s,row.x+row.w-ui->value_inset,row.y+ui->value_top,
+        value,ui->paint.text,ui->value_size,ui->shadow);
+}
+
+static bool draw_resource_meters(SDL_Renderer *r,SvFont *font,uint64_t font_revision,float s,SDL_FRect box,
+    const SvHud *hud,SvHudPreferences prefs,bool expanded,HudLeftMetrics metrics,const SvHudUi *ui)
+{
+    const SvHudResourcesUi *layout=&ui->meters.resources;
+    const SvHudEnamelFrameUi *frame=&ui->meters.enamel;
+    const SvHudResource *resources[]={&hud->hp,&hud->mana,&hud->stamina};
+    const SvHudEnamelUi *fills[]={&layout->health,&layout->mana,&layout->stamina};
+    const char *names[]={"Health","Mana","Stamina"};
+    float y=box.y+metrics.resource_pad;
+    for(int i=0;i<3;++i){
+        if(expanded&&i<2&&prefs.huge[i])continue;
+        const SvHudResource *resource=resources[i];
+        bool available=resource_numeric(hud,i),show_fill=prefs.bar[i]||resource->bar||prefs.huge[i];
+        float height=layout->height+(i==2?metrics.stamina_extra:0);
+        char value[SV_HUD_ROW_TEXT];
+        SDL_snprintf(value,sizeof(value),"%d / %d%s",resource->current,resource->maximum,resource->boosted?" +":"");
+        if(!enamel_meter(r,s,(SDL_FRect){box.x,y,box.w,height},available&&show_fill?resource->current:0,
+              resource->maximum,prefs.solid,frame,frame->paint.border,fills[i])||
+           !overlay_text(r,font,font_revision,s,box.x+layout->label_inset,y+(height-layout->label_line_height)/2,
+              names[i],frame->paint.text,layout->label_size,layout->shadow)||
+           !right_overlay_text(r,font,font_revision,s,box.x+box.w-layout->value_inset,y+(height-layout->value_line_height)/2,
+              available?value:"--",available?frame->paint.text:layout->unavailable,layout->value_size,layout->shadow))
+            return false;
+        y+=ui->groups.resource_step;
+    }
+    return true;
+}
+
+static bool draw_expanded_meters(SDL_Renderer *r,SvFont *font,float s,SDL_FRect box,
+    const SvHud *hud,SvHudPreferences prefs,const SvHudMetersUi *meters)
+{
+    const SvHudExpandedMetersUi *ui=&meters->expanded;
+    static const SvHudMeterGradient sanity_ground={{50,16,8,255},{101,30,13,255},{41,11,5,255},.48f};
+    static const SvHudMeterGradient sanity_fill={{125,240,68,255},{55,197,35,255},{19,141,22,255},.54f};
+    const SvHudMeterGradient *grounds[]={&ui->health_background,&ui->mana_background,&sanity_ground};
+    const SvHudMeterGradient *fills[]={&ui->health_fill,&ui->mana_fill,&sanity_fill};
+    const int options[]={1,3,0};
+    const SvHudResource *resources[]={&hud->hp,&hud->mana};
+    int count=prefs.huge[0]+prefs.huge[1]+prefs.huge[3];
+    float y=box.y,h=box.h,w=(box.w-ui->column_gap*(count-1))/count;
+    int column=0;
+    for(size_t i=0;i<SDL_arraysize(options);++i){
+        int k=options[i];
+        if(!prefs.huge[k])continue;
+        float x=box.x+column++*(w+ui->column_gap);
+        int current=k==3?hud->sanity.current:resources[k]->current;
+        int maximum=k==3?hud->sanity.maximum:resources[k]->maximum;
+        int role=k==3?2:k;
+        if(!wide_ground(r,s,x,y,w,h,grounds[role])||
+           !rim(r,s,x-2,y-2,w+4,h+4,ui->outer_rim)||
+           !rim(r,s,x-1,y-1,w+2,h+2,ui->middle_rim)||
+           !rim(r,s,x,y,w,h,ui->border))return false;
+        bool available=k==3?sv_hud_has(hud,SV_HUD_SANITY)&&hud->sanity.numeric_available:resource_numeric(hud,k);
+        if(available){
+            float fraction=maximum>0?(float)current/maximum:0;
+            fraction=SDL_clamp(fraction,0,1);
+            const SvHudMeterGradient *g=fills[role];
+            const HudStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
+            int rows=(int)SDL_ceilf((h-2)*fraction*s);
+            for(int band=0;band<rows;++band){
+                float t=rows>1?(float)band/(rows-1):0;
+                SDL_Color tint=gradient(stops,SDL_arraysize(stops),t);
+                SDL_FRect stripe={(x+1)*s,(y+h-1)*s-rows+band,(w-2)*s,1};
+                if(!SDL_SetRenderDrawColor(r,tint.r,tint.g,tint.b,255)||!SDL_RenderFillRect(r,&stripe))
+                    return false;
+            }
+            if(!wide_reflection(r,s,x+1,y+h-1-(h-2)*fraction,w-2,(h-2)*fraction))return false;
+            if(!prefs.solid&&maximum>100)for(int tick=100;tick<maximum;tick+=100){
+                float tick_y=y+h-(float)tick/maximum*h;
+                if(!line(r,s,x+ui->tick_inset,tick_y,x+w-ui->tick_inset,tick_y,ui->tick))return false;
+            }
+        }
+        float badge_width=SDL_min(ui->badge_width,w-2*ui->badge_inset);
+        float bx=x+(w-badge_width)/2,by=y+(h-ui->badge_height)/2;
+        if(!wide_badge(r,s,bx,by,badge_width,ui->badge_height,ui))return false;
+        char value[SV_HUD_ROW_TEXT], number[32];
+        int tw,th;
+        integer(value,sizeof(value),current);
+        if(!sv_font_measure(font,available?value:"--",ui->value_size,s,&tw,&th,false)||
+           !text(r,font,s,x+(w-tw/s)/2,by+ui->value_top,available?value:"--",
+                 available?ui->badge.text:meters->resources.unavailable,ui->value_size))return false;
+        integer(number,sizeof(number),maximum);
+        SDL_snprintf(value,sizeof(value),"/ %s",number);
+        if(!sv_font_measure(font,available?value:"",ui->maximum_size,s,&tw,&th,false)||
+           !text(r,font,s,x+(w-tw/s)/2,by+ui->maximum_top,available?value:"",ui->maximum_text,ui->maximum_size))
+            return false;
+        if(prefs.graphics&&!rim(r,s,x-2,y-2,w+4,h+4,ui->graphics_border))return false;
+    }
+    return true;
+}
+
+static bool detail_caption(SDL_Renderer *r,SvFont *font,float s,float x,float y,
+    const SvHudDetailRowUi *ui,SvHudIcon glyph,SDL_Color icon_colour,const char *label,SDL_Color label_colour)
+{
+    bool ok = glyph == SV_HUD_ICON_COUNT ? coin(r,s,x,y+ui->icon_top,ui->icon_size) :
+        icon(r,s,x,y+ui->icon_top,ui->icon_size,glyph,icon_colour);
+    return ok&&text(r,font,s,x+ui->label_left,y+ui->label_top,label,label_colour,ui->label_size);
+}
+
+static bool detail_value(SDL_Renderer *r,SvFont *font,float s,float right,float y,
+    const SvHudDetailRowUi *ui,const char *value,SDL_Color colour)
+{
+    return right_text(r,font,s,right,y+ui->value_top,value,colour,ui->value_size);
+}
+
+static bool draw_encumbrance(SDL_Renderer *r,SvFont *font,float s,float pad,float left,float y,bool compact,
+    const SvHud *hud,const SvHudPresentation *p,const SvHudEncumbranceStripUi *ui,
+    const SvHudStatusTooltipUi *tip,char *tooltip,size_t tooltip_size,float *tooltip_y)
+{
+    static const SvHudIcon icons[]={SV_HUD_ICON_ENC_CUMBER_ARMOR,SV_HUD_ICON_ENC_AWKWARD_ARMOR,SV_HUD_ICON_ENC_CUMBER_GLOVE,SV_HUD_ICON_ENC_HEAVY_WIELD,SV_HUD_ICON_ENC_HEAVY_SHIELD,SV_HUD_ICON_ENC_HEAVY_SHOOT,SV_HUD_ICON_ENC_ICKY_WIELD,SV_HUD_ICON_ENC_AWKWARD_WIELD,SV_HUD_ICON_ENC_EASY_WIELD,SV_HUD_ICON_ENC_CUMBER_WEIGHT,SV_HUD_ICON_ENC_MONK_HEAVYARMOR,SV_HUD_ICON_ENC_ROGUE_HEAVYARMOR,SV_HUD_ICON_ENC_AWKWARD_SHOOT,SV_HUD_ICON_ENC_HEAVY_SWIM,SV_HUD_ICON_ENC_HEAVY_TOOL};
+    static const SDL_Color colours[]={{167,119,69,255},{166,107,224,255},{174,107,226,255},{227,72,61,255},{227,72,61,255},{227,72,61,255},{223,133,45,255},{225,197,63,255},{84,216,77,255},{239,106,88,255},{225,197,63,255},{67,132,217,255},{225,197,63,255},{85,191,230,255},{227,72,61,255}};
+    static const char *labels[]={"Armour burden","Mana-heavy armour","Casting gloves / helm","Heavy weapon","Heavy shield","Heavy shooter","Unsuitable weapon","Awkward weapon","Two-handed bonus","Overloaded pack","Monk armour","Rogue armour","Awkward shooter","Heavy swimming","Heavy tool"};
+    float x=pad+(compact?ui->compact_inset:ui->regular_inset);
+    float width=left-2*x,top=y+ui->top,height=ui->height,slot=width/SDL_arraysize(p->encumbrance_slots);
+    float icon_size=compact?ui->compact_icon:ui->regular_icon;
+    if(width<=0)return true;
+    if(!fill(r,s,x,top,width,height,ui->paint.background)||!rim(r,s,x,top,width,height,ui->paint.border))
+        return false;
+    bool active=false,known=sv_hud_has(hud,SV_HUD_ENCUMBRANCE);
+    for(size_t i=0;i<SDL_arraysize(p->encumbrance_slots);++i){
+        float sx=x+i*slot;
+        if(i&&!line(r,s,sx,top+ui->divider_inset,sx,top+height-ui->divider_inset,ui->divider))return false;
+        int j=p->encumbrance_slots[i];
+        if(j>=0){
+            active=true;
+            if(!icon(r,s,sx+(slot-icon_size)/2,top+ui->icon_top,icon_size,icons[j],colours[j]))return false;
+        }
+        if(p->pointer_known&&p->pointer_x>=sx*s&&p->pointer_x<(x+(i+1)*slot)*s&&
+           p->pointer_y>=top*s&&p->pointer_y<(top+height)*s){
+            snprintf(tooltip,tooltip_size,"%s",!known?"Encumbrance: awaiting server":j<0?"No encumbrance":labels[j]);
+            *tooltip_y=top+height+tip->encumbrance_gap;
+        }
+    }
+    return active||text(r,font,s,x+width*ui->text_offset,top+ui->text_top,
+        known?"No encumbrance":"Awaiting server",ui->paint.text,ui->text_size);
+}
+
+static bool draw_sanity(SDL_Renderer *r,SvFont *font,float s,float x,float y,float right,float width,
+    const SvHud *hud,const SvHudPresentation *p,const SvHudDetailsUi *ui,SDL_Color label)
+{
+    const SvHudDetailRowUi *row=&ui->sanity;
+    const SvHudSanityMeterUi *meter=&ui->sanity_meter;
+    if(!detail_caption(r,font,s,x,y,row,SV_HUD_ICON_SANITY,(SDL_Color){177,116,228,255},"Sanity",label))return false;
+    if(!sv_hud_has(hud,SV_HUD_SANITY))return detail_value(r,font,s,right,y,row,"--",muted);
+    if(p->sanity_bar_segments<0)return right_source_text(r,font,s,right,y+row->value_top,
+        width-meter->reserve,hud->sanity.label,p->rows[3].colour,row->value_size);
+    float w=SDL_min(meter->width,width-meter->reserve),mx=right-w,my=y+meter->top,h=meter->height;
+    if(w<=2)return true;
+    return rim(r,s,mx-1,my-1,w+2,h+2,meter->outer_rim)&&fill(r,s,mx,my,w,h,meter->background)&&
+        fill(r,s,mx+1,my+1,(w-2)*p->sanity_bar_segments/9.f,h-2,p->rows[3].colour)&&
+        rim(r,s,mx,my,w,h,meter->border);
+}
+
+bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,
+    SvHudPreferences prefs,float display_scale,uint64_t font_revision,SvHudBackground background,void *context,
+    SvHudForeground foreground,void *foreground_context,const SvWidgetSettingsConfig *config)
+{
+    int w,h;
+    if(display_scale<=0||!SDL_GetCurrentRenderOutputSize(r,&w,&h))return false;
+    const SvHudUi *ui=&config->hud;
+    const SvCharacterUi *character_ui=&config->character;
+    const SvHudChromeUi *chrome=&ui->chrome;
+    const SvHudModeUi *mode=prefs.small?&ui->small:&ui->wide;
+    const SvHudGroupsUi *groups=&ui->groups;
+    const SvHudDetailsUi *details=&ui->details;
+    const SvHudEffectsContentUi *effects=&details->effects;
+    const SvHudShortcutsUi *shortcuts=&ui->shortcuts;
+    const SvHudStatusTooltipUi *status_tip=&ui->status_tooltip;
+    const SvGameplayDialogsUi *dialogs=&config->dialogs;
+    const SvServerDocumentsUi *documents=&config->documents;
+    const SvStoreUi *store=&config->store;
+    bool compact=w/display_scale<=ui->compact_below,expanded=!prefs.small&&(prefs.huge[0]||prefs.huge[1]||prefs.huge[3]);
+    const SvHudDensityUi *density=compact?&ui->compact:&ui->regular;
+    HudLeftMetrics metrics=left_metrics(prefs,ui,density,expanded);
+    if(!prepare_hud(p,view,prefs,w,h,display_scale,font_revision,ui,metrics))return false;
     bool controls_available=!prefs.controls_blocked&&view.active&&view.context==SV_CONTEXT_GAME&&!view.request.pending&&!view.paused&&!view.quantity_active&&!view.temporary.store_open&&!view.temporary.document_open&&!view.map_interaction.overview&&!view.map_interaction.locate;
-    bool compact=w/display_scale<=1400,expanded=!prefs.small&&(prefs.huge[0]||prefs.huge[1]||prefs.huge[3]);
     float primary_scale=p->scale,s=p->left_scale;
     HudExtra extra;float extra_height=0;
     /* Fitting uses the actual footer at this font/width. Expanded resources
      * also retain space for their numeric badges and bottom shortcuts. A
      * second pass only widens the logical panel, so it cannot add rows. */
-    for(int pass=0;pass<2;++pass){float panel=p->left_width*display_scale/s,edge=(compact?10:14)+(compact?6:8);
-        if(!extra_layout(&extra,font,s,SDL_max(1,panel-2*edge),&view.hud))return false;
-        extra_height=extra.count?15+16*extra.count:0;
-        p->left_content_height=left_content_height(prefs,compact)+extra_height;
-        if(prefs.small||expanded)s=SDL_min(s,(h-8*display_scale)/p->left_content_height);}
+    for(int pass=0;pass<2;++pass){
+        float panel=p->left_extent/s,edge=density->inset+density->effects_inset;
+        if(!extra_layout(&extra,font,s,SDL_max(1,panel-2*edge),&view.hud,effects))return false;
+        extra_height=extra.count?effects->extra_padding+effects->extra_step*extra.count:0;
+        p->left_content_height=metrics.total+extra_height;
+        if(mode->fit_height||expanded)s=SDL_min(s,SDL_max(1.f,h-mode->fit_bottom*display_scale)/p->left_content_height);
+    }
     p->left_scale=s;
-    p->scale=s;float lw=w/s,lh=h/s,left=p->left_width*display_scale/s,pad=compact?10:14,top=compact?9:12,x=pad+10,width=left-2*x;
-    if(!SDL_SetRenderDrawColor(r,2,3,2,255)||!SDL_RenderClear(r))return false;
+    p->scale=s;
+    float lw=w/s,lh=h/s,left=p->left_extent/s,pad=density->inset,top=density->top;
+    float x=pad+groups->content_inset,width=left-2*x;
+    if(!SDL_SetRenderDrawColor(r,chrome->clear.r,chrome->clear.g,chrome->clear.b,chrome->clear.a)||
+       !SDL_RenderClear(r))return false;
     p->sidebar=(SvSidebarLayout){0};
+    p->shortcuts=(SvHudShortcutLayout){0};
     p->messages=p->widget=(SDL_FRect){0};
+    p->character_primary=p->character_widget=(SvHudCharacterLayout){0};
     if(!view.active)return text(r,font,s,30,30,"Awaiting active session",muted,16);
     if(background) {
-        float map_left=p->left_width*display_scale+6*display_scale;
-        float map_right=w-(prefs.small?0:p->right_width*display_scale)-6*display_scale;
-        SDL_FRect area={map_left,6*display_scale,SDL_max(1,map_right-map_left),h-12*display_scale};
-        if(prefs.small){float band=84*primary_scale; p->messages=(SDL_FRect){area.x,area.y,area.w,band};area.y+=band+5*display_scale;area.h=SDL_max(1,area.h-band-5*display_scale);}
+        float mx=SDL_min(ui->map.inset_x*display_scale,(w-1)/2.f);
+        float my=SDL_min(ui->map.inset_y*display_scale,(h-1)/2.f);
+        float map_left=p->left_extent+mx,map_right=w-p->right_extent-mx;
+        SDL_FRect area={map_left,my,SDL_max(1.f,map_right-map_left),SDL_max(1.f,h-2*my)};
+        if(prefs.small){
+            float gap=SDL_min(mode->feed_gap*display_scale,area.h-1);
+            float band=SDL_min(mode->feed_height*primary_scale,area.h-gap-1);
+            p->messages=(SDL_FRect){area.x,area.y,area.w,band};
+            area.y+=band+gap;
+            area.h-=band+gap;
+        }
         if(!background(context,area))return false;
     }
-    const SvHud *v=&view.hud;char val[SV_HUD_ROW_TEXT],other[80],tooltip[160]={0};float tooltip_y=0;
+    const SvHud *v=&view.hud;char val[SV_HUD_ROW_TEXT],tooltip[160]={0};int tw,th;float tooltip_y=0;
 #define DRAW(expression) do{if(!(expression))return false;}while(0)
-    DRAW(forged(r,s,0,0,left,lh));DRAW(line(r,s,left-2,0,left-2,lh,(SDL_Color){154,127,73,255}));DRAW(line(r,s,left-4,0,left-4,lh,(SDL_Color){74,80,74,255}));
-    float at=top;DRAW(block_card(r,s,pad,at,left-2*pad,50));
-    float xp_x=x+8.5f,xp_w=x+width-xp_x,xp_y=at+12.5f;
-    DRAW(enamel_kind(r,s,xp_x,xp_y,xp_w,24,prefs.experience_bar?p->experience_fraction:0,1,p->experience_fraction>=.9?5:0,prefs.solid));
-    if(prefs.experience_bar&&v->experience.maximum>v->experience.current){float begin=(float)p->experience_fraction,end=(float)p->experience_maximum_fraction;if(end>begin)DRAW(xp_drained(r,s,xp_x+xp_w*begin,xp_y+1,xp_w*(end-begin),22));}
-    float dy=xp_y+12;DRAW(level_badge(r,s,xp_x,dy));
-    snprintf(val,sizeof(val),"%d",v->experience.level);int tw,th;DRAW(sv_font_measure(font,sv_hud_has(v,SV_HUD_EXPERIENCE)?val:"--",12,s,&tw,&th,false));DRAW(text(r,font,s,xp_x-tw/s/2,dy-th/s/2,sv_hud_has(v,SV_HUD_EXPERIENCE)?val:"--",p->level_colour,12));
-    if(sv_hud_has(v,SV_HUD_EXPERIENCE)&&v->experience.maximum_level<v->experience.maximum_player_level){SDL_snprintf(val,sizeof(val),"(%d)",v->experience.maximum_player_level);DRAW(clipped_text(r,font,s,x+31,xp_y+7,SDL_max(0,width-235),val,muted,9));}
-    integer(val,sizeof(val),v->experience.current);integer(other,sizeof(other),v->experience.advance);size_t n=strlen(val);snprintf(val+n,sizeof(val)-n," / %s",other);DRAW(right_overlay_text(r,font,font_revision,s,xp_x+xp_w-7,xp_y+6,sv_hud_has(v,SV_HUD_EXPERIENCE)?val:"Awaiting server",v->experience.current<v->experience.maximum?p->experience_colour:(SDL_Color){238,232,215,255},11,3));at+=50;
-    DRAW(block_card(r,s,pad,at,left-2*pad,41));DRAW(coin(r,s,x,at+10));DRAW(text(r,font,s,x+33,at+13,"GOLD",(SDL_Color){216,199,157,255},14));integer(val,sizeof(val),v->currency.carried);DRAW(right_text(r,font,s,left-x,at+11,sv_hud_has(v,SV_HUD_CURRENCY)?val:"--",(SDL_Color){76,232,61,255},16));at+=41;
-    DRAW(block_card(r,s,pad,at,left-2*pad,39));float enc_x=pad+(compact?7:9),enc_w=left-2*enc_x,slot=enc_w/12;
-    DRAW(fill(r,s,enc_x,at+7,enc_w,25,(SDL_Color){1,3,2,255}));DRAW(rim(r,s,enc_x,at+7,enc_w,25,(SDL_Color){94,82,53,255}));
-    static const SvHudIcon enc_icons[]={SV_HUD_ICON_ENC_CUMBER_ARMOR,SV_HUD_ICON_ENC_AWKWARD_ARMOR,SV_HUD_ICON_ENC_CUMBER_GLOVE,SV_HUD_ICON_ENC_HEAVY_WIELD,SV_HUD_ICON_ENC_HEAVY_SHIELD,SV_HUD_ICON_ENC_HEAVY_SHOOT,SV_HUD_ICON_ENC_ICKY_WIELD,SV_HUD_ICON_ENC_AWKWARD_WIELD,SV_HUD_ICON_ENC_EASY_WIELD,SV_HUD_ICON_ENC_CUMBER_WEIGHT,SV_HUD_ICON_ENC_MONK_HEAVYARMOR,SV_HUD_ICON_ENC_ROGUE_HEAVYARMOR,SV_HUD_ICON_ENC_AWKWARD_SHOOT,SV_HUD_ICON_ENC_HEAVY_SWIM,SV_HUD_ICON_ENC_HEAVY_TOOL};
-    static const SDL_Color enc_colours[]={{167,119,69,255},{166,107,224,255},{174,107,226,255},{227,72,61,255},{227,72,61,255},{227,72,61,255},{223,133,45,255},{225,197,63,255},{84,216,77,255},{239,106,88,255},{225,197,63,255},{67,132,217,255},{225,197,63,255},{85,191,230,255},{227,72,61,255}};
-    static const char *enc_labels[]={"Armour burden","Mana-heavy armour","Casting gloves / helm","Heavy weapon","Heavy shield","Heavy shooter","Unsuitable weapon","Awkward weapon","Two-handed bonus","Overloaded pack","Monk armour","Rogue armour","Awkward shooter","Heavy swimming","Heavy tool"};
-    bool enc=false;for(int i=0;i<12;++i)if(p->encumbrance_slots[i]>=0)enc=true;
-    for(int i=0;i<12;++i){if(i)DRAW(line(r,s,enc_x+i*slot,at+8,enc_x+i*slot,at+31,(SDL_Color){31,30,21,255}));int j=p->encumbrance_slots[i];float size=compact?15:17;if(j>=0)DRAW(icon(r,s,enc_x+i*slot+(slot-size)/2,at+11,size,enc_icons[j],enc_colours[j]));
-        if(p->pointer_known&&p->pointer_x>=(enc_x+i*slot)*s&&p->pointer_x<(enc_x+(i+1)*slot)*s&&p->pointer_y>=(at+7)*s&&p->pointer_y<(at+32)*s){snprintf(tooltip,sizeof(tooltip),"%s",!sv_hud_has(v,SV_HUD_ENCUMBRANCE)?"Encumbrance: awaiting server":j<0?"No encumbrance":enc_labels[j]);tooltip_y=at+34;}}
-    if(!enc)DRAW(text(r,font,s,enc_x+enc_w*.28f,at+15,sv_hud_has(v,SV_HUD_ENCUMBRANCE)?"No encumbrance":"Awaiting server",(SDL_Color){85,91,85,255},9));at+=39;
-    /* Preserve the prototype's Ping block in the composition. The production
-     * telemetry owns the value; absent samples never become demo latency. */
-    DRAW(block_card(r,s,pad,at,left-2*pad,43));DRAW(text(r,font,s,x,at+13,"PING",(SDL_Color){216,199,157,255},14));
-    float ping_x=x+47,ping_w=left-x-ping_x;
-    DRAW(fill(r,s,ping_x,at+10.5f,ping_w,21,(SDL_Color){2,4,3,255}));
-    DRAW(rim(r,s,ping_x-1,at+9.5f,ping_w+2,23,(SDL_Color){41,44,38,255}));DRAW(rim(r,s,ping_x,at+10.5f,ping_w,21,(SDL_Color){119,99,59,255}));
-    if(view.ping.average_count>0&&view.ping.latest_ms>=0){int low=view.ping.latest_ms/100*100;SDL_Color tint=view.ping.latest_ms<100?(SDL_Color){255,255,255,255}:view.ping.latest_ms<200?(SDL_Color){255,178,183,255}:view.ping.latest_ms<400?(SDL_Color){245,197,90,255}:(SDL_Color){233,85,69,255};float fraction=SDL_clamp((low+100)/1000.f,0,1);DRAW(fill(r,s,ping_x+1,at+11.5f,(ping_w-2)*fraction,19,tint));SDL_snprintf(val,sizeof(val),"%d-%d ms",low,low+100);}
-    else SDL_strlcpy(val,"--",sizeof(val));
-    DRAW(right_overlay_text(r,font,font_revision,s,left-x-7,at+14,val,(SDL_Color){238,233,220,255},12,4));at+=43;
-    DRAW(block_card(r,s,pad,at,left-2*pad,132));static const char *stats[]={"Strength","Intelligence","Wisdom","Dexterity","Constitution","Charisma"};static const SDL_Color stat_colours[]={{207,158,81,255},{210,189,121,255},{185,154,233,255},{159,188,120,255},{174,185,182,255},{225,188,78,255}};
-    for(int i=0;i<6;++i){float yy=at+9+i*19;DRAW(icon(r,s,x,yy,18,(SvHudIcon)(SV_HUD_ICON_ATTR_STRENGTH+i),stat_colours[i]));DRAW(text(r,font,s,x+27,yy+2,stats[i],(SDL_Color){212,201,178,255},14));stat_display_number(val,sizeof(val),v->stats[i].current,prefs.linear_stats);DRAW(right_text(r,font,s,left-x,yy+2,v->stats[i].available?val:"--",p->rows[6+i].colour,14));}at+=132;
-    bool wide_sanity=expanded&&prefs.huge[3];float sanity_height=wide_sanity?39:47;DRAW(block_card(r,s,pad,at,left-2*pad,sanity_height));if(!wide_sanity){DRAW(icon(r,s,x,at+4,18,SV_HUD_ICON_SANITY,(SDL_Color){177,116,228,255}));DRAW(text(r,font,s,x+30,at+6,"Sanity",(SDL_Color){212,201,178,255},14));if(sv_hud_has(v,SV_HUD_SANITY)){
-        if(p->sanity_bar_segments>=0){float mw=SDL_min(112,width-90),mx=left-x-mw,my=at+7;DRAW(rim(r,s,mx-1,my-1,mw+2,15,(SDL_Color){28,32,27,255}));DRAW(fill(r,s,mx,my,mw,13,(SDL_Color){2,3,2,255}));DRAW(fill(r,s,mx+1,my+1,(mw-2)*p->sanity_bar_segments/9.f,11,p->rows[3].colour));DRAW(rim(r,s,mx,my,mw,13,(SDL_Color){102,90,59,255}));}
-        else DRAW(right_source_text(r,font,s,left-x,at+6,width-90,v->sanity.label,p->rows[3].colour,14));
-    }else DRAW(right_text(r,font,s,left-x,at+6,"--",muted,14));}
-    float armour_y=at+(wide_sanity?9:24);DRAW(icon(r,s,x,armour_y,18,SV_HUD_ICON_ARMOUR,(SDL_Color){184,194,189,255}));DRAW(text(r,font,s,x+30,armour_y+2,"Armor",(SDL_Color){212,201,178,255},14));snprintf(val,sizeof(val),"%d %+d%s",v->armour.base,v->armour.bonus,v->armour.unknown?" ?":"");if(!v->armour.bonus)snprintf(val,sizeof(val),"%d%s",v->armour.base,v->armour.unknown?" ?":"");DRAW(right_text(r,font,s,left-x,armour_y+2,sv_hud_has(v,SV_HUD_ARMOUR)?val:"--",p->rows[12].colour,14));at+=sanity_height+(wide_sanity?7:0);
-    const SvHudResource *resources[]={&v->hp,&v->mana,&v->stamina};const char *names[]={"Health","Mana","Stamina"};
-    int ordinary=3-(expanded&&prefs.huge[0])-(expanded&&prefs.huge[1]);float stamina_extra=prefs.huge[2]?12:0,resource_pad=expanded?4:9,resource_height=ordinary*38-4+resource_pad*2-(expanded?0:9)+stamina_extra;DRAW(block_card(r,s,pad,at,left-2*pad,resource_height));int visible=0;
-    for(int i=0;i<3;++i){if(expanded&&i<2&&prefs.huge[i])continue;float yy=at+resource_pad+visible++*38;bool available=resource_numeric(v,i),bar=prefs.bar[i]||resources[i]->bar||prefs.huge[i];float bar_height=34+(i==2?stamina_extra:0);DRAW(enamel_kind(r,s,x,yy,width,bar_height,available&&bar?resources[i]->current:0,resources[i]->maximum,i+1,prefs.solid));DRAW(overlay_text(r,font,font_revision,s,x+9,yy+(bar_height-16)/2,names[i],(SDL_Color){238,231,214,255},14,4));snprintf(val,sizeof(val),"%d / %d%s",resources[i]->current,resources[i]->maximum,resources[i]->boosted?" +":"");DRAW(right_overlay_text(r,font,font_revision,s,left-x-7,yy+(bar_height-14)/2,available?val:"--",available?(SDL_Color){238,231,214,255}:muted,12,4));}at+=resource_height;
-    DRAW(block_card(r,s,pad,at,left-2*pad,39));bool tracking=sv_hud_has(v,SV_HUD_MONSTER)&&v->monster.attribute;if(tracking)DRAW(enamel_kind(r,s,pad+7,at+8,left-2*pad-14,23,v->monster.health,10,4,true));else DRAW(inactive_enemy(r,s,pad+7,at+8,left-2*pad-14,23));at+=39;
-    DRAW(block_card(r,s,pad,at,left-2*pad,34));DRAW(icon(r,s,x,at+7,20,SV_HUD_ICON_STATUS_SPEED,term_colour(sv_hud_has(v,SV_HUD_DEPTH)&&v->depth.no_tele?TERM_L_DARK:v->speed_boosted?TERM_L_BLUE:v->speed>0?TERM_L_GREEN:v->speed<0?TERM_L_UMBER:TERM_WHITE)));DRAW(text(r,font,s,x+30,at+10,"Speed",(SDL_Color){201,190,168,255},13));snprintf(val,sizeof(val),"%s %+d%s%s",v->speed>0?"Fast":v->speed<0?"Slow":"Normal",v->speed,v->speed_boosted?" +":"",sv_hud_has(v,SV_HUD_DEPTH)&&v->depth.no_tele?" No-Tele":"");DRAW(right_text(r,font,s,left-x,at+10,sv_hud_has(v,SV_HUD_SPEED)?val:"--",term_colour(sv_hud_has(v,SV_HUD_DEPTH)&&v->depth.no_tele?TERM_L_DARK:v->speed_boosted?TERM_L_BLUE:v->speed>0?TERM_L_GREEN:v->speed<0?TERM_L_UMBER:TERM_WHITE),12));at+=34;
-    DRAW(block_card(r,s,pad,at,left-2*pad,34));DRAW(icon(r,s,x,at+7,20,SV_HUD_ICON_STATUS_BPR,term_colour(v->blows.attribute)));DRAW(text(r,font,s,x+30,at+10,"Blows / Round",(SDL_Color){201,190,168,255},13));source_text(v->blows.label,val);if(!*val){if(v->blows.value==255)snprintf(val,sizeof(val),"Wraith");
+    DRAW(forged_frame(r,s,0,0,left,lh,chrome->panel_rim));
+    DRAW(line(r,s,left-2,0,left-2,lh,chrome->left_edge));
+    DRAW(line(r,s,left-4,0,left-4,lh,chrome->left_inner_edge));
+    float at=top;DRAW(block_card(r,s,pad,at,left-2*pad,groups->experience,chrome));
+    DRAW(draw_experience_meter(r,font,font_revision,s,(SDL_FRect){x,at,width,groups->experience},
+        v,p,prefs,&ui->meters));
+    at+=groups->experience;
+    DRAW(block_card(r,s,pad,at,left-2*pad,groups->gold,chrome));
+    DRAW(detail_caption(r,font,s,x,at,&details->gold,SV_HUD_ICON_COUNT,details->gold_text,"GOLD",chrome->detail_label));
+    integer(val,sizeof(val),v->currency.carried);
+    DRAW(detail_value(r,font,s,left-x,at,&details->gold,sv_hud_has(v,SV_HUD_CURRENCY)?val:"--",details->gold_text));
+    at+=groups->gold;
+    DRAW(block_card(r,s,pad,at,left-2*pad,groups->encumbrance,chrome));
+    DRAW(draw_encumbrance(r,font,s,pad,left,at,compact,v,p,&details->encumbrance,
+        status_tip,tooltip,sizeof(tooltip),&tooltip_y));
+    at+=groups->encumbrance;
+    DRAW(block_card(r,s,pad,at,left-2*pad,groups->ping,chrome));
+    DRAW(draw_ping_meter(r,font,font_revision,s,(SDL_FRect){x,at,width,groups->ping},
+        &view.ping,&ui->meters.ping,chrome->detail_label));
+    at+=groups->ping;
+    DRAW(block_card(r,s,pad,at,left-2*pad,groups->stats,chrome));
+    static const char *stats[]={"Strength","Intelligence","Wisdom","Dexterity","Constitution","Charisma"};
+    static const SDL_Color stat_colours[]={{207,158,81,255},{210,189,121,255},{185,154,233,255},{159,188,120,255},{174,185,182,255},{225,188,78,255}};
+    for(size_t i=0;i<SDL_arraysize(stats);++i){
+        float y=at+i*groups->stat_step;
+        DRAW(detail_caption(r,font,s,x,y,&details->attribute,(SvHudIcon)(SV_HUD_ICON_ATTR_STRENGTH+i),
+            stat_colours[i],stats[i],chrome->label));
+        stat_display_number(val,sizeof(val),v->stats[i].current,prefs.linear_stats);
+        DRAW(detail_value(r,font,s,left-x,y,&details->attribute,v->stats[i].available?val:"--",p->rows[6+i].colour));
+    }
+    at+=groups->stats;
+    bool wide_sanity=expanded&&prefs.huge[3];
+    float sanity_height=metrics.sanity-(wide_sanity?details->armour_only_frame_inset:0);
+    DRAW(block_card(r,s,pad,at,left-2*pad,sanity_height,chrome));
+    if(!wide_sanity)DRAW(draw_sanity(r,font,s,x,at,left-x,width,v,p,details,chrome->label));
+    float armour_y=at+(wide_sanity?details->armour_only_top:details->armour_top);
+    DRAW(detail_caption(r,font,s,x,armour_y,&details->armour,SV_HUD_ICON_ARMOUR,
+        (SDL_Color){184,194,189,255},"Armor",chrome->label));
+    if(v->armour.bonus)snprintf(val,sizeof(val),"%d %+d%s",v->armour.base,v->armour.bonus,v->armour.unknown?" ?":"");
+    else snprintf(val,sizeof(val),"%d%s",v->armour.base,v->armour.unknown?" ?":"");
+    DRAW(detail_value(r,font,s,left-x,armour_y,&details->armour,sv_hud_has(v,SV_HUD_ARMOUR)?val:"--",
+        p->rows[12].colour));
+    at+=metrics.sanity;
+    DRAW(block_card(r,s,pad,at,left-2*pad,metrics.resources,chrome));
+    DRAW(draw_resource_meters(r,font,font_revision,s,(SDL_FRect){x,at,width,metrics.resources},
+        v,prefs,expanded,metrics,ui));
+    at+=metrics.resources;
+    DRAW(block_card(r,s,pad,at,left-2*pad,groups->enemy,chrome));
+    const SvHudEnemyMeterUi *enemy_ui=&details->enemy_meter;
+    SDL_FRect enemy={pad+enemy_ui->inset,at+enemy_ui->top,left-2*pad-2*enemy_ui->inset,enemy_ui->height};
+    bool tracking=sv_hud_has(v,SV_HUD_MONSTER)&&v->monster.attribute;
+    if(tracking)DRAW(enemy_meter(r,s,enemy,v->monster.health,enemy_ui));
+    else DRAW(inactive_enemy(r,s,enemy,enemy_ui));
+    at+=groups->enemy;
+    DRAW(block_card(r,s,pad,at,left-2*pad,groups->speed,chrome));
+    bool no_tele=sv_hud_has(v,SV_HUD_DEPTH)&&v->depth.no_tele;
+    SDL_Color speed_colour=term_colour(no_tele?TERM_L_DARK:v->speed_boosted?TERM_L_BLUE:
+        v->speed>0?TERM_L_GREEN:v->speed<0?TERM_L_UMBER:TERM_WHITE);
+    DRAW(detail_caption(r,font,s,x,at,&details->action,SV_HUD_ICON_STATUS_SPEED,speed_colour,"Speed",chrome->secondary_label));
+    snprintf(val,sizeof(val),"%s %+d%s%s",v->speed>0?"Fast":v->speed<0?"Slow":"Normal",v->speed,
+        v->speed_boosted?" +":"",no_tele?" No-Tele":"");
+    DRAW(detail_value(r,font,s,left-x,at,&details->action,sv_hud_has(v,SV_HUD_SPEED)?val:"--",speed_colour));
+    at+=groups->speed;
+    DRAW(block_card(r,s,pad,at,left-2*pad,groups->blows,chrome));
+    SDL_Color blows_colour=term_colour(v->blows.attribute);
+    DRAW(detail_caption(r,font,s,x,at,&details->action,SV_HUD_ICON_STATUS_BPR,blows_colour,"Blows / Round",chrome->secondary_label));
+    source_text(v->blows.label,val);
+    if(!*val){
+        if(v->blows.value==255)snprintf(val,sizeof(val),"Wraith");
 #ifdef IND_WRAITH_PROB
         else if(v->blows.value==254)snprintf(val,sizeof(val),"PbTrav");
 #endif
-        else snprintf(val,sizeof(val),"%u BpR",v->blows.value);}if(sv_hud_has(v,SV_HUD_BLOWS)&&v->blows.label[0])DRAW(right_source_text(r,font,s,left-x,at+10,width-135,v->blows.label,term_colour(v->blows.attribute),12));else DRAW(right_text(r,font,s,left-x,at+10,sv_hud_has(v,SV_HUD_BLOWS)?val:"--",term_colour(v->blows.attribute),12));at+=34;
-    float tile_height=compact?22:28,tile_gap=compact?2:3,effects_pad=compact?6:8,effects_height=(compact?20:25)+3*tile_height+2*tile_gap+(compact?6:9)+extra_height;DRAW(block_card(r,s,pad,at,left-2*pad,effects_height));DRAW(text(r,font,s,pad+effects_pad,at+(compact?5:7),"STATUS EFFECTS",(SDL_Color){213,183,93,255},compact?10:11));
-    DRAW(sv_font_measure(font,"STATUS EFFECTS",compact?10:11,s,&tw,&th,false));
+        else snprintf(val,sizeof(val),"%u BpR",v->blows.value);
+    }
+    if(sv_hud_has(v,SV_HUD_BLOWS)&&v->blows.label[0])
+        DRAW(right_source_text(r,font,s,left-x,at+details->action.value_top,width-details->blows_reserve,
+            v->blows.label,blows_colour,details->action.value_size));
+    else DRAW(detail_value(r,font,s,left-x,at,&details->action,sv_hud_has(v,SV_HUD_BLOWS)?val:"--",blows_colour));
+    at+=groups->blows;
+    float tile_height=density->tile_height,tile_gap=density->tile_gap,effects_pad=density->effects_inset;
+    DRAW(block_card(r,s,pad,at,left-2*pad,metrics.effects+extra_height,chrome));
+    DRAW(text(r,font,s,pad+effects_pad,at+density->effects_title_top,"STATUS EFFECTS",chrome->heading,density->effects_title_size));
+    DRAW(sv_font_measure(font,"STATUS EFFECTS",density->effects_title_size,s,&tw,&th,false));
     bool afk=sv_hud_has(v,SV_HUD_AFK)&&v->afk;float afk_width=0;
-    if(afk){int aw,ah;DRAW(sv_font_measure(font,"AFK",11,s,&aw,&ah,false));afk_width=aw/s+8;DRAW(right_text(r,font,s,left-pad-effects_pad,at+(compact?5:7),"AFK",(SDL_Color){255,155,60,255},11));}
-    float rule_x=pad+effects_pad+tw/s+8,rule_w=SDL_max(0,left-pad-effects_pad-rule_x-afk_width);
+    if(afk){
+        int aw,ah;
+        DRAW(sv_font_measure(font,"AFK",effects->afk_size,s,&aw,&ah,false));
+        afk_width=aw/s+effects->heading_gap;
+        DRAW(right_text(r,font,s,left-pad-effects_pad,at+density->effects_title_top,"AFK",effects->afk,effects->afk_size));
+    }
+    float rule_x=pad+effects_pad+tw/s+effects->heading_gap,rule_w=SDL_max(0,left-pad-effects_pad-rule_x-afk_width);
     SDL_BlendMode rule_blend;SDL_GetRenderDrawBlendMode(r,&rule_blend);DRAW(SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND));
-    for(int i=0;i<(int)rule_w;++i)DRAW(fill(r,s,rule_x+i,at+(compact?10:13),1,1,(SDL_Color){118,95,52,(Uint8)(255*(1-i/rule_w))}));DRAW(SDL_SetRenderDrawBlendMode(r,rule_blend));at+=compact?20:25;
+    for(int i=0;i<(int)rule_w;++i){
+        SDL_Color color=chrome->effects_rule;color.a=(Uint8)(color.a*(1-i/rule_w));
+        DRAW(fill(r,s,rule_x+i,at+density->effects_rule_top,1,1,color));
+    }
+    DRAW(SDL_SetRenderDrawBlendMode(r,rule_blend));at+=density->effects_heading_height;
     const unsigned indicator_bits[]={0,1,2,3,4,5,6,7,8,9,10,19,18,20};
     const SDL_Color indicator_colours[]={{229,75,55,255},{231,237,240,255},{77,131,237,255},{154,161,156,255},{66,200,117,255},{185,109,225,255},{228,224,213,255},{231,197,75,255},{85,217,112,255},{150,159,155,255},{98,187,223,255},{81,135,232,255},{114,216,97,255},{223,135,47,255}};
     const SvHudIcon indicator_icons[]={SV_HUD_ICON_STATUS_FIRE,SV_HUD_ICON_STATUS_COLD,SV_HUD_ICON_STATUS_ELEC,SV_HUD_ICON_STATUS_ACID,SV_HUD_ICON_STATUS_POISON,SV_HUD_ICON_STATUS_MANA,SV_HUD_ICON_STATUS_ESP,SV_HUD_ICON_STATUS_BRAND,SV_HUD_ICON_STATUS_REGEN,SV_HUD_ICON_STATUS_DISPERSION,SV_HUD_ICON_STATUS_CHARM,SV_HUD_ICON_STATUS_THUNDER,SV_HUD_ICON_STATUS_PFE,SV_HUD_ICON_STATUS_CRIT,SV_HUD_ICON_STATUS_MUSHROOM,SV_HUD_ICON_STATUS_SHIELD,SV_HUD_ICON_STATUS_FOOD,SV_HUD_ICON_STATUS_ESP,SV_HUD_ICON_STATUS_CONFUSED,SV_HUD_ICON_STATUS_FEAR,SV_HUD_ICON_STATUS_POISON,SV_HUD_ICON_STATUS_REST,SV_HUD_ICON_STATUS_WOUND,SV_HUD_ICON_STATUS_STUN};
@@ -1193,9 +1881,11 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
         else if(i==14){active=false;colour=(SDL_Color){105,189,102,255};}
         else if(i==15){active=sv_hud_has(v,SV_HUD_INDICATORS)&&(v->indicators&UINT32_C(0x3f800));colour=(SDL_Color){139,141,128,255};static const SDL_Color shields[]={{231,237,240,255},{95,145,237,255},{167,119,69,255},{228,75,55,255},{231,237,240,255},{238,114,95,255},{177,110,224,255}};for(int j=0;j<7;++j)if(v->indicators&(UINT32_C(1)<<(11+j))){colour=shields[j];break;}}
         else {const SvHudCondition *condition=&p->conditions[i-16];active=condition->active;colour=condition->colour;glyph=condition->icon;severity=condition->severity;critical=condition->critical;}
-        float xx=tile_x+(i%8)*(tile_width+tile_gap),yy=at+(i/8)*(tile_height+tile_gap),icon_size=compact?15:20;
+        float xx=tile_x+(i%8)*(tile_width+tile_gap),yy=at+(i/8)*(tile_height+tile_gap);
+        float icon_size=compact?effects->compact_icon:effects->regular_icon;
         int shield=-1;if(i==15&&active){shield=0;while(shield<6&&!(v->indicators&(UINT32_C(1)<<(11+shield))))++shield;}
-        DRAW(condition_tile(r,s,xx,yy,tile_width,tile_height,colour,active,severity,critical||severity>=3,frame_phase,glyph,icon_size,shield));
+        DRAW(condition_tile(r,s,xx,yy,tile_width,tile_height,colour,active,severity,critical||severity>=3,
+            frame_phase,glyph,icon_size,shield,compact));
         if(pointer_hit(p,s,xx,yy,tile_width,tile_height)){
             bool known=i<14||i==15?sv_hud_has(v,SV_HUD_INDICATORS):i==14?false:p->conditions[i-16].available;
             const char *state=!known?"awaiting server":active?"active":"inactive";
@@ -1203,101 +1893,121 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
             if(i==16+SV_HUD_CONDITION_STUN && active)
                 state=v->stun>100?"Knocked out":v->stun>50?"Heavy stun":"Stunned";
             snprintf(tooltip,sizeof(tooltip),i==14?"%s":"%s: %s",tile_names[i],state);
-            tooltip_y=yy+tile_height+2;
+            tooltip_y=yy+tile_height+status_tip->effect_gap;
         }}
     at+=3*tile_height+2*tile_gap+effects_pad;
-    if(extra.count){DRAW(line(r,s,tile_x,at+4,left-tile_x,at+4,(SDL_Color){74,65,42,255}));DRAW(extra_draw(&extra,r,font,s,tile_x,at+11));at+=extra_height;}
-    if(expanded){int count=(prefs.huge[0]?1:0)+(prefs.huge[1]?1:0)+(prefs.huge[3]?1:0);float yy=at+8,bar_height=SDL_max(1,lh-yy-110),cw=(width-8*(count-1))/count;int column=0;
-        const int map[]={1,3,0};
-        for(int i=0;i<3;++i){int k=map[i];bool enabled=prefs.huge[k];if(!enabled)continue;int current=k==3?v->sanity.current:resources[k]->current,maximum=k==3?v->sanity.maximum:resources[k]->maximum;float xx=x+column++*(cw+8);
-            DRAW(wide_ground(r,s,xx,yy,cw,bar_height,k));DRAW(rim(r,s,xx-2,yy-2,cw+4,bar_height+4,(SDL_Color){63,68,61,255}));DRAW(rim(r,s,xx-1,yy-1,cw+2,bar_height+2,(SDL_Color){23,26,22,255}));DRAW(rim(r,s,xx,yy,cw,bar_height,(SDL_Color){113,97,62,255}));
-            bool available=k==3?sv_hud_has(v,SV_HUD_SANITY)&&v->sanity.numeric_available:resource_numeric(v,k);
-            if(available){float fraction=maximum>0?(float)current/maximum:0;fraction=SDL_clamp(fraction,0,1);SDL_Color top_colour=k==0?(SDL_Color){255,73,61,255}:k==1?(SDL_Color){57,140,255,255}:(SDL_Color){125,240,68,255};SDL_Color middle=k==0?(SDL_Color){237,17,13,255}:k==1?(SDL_Color){7,89,239,255}:(SDL_Color){55,197,35,255};SDL_Color bottom=k==0?(SDL_Color){169,7,5,255}:k==1?(SDL_Color){2,45,183,255}:(SDL_Color){19,141,22,255};HudStop stops[]={{0,top_colour},{.54,middle},{1,bottom}};int rows=(int)SDL_ceilf((bar_height-2)*fraction*s);
-                for(int band=0;band<rows;++band){float t=rows>1?(float)band/(rows-1):0;SDL_Color tint=gradient(stops,3,t);SDL_FRect stripe={(xx+1)*s,(yy+bar_height-1)*s-rows+band,(cw-2)*s,1};DRAW(SDL_SetRenderDrawColor(r,tint.r,tint.g,tint.b,255)&&SDL_RenderFillRect(r,&stripe));}
-                DRAW(wide_reflection(r,s,xx+1,yy+bar_height-1-(bar_height-2)*fraction,cw-2,(bar_height-2)*fraction));
-                if(!prefs.solid&&maximum>100)for(int tick=100;tick<maximum;tick+=100){float tick_y=yy+bar_height-(float)tick/maximum*bar_height;DRAW(line(r,s,xx+7,tick_y,xx+cw-7,tick_y,(SDL_Color){48,55,40,255}));}}
-            float badge_width=SDL_min(74,cw-8),bx=xx+(cw-badge_width)/2,by=yy+(bar_height-37)/2;
-            DRAW(wide_badge(r,s,bx,by,badge_width,37));integer(val,sizeof(val),current);DRAW(sv_font_measure(font,available?val:"--",13,s,&tw,&th,false));DRAW(text(r,font,s,xx+(cw-tw/s)/2,by+5,available?val:"--",available?(SDL_Color){255,253,243,255}:muted,13));integer(other,sizeof(other),maximum);snprintf(val,sizeof(val),"/ %s",other);DRAW(sv_font_measure(font,available?val:"",8,s,&tw,&th,false));DRAW(text(r,font,s,xx+(cw-tw/s)/2,by+24,available?val:"",(SDL_Color){170,169,159,255},8));
-            if(prefs.graphics&&enabled)DRAW(rim(r,s,xx-2,yy-2,cw+4,bar_height+4,gold));}
+    if(extra.count){
+        DRAW(line(r,s,tile_x,at+effects->extra_rule_top,left-tile_x,at+effects->extra_rule_top,effects->extra_rule));
+        DRAW(extra_draw(&extra,r,font,s,tile_x,at+effects->extra_top,effects));
+        at+=extra_height;
+    }
+    if(expanded){
+        const SvHudExpandedMetersUi *expanded_ui=&ui->meters.expanded;
+        float y=at+expanded_ui->top;
+        float height=SDL_max(1,lh-y-shortcuts->tray_height-expanded_ui->bottom);
+        DRAW(draw_expanded_meters(r,font,s,(SDL_FRect){x,y,width,height},v,prefs,&ui->meters));
     }
     if(prefs.huge[4]&&p->conditions[SV_HUD_CONDITION_STUN].active)
         DRAW(rim(r,s,5,5,left-10,lh-10,v->stun>100?red:gold));
-    float shortcut_width=(left-22)/3,shortcut_x=7+shortcut_width+4,shortcut_y=lh-49;
-    DRAW(card(r,s,1,lh-101,left-2,100));p->shortcut=(SDL_FRect){shortcut_x*s,shortcut_y*s,shortcut_width*s,42*s};
-    bool shortcut_hover=controls_available&&!p->character_open&&pointer_hit(p,s,shortcut_x,shortcut_y,shortcut_width,42);
-    DRAW(fill(r,s,shortcut_x,shortcut_y,shortcut_width,42,shortcut_hover?(SDL_Color){38,33,21,255}:(SDL_Color){11,14,12,255}));DRAW(rim(r,s,shortcut_x,shortcut_y,shortcut_width,42,shortcut_hover?(SDL_Color){223,189,99,255}:(SDL_Color){103,85,47,255}));DRAW(icon(r,s,shortcut_x+(shortcut_width-20)/2,shortcut_y+9,20,SV_HUD_ICON_CHARACTER,shortcut_hover?(SDL_Color){240,219,157,255}:(SDL_Color){185,183,170,255}));DRAW(text(r,font,s,shortcut_x+shortcut_width-8,shortcut_y+31,"C",(SDL_Color){212,183,88,255},8));
-    if(tooltip[0]&&!p->character_open){DRAW(sv_font_measure(font,tooltip,11,s,&tw,&th,false));float ty=tooltip_y;if(ty+30>lh)ty=lh-30;DRAW(forged(r,s,left+6,ty,tw/s+20,28));DRAW(text(r,font,s,left+16,ty+7,tooltip,ink,11));}
-    DRAW(rim(r,s,left+3,3,lw-left-7,lh-6,(SDL_Color){74,62,37,255}));
+    DRAW(card(r,s,shortcuts->tray_inset,lh-shortcuts->tray_height-shortcuts->tray_inset,
+        left-2*shortcuts->tray_inset,shortcuts->tray_height,chrome));
+    p->shortcuts=shortcut_layout(shortcuts,left,lh,s);
+    SDL_FPoint pointer={p->pointer_x,p->pointer_y};
+    bool shortcut_hover=controls_available&&!p->character_open&&p->pointer_known&&
+        SDL_PointInRectFloat(&pointer,&p->shortcuts.character);
+    DRAW(sv_hud_shortcut_draw(r,font,p->shortcuts.character,s,SV_HUD_SHORTCUT_CHARACTER,shortcut_hover,shortcuts));
+    if(tooltip[0]&&!p->character_open)
+        DRAW(status_tooltip(r,font,s,left,lh,tooltip_y,tooltip,status_tip,dialogs->frame.rims));
+    float well=ui->map.well_inset;
+    DRAW(rim(r,s,left+well,well,SDL_max(1.f,lw-left-2*well-1),SDL_max(1.f,lh-2*well),chrome->map_well));
     if(!prefs.small) {
-        float right_width=p->right_width*display_scale, right_x=w-right_width;
-        p->sidebar=sv_sidebar_layout((SDL_FRect){right_x,0,right_width,h},primary_scale,
+        float right_width=p->right_extent, right_x=w-right_width;
+        p->sidebar=sidebar_layout((SDL_FRect){right_x,0,right_width,h},primary_scale,
             prefs.widget_visibility&(1u<<SV_WIDGET_MESSAGES),
             prefs.widget_visibility&(1u<<SV_WIDGET_INVENTORY),
             prefs.widget_visibility&(1u<<SV_WIDGET_EQUIPMENT),
             prefs.widget_visibility&(1u<<SV_WIDGET_BAGS)?prefs.bags_height:0,
-            prefs.widget_visibility&(1u<<SV_WIDGET_CHARACTER));
+            prefs.widget_visibility&(1u<<SV_WIDGET_CHARACTER),&config->item_widgets,&ui->sidebar);
         p->messages=p->sidebar.messages;
         p->widget=p->sidebar.character;
-        DRAW(forged(r,s,right_x/s,0,right_width/s,lh));
-        if(p->widget.w>0 && p->widget.h>0) {
-            SDL_FRect widget=p->widget;
-            float x=widget.x/primary_scale, y=widget.y/primary_scale;
-            float width=widget.w/primary_scale, height=widget.h/primary_scale;
-            DRAW(sv_hud_widget_surface(r,widget,primary_scale));
-            if(height>=32) {
-                p->scale=primary_scale;
-                DRAW(character_head(p,r,font,primary_scale,x+1,y+1,width-2,false,controls_available&&!p->character_open));
-                DRAW(character_content(p,r,font,view,x+1,y+31,width-2,SDL_max(1,height-32),false,&p->widget_scroll));
+        DRAW(forged_frame(r,s,right_x/s,0,right_width/s,lh,chrome->panel_rim));
+        if (p->widget.w > 0 && p->widget.h > 0) {
+            SDL_FRect widget = p->widget;
+            SDL_FRect logical = {widget.x/primary_scale,widget.y/primary_scale,
+                widget.w/primary_scale,widget.h/primary_scale};
+            DRAW(sv_hud_widget_surface(r,widget,primary_scale,chrome));
+            p->character_widget = character_layout(logical,character_ui,false);
+            if (p->character_widget.panel.w > 0) {
+                p->scale = primary_scale;
+                DRAW(character_head(p,r,font,&p->character_widget,character_ui,false,
+                    controls_available&&!p->character_open));
+                DRAW(character_content(p,r,font,view,p->character_widget.body,false,&p->widget_scroll,
+                    character_ui,&details->location));
             }
         }
     }
     left=left*s/primary_scale;s=primary_scale;p->scale=s;lw=w/s;lh=h/s;
     /* Permanent feeds belong to the live scene below Character's backdrop. */
     if(foreground)DRAW(foreground(foreground_context,view));
-    if(p->character_open&&!view.target_interaction.active&&!view.request.pending&&!view.paused&&!view.quantity_active&&!view.temporary.store_open&&!view.temporary.document_open){float available=lw-left-28,modal_width=SDL_min(918,lw*.54f);if(modal_width>available)modal_width=available;float base_height=SDL_clamp(lh*.6578f,300,lh-28),modal_height=p->character_page==SV_HUD_CHARACTER_RESISTS?SDL_min(387.359375f,lh-28):base_height,px=SDL_max(left+14,(lw-modal_width)/2),py=SDL_min((lh-base_height)/2,lh-14-modal_height);p->primary=(SDL_FRect){px,py,modal_width,modal_height};
-        DRAW(modal_backdrop(r,w,h));
-        DRAW(forged(r,s,px,py,modal_width,modal_height));DRAW(rim(r,s,px,py,modal_width,modal_height,(SDL_Color){154,123,61,255}));DRAW(rim(r,s,px+2,py+2,modal_width-4,modal_height-4,(SDL_Color){9,12,9,255}));DRAW(rim(r,s,px+3,py+3,modal_width-6,modal_height-6,(SDL_Color){99,105,95,255}));
-        DRAW(character_panel(r,s,px+1,py+39,modal_width-2,modal_height-40));DRAW(character_head(p,r,font,s,px+1,py+1,modal_width-2,true,controls_available));DRAW(character_content(p,r,font,view,px+1,py+39,modal_width-2,modal_height-40,true,&p->scroll));if(p->dump_notice){float nw=SDL_min(440,modal_width),ny=SDL_max(0,py-31);DRAW(forged(r,s,px+modal_width-nw,ny,nw,28));DRAW(text(r,font,s,px+modal_width-nw+9,ny+8,"DUMP unavailable: character export is not implemented",muted,10));}}
+    if (p->character_open && !view.target_interaction.active && !view.request.pending && !view.paused &&
+        !view.quantity_active && !view.temporary.store_open && !view.temporary.document_open) {
+        SDL_FRect bounds = character_primary_bounds(&character_ui->layout,lw,lh,left,
+            p->character_page==SV_HUD_CHARACTER_RESISTS);
+        p->character_primary = character_layout(bounds,character_ui,true);
+        const SvHudCharacterLayout *layout = &p->character_primary;
+        if (layout->panel.w > 0) {
+            DRAW(modal_backdrop(r,w,h,character_ui->backdrop));
+            DRAW(forged_frame(r,s,bounds.x,bounds.y,bounds.w,bounds.h,character_ui->rims));
+            DRAW(character_panel(r,s,layout->body,character_ui->body_fill));
+            DRAW(character_head(p,r,font,layout,character_ui,true,controls_available));
+            DRAW(character_content(p,r,font,view,layout->body,true,&p->scroll,character_ui,&details->location));
+            if (p->dump_notice) {
+                SDL_FRect notice = layout->notice;
+                DRAW(forged_frame(r,s,notice.x,notice.y,notice.w,notice.h,dialogs->frame.rims));
+                DRAW(character_fill(r,s,notice,character_ui->notice.background));
+                if (character_ui->notice.border.a)
+                    DRAW(sv_ui_outline(r,character_pixels(notice,s),character_ui->notice.border));
+                DRAW(clipped_text(r,font,s,notice.x+character_ui->notice_inset,
+                    notice.y+character_ui->notice_top,SDL_max(1,notice.w-2*character_ui->notice_inset),
+                    "DUMP unavailable: character export is not implemented",
+                    character_ui->notice.text,character_ui->notice_size));
+            }
+        }
+    }
     /* An open overview already dimmed this same live scene. Suspended
      * Character is not drawn behind a server-owned dialog. */
-    if(!view.map_interaction.overview&&(view.request.pending||
-        view.temporary.store_open||view.temporary.document_open))DRAW(modal_backdrop(r,w,h));
+    if(!view.map_interaction.overview&&(view.request.pending||view.temporary.store_open||view.temporary.document_open))
+        DRAW(modal_backdrop(r,w,h,view.request.pending?dialogs->request.backdrop:
+            view.temporary.store_open?store->backdrop:documents->backdrop));
     p->store=(SDL_FRect){0};
     if(view.temporary.store_open){
-        float py=70;
-        p->store=(SDL_FRect){(left+24)*s,py*s,(lw-left-36)*s,126*s};
-        char title[SV_STATUS_TEXT];source_text(view.temporary.store_text,title);
-        DRAW(forged(r,s,left+24,py,lw-left-36,126));
-        DRAW(text(r,font,s,left+38,py+12,"STORE",gold,14));
-        DRAW(clipped_text(r,font,s,left+38,py+40,lw-left-66,title,ink,12));
-        const char *hint=view.temporary.sell_pending?"Sale is not confirmed. Esc or N: decline.":"Store actions are not available yet. Esc: leave store.";
-        DRAW(clipped_text(r,font,s,left+38,py+75,lw-left-66,hint,muted,11));
+        float scale=s;
+        if(store->width){
+            float margin=2*store->margin;
+            scale=SDL_min(s,SDL_min(w/(store->width+margin),h/(store->height+margin)));
+            float bw=store->width*scale,bh=store->height*scale;
+            p->store=(SDL_FRect){(w-bw)/2,(h-bh)/2,bw,bh};
+        }else{
+            float x=left+store->left_margin;
+            float y=SDL_min(store->top,SDL_max(0,lh-store->height));
+            p->store=(SDL_FRect){x*s,y*s,SDL_max(0,lw-x-store->right_margin)*s,SDL_min(lh,store->height)*s};
+        }
+        DRAW(draw_store(r,font,p->store,scale,&view.temporary,store));
     }
     if(view.document) {
-        float safe_margin=12*display_scale;
+        float safe_margin=documents->safe_margin*display_scale;
         float safe_left=sv_document_dismiss_on_press(view.document)?safe_margin:left*s+safe_margin;
         SDL_FRect safe={safe_left,safe_margin,w-safe_left-safe_margin,h-2*safe_margin};
-        DRAW(sv_document_draw(&p->document,r,font,font_revision,view,safe,primary_scale));
+        DRAW(sv_document_draw(&p->document,r,font,font_revision,view,safe,primary_scale,documents,&dialogs->frame));
     }else p->document.valid=false;
-    if(view.request.pending)DRAW(request_child(p,r,font,view,primary_scale,w,h));
+    if(view.request.pending)DRAW(request_child(p,r,font,view,primary_scale,w,h,dialogs));
     else p->request.valid=false;
-    /* Match the currently available Character click regions. Overlays that
-     * own input must not advertise the controls behind them as interactive. */
-    if(controls_available) {
-        if(p->character_open) {
-            float rx=p->primary.x+1,ry=p->primary.y+1,rw=p->primary.w-2;
-            float tw=character_tab_width(rw);
-            sv_cursor_interactive(r,(SDL_FRect){(rx+rw-96-3*tw)*p->scale,ry*p->scale,3*tw*p->scale,38*p->scale});
-            sv_cursor_interactive(r,(SDL_FRect){(rx+rw-38)*p->scale,ry*p->scale,38*p->scale,38*p->scale});
-            /* DUMP currently explains its unavailability instead of exporting. */
-            sv_cursor_unavailable(r,(SDL_FRect){(rx+rw-96)*p->scale,ry*p->scale,58*p->scale,38*p->scale});
+    if (controls_available) {
+        if (p->character_open) {
+            character_cursor(r,&p->character_primary,p->scale,true);
         } else {
-            sv_cursor_interactive(r,p->shortcut);
-            SDL_FRect header=p->widget;
-            if(header.h>=32*p->scale) {
-                header.h=30*p->scale;
-                sv_cursor_interactive(r,header);
-            }
+            sv_cursor_interactive(r,p->shortcuts.character);
+            character_cursor(r,&p->character_widget,p->scale,false);
         }
     }
 #undef DRAW
@@ -1306,7 +2016,9 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
 bool sv_hud_draw_scene(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float scale,uint64_t revision,SvHudBackground background,void *context)
 {
     prefs.widget_visibility=(1u<<SV_WIDGET_MESSAGES)|(1u<<SV_WIDGET_CHARACTER);
-    return sv_hud_draw_scene_layered(p,r,font,view,prefs,scale,revision,background,context,NULL,NULL);
+    const SvWidgetSettingsConfig *defaults=sv_widget_settings_config_builtin(NULL,0);
+    return defaults&&sv_hud_draw_scene_layered(p,r,font,view,prefs,scale,revision,background,context,
+        NULL,NULL,defaults);
 }
 bool sv_hud_draw(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,SvAppView view,SvHudPreferences prefs,float scale,uint64_t revision)
 { return sv_hud_draw_scene(p,r,font,view,prefs,scale,revision,NULL,NULL); }
@@ -1347,7 +2059,7 @@ bool sv_hud_request_event(SvHudPresentation *p,SvApp *app,SDL_Renderer *renderer
         sv_app_key(app,view.generation,view.request.sequence,'n'):
         sv_app_key(app,view.generation,view.request.sequence,27);
     else if(layout->editable&&request_hit(layout->editor,x,y)){
-        size_t at=layout->first+(size_t)SDL_max(0,(int)SDL_floorf((x-layout->editor.x-8*layout->scale)/layout->cell_width+.5f));
+        size_t at=layout->first+(size_t)SDL_max(0,(int)SDL_floorf((x-layout->editor_text_x)/layout->cell_width+.5f));
         at=SDL_min(at,view.request_draft.length);
         r=sv_app_request_edit(app,view.generation,view.request.sequence,SV_EDIT_HOME);
         for(size_t i=0;r==SV_OK&&i<at;++i)r=sv_app_request_edit(app,view.generation,view.request.sequence,SV_EDIT_RIGHT);
@@ -1380,26 +2092,38 @@ bool sv_hud_event(SvHudPresentation *p,SvAppView view,const SDL_Event *event)
             return true;
         }
     }
-    if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN){SDL_Window *window=SDL_GetWindowFromID(event->button.windowID);float density=window?SDL_GetWindowPixelDensity(window):1;float x=event->button.x*density,y=event->button.y*density;SDL_FRect b=p->shortcut;
-        if(p->character_open&&p->primary.w>0&&!request_hit(p->primary,x/p->scale,y/p->scale)){
-            p->character_open=false;p->dump_notice=false;return true;
+    if (event->type==SDL_EVENT_MOUSE_BUTTON_DOWN) {
+        SDL_Window *window = SDL_GetWindowFromID(event->button.windowID);
+        float density = window ? SDL_GetWindowPixelDensity(window) : 1;
+        float x = event->button.x*density, y = event->button.y*density;
+        SDL_FPoint point = {x/p->scale,y/p->scale};
+        const SvHudCharacterLayout *layout = p->character_open ? &p->character_primary : &p->character_widget;
+        if (p->character_open && layout->panel.w > 0 && !SDL_PointInRectFloat(&point,&layout->panel)) {
+            p->character_open=false;
+            p->dump_notice=false;
+            return true;
         }
-        if(event->button.button!=SDL_BUTTON_LEFT)return p->character_open;
-        if(p->character_open){float px=x/p->scale,py=y/p->scale,rx=p->primary.x+1,ry=p->primary.y+1,rw=p->primary.w-2;
-            if(px>=rx&&px<rx+rw&&py>=ry&&py<ry+38){
-                if(px>=rx+rw-38){p->character_open=false;p->dump_notice=false;return true;}
-                if(px>=rx+rw-96){p->dump_notice=true;return true;}
-                float tw=character_tab_width(rw),tx=rx+rw-96-3*tw;
-                if(px>=tx){int page=(int)((px-tx)/tw);if(page<SV_HUD_CHARACTER_COUNT)character_select(p,(SvHudCharacterPage)page);return true;}
+        if (event->button.button!=SDL_BUTTON_LEFT) return p->character_open;
+        for (int i = 0; i < SV_HUD_CHARACTER_COUNT; ++i) {
+            if (SDL_PointInRectFloat(&point,&layout->tabs[i])) {
+                character_select(p,!p->character_open && i==SV_HUD_CHARACTER_PROFILE ?
+                    p->summary_page : (SvHudCharacterPage)i);
+                return true;
             }
-
-        }else{
-            if(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){p->character_open=true;return true;}
-            b=p->widget;
-            if(b.h>=32*p->scale&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+30*p->scale){float rx=b.x+b.w-152*p->scale;
-                if(x>=rx){character_select(p,x<rx+98*p->scale?p->summary_page:SV_HUD_CHARACTER_RESISTS);return true;}
-                p->character_open=true;return true;
+        }
+        if (p->character_open) {
+            if (SDL_PointInRectFloat(&point,&layout->close)) {
+                p->character_open=false;
+                p->dump_notice=false;
+                return true;
             }
+            if (SDL_PointInRectFloat(&point,&layout->dump)) {
+                p->dump_notice=true;
+                return true;
+            }
+        } else if (request_hit(p->shortcuts.character,x,y) || SDL_PointInRectFloat(&point,&layout->title)) {
+            p->character_open=true;
+            return true;
         }
     }
     /* A primary owns ordinary input; no UI click becomes a game command. */

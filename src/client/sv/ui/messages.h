@@ -1,7 +1,8 @@
 #ifndef SV_MESSAGES_UI_H
 #define SV_MESSAGES_UI_H
 #include "ui/hud.h"
-#include "messages/history.h"
+#include "ui/messages-config.h"
+#include "ui/hud-config.h"
 typedef struct SvMessagesUi SvMessagesUi;
 typedef struct {
     SDL_FRect panel, filters[SV_MESSAGES_KIND_COUNT], history, close, find, mark, regex, query, latest;
@@ -11,12 +12,13 @@ typedef struct {
     size_t unread, panel_age;
     SvMessageKind panel_kind;
     bool open, editing, suspended;
+    SDL_FRect panel_title;
 } SvMessagesLayout;
-SvMessagesUi *sv_messages_ui_create(void);
+SvMessagesUi *sv_messages_ui_create(const SvMessagesUiConfig *);
 void sv_messages_ui_destroy(SvMessagesUi *);
 void sv_messages_ui_reset(SvMessagesUi *);
 bool sv_messages_ui_draw(SvMessagesUi *,SvApp *,SDL_Renderer *,SvFont *,SvAppView,
-                         SDL_FRect panel,SDL_FRect topline,float scale,bool obscured);
+                         SDL_FRect panel,SDL_FRect topline,float scale,bool obscured,const SvHudChromeUi *);
 /* SvRecall.open/query are explicit native input owners. This recipient runs
  * before overview/HUD/gameplay routing when Character is closed, consumes all history/query gestures,
  * and suspends for server request/pause while retaining the live parent. */

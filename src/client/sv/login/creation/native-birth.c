@@ -1,7 +1,8 @@
 #include "login/creation/native-birth.h"
 #include "login/creation/birth.h"
 #include "login/ui/pregame-events.h"
-#include "login/ui/login-layout.h"
+#include "login/ui/character-creation-layout.h"
+#include "ui/widget-settings-config.h"
 
 static bool letter_key(SDL_Keycode key)
 {
@@ -153,11 +154,12 @@ static int highlighted_position(const SvBirth *b)
         if(sv_birth_choice_id(&v,i)==sv_birth_highlight(&v))return (int)i;
     return -1;
 }
-void sv_birth_viewport_sync(SvBirthViewport *v,const SvBirth *b,int height)
+void sv_birth_viewport_sync(SvBirthViewport *v,const SvBirth *b,float height)
 {
-    if(!v || !b)return;
+    if(!v || !b || !v->ui)return;
     if(v->logical_width<=0)v->logical_width=1280;
-    SvBirthLayout l=sv_birth_layout(v->logical_width,height,b->owner);
+    SvBirthLayout l=sv_birth_layout(&v->ui->login_shell,&v->ui->character_creation.layout,
+        v->logical_width,height,b->owner);
     unsigned rows=l.rows*l.columns;
     SvBirthView view;sv_birth_view_prepare(&view,b);
     int identity=sv_birth_highlight(&view);
@@ -287,9 +289,11 @@ SvBirthInputResult sv_native_birth_event(SvBirth *birth, uint64_t generation,
         sv_birth_viewport_sync(viewport,birth,event->window.data2);
         return SV_BIRTH_INPUT_IGNORED;
     }
-    if(viewport && (event->type==SDL_EVENT_MOUSE_BUTTON_DOWN ||
+    if(viewport && viewport->ui && (event->type==SDL_EVENT_MOUSE_BUTTON_DOWN ||
         event->type==SDL_EVENT_MOUSE_MOTION || event->type==SDL_EVENT_MOUSE_WHEEL)) {
-        SvBirthLayout l=sv_birth_layout(viewport->logical_width,viewport->logical_height,birth->owner);
+        const SvCreationLayoutUi *ui=&viewport->ui->character_creation.layout;
+        SvBirthLayout l=sv_birth_layout(&viewport->ui->login_shell,ui,
+            viewport->logical_width,viewport->logical_height,birth->owner);
         float x=event->type==SDL_EVENT_MOUSE_MOTION?event->motion.x:
             event->type==SDL_EVENT_MOUSE_WHEEL?event->wheel.mouse_x:event->button.x;
         float y=event->type==SDL_EVENT_MOUSE_MOTION?event->motion.y:
@@ -324,7 +328,7 @@ SvBirthInputResult sv_native_birth_event(SvBirth *birth, uint64_t generation,
             viewport->hover=hit;
             if(viewport->held_direction) {
                 SvLoginRect held=sv_birth_choice_rect(l,(unsigned)viewport->held_stat,viewport->first);
-                SvLoginRect button=viewport->held_direction>0?sv_birth_stat_plus(held):sv_birth_stat_minus(held);
+                SvLoginRect button=sv_birth_stat_button(ui,held,viewport->held_direction>0);
                 if(!sv_login_contains(button,x,y))sv_native_birth_release(viewport);
             }
             return SV_BIRTH_INPUT_IGNORED;
@@ -344,9 +348,9 @@ SvBirthInputResult sv_native_birth_event(SvBirth *birth, uint64_t generation,
         SvBirthInputResult selected=apply(birth,generation,viewport,select_position(birth,(unsigned)hit),false,true);
         viewport->focus=0;
         if(birth->owner==SV_BIRTH_STATS && birth->stats_point_buy) {
-            if(sv_login_contains(sv_birth_stat_minus(row),x,y))
+            if(sv_login_contains(sv_birth_stat_button(ui,row,false),x,y))
                 return !v.stat_can_decrease[sv_birth_choice_id(&v,(unsigned)hit)]?SV_BIRTH_INPUT_IGNORED:hold_stat(birth,generation,viewport,-1);
-            if(sv_login_contains(sv_birth_stat_plus(row),x,y))
+            if(sv_login_contains(sv_birth_stat_button(ui,row,true),x,y))
                 return !v.stat_can_increase[sv_birth_choice_id(&v,(unsigned)hit)]?SV_BIRTH_INPUT_IGNORED:hold_stat(birth,generation,viewport,1);
         }
         if(selected!=SV_BIRTH_INPUT_IGNORED && event->button.clicks>=2)

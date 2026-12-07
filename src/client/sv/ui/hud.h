@@ -7,6 +7,8 @@
 #include "ui/document.h"
 #include "ui/hud-icons.h"
 #include "ui/sidebar-items.h"
+#include "ui/gameplay-dialogs-config.h"
+#include "ui/hud-config.h"
 #define SV_HUD_ROWS 96
 #define SV_HUD_ROW_TEXT 256
 typedef struct {
@@ -54,13 +56,16 @@ typedef struct {
     SDL_FRect window, editor, accept, cancel;
     int cell_width, cell_height;
     size_t first;
-    float scale;
+    float editor_text_x;
 } SvHudRequestLayout;
+typedef struct {
+    SDL_FRect panel, header, body, title, tabs[SV_HUD_CHARACTER_COUNT], dump, close, notice;
+} SvHudCharacterLayout;
 typedef struct {
     uint64_t generation, revision, movement_revision, redraw_revision;
     bool valid, character_open, pointer_known, widths_selected;
     int left_width, right_width;
-    float left_scale, left_content_height;
+    float left_scale, left_content_height, initial_width_factor, left_extent, right_extent;
     SvHudCondition conditions[SV_HUD_CONDITION_COUNT];
     /* Derived outputs consumed by the ordinary HUD and Character rows. */
     int encumbrance_slots[12], sanity_bar_segments;
@@ -78,7 +83,9 @@ typedef struct {
     SvHudPreferences preferences;
     SvHudRow rows[SV_HUD_ROWS];
     size_t row_count;
-    SDL_FRect shortcut, primary, widget, messages;
+    SDL_FRect widget, messages;
+    SvHudCharacterLayout character_primary, character_widget;
+    SvHudShortcutLayout shortcuts;
     SvSidebarLayout sidebar;
     SvHudRequestLayout request;
     SDL_FRect store;
@@ -87,7 +94,7 @@ typedef struct {
 SvHudPreferences sv_hud_preferences(const SvSettingsConfig *, const SvSettingsOptions *);
 SvHudLocation sv_hud_location(const SvHud *, bool depth_in_feet);
 bool sv_hud_draw_map_location(SDL_Renderer *, SvFont *, SDL_FRect footer, float scale,
-    const SvHudLocation *);
+    const SvHudLocation *, int inset, const SvHudLocationTextUi *);
 /* Pure derived presentation: holds copies, never takes effects or sends commands. */
 bool sv_hud_prepare(SvHudPresentation *, SvAppView, SvHudPreferences,
     int width, int height, float display_scale, uint64_t font_revision);
@@ -101,14 +108,20 @@ bool sv_hud_draw_scene(SvHudPresentation *, SDL_Renderer *, SvFont *, SvAppView,
     SvHudPreferences, float display_scale, uint64_t font_revision,
     SvHudBackground background, void *context);
 /* Live foreground layers after HUD, below Character's backdrop and server dialogs. */
+struct SvWidgetSettingsConfig;
 bool sv_hud_draw_scene_layered(SvHudPresentation *,SDL_Renderer *,SvFont *,SvAppView,
     SvHudPreferences,float display_scale,uint64_t font_revision,
-    SvHudBackground,void *,SvHudForeground,void *);
+    SvHudBackground,void *,SvHudForeground,void *,const struct SvWidgetSettingsConfig *);
 /* Existing forged theme for another native primary surface; area is output pixels. */
-bool sv_hud_surface(SDL_Renderer *, SDL_FRect area, float output_scale);
-bool sv_hud_modal_frame(SDL_Renderer *, SDL_FRect area, float scale, float header_height);
+bool sv_hud_surface_with_rim(SDL_Renderer *, SDL_FRect area, float output_scale, const SDL_Color rims[3]);
+bool sv_hud_dialog_frame(SDL_Renderer *, SDL_FRect area, float scale, float header_height,
+    const SvDialogFrameUi *);
 /* Inset widget material used by Character and the permanent message feed. */
-bool sv_hud_widget_surface(SDL_Renderer *,SDL_FRect area,float output_scale);
+bool sv_hud_widget_surface(SDL_Renderer *,SDL_FRect area,float output_scale,const SvHudChromeUi *);
+bool sv_hud_shortcut_draw(SDL_Renderer *, SvFont *, SDL_FRect, float scale, SvHudShortcut,
+    bool hover, const SvHudShortcutsUi *);
+bool sv_hud_shortcut_tooltip(SDL_Renderer *, SvFont *, SDL_FRect anchor, float scale, SvHudShortcut,
+    const SvHudShortcutTooltipUi *);
 /* Caller routes events here only in ordinary game input. Pending requests retain ownership. */
 bool sv_hud_event(SvHudPresentation *, SvAppView, const SDL_Event *);
 /* Pointer actions use the same production interaction as native keyboard

@@ -4,15 +4,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+enum { ATLAS_SIDE = 16, ATLAS_COUNT = ATLAS_SIDE * ATLAS_SIDE };
+
 struct SvFontEditor {
     SvFontSelection *selection;
     const SvMapFont *map;
+    const SvFontEditorUi *ui;
     SvSettingsConfig opening,edited,disk;
     SvFilePath destination;
     char user[SV_FILE_PATH],library[SV_FILE_PATH],fields[2][1024],message[256];
     bool open;int field;SvFontRole role;
     SDL_Renderer *renderer;
-    SDL_Texture *glyphs[256],*tile,*raw;
+    SDL_Texture *glyphs[ATLAS_COUNT],*tile,*raw;
     SDL_Surface *source;
     int cw,ch,source_w,source_h,source_x,source_y;
     unsigned generation;
@@ -30,18 +34,18 @@ struct SvFontEditor {
 };
 static void clear_cache(SvFontEditor *e)
 {
-    for (unsigned i=0;i<256;++i) { SDL_DestroyTexture(e->glyphs[i]);e->glyphs[i]=NULL; }
+    for (unsigned i=0;i<SDL_arraysize(e->glyphs);++i) { SDL_DestroyTexture(e->glyphs[i]);e->glyphs[i]=NULL; }
     SDL_DestroyTexture(e->tile);SDL_DestroyTexture(e->raw);e->tile=e->raw=NULL;
     e->generation=0;
     sv_map_renderer_reset(e->map_renderer);
     if(e->graphics)sv_graphics_reset_renderer(*e->graphics);
 }
 SvFontEditor *sv_font_editor_create(SvFontSelection *s,const char *user,const char *library,
-    const SvSettingsConfig *config,const SvMapFont *map)
+    const SvSettingsConfig *config,const SvMapFont *map,const SvFontEditorUi *ui)
 {
-    if (!s || !user || !library || strlen(user)>=SV_FILE_PATH || strlen(library)>=SV_FILE_PATH) return NULL;
+    if (!s || !ui || !user || !library || strlen(user)>=SV_FILE_PATH || strlen(library)>=SV_FILE_PATH) return NULL;
     SvFontEditor *e=calloc(1,sizeof(*e));if(!e)return NULL;
-    e->selection=s;e->map=map;e->opening=*config;e->edited=*config;
+    e->selection=s;e->map=map;e->ui=ui;e->opening=*config;e->edited=*config;
     e->opening.records=e->opening.records_tail=e->edited.records=e->edited.records_tail=NULL;
     strcpy(e->user,user);strcpy(e->library,library);
     if(!sv_file_path(&e->destination,user,"sv/tomenet.cfg",SV_FILE_PROFILE)){free(e);return NULL;}
@@ -225,7 +229,7 @@ static bool prepare(SvFontEditor *e,SDL_Renderer *renderer,int width,int height)
     SvFontMetrics metrics;
     if(!sv_font_metrics(font,&metrics))return false;
     SDL_Color white={255,255,255,255};
-    for(unsigned i=0;i<256;++i) {
+    for(unsigned i=0;i<SDL_arraysize(e->glyphs);++i) {
         SDL_Surface *surface=sv_font_render_glyph(font,i,metrics.pcf?metrics.width:width,
             metrics.pcf?metrics.height:height,white,NULL);
         if(!surface)return false;
@@ -321,43 +325,90 @@ static bool composition(SvFontEditor *e,SDL_Renderer *renderer,SDL_FRect area,fl
         sv_font_selection_generation(e->selection,SV_FONT_MAP),
         sv_resource_filter(e->edited.pcf_filter,SV_RESOURCE_NEAREST),e->edited.palette,&provider);
 }
+static bool draw_form(const SvFontEditor *e, SDL_Renderer *renderer, SvFont *font,
+    SDL_FRect row, float scale)
+{
+    const SvFontEditorUi *ui = e->ui;
+    char line[sizeof(e->fields[0]) + 32];
+    snprintf(line, sizeof(line), "Fonts: %s   F7 role | Tab field | Enter preview | Ctrl+S Save | Esc Cancel",
+        e->role == SV_FONT_TEXT ? "Text" : "Map");
+    if (!sv_ui_label_top(renderer, font, row, line, ui->text_size, scale, ui->frame.text))
+        return false;
+    static const char *const labels[] = {"Font", "Profile"};
+    for (int i = 0; i < (int)SDL_arraysize(labels); ++i) {
+        row.y += row.h;
+        bool focused = e->field == i;
+        const SvUiPaint *paint = sv_ui_control_paint(&ui->field, true, false, focused);
+        if (!sv_ui_box(renderer, row, paint->background, paint->border)) return false;
+        snprintf(line, sizeof(line), "%c %s: %s", focused ? '>' : ' ', labels[i], e->fields[i]);
+        sv_ui_label_top(renderer, font, row, line, ui->text_size, scale, paint->text);
+    }
+    row.y += row.h;
+    snprintf(line, sizeof(line), "Effective: %s", sv_font_resource(sv_font_selection_font(e->selection, e->role)));
+    sv_ui_label_top(renderer, font, row, line, ui->text_size, scale, ui->frame.text);
+    row.y += row.h;
+    snprintf(line, sizeof(line), "F8 PCF: %s | F9 graphics: %s | F10 outline: %d%s",
+        e->edited.pcf_filter, e->edited.graphics_filter, e->edited.graphics_force_outline,
+        !strcmp(e->edited.pcf_filter, "pixelart") || !strcmp(e->edited.graphics_filter, "pixelart") ?
+            " (effective Nearest on CPU)" : "");
+    sv_ui_label_top(renderer, font, row, line, ui->text_size, scale, ui->frame.text);
+    row.y += row.h;
+    if (*e->message) {
+        if (!sv_ui_box(renderer, row, ui->status.background, ui->status.border)) return false;
+        sv_ui_label_top(renderer, font, row, e->message, ui->text_size, scale, ui->status.text);
+    }
+    row.y += row.h;
+    sv_ui_label_top(renderer, font, row, e->role == SV_FONT_TEXT ? "Text font glyph preview" :
+        "Map glyphs and current font-PRF definitions; tile / raw resource preview",
+        ui->text_size, scale, ui->preview.text);
+    return true;
+}
+
 bool sv_font_editor_draw(SvFontEditor *e,SDL_Renderer *renderer)
 {
     if(!e || !e->open)return false;
     sv_cursor_begin(renderer);sv_cursor_end(renderer);
     SvFont *text=sv_font_selection_font(e->selection,SV_FONT_TEXT);
+    const SvFontEditorUi *ui=e->ui;
     int w,h;if(!SDL_GetCurrentRenderOutputSize(renderer,&w,&h))return false;
     float scale=SDL_GetWindowDisplayScale(SDL_GetRenderWindow(renderer));if(scale<=0)scale=1;
-    SDL_SetRenderDrawColor(renderer,16,20,28,255);SDL_RenderClear(renderer);
-    const SDL_Color ink={235,225,195,255};char line[2300];
-    const char *role=e->role==SV_FONT_TEXT?"Text":"Map";
-    snprintf(line,sizeof(line),"Fonts: %s   F7 role | Tab field | Enter preview | Ctrl+S Save | Esc Cancel",role);
-    if(!sv_font_draw(text,renderer,line,16,12,scale,ink))return false;
-    snprintf(line,sizeof(line),"%c Font: %s",e->field==0?'>':' ',e->fields[0]);sv_font_draw(text,renderer,line,16,42,scale,ink);
-    snprintf(line,sizeof(line),"%c Profile: %s",e->field==1?'>':' ',e->fields[1]);sv_font_draw(text,renderer,line,16,72,scale,ink);
-    snprintf(line,sizeof(line),"Effective: %s",sv_font_resource(sv_font_selection_font(e->selection,e->role)));
-    sv_font_draw(text,renderer,line,16,102,scale,ink);
-    snprintf(line,sizeof(line),"F8 PCF: %s | F9 graphics: %s | F10 outline: %d%s",
-        e->edited.pcf_filter,e->edited.graphics_filter,e->edited.graphics_force_outline,
-        !strcmp(e->edited.pcf_filter,"pixelart") || !strcmp(e->edited.graphics_filter,"pixelart")?" (effective Nearest on CPU)":"");
-    sv_font_draw(text,renderer,line,16,132,scale,ink);
-    sv_font_draw(text,renderer,e->message,16,162,scale,ink);
-    sv_font_draw(text,renderer,e->role==SV_FONT_TEXT?"Text font glyph preview":
-        "Map glyphs and current font-PRF definitions; tile / raw resource preview",16,192,scale,ink);
+    const SDL_Color background=ui->frame.background;
+    if (!SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND) ||
+        !SDL_SetRenderDrawColor(renderer,background.r,background.g,background.b,background.a) ||
+        !SDL_RenderClear(renderer) || !sv_ui_outline(renderer,(SDL_FRect){0,0,w,h},ui->frame.border)) return false;
+    int inset=(int)SDL_roundf(ui->inset*scale);
+    int content_width=SDL_max(0,w-2*inset);
+    int preview_top=(int)SDL_roundf(ui->preview_top*scale);
+    int preview_height=SDL_max(0,h-preview_top-(int)SDL_roundf(ui->bottom_inset*scale));
+    SDL_FRect row={inset,SDL_roundf(ui->top*scale),content_width,SDL_roundf(ui->row_step*scale)};
+    if (!draw_form(e,renderer,text,row,scale)) return false;
+    if (content_width <= 0 || preview_height <= 0) {
+        e->geometry=(SvMapGeometry){0};
+        return SDL_RenderPresent(renderer);
+    }
+    if (!sv_ui_box(renderer,(SDL_FRect){inset,preview_top,content_width,preview_height},
+        ui->preview.background,ui->preview.border)) return false;
+
     SvFontMetrics metrics;
     if(!sv_font_metrics(sv_font_selection_font(e->selection,e->role),&metrics))return false;
-    int ch=(h-260)/16;if(ch<1)ch=1;
+    int definitions_col=ATLAS_SIDE+ui->definitions_gap;
+    int tile_col=definitions_col+1+ui->tile_gap;
+    int preview_cols=tile_col+2; /* The raw tile uses two columns. */
+    int ch=preview_height/ATLAS_SIDE;if(ch<1)ch=1;
     int cw=ch*metrics.width/metrics.height;if(cw<1)cw=1;
-    if(cw*20>w-32){cw=(w-32)/20;if(cw<1)cw=1;ch=cw*metrics.height/metrics.width;if(ch<1)ch=1;}
+    if(cw>content_width/preview_cols) {
+        cw=SDL_max(1,content_width/preview_cols);
+        ch=SDL_max(1,cw*metrics.height/metrics.width);
+    }
     if(!prepare(e,renderer,cw,ch))return false;
-    for(unsigned i=0;i<256;++i) {
-        SDL_FRect dst={16+(i%16)*cw,230+(i/16)*ch,cw,ch};
+    for(unsigned i=0;i<SDL_arraysize(e->glyphs);++i) {
+        SDL_FRect dst={inset+(i%ATLAS_SIDE)*cw,preview_top+(i/ATLAS_SIDE)*ch,cw,ch};
         if(!SDL_RenderTexture(renderer,e->glyphs[i],NULL,&dst))return false;
     }
-    if(e->role==SV_FONT_MAP && e->map)for(unsigned i=0;i<16;++i) {
+    if(e->role==SV_FONT_MAP && e->map)for(unsigned i=0;i<ATLAS_SIDE;++i) {
         unsigned id=e->map->definitions.features[i].character;
-        SDL_FRect dst={16+17*cw,230+i*ch,cw,ch};
-        if(id && id<256) {
+        SDL_FRect dst={inset+definitions_col*cw,preview_top+i*ch,cw,ch};
+        if(id && id<SDL_arraysize(e->glyphs)) {
             uint32_t rgb=e->edited.palette[e->map->definitions.features[i].attribute%16];
             SDL_SetTextureColorMod(e->glyphs[id],(unsigned char)(rgb>>16),
                 (unsigned char)(rgb>>8),(unsigned char)rgb);
@@ -366,13 +417,19 @@ bool sv_font_editor_draw(SvFontEditor *e,SDL_Renderer *renderer)
             if(!drawn)return false;
         }
     }
-    SDL_FRect tile={16+19*cw,230,cw,ch},raw={16+19*cw,230+2*ch,2*cw,2*ch};
+    int tile_left=inset+tile_col*cw;
+    SDL_FRect tile={tile_left,preview_top,cw,ch},raw={tile_left,preview_top+ui->raw_row*ch,2*cw,2*ch};
     if(e->tile)SDL_RenderTexture(renderer,e->tile,NULL,&tile);
     if(e->raw)SDL_RenderTexture(renderer,e->raw,NULL,&raw);
     if(e->role==SV_FONT_MAP && e->graphics) {
-        int left=16+22*cw;
-        if(!sv_font_draw(text,renderer,"Active graphics stack | hover / click target",left,206,scale,ink))return false;
-        SDL_FRect area={left/scale,230/scale,(w-left-16)/scale,(h-246)/scale};
+        int left=inset+(preview_cols+ui->composition_gap)*cw;
+        int width=SDL_max(0,w-left-inset);
+        int height=SDL_max(0,h-preview_top-(int)SDL_roundf(ui->composition_bottom_inset*scale));
+        float heading_gap=SDL_roundf(ui->composition_heading_gap*scale);
+        SDL_FRect heading={left,preview_top-heading_gap,width,heading_gap};
+        if(!sv_ui_label_top(renderer,text,heading,"Active graphics stack | hover / click target",
+            ui->text_size,scale,ui->preview.text))return false;
+        SDL_FRect area={left/scale,preview_top/scale,width/scale,height/scale};
         if(!composition(e,renderer,area,scale))return false;
     }
     return SDL_RenderPresent(renderer);

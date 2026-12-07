@@ -1,13 +1,15 @@
 #ifndef SV_FONT_EDITOR_H
 #define SV_FONT_EDITOR_H
 #include "ui/font-selection.h"
+#include "ui/font-editor-config.h"
 #include "ui/resource-preparation.h"
 #include "settings/map-font.h"
 #include "settings/graphics.h"
 #include "session/map-effects.h"
 typedef struct SvFontEditor SvFontEditor;
+/* The decoded UI configuration is borrowed for the lifetime of the editor. */
 SvFontEditor *sv_font_editor_create(SvFontSelection *,const char *user,const char *library,
-    const SvSettingsConfig *,const SvMapFont *);
+    const SvSettingsConfig *,const SvMapFont *,const SvFontEditorUi *);
 void sv_font_editor_destroy(SvFontEditor *);
 /* Optional production composition view of the active stack. Borrowed owners
  * outlive this editor; the resource chooser remains independent of live C013. */

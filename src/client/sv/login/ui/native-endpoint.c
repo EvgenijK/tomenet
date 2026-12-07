@@ -1,8 +1,10 @@
+#include "login/ui/login-shell-layout.h"
 #include "login/ui/scale.h"
 #include "login/ui/native-endpoint.h"
 #include "input/key-encoding.h"
 #include "login/ui/pregame-events.h"
-#include "login/ui/login-layout.h"
+#include "login/ui/server-selection-layout.h"
+#include "ui/widget-settings-config.h"
 #include <string.h>
 
 static bool modifier(SDL_Scancode code)
@@ -12,10 +14,11 @@ static bool modifier(SDL_Scancode code)
            code == SDL_SCANCODE_LALT || code == SDL_SCANCODE_RALT;
 }
 
-void sv_endpoint_input_begin(SvEndpointInput *input)
+void sv_endpoint_input_begin(SvEndpointInput *input, const SvWidgetSettingsConfig *ui)
 {
     sv_pregame_input_boundary();
-    *input = (SvEndpointInput){.since_ns = SDL_GetTicksNS(), .hover = SIZE_MAX, .hover_link = SIZE_MAX};
+    *input = (SvEndpointInput){.since_ns = SDL_GetTicksNS(), .ui = ui,
+        .hover = SIZE_MAX, .hover_link = SIZE_MAX};
 }
 
 SvTextResult sv_contact_field_insert(SvTextField *field, const char *utf8)
@@ -41,7 +44,7 @@ static void move_row(SvEndpoint *endpoint, int direction)
     else if (direction > 0 && endpoint->selected + 1 < endpoint->server_count) ++endpoint->selected;
 }
 
-bool sv_endpoint_links_event(SvEndpointInput *input,const SDL_Event *event)
+static bool links_event(SvEndpointInput *input,const SDL_Event *event,bool selecting)
 {
     if(event->type==SDL_EVENT_WINDOW_FOCUS_LOST || event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE) {
         input->hover_link=SIZE_MAX;
@@ -53,14 +56,17 @@ bool sv_endpoint_links_event(SvEndpointInput *input,const SDL_Event *event)
     SDL_Window *window=SDL_GetWindowFromID(id);int w,h;
     float scale=window?sv_login_ui_scale(window):0,density=window?SDL_GetWindowPixelDensity(window):0;
     if(scale<=0 || density<=0 || !SDL_GetWindowSizeInPixels(window,&w,&h))return false;
-    SvLoginLayout l=sv_login_layout(w/scale,h/scale,0,0);
+    SvLoginLayout l=selecting?
+        sv_login_server_shell(&input->ui->login_shell,&input->ui->server_selection,w/scale,h/scale):
+        sv_login_layout(&input->ui->login_shell,w/scale,h/scale);
+    SvLoginSideLayout sides=sv_login_side_layout(&input->ui->login_shell,l,w/scale,h/scale);
     float x=(motion?event->motion.x:event->button.x)*density/scale;
     float y=(motion?event->motion.y:event->button.y)*density/scale;
     static const char *urls[]={"https://www.tomenet.eu/","https://discord.gg/rASkhCg",
         "https://web.libera.chat/?channels=%23tomenet","https://www.tomenet.eu/guide.php?",
         "https://igroglaz.com/tomenet","http://github.com/TomenetGame/"};
     input->hover_link=SIZE_MAX;
-    for(size_t i=0;i<6;++i)if(sv_login_contains(sv_login_link_hit(l,i),x,y)) {
+    for(size_t i=0;i<SDL_arraysize(sides.hits);++i)if(sv_login_contains(sides.hits[i],x,y)) {
         input->hover_link=i;
         input->hover=SIZE_MAX;input->hover_enter=false;input->hover_manual=false;
         if(!motion && !SDL_OpenURL(urls[i]))SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,"Cannot open community link: %s",SDL_GetError());
@@ -69,18 +75,31 @@ bool sv_endpoint_links_event(SvEndpointInput *input,const SDL_Event *event)
     return false;
 }
 
-bool sv_endpoint_chronicle_event(SvEndpointInput *input,const SDL_Event *event)
+static bool chronicle_event(SvEndpointInput *input,const SDL_Event *event,bool selecting)
 {
     if(event->type!=SDL_EVENT_MOUSE_WHEEL)return false;
     SDL_Window *window=SDL_GetWindowFromID(event->wheel.windowID);int w,h;
     float scale=window?sv_login_ui_scale(window):0,density=window?SDL_GetWindowPixelDensity(window):0;
     if(scale<=0 || density<=0 || !SDL_GetWindowSizeInPixels(window,&w,&h))return false;
-    SvLoginLayout l=sv_login_layout(w/scale,h/scale,0,0);
+    SvLoginLayout l=selecting?
+        sv_login_server_shell(&input->ui->login_shell,&input->ui->server_selection,w/scale,h/scale):
+        sv_login_layout(&input->ui->login_shell,w/scale,h/scale);
     float x=event->wheel.mouse_x*density/scale,y=event->wheel.mouse_y*density/scale;
-    if(l.compact || !sv_login_contains(l.chronicle,x,y))return false;
+    SvLoginSideLayout sides=sv_login_side_layout(&input->ui->login_shell,l,w/scale,h/scale);
+    if(!sv_login_contains(sides.chronicle,x,y))return false;
     float direction=event->wheel.direction==SDL_MOUSEWHEEL_FLIPPED?-1:1;
     input->chronicle_scroll=SDL_clamp(input->chronicle_scroll-event->wheel.y*direction*.015f,0,1);
     return true;
+}
+
+bool sv_endpoint_links_event(SvEndpointInput *input,const SDL_Event *event)
+{
+    return links_event(input,event,false);
+}
+
+bool sv_endpoint_chronicle_event(SvEndpointInput *input,const SDL_Event *event)
+{
+    return chronicle_event(input,event,false);
 }
 
 static bool endpoint_event(SvEndpointInput *input, SvEndpoint *endpoint,
@@ -92,20 +111,24 @@ static bool endpoint_event(SvEndpointInput *input, SvEndpoint *endpoint,
         return false;
     }
     if (!sv_pregame_keyboard_event(event) && event->common.timestamp && event->common.timestamp < input->since_ns) return true;
-    if(endpoint->phase==SV_ENDPOINT_LIST && sv_endpoint_links_event(input,event))return true;
-    if(sv_endpoint_chronicle_event(input,event))return true;
+    if(endpoint->phase==SV_ENDPOINT_LIST && links_event(input,event,true))return true;
+    if(chronicle_event(input,event,true))return true;
+    const SvServerSelectionUi *ui=&input->ui->server_selection;
     if (event->type == SDL_EVENT_MOUSE_MOTION && endpoint->phase == SV_ENDPOINT_LIST) {
         SDL_Window *window=SDL_GetWindowFromID(event->motion.windowID);int w,h;
         float scale=window?sv_login_ui_scale(window):0,density=window?SDL_GetWindowPixelDensity(window):0;
         if(scale>0 && density>0 && SDL_GetWindowSizeInPixels(window,&w,&h)) {
-            SvLoginLayout l=sv_login_server_layout(w/scale,h/scale,endpoint);
+            SvLoginLayout l=sv_login_server_layout(&input->ui->login_shell,ui,w/scale,h/scale,endpoint).shell;
             float x=event->motion.x*density/scale,y=event->motion.y*density/scale;
             input->hover=SIZE_MAX;input->hover_enter=false;input->hover_manual=sv_login_contains(l.manual,x,y);
-            for(size_t i=l.first;i<endpoint->server_count && i<l.first+l.rows;++i)
-                if(sv_login_contains(sv_login_row(l,i),x,y)) {
+            for(size_t i=l.first;i<endpoint->server_count && i<l.first+l.rows;++i) {
+                SvLoginRect row=sv_login_row(ui,l,i);
+                if(sv_login_contains(sv_login_server_row_hit(l,row),x,y)) {
                     input->hover=i;
-                    input->hover_enter=sv_login_contains(sv_login_server_door(sv_login_row(l,i)),x,y);
+                    input->hover_enter=sv_login_contains(sv_login_server_door(ui,row),x,y);
+                    break;
                 }
+            }
         }
         return true;
     }
@@ -113,16 +136,17 @@ static bool endpoint_event(SvEndpointInput *input, SvEndpoint *endpoint,
         SDL_Window *window=SDL_GetWindowFromID(event->button.windowID);int w,h;
         float scale=window?sv_login_ui_scale(window):0,density=window?SDL_GetWindowPixelDensity(window):0;
         if(scale>0 && density>0 && SDL_GetWindowSizeInPixels(window,&w,&h)) {
-            SvLoginLayout l=sv_login_server_layout(w/scale,h/scale,endpoint);
-            SvLoginFormLayout f=sv_login_form_layout(l,h/scale);
+            SvLoginLayout l=sv_login_server_shell(&input->ui->login_shell,ui,w/scale,h/scale);
+            SvServerDirectLayout f=sv_login_server_direct_layout(&ui->direct,l.panel);
             float x=event->button.x*density/scale,y=event->button.y*density/scale;
             if(sv_login_contains(f.cancel,x,y))sv_endpoint_key(endpoint,SV_EDIT_CANCEL);
             else if(sv_login_contains(f.connect,x,y))sv_endpoint_key(endpoint,SV_EDIT_ACCEPT);
             else if(sv_login_contains(f.address,x,y)) {
                 float cell=input->text_cell>0?input->text_cell:11;
-                size_t visible=(size_t)((f.address.w-22)/cell);
+                float text_left=f.address.x+ui->direct.text_inset;
+                size_t visible=SDL_max(1,(size_t)((f.address.w-2*ui->direct.text_inset-2)/cell));
                 size_t start=endpoint->editor.cursor>=visible?endpoint->editor.cursor-visible+1:0;
-                size_t cursor=start+(x>f.address.x+10?(size_t)((x-f.address.x-10)/cell+.5f):0);
+                size_t cursor=start+(x>text_left?(size_t)((x-text_left)/cell+.5f):0);
                 if(cursor>endpoint->editor.length)cursor=endpoint->editor.length;
                 size_t anchor=(SDL_GetModState()&SDL_KMOD_SHIFT)?endpoint->editor.anchor:cursor;
                 endpoint->editor.anchor=anchor;endpoint->editor.cursor=cursor;input->manual_focus=0;
@@ -138,17 +162,18 @@ static bool endpoint_event(SvEndpointInput *input, SvEndpoint *endpoint,
         float scale = sv_login_ui_scale(window);
         float density = SDL_GetWindowPixelDensity(window);
         if (scale <= 0 || density <= 0) return false;
-        SvLoginLayout layout = sv_login_server_layout(width/scale,height/scale,endpoint);
+        SvLoginLayout layout = sv_login_server_layout(&input->ui->login_shell,ui,width/scale,height/scale,endpoint).shell;
         float x=event->button.x*density/scale, y=event->button.y*density/scale;
         if (sv_login_contains(layout.manual,x,y)) {input->manual_focus=0;sv_endpoint_manual(endpoint); }
-        else for (size_t i=layout.first;i<endpoint->server_count && i<layout.first+layout.rows;++i)
-            if (sv_login_contains(sv_login_row(layout,i),x,y)) {
+        else for (size_t i=layout.first;i<endpoint->server_count && i<layout.first+layout.rows;++i) {
+            SvLoginRect row=sv_login_row(ui,layout,i);
+            if (sv_login_contains(sv_login_server_row_hit(layout,row),x,y)) {
                 endpoint->selected=i;
-                if(event->button.clicks>=2 ||
-                   sv_login_contains(sv_login_server_door(sv_login_row(layout,i)),x,y))
+                if(event->button.clicks>=2 || sv_login_contains(sv_login_server_door(ui,row),x,y))
                     (void)sv_endpoint_choose(endpoint,i);
                 break;
             }
+        }
         return true;
     }
     if (event->type != SDL_EVENT_KEY_DOWN && event->type != SDL_EVENT_TEXT_INPUT) return false;
@@ -280,6 +305,7 @@ bool sv_endpoint_event(SvEndpointInput *input, SvEndpoint *endpoint,
 
 void sv_endpoint_view_native(SvEndpointView *view, const SvEndpointInput *input)
 {
+    view->ui = input->ui;
     view->text_error = input->text_error;
     view->clipboard_unavailable = input->clipboard_unavailable;
     view->hover = input->hover;

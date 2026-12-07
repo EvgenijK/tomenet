@@ -1,6 +1,9 @@
+#include "login/ui/character-creation-layout.h"
 #include "login/ui/login-shell.h"
 #include "login/ui/scale.h"
 #include "login/ui/login-layout.h"
+#include "login/ui/login-shell-layout.h"
+#include "login/ui/character-selection-layout.h"
 #include "login/native-run.h"
 #include "login/close.h"
 #include "login/flow-internal.h"
@@ -151,8 +154,8 @@ static int enter_credentials(SDL_Renderer *renderer, SvFont *font, SvEndpoint *e
                 int w,h;
                 float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
                 if(scale<=0 || density<=0 || !SDL_GetCurrentRenderOutputSize(renderer,&w,&h))continue;
-                SvLoginLayout layout=sv_login_layout(w/scale,h/scale,endpoint->server_count,endpoint->selected);
-                SvLoginFormLayout form=sv_login_form_layout(layout,h/scale);
+                SvLoginLayout layout=sv_login_layout(&input->ui->login_shell,w/scale,h/scale);
+                SvLoginFormLayout form=sv_login_form_layout(&input->ui->account_login,layout,h/scale);
                 float x=event.button.x*density/scale,y=event.button.y*density/scale;
                 int field=sv_login_contains(form.account,x,y)?0:sv_login_contains(form.password,x,y)?1:-1;
                 if(sv_login_contains(form.guide,x,y)) {
@@ -164,7 +167,8 @@ static int enter_credentials(SDL_Renderer *renderer, SvFont *font, SvEndpoint *e
                 } else if(field>=0) {
                     SvLoginRect rect=field?form.password:form.account;
                     float cell=sv_font_cell_width(font,scale)/scale;
-                    size_t caret=x>rect.x+10?(size_t)((x-rect.x-10)/cell+.5f):0;
+                    float text_left=rect.x+input->ui->account_login.text_inset;
+                    size_t caret=cell>0 && x>text_left?(size_t)((x-text_left)/cell+.5f):0;
                     sv_credentials_select(&credentials,field,caret,(SDL_GetModState()&SDL_KMOD_SHIFT)!=0);
                 } else if(sv_login_contains(form.submit,x,y)) {
                     sv_credentials_focus(&credentials,3);
@@ -237,7 +241,7 @@ static bool draw_preparation(void *context,SvAppView view)
             "Paused - press a key to continue",20,view.notice[0]?110:80,1.0f,(SDL_Color){235,235,235,255}));
 }
 static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
-                                     SDL_Renderer *renderer,SvFont *font,SvFont *map_font)
+    SDL_Renderer *renderer,SvFont *font,SvFont *map_font,const SvWidgetSettingsConfig *ui_config)
 {
     SvSessionPreparation *p=flow->preparation;
     if(!p)return true;
@@ -258,6 +262,7 @@ static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
             flow->options.client_config,&effective_options);
         if(!native->map){SDL_free(native);return false;}
         sv_native_map_set_widget_settings(native->map,flow->options.widget_visibility,p->root);
+        sv_native_map_set_widget_ui(native->map,ui_config);
         uint32_t rain[5];
         for(unsigned i=0;i<5;++i)rain[i]=p->resources.map_font.definitions.kinds[822+i].character;
         sv_map_effects_weather_glyphs(sv_app_map_effects(p->app),rain,
@@ -617,7 +622,7 @@ int sv_session_preparation_run_native(SvSessionPreparation *p,int frames,const c
     return failed?1:0;
 }
 static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
-                       SvFont *map_font,
+                       SvFont *map_font, const SvWidgetSettingsConfig *ui_config,
                        SvEndpointInput *input, SvChronicle *chronicle,
                        SvChronicleSnapshot *chronicle_view, SvLoginFlow *flow,
                        const char *profile_root, bool first_run)
@@ -630,7 +635,8 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
     SvLoginView login_view = {0};
     SvCharacterViewport character_viewport = {0};
     SvBirthView birth_view = {0};
-    SvBirthViewport birth_viewport = {0};
+    const SvCreationLayoutUi *creation = &input->ui->character_creation.layout;
+    SvBirthViewport birth_viewport = {.ui=input->ui};
     SvBirthSnapshot birth_before_placeholder = {0};
     int frames = 0;
     bool quit = false;
@@ -639,7 +645,7 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
         Uint64 frame_start = SDL_GetTicks();
         (void)sv_chronicle_poll(chronicle, chronicle_view);
         sv_login_flow_poll(flow);
-        if(!bind_preparation_native(flow,window,renderer,font,map_font)) {
+        if(!bind_preparation_native(flow,window,renderer,font,map_font,ui_config)) {
             flow->attempt.result=1;
             flow->attempt.session_error=SV_INVALID;
             flow->attempt.state=SV_SOCKET_PROTOCOL_ERROR;
@@ -699,7 +705,8 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
             int cw,ch;
             if(!SDL_GetCurrentRenderOutputSize(renderer,&cw,&ch))break;
             float cs=sv_login_ui_scale(window);if(cs<=0)cs=1;
-            SvCharacterLayout cl=sv_character_layout(sv_character_shell_layout(cw/cs,ch/cs,flow->attempt.login_input.ordinary_name_active),character_viewport.first);
+            SvCharacterLayout cl=sv_character_selection_layout(&input->ui->character_selection,
+                sv_login_layout(&input->ui->login_shell,cw/cs,ch/cs).panel,character_viewport.first);
             sv_character_viewport_sync(&character_viewport,cl,login_view.count,login_view.count+login_view.free_slots[0]+login_view.free_slots[1]+login_view.free_slots[2]);
             login_view.selected=character_viewport.selected;
             login_view.first=character_viewport.first;
@@ -708,14 +715,8 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
             if (flow_view.has_birth && !scene.preparation_identity) {
                 birth_view = flow_view.birth;
                 scene.birth_view = &birth_view;
-                int output_width, output_height;
-                if (!SDL_GetCurrentRenderOutputSize(renderer, &output_width,
-                                                   &output_height)) break;
-                birth_viewport.logical_width=(int)(output_width / cs);
-                float scale = sv_login_ui_scale(window);
-                if (scale <= 0) scale = 1.0f;
-                sv_birth_viewport_sync(&birth_viewport, flow->attempt.birth,
-                                      (int)(output_height / scale));
+                birth_viewport.logical_width=cw/cs;
+                sv_birth_viewport_sync(&birth_viewport,flow->attempt.birth,ch/cs);
                 scene.birth_viewport = &birth_viewport;
             }
         }
@@ -845,15 +846,16 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
                  (!scene.login_view->overview && !scene.login_view->birth && !scene.login_view->motd))) {
                 int w,h;float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
                 if(scale>0 && density>0 && SDL_GetCurrentRenderOutputSize(renderer,&w,&h)) {
-                    SvLoginLayout layout=sv_login_layout(w/scale,h/scale,flow->endpoint.server_count,flow->endpoint.selected);
-                    SvLoginFormLayout form=sv_login_form_layout(layout,h/scale);
+                    SvLoginLayout layout=sv_login_layout(&input->ui->login_shell,w/scale,h/scale);
+                    SvLoginFormLayout form=sv_login_form_layout(&input->ui->account_login,layout,h/scale);
+                    SvContactLayout contact=sv_login_contact_layout(&input->ui->login_shell.states,form);
                     float x=event.button.x,y=event.button.y;
-                    if(sv_login_contains(form.back,x,y)) {
+                    if(sv_login_contains(contact.cancel,x,y)) {
                         if(flow_view.character_back_available)
                             sv_login_flow_command(flow,SV_LOGIN_FLOW_BACK_TO_CHARACTERS);
                         quit=true;break;
                     }
-                    if(scene.retry_available && sv_login_contains(form.submit,x,y)) {sv_login_flow_command(flow,SV_LOGIN_FLOW_RETRY);quit=flow->attempt.finished;break;}
+                    if(scene.retry_available && sv_login_contains(contact.retry,x,y)) {sv_login_flow_command(flow,SV_LOGIN_FLOW_RETRY);quit=flow->attempt.finished;break;}
                 }
             }
             if (flow_view.retry_available &&
@@ -868,7 +870,7 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
                     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE)
                         quit = true;
                     if(event.type==SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button==SDL_BUTTON_LEFT) {
-                        SvBirthLayout bl=sv_birth_layout(birth_viewport.logical_width,birth_viewport.logical_height,SV_BIRTH_READY);
+                        SvBirthLayout bl=sv_birth_layout(&input->ui->login_shell,creation,birth_viewport.logical_width,birth_viewport.logical_height,SV_BIRTH_READY);
                         if(sv_login_contains(bl.quit,event.button.x,event.button.y))quit=true;
                     }
                     continue;
@@ -896,7 +898,12 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
                 int cw,ch;
                 if(!SDL_GetCurrentRenderOutputSize(renderer,&cw,&ch))break;
                 float cs=sv_login_ui_scale(window);if(cs<=0)cs=1;
-                SvCharacterLayout cl=sv_character_layout(sv_character_shell_layout(cw/cs,ch/cs,flow->attempt.login_input.ordinary_name_active),character_viewport.first);
+                bool name_entry=flow->attempt.login_input.ordinary_name_active;
+                SvCharacterLayout cl=name_entry?
+                    sv_character_name_layout(creation,sv_creation_shell_layout(&input->ui->login_shell,creation,cw/cs,ch/cs),
+                        input->ui->account_login.text_inset):
+                    sv_character_selection_layout(&input->ui->character_selection,
+                        sv_login_layout(&input->ui->login_shell,cw/cs,ch/cs).panel,character_viewport.first);
                 SvLoginInputResult handled=SV_LOGIN_INPUT_IGNORED;
                 if(!flow->attempt.login_input.ordinary_name_active && sv_login_state(flow->attempt.login)==SV_LOGIN_OVERVIEW) {
                     SvLoginCommand command;
@@ -1181,11 +1188,12 @@ static int live_reason_surface(SDL_Renderer *renderer,SvFont *font,SvEndpoint *e
                 int width,height;SDL_Window *window=SDL_GetRenderWindow(renderer);
                 float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
                 if(scale<=0||density<=0||!SDL_GetCurrentRenderOutputSize(renderer,&width,&height))continue;
-                SvLoginLayout layout=sv_login_layout(width/scale,height/scale,endpoint->server_count,endpoint->selected);
-                SvLoginFormLayout form=sv_login_form_layout(layout,height/scale);
+                SvLoginLayout layout=sv_login_layout(&input->ui->login_shell,width/scale,height/scale);
+                SvLoginFormLayout form=sv_login_form_layout(&input->ui->account_login,layout,height/scale);
                 float x=event.button.x*density/scale,y=event.button.y*density/scale;
-                if(sv_login_contains(form.submit,x,y))return 1;
-                if(sv_login_contains(form.back,x,y))return 0;
+                SvContactLayout contact=sv_login_contact_layout(&input->ui->login_shell.states,form);
+                if(sv_login_contains(contact.retry,x,y))return 1;
+                if(sv_login_contains(contact.cancel,x,y))return 0;
             }
             if(event.type==SDL_EVENT_KEY_DOWN&&!event.key.repeat) {
                 if(event.key.key==SDLK_R)return 1;
@@ -1263,6 +1271,16 @@ int sv_endpoint_run(SvEndpointOptions options)
         if (!base || SDL_snprintf(adjacent,sizeof(adjacent),"%s/lib",base) >= (int)sizeof(adjacent)) goto done;
         library = adjacent;
     }
+    SvWidgetSettingsConfig ui_config;
+    char ui_config_diagnostic[SV_FILE_PATH + 256];
+    SvWidgetUiConfigResult ui_config_result = sv_widget_settings_config_load(
+        &ui_config, library, ui_config_diagnostic, sizeof(ui_config_diagnostic));
+    if (ui_config_result == SV_WIDGET_UI_CONFIG_ERROR) {
+        SDL_SetError("%s", ui_config_diagnostic);
+        goto done;
+    }
+    if (ui_config_result == SV_WIDGET_UI_CONFIG_FALLBACK)
+        fprintf(stderr, "SV UI: %s; using built-in interface settings\n", ui_config_diagnostic);
     /* Programmatic callers provide explicit overrides too. For CLI invocations
      * reduction preserves order, including -f following an earlier --port. */
     if (!options.startup_argc) {
@@ -1441,8 +1459,10 @@ int sv_endpoint_run(SvEndpointOptions options)
     options.shell.text_font_path = sv_font_resource(font);
     renderer = SDL_CreateRenderer(window,NULL);
     if (!renderer || !sv_login_shell_open_options(renderer, library, options.shell)) goto done;
+    if (ui_config_result == SV_WIDGET_UI_CONFIG_FALLBACK)
+        sv_endpoint_note_builtin_ui(renderer);
     sv_cursor_open(renderer);
-    font_editor=sv_font_editor_create(fonts,root,library,&config,&map_font);
+    font_editor=sv_font_editor_create(fonts,root,library,&config,&map_font,&ui_config.font_editor);
     if(!font_editor)goto done;
     map_effects=sv_map_effects_create(1,66,!strcmp(config.layout,"wide")?44:22,1);
     if(!map_effects)goto done;
@@ -1481,7 +1501,7 @@ int sv_endpoint_run(SvEndpointOptions options)
     if (window_count != 1) { SDL_SetError("SV requires exactly one system window"); goto done; }
     SvEndpointInput input;
     SvEndpointView scene = {.chronicle = &chronicle_view};
-    sv_endpoint_input_begin(&input);
+    sv_endpoint_input_begin(&input, &ui_config);
     chronicle = sv_chronicle_start();
     (void)sv_chronicle_poll(chronicle, &chronicle_view);
     scene.chronicle = &chronicle_view;
@@ -1492,7 +1512,7 @@ int sv_endpoint_run(SvEndpointOptions options)
     if (!ready) goto done;
     SDL_DestroySurface(ready);
     if (!SDL_RenderPresent(renderer) || !SDL_StartTextInput(window)) goto done;
-    sv_endpoint_input_begin(&input);
+    sv_endpoint_input_begin(&input, &ui_config);
     scene.chronicle = &chronicle_view;
     int frames = 0;
     unsigned text_generation=sv_font_selection_generation(fonts,SV_FONT_TEXT);
@@ -1574,7 +1594,7 @@ select_endpoint:
                     step = sv_login_flow_credentials_result(flow, credential_result);
                     result = flow->attempt.result;
                 } else if (step == SV_LOGIN_FLOW_CONNECT) {
-                    result = run_contact(window, renderer, font, sv_font_selection_font(fonts,SV_FONT_MAP), &input, chronicle,
+                    result = run_contact(window, renderer, font, sv_font_selection_font(fonts,SV_FONT_MAP), &ui_config, &input, chronicle,
                         &chronicle_view, flow, root, first_run);
                     if(automatic_live && automatic_preparation && !result) {
                         SvSessionPreparation *session=automatic_preparation;
@@ -1647,9 +1667,10 @@ select_endpoint:
                                     if(event.type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event.button.button==SDL_BUTTON_LEFT) {
                                         int width,height;float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
                                         if(scale>0&&density>0&&SDL_GetCurrentRenderOutputSize(renderer,&width,&height)) {
-                                            SvLoginLayout layout=sv_login_layout(width/scale,height/scale,endpoint->server_count,endpoint->selected);
-                                            SvLoginFormLayout form=sv_login_form_layout(layout,height/scale);
-                                            if(sv_login_contains(form.back,event.button.x*density/scale,event.button.y*density/scale))retry=false;
+                                            SvLoginLayout layout=sv_login_layout(&ui_config.login_shell,width/scale,height/scale);
+                                            SvLoginFormLayout form=sv_login_form_layout(&ui_config.account_login,layout,height/scale);
+                                            SvContactLayout contact=sv_login_contact_layout(&ui_config.login_shell.states,form);
+                                            if(sv_login_contains(contact.cancel,event.button.x*density/scale,event.button.y*density/scale))retry=false;
                                         }
                                     }
                                 }
@@ -1673,7 +1694,7 @@ select_endpoint:
                     } else step = sv_login_flow_next(flow);
                 } else if (step == SV_LOGIN_FLOW_SERVERS) {
                     float chronicle_scroll = input.chronicle_scroll;
-                    sv_endpoint_input_begin(&input);
+                    sv_endpoint_input_begin(&input, &ui_config);
                     input.chronicle_scroll = chronicle_scroll;
                     scene = (SvEndpointView){.chronicle = &chronicle_view};
                     goto select_endpoint;

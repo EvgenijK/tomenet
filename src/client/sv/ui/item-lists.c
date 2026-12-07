@@ -10,7 +10,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static const SDL_Color title_colour = {236, 208, 153, 255};
 static const SDL_Color quiet_colour = {169, 169, 154, 255};
 
 SvHudIcon sv_equipment_slot_icon(int position, const SvItem *item)
@@ -67,12 +66,6 @@ SvHudIcon sv_item_list_icon(const SvItem *item)
     }
 }
 
-static bool fill(SDL_Renderer *renderer, SDL_FRect box, SDL_Color colour)
-{
-    return SDL_SetRenderDrawColor(renderer, colour.r, colour.g, colour.b, colour.a) &&
-        SDL_RenderFillRect(renderer, &box);
-}
-
 static bool text(SDL_Renderer *renderer, SvFont *font, const char *value,
                  float x, SDL_FRect box, float size, float scale, SDL_Color colour)
 {
@@ -98,15 +91,6 @@ static bool text(SDL_Renderer *renderer, SvFont *font, const char *value,
     return SDL_SetRenderClipRect(renderer, clipped ? &old : NULL) && ok;
 }
 
-static bool button(SDL_Renderer *renderer, SvFont *font, SDL_FRect box,
-                   const char *label, float scale, bool enabled)
-{
-    if (enabled) sv_cursor_interactive(renderer, box);
-    return fill(renderer, box, (SDL_Color){13, 16, 13, 255}) &&
-        SDL_SetRenderDrawColor(renderer, 116, 94, 55, 255) && SDL_RenderRect(renderer, &box) &&
-        text(renderer, font, label, -1, box, 11, scale, enabled ? title_colour : quiet_colour);
-}
-
 static bool hit(SDL_FRect box, float x, float y)
 {
     return SDL_PointInRectFloat(&(SDL_FPoint){x, y}, &box);
@@ -123,44 +107,6 @@ static SDL_FPoint pointer(SDL_Renderer *renderer)
         point.y *= density;
     }
     return point;
-}
-
-static bool outline(SDL_Renderer *renderer, SDL_FRect box, SDL_Color colour)
-{
-    return SDL_SetRenderDrawColor(renderer, colour.r, colour.g, colour.b, colour.a) &&
-        SDL_RenderRect(renderer, &box);
-}
-
-static bool shortcut_button(SDL_Renderer *renderer, SvFont *font, SDL_FRect box,
-                            SvHudIcon symbol, const char *key, bool enabled, bool hover)
-{
-    float scale = box.h / 42, size = 22 * scale;
-    if (enabled) sv_cursor_interactive(renderer, box);
-    SDL_FRect inner = {box.x + scale, box.y + scale, box.w - 2*scale, box.h - 2*scale};
-    SDL_FRect icon = {box.x + (box.w - size)/2, box.y + (box.h - size)/2, size, size};
-    float badge_width = (key[1] ? 18 : 10)*scale;
-    SDL_FRect badge = {box.x + box.w - badge_width - 2*scale,
-        box.y + box.h - 11*scale, badge_width, 10*scale};
-    return fill(renderer, box, hover ? (SDL_Color){27, 27, 19, 255} : (SDL_Color){11, 14, 12, 255}) &&
-        outline(renderer, box, hover ? (SDL_Color){177, 140, 67, 255} : (SDL_Color){103, 85, 47, 255}) &&
-        outline(renderer, inner, hover ? (SDL_Color){52, 58, 48, 255} : (SDL_Color){32, 37, 31, 255}) &&
-        sv_hud_icon_draw(renderer, symbol, icon, hover ? (SDL_Color){238, 228, 202, 255} :
-                         (SDL_Color){185, 183, 170, 255}) &&
-        fill(renderer, badge, (SDL_Color){4, 5, 4, 255}) &&
-        text(renderer, font, key, -1, badge, 8, scale, (SDL_Color){212, 183, 88, 255});
-}
-
-static bool shortcut_tooltip(SDL_Renderer *renderer, SvFont *font, SDL_FRect box,
-                             const char *label, bool centered)
-{
-    float scale = box.h / 42;
-    int w, h;
-    if (!sv_font_measure(font, label, 10, scale, &w, &h, false)) return false;
-    SDL_FRect tip = {box.x, box.y - h - 15*scale, w + 12*scale, h + 8*scale};
-    if (centered) tip.x += (box.w - tip.w)/2;
-    return fill(renderer, tip, (SDL_Color){5, 7, 6, 255}) &&
-        outline(renderer, tip, (SDL_Color){104, 85, 46, 255}) &&
-        text(renderer, font, label, -1, tip, 10, scale, (SDL_Color){213, 203, 181, 255});
 }
 
 static size_t editor_utf8(char *out, const char *bytes, size_t count)
@@ -182,7 +128,7 @@ static SDL_Color item_colour(SvApp *app, int colour)
 }
 
 bool sv_item_list_name(SvApp *app, SDL_Renderer *renderer, SvFont *font, const SvItem *item,
-                      const char *value, SDL_FRect box, float scale)
+                      const char *value, SDL_FRect box, float points, float scale)
 {
     unsigned base = item && item->tval ? item->attr : 2;
     unsigned colour = base, previous = base, first_colour = base;
@@ -206,8 +152,8 @@ bool sv_item_list_name(SvApp *app, SDL_Renderer *renderer, SvFont *font, const S
         if (length) {
             int width, height;
             run[length] = 0;
-            if (!sv_font_measure(font, run, 12, scale, &width, &height, false) ||
-                !text(renderer, font, run, x, box, 12, scale, item_colour(app, (int)colour))) return false;
+            if (!sv_font_measure(font, run, points, scale, &width, &height, false) ||
+                !text(renderer, font, run, x, box, points, scale, item_colour(app, (int)colour))) return false;
             x += width;
             first_visible = false;
         }
@@ -325,13 +271,13 @@ static int focus_index(const SvItemListPage *page, const int *available, unsigne
 
 enum { ITEM_FRAME_POINTS = 9 };
 
-static void item_frame_outline(SDL_FPoint outline[ITEM_FRAME_POINTS], SDL_FRect row, float inset, float scale)
+static void item_frame_outline(SDL_FPoint outline[ITEM_FRAME_POINTS], SDL_FRect row, float scale)
 {
-    float left = SDL_floorf(row.x) + inset;
-    float top = SDL_floorf(row.y) + inset;
-    float right = SDL_floorf(row.x + row.w) - 1 - inset;
-    float bottom = SDL_floorf(row.y + row.h) - 1 - inset;
-    float corner = SDL_roundf(6 * scale);
+    float left = SDL_floorf(row.x);
+    float top = SDL_floorf(row.y);
+    float right = SDL_floorf(row.x + row.w) - 1;
+    float bottom = SDL_floorf(row.y + row.h) - 1;
+    float corner = SDL_clamp(SDL_roundf(6 * scale), 0.f, SDL_max(0.f, SDL_min(right-left, bottom-top)/2));
     const SDL_FPoint points[ITEM_FRAME_POINTS] = {
         {left + corner, top}, {right - corner, top},
         {right, top + corner}, {right, bottom - corner},
@@ -342,16 +288,17 @@ static void item_frame_outline(SDL_FPoint outline[ITEM_FRAME_POINTS], SDL_FRect 
     memcpy(outline, points, sizeof(points));
 }
 
-static bool newest_frame(SDL_Renderer *renderer, SDL_FRect row, float scale)
+static bool newest_frame(SDL_Renderer *renderer, SDL_FRect row, float scale, SDL_Color border)
 {
     SDL_FPoint outline[ITEM_FRAME_POINTS];
-    item_frame_outline(outline, row, 0, scale);
+    item_frame_outline(outline, row, scale);
     float gap = SDL_max(1.f, SDL_roundf(3 * scale));
-    if (!SDL_SetRenderDrawColor(renderer, 153, 129, 83, 255)) return false;
+    if (!SDL_SetRenderDrawColor(renderer, border.r, border.g, border.b, border.a)) return false;
     for (size_t i = 0; i + 1 < SDL_arraysize(outline); ++i) {
         SDL_FPoint a = outline[i], b = outline[i + 1];
         float dx = b.x - a.x, dy = b.y - a.y;
         float length = SDL_sqrtf(dx * dx + dy * dy);
+        if (length <= 0) continue;
         float dash = SDL_min(length, SDL_max(1.f, SDL_roundf((dx == 0 ? 4 : 6) * scale)));
         float step = dash + gap;
         int count = (int)((length + gap) / step);
@@ -367,14 +314,25 @@ static bool newest_frame(SDL_Renderer *renderer, SDL_FRect row, float scale)
     return true;
 }
 
-static bool panel_button(SDL_Renderer *renderer, SvFont *font, SDL_FRect box,
-                         const char *label, float scale, SDL_FPoint mouse)
+static bool dialog_close(SDL_Renderer *renderer, SvFont *font, SDL_FRect box,
+    float scale, SDL_FPoint mouse, const SvGameplayDialogsUi *ui)
 {
     sv_cursor_interactive(renderer, box);
-    bool hover = hit(box, mouse.x, mouse.y);
-    return fill(renderer, box, hover ? (SDL_Color){29, 24, 13, 255} : (SDL_Color){7, 9, 7, 255}) &&
-        fill(renderer, (SDL_FRect){box.x, box.y, scale, box.h}, (SDL_Color){84, 69, 37, 255}) &&
-        text(renderer, font, label, -1, box, 20, scale, hover ? title_colour : quiet_colour);
+    const SvUiPaint *paint = hit(box, mouse.x, mouse.y) ? &ui->close.hover : &ui->close.normal;
+    return sv_ui_fill(renderer, box, paint->background) &&
+        sv_ui_fill(renderer, (SDL_FRect){box.x, box.y, scale, box.h}, paint->border) &&
+        text(renderer, font, "×", -1, box, ui->close_size, scale, paint->text);
+}
+
+static bool list_header_button(SDL_Renderer *renderer, SvFont *font, SDL_FRect bounds,
+    const char *label, float scale, SDL_FPoint mouse, const SvItemListUi *ui)
+{
+    const SvUiPaint *paint = hit(bounds, mouse.x, mouse.y) ?
+        &ui->header_button.hover : &ui->header_button.normal;
+    sv_cursor_interactive(renderer, bounds);
+    return sv_ui_fill(renderer, bounds, paint->background) &&
+        sv_ui_fill(renderer, (SDL_FRect){bounds.x, bounds.y, scale, bounds.h}, paint->border) &&
+        text(renderer, font, label, -1, bounds, ui->header_button_size, scale, paint->text);
 }
 
 static SDL_Color item_ink(SvApp *app, const SvItem *item)
@@ -398,7 +356,7 @@ SDL_Color sv_item_list_container_colour(SvApp *app, const SvItem *item)
 
 static bool draw_row(SvItemLists *lists, const SvItems *items, SvApp *app, SDL_Renderer *renderer,
                      SvFont *font, SDL_FRect row, int slot, int base, float scale,
-                     bool enabled, bool hover, bool picker)
+                     bool enabled, bool hover, bool picker, const SvItemListUi *ui)
 {
     const SvItem *item = sv_items_slot(items, slot);
     const char *name = item && item->name[0] ? item->name : "(empty)";
@@ -415,42 +373,45 @@ static bool draw_row(SvItemLists *lists, const SvItems *items, SvApp *app, SDL_R
         sv_item_list_weight_label(load, sizeof(load), total);
     if (enabled) sv_cursor_interactive(renderer, row);
     bool icon = item && (item->tval || equipment);
-    float icon_width = 28 * scale, key_width = 30 * scale;
-    float tail = (lists->show_weights || capacity ? 78 : 0) * scale;
-    bool two_values = bag[0] && load[0];
+    float icon_width = (picker ? 28 : ui->icon_column) * scale;
+    float key_width = (picker ? 30 : ui->key_column) * scale;
+    float tail = (lists->show_weights || capacity ? (picker ? 78 : ui->value_column) : 0) * scale;
+    float inset = (picker ? 6 : ui->name_inset) * scale;
+    float extra = bag[0] && load[0] ? (picker ? 55 : ui->extra_value_column) * scale : 0;
     SDL_FRect label_box = {row.x + (picker ? 0 : icon_width), row.y, key_width, row.h};
-    SDL_FRect name_box = {row.x + icon_width + key_width + 6*scale, row.y,
-        row.w - icon_width - key_width - tail - (two_values ? 55*scale : 0) - 10*scale, row.h};
-    SDL_FRect bag_box = {row.x + row.w - tail - (two_values ? 55*scale : 0), row.y,
-        two_values ? 55*scale : tail, row.h};
+    SDL_FRect name_box = {row.x + icon_width + key_width + inset, row.y,
+        row.w - icon_width - key_width - tail - extra - 10*scale, row.h};
+    SDL_FRect bag_box = {row.x + row.w - tail - extra, row.y,
+        extra ? extra : tail, row.h};
     SDL_FRect weight_box = {row.x + row.w - tail, row.y, tail - 6*scale, row.h};
-    const SDL_Color grid = {33, 30, 21, 255}, divider = {22, 23, 16, 255};
-    const SDL_Color subdued = {129, 135, 125, 255};
+    const SvUiPaint *paint = selected ? &ui->row.keyboard_focus : hover ? &ui->row.hover : enabled ? &ui->row.normal : &ui->row.disabled;
+    SDL_Color subdued = paint->text;
+    int key_size = picker ? 11 : ui->key_size, name_size = picker ? 12 : ui->name_size;
+    int value_size = picker ? 11 : ui->value_size, detail_size = picker ? 10 : ui->detail_size;
     SDL_Color colour = item && item->tval ? (capacity ? sv_item_list_container_colour(app,item) : item_ink(app,item)) : subdued;
-    float icon_size = (picker ? 17 : 14) * scale;
+    float icon_size = SDL_min(row.h, (picker ? 17 : ui->icon_size) * scale);
     SDL_FRect glyph = {row.x + (picker ? key_width : 0) + (icon_width-icon_size)/2,
         row.y+(row.h-icon_size)/2, icon_size, icon_size};
-    bool ok = fill(renderer, row, selected ? (SDL_Color){36, 30, 16, 255} :
-        hover ? (SDL_Color){24, 21, 13, 255} : (SDL_Color){4, 6, 4, 255}) &&
-        fill(renderer, (SDL_FRect){row.x,row.y+row.h-1,row.w,1},grid) &&
-        fill(renderer, (SDL_FRect){row.x+(picker ? key_width : icon_width),row.y,1,row.h},divider) &&
-        fill(renderer, (SDL_FRect){row.x+icon_width+key_width,row.y,1,row.h},divider) &&
-        (!tail || fill(renderer, (SDL_FRect){bag_box.x,row.y,1,row.h},divider)) &&
-        (!selected || (outline(renderer,row,(SDL_Color){153,120,56,255}) &&
-            fill(renderer,(SDL_FRect){row.x,row.y,3*scale,row.h},(SDL_Color){224,189,84,255})));
+    bool ok = sv_ui_fill(renderer, row, paint->background) &&
+        sv_ui_fill(renderer, (SDL_FRect){row.x,row.y+row.h-1,row.w,1},ui->grid) &&
+        sv_ui_fill(renderer, (SDL_FRect){row.x+(picker ? key_width : icon_width),row.y,1,row.h},ui->divider) &&
+        sv_ui_fill(renderer, (SDL_FRect){row.x+icon_width+key_width,row.y,1,row.h},ui->divider) &&
+        (!tail || sv_ui_fill(renderer, (SDL_FRect){bag_box.x,row.y,1,row.h},ui->divider)) &&
+        (!paint->border.a || sv_ui_outline(renderer, row, paint->border)) &&
+        (!selected || sv_ui_fill(renderer,(SDL_FRect){row.x,row.y,3*scale,row.h},ui->accent));
     if (!ok) return false;
     if (icon && !sv_hud_icon_draw(renderer, equipment ? sv_equipment_slot_icon(slot-base,item) :
         sv_item_list_icon(item), glyph, colour)) return false;
-    if (!text(renderer, font, label, -1, label_box, 11, scale, browse || picker ? title_colour : subdued) ||
+    if (!text(renderer, font, label, -1, label_box, key_size, scale, browse || picker ? ui->warm : subdued) ||
         !(capacity || !item || !item->tval || item->unavailable ?
-          text(renderer, font, name, name_box.x, name_box, 12, scale, colour) :
-          sv_item_list_name(app, renderer, font, item, name, name_box, scale)) ||
-        !text(renderer, font, bag, -1, bag_box, 10, scale, subdued)) return false;
+          text(renderer, font, name, name_box.x, name_box, name_size, scale, colour) :
+          sv_item_list_name(app, renderer, font, item, name, name_box, name_size, scale)) ||
+        !text(renderer, font, bag, -1, bag_box, detail_size, scale, subdued)) return false;
     int weight_width = 0, weight_height;
-    if (load[0] && !sv_font_measure(font, load, 11, scale, &weight_width, &weight_height, false))
+    if (load[0] && !sv_font_measure(font, load, value_size, scale, &weight_width, &weight_height, false))
         return false;
     return text(renderer, font, load, weight_box.x+SDL_max(0,weight_box.w-weight_width),
-        weight_box, 11, scale, subdued) && (!newest || newest_frame(renderer, row, scale));
+        weight_box, value_size, scale, subdued) && (!newest || newest_frame(renderer, row, scale, ui->newest_border));
 }
 
 enum { MENU_ACTION, MENU_OPEN_BAG, MENU_PASTE };
@@ -495,13 +456,13 @@ static const SvItem *menu_item(const SvItemActionMenu *menu, const SvItems *item
 
 static SDL_FRect menu_row(const SvItemActionMenu *menu, int row)
 {
-    float pad = 4 * menu->row_height / 27;
+    float pad = menu->inset;
     return (SDL_FRect){menu->bounds.x + pad, menu->bounds.y + pad + (row+1)*menu->row_height,
         menu->bounds.w - 2*pad, menu->row_height};
 }
 
 static bool draw_action_menu(SvItemActionMenu *menu, SvApp *app, SDL_Renderer *renderer,
-                             SvFont *font, int width, int height, float scale, SDL_FPoint mouse)
+                             SvFont *font, int width, int height, float scale, SDL_FPoint mouse, const SvItemListUi *ui)
 {
     if (!menu->open) return true;
     const SvItems *items = sv_app_items(app);
@@ -519,8 +480,11 @@ static bool draw_action_menu(SvItemActionMenu *menu, SvApp *app, SDL_Renderer *r
         if (action == SV_ITEM_ACTION_UNINSCRIBE && !item->inscription_length) available = false;
         if (available) menu->choices[menu->count++] = i;
     }
-    float edge = 6*scale, offset = 8*scale, pad = 4*scale;
-    float row = 27*scale, w = SDL_min(width - 2*edge, 214*scale);
+    float edge = ui->menu_margin*scale, offset = ui->menu_offset*scale, pad = ui->menu_inset*scale;
+    float row = ui->menu_row_height*scale, w = SDL_min(width - 2*edge, ui->menu_width*scale);
+    menu->bounds = (SDL_FRect){0};
+    if (w <= 2*pad || height < 2*(edge + pad + row)) return true;
+    menu->inset = pad;
     menu->row_height = row;
     menu->visible = SDL_clamp((int)((height - 2*edge - 2*pad)/row) - 1, 1, menu->count);
     menu->first = SDL_clamp(menu->first, 0, menu->count - menu->visible);
@@ -531,32 +495,28 @@ static bool draw_action_menu(SvItemActionMenu *menu, SvApp *app, SDL_Renderer *r
     SDL_FRect title = menu_row(menu, -1);
     title.x += 7*scale;
     title.w -= 14*scale;
-    if (!sv_hud_surface(renderer, menu->bounds, scale) ||
-        !sv_item_list_name(app, renderer, font, item, item->name, title, scale)) return false;
+    if (!sv_hud_surface_with_rim(renderer, menu->bounds, scale, ui->frame.rims) ||
+        !sv_item_list_name(app, renderer, font, item, item->name, title, ui->name_size, scale)) return false;
     for (int i = 0; i < menu->visible; ++i) {
         int choice = menu->choices[menu->first + i];
         SDL_FRect button = menu_row(menu, i);
         bool hover = hit(button, mouse.x, mouse.y);
         bool danger = item_choices[choice].action == SV_ITEM_ACTION_DESTROY;
+        const SvUiStyle *style = danger ? &ui->danger_row : &ui->menu_row;
+        const SvUiPaint *paint = hover ? &style->hover : &style->normal;
         sv_cursor_interactive(renderer, button);
-        if (hover && (!fill(renderer, button, danger ? (SDL_Color){52, 23, 18, 255} :
-                    (SDL_Color){45, 37, 21, 255}) ||
-                !outline(renderer, button, (SDL_Color){110, 89, 49, 255}))) return false;
-        if (!text(renderer, font, item_choices[choice].label, button.x + 7*scale, button, 11, scale,
-                  danger ? (SDL_Color){226, 99, 89, 255} : hover ? title_colour : quiet_colour)) return false;
+        if ((paint->background.a && !sv_ui_fill(renderer, button, paint->background)) ||
+            (paint->border.a && !sv_ui_outline(renderer, button, paint->border)) ||
+            !text(renderer, font, item_choices[choice].label, button.x + 7*scale, button,
+                ui->key_size, scale, paint->text)) return false;
     }
     return true;
 }
 
-static bool equipment_figure(SvItemLists *lists, const SvItems *items, SvApp *app,
-    SDL_Renderer *renderer, SvFont *font, SDL_FRect figure, float scale, bool interactive, SDL_FPoint mouse)
+static bool draw_equipment_silhouette(SDL_Renderer *renderer, SDL_FRect figure,
+    float unit, const SvEquipmentFigureUi *ui)
 {
-    static const float positions[][2] = {
-        {38,28},{62,28},{79,28},{38,47},{38,66},{50,28},{79,66},
-        {50,47},{62,47},{50,10},{62,66},{50,84},{79,47},{79,84}
-    };
-    float cx = figure.x + figure.w/2, cy = figure.y + figure.h*.48f;
-    float unit = SDL_min(figure.h/14, 17*scale);
+    float cx = figure.x + figure.w/2, cy = figure.y + figure.h*ui->silhouette_center;
     const SDL_FPoint silhouette[] = {
         {-1.7f,-3.3f},{-3.1f,-2.5f},{-2.7f,-1.4f},{-1.6f,-1.8f},
         {-1.55f,.6f},{-1.25f,4.2f},{-.36f,4.2f},{0,1.8f},{.36f,4.2f},
@@ -568,61 +528,100 @@ static bool equipment_figure(SvItemLists *lists, const SvItems *items, SvApp *ap
         body[i]=(SDL_FPoint){cx+silhouette[i].x*unit,cy+silhouette[i].y*unit};
     SDL_FRect torso={cx-1.5f*unit,cy-3*unit,3*unit,3.8f*unit};
     SDL_FRect head={cx-.7f*unit,cy-5.3f*unit,1.4f*unit,1.7f*unit};
-    if (!fill(renderer,figure,(SDL_Color){5,8,6,255}) ||
-        !outline(renderer,figure,(SDL_Color){82,67,35,255}) ||
-        !fill(renderer,torso,(SDL_Color){13,17,14,255}) ||
-        !fill(renderer,head,(SDL_Color){17,22,18,255}) ||
-        !outline(renderer,head,(SDL_Color){38,47,40,255}) ||
-        !SDL_SetRenderDrawColor(renderer,38,47,40,255) ||
-        !SDL_RenderLines(renderer,body,SDL_arraysize(body))) return false;
-    float size=SDL_min(unit*2,SDL_min(figure.w*.108f,35*scale));
-    for (size_t i=0; i<SDL_arraysize(positions); ++i) {
-        int slot=SV_ITEM_EQUIPMENT+(int)i;
-        const SvItem *item=sv_items_slot(items,slot);
-        bool worn=item && item->tval && !item->unavailable;
-        SDL_Color ink=worn ? item_ink(app,item) : (SDL_Color){52,58,50,255};
-        SDL_FRect box={figure.x+figure.w*positions[i][0]/100-size/2,
-            figure.y+figure.h*positions[i][1]/100-size/2,size,size};
-        SDL_FRect icon={box.x+size*.22f,box.y+size*.19f,size*.56f,size*.56f};
-        SDL_FRect key={box.x+size*.65f,box.y+size*.57f,size*.32f,size*.40f};
-        char letter[]={(char)('a'+i),0};
-        if (worn && interactive) {
-            sv_cursor_interactive(renderer,box);
-            lists->equipment_map[i]=(SvItemListRow){box,slot,item->revision};
+    SDL_Color line = ui->panel.text;
+    return sv_ui_box(renderer, figure, ui->panel.background, ui->panel.border) &&
+        sv_ui_fill(renderer, torso, ui->torso) &&
+        sv_ui_box(renderer, head, ui->head, line) &&
+        SDL_SetRenderDrawColor(renderer, line.r, line.g, line.b, line.a) &&
+        SDL_RenderLines(renderer, body, SDL_arraysize(body));
+}
+
+static float equipment_slot_size(SDL_FRect figure, float size, const SvEquipmentFigureUi *ui)
+{
+    for (size_t i = 0; i < SDL_arraysize(ui->positions); ++i) {
+        SDL_FPoint a = ui->positions[i];
+        size = SDL_min(size, 2 * SDL_min(figure.w * SDL_min(a.x, 100-a.x),
+            figure.h * SDL_min(a.y, 100-a.y)) / 100);
+        for (size_t j = 0; j < i; ++j) {
+            SDL_FPoint b = ui->positions[j];
+            float dx = figure.w * SDL_fabsf(a.x-b.x) / 100;
+            float dy = figure.h * SDL_fabsf(a.y-b.y) / 100;
+            /* Squares stay distinct for the pointer when custom positions move closer. */
+            size = SDL_min(size, SDL_max(dx, dy));
         }
-        bool hover=worn && interactive && hit(box,mouse.x,mouse.y);
-        if (!fill(renderer,box,hover ? (SDL_Color){37,32,19,255} : (SDL_Color){8,11,8,255}) ||
-            !outline(renderer,box,hover ? title_colour : ink) ||
-            !sv_hud_icon_draw(renderer,sv_equipment_slot_icon((int)i,item),icon,ink) ||
-            !text(renderer,font,letter,-1,key,8,scale,ink)) return false;
+    }
+    return size;
+}
+
+static bool equipment_figure(SvItemLists *lists, const SvItems *items, SvApp *app,
+    SDL_Renderer *renderer, SvFont *font, SDL_FRect figure, float scale, bool interactive,
+    SDL_FPoint mouse, const SvEquipmentFigureUi *ui)
+{
+    float unit = SDL_min(figure.h/14, ui->silhouette_scale_limit*scale);
+    float art_unit = SDL_min(unit, SDL_min(figure.w/6.2f,
+        figure.h * SDL_min(ui->silhouette_center/5.3f, (1-ui->silhouette_center)/4.2f)));
+    if (!draw_equipment_silhouette(renderer, figure, art_unit, ui)) return false;
+    float size = equipment_slot_size(figure, SDL_min(unit*2,
+        SDL_min(figure.w*ui->width_ratio, ui->slot_size_limit*scale)), ui);
+    for (size_t i = 0; i < SDL_arraysize(ui->positions); ++i) {
+        int slot = SV_ITEM_EQUIPMENT + (int)i;
+        const SvItem *item = sv_items_slot(items, slot);
+        bool worn = item && item->tval && !item->unavailable;
+        SDL_FPoint position = ui->positions[i];
+        SDL_FRect box = {figure.x+figure.w*position.x/100-size/2,
+            figure.y+figure.h*position.y/100-size/2, size, size};
+        SDL_FRect icon = {box.x+size*ui->icon.x, box.y+size*ui->icon.y,
+            size*ui->icon.w, size*ui->icon.h};
+        SDL_FRect key = {box.x+size*ui->shortcut.x, box.y+size*ui->shortcut.y,
+            size*ui->shortcut.w, size*ui->shortcut.h};
+        char letter[] = {(char)('a'+i), 0};
+        if (worn && interactive) {
+            sv_cursor_interactive(renderer, box);
+            lists->equipment_map[i] = (SvItemListRow){box, slot, item->revision};
+        }
+        bool hover = worn && interactive && hit(box, mouse.x, mouse.y);
+        const SvUiPaint *paint = sv_ui_control_paint(&ui->slot, worn, hover, false);
+        bool use_item_color = ui->use_item_color && worn;
+        SDL_Color ink = use_item_color ? item_ink(app, item) : paint->text;
+        SDL_Color border = use_item_color && !hover ? ink : paint->border;
+        if (!sv_ui_box(renderer, box, paint->background, border) ||
+            !sv_hud_icon_draw(renderer, sv_equipment_slot_icon((int)i, item), icon, ink) ||
+            !text(renderer, font, letter, -1, key, ui->shortcut_size, scale, ink)) return false;
     }
     return true;
 }
 
 bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Renderer *renderer,
-                        SvFont *font, SDL_FRect shortcut, float scale, bool allow_open, bool suspended)
+                        SvFont *font, const SvHudShortcutLayout *shortcuts, float scale,
+                        bool allow_open, bool suspended, const SvItemListUi *ui, const SvHudShortcutsUi *controls)
 {
     sv_item_lists_sync(lists, app, view);
     lists->row_count = 0;
     lists->close = lists->back = lists->panel = (SDL_FRect){0};
     memset(lists->equipment_map, 0, sizeof(lists->equipment_map));
     lists->layout_valid = true;
-    float gap = 4 * (shortcut.h / 42.f);
-    lists->inventory = (SDL_FRect){shortcut.x, shortcut.y - shortcut.h - gap, shortcut.w, shortcut.h};
-    lists->equipment = (SDL_FRect){shortcut.x - shortcut.w - gap, shortcut.y, shortcut.w, shortcut.h};
-    lists->game_menu = (SDL_FRect){lists->equipment.x, lists->inventory.y, shortcut.w, shortcut.h};
+    lists->inventory = shortcuts->inventory;
+    lists->equipment = shortcuts->equipment;
+    lists->game_menu = shortcuts->menu;
     SDL_FPoint mouse = pointer(renderer);
-    if (view.active && shortcut.w > 0) {
+    if (view.active && shortcuts->character.w > 0) {
         bool enabled = allow_open && lists->page.kind == SV_ITEM_LIST_CLOSED;
-        bool inventory_hover = enabled && hit(lists->inventory, mouse.x, mouse.y);
-        bool equipment_hover = enabled && hit(lists->equipment, mouse.x, mouse.y);
-        bool menu_hover = enabled && hit(lists->game_menu, mouse.x, mouse.y);
-        if (!shortcut_button(renderer, font, lists->inventory, SV_HUD_ICON_INVENTORY, "i", enabled, inventory_hover) ||
-            !shortcut_button(renderer, font, lists->equipment, SV_HUD_ICON_EQUIPMENT, "e", enabled, equipment_hover) ||
-            !shortcut_button(renderer, font, lists->game_menu, SV_HUD_ICON_GAME_MENU, "Esc", enabled, menu_hover) ||
-            (inventory_hover && !shortcut_tooltip(renderer, font, lists->inventory, "Inventory · i", true)) ||
-            (equipment_hover && !shortcut_tooltip(renderer, font, lists->equipment, "Equipment · e", false)) ||
-            (menu_hover && !shortcut_tooltip(renderer, font, lists->game_menu, "Game Menu · Esc", false))) return false;
+        const SDL_FRect buttons[SV_HUD_SHORTCUT_COUNT] = {
+            [SV_HUD_SHORTCUT_INVENTORY] = lists->inventory,
+            [SV_HUD_SHORTCUT_EQUIPMENT] = lists->equipment,
+            [SV_HUD_SHORTCUT_MENU] = lists->game_menu
+        };
+        SvHudShortcut hovered = SV_HUD_SHORTCUT_COUNT;
+        for (SvHudShortcut id = SV_HUD_SHORTCUT_INVENTORY; id < SV_HUD_SHORTCUT_COUNT; ++id) {
+            SDL_FRect box = buttons[id];
+            bool hover = enabled && hit(box, mouse.x, mouse.y);
+            if (enabled) sv_cursor_interactive(renderer, box);
+            if (hover) hovered = id;
+            if (!sv_hud_shortcut_draw(renderer, font, box, shortcuts->scale, id, hover, controls)) return false;
+        }
+        if (hovered != SV_HUD_SHORTCUT_COUNT &&
+            !sv_hud_shortcut_tooltip(renderer, font, buttons[hovered], shortcuts->scale, hovered, &controls->tooltip))
+            return false;
     }
     if (suspended || !allow_open) lists->menu.open = false;
     if (suspended || (lists->page.kind == SV_ITEM_LIST_CLOSED && !lists->menu.open)) return true;
@@ -630,7 +629,7 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
     int width, height;
     if (!SDL_GetCurrentRenderOutputSize(renderer, &width, &height)) return false;
     if (lists->page.kind == SV_ITEM_LIST_CLOSED)
-        return draw_action_menu(&lists->menu, app, renderer, font, width, height, scale, mouse);
+        return draw_action_menu(&lists->menu, app, renderer, font, width, height, scale, mouse, ui);
     const SvItems *items = sv_app_items(app);
     int available[SV_ITEM_SLOT_COUNT], base;
     unsigned count = list_slots(lists, items, available);
@@ -638,14 +637,16 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
     bool bag_page = lists->page.kind == SV_ITEM_LIST_BAG;
     bool browse_page = lists->page.kind == SV_ITEM_LIST_BROWSE;
     const SvItem *bag_item = bag_page ? sv_items_find(items, lists->bag) : NULL;
-    float row_height = (bag_page || browse_page ? 21 : 29) * scale, pad = 12 * scale;
-    float w = SDL_min(width - 2*pad, (bag_page || browse_page ? 620 : 720) * scale);
-    float header = (bag_page || browse_page ? 34 : 47) * scale, footer = 36 * scale;
-    float summary = bag_item ? 43 * scale : 0;
-    if (w < 150 * scale || height < 2*pad + header + summary + footer + row_height) return true;
-    int shown = SDL_max(1, (int)((height - 2*pad - header - summary - footer) / row_height));
+    const SvItemListDensity *density = bag_page || browse_page ? &ui->compact : &ui->standard;
+    float row_height = density->row_height * scale, pad = ui->margin * scale;
+    float w = SDL_min(width - 2*pad, density->width * scale);
+    float header = density->header_height * scale, footer = ui->footer_height * scale;
+    float summary = bag_item ? ui->summary_height * scale : 0;
+    float height_for_rows = height - 2*pad - header - summary - footer;
+    if (w < ui->minimum_width * scale || w <= 2*pad || height_for_rows < row_height) return true;
+    int shown = SDL_min((int)SDL_arraysize(lists->rows), (int)(height_for_rows / row_height));
     int visible = SDL_min((int)count, shown);
-    int body_rows = SDL_min(shown, SDL_max(bag_page || browse_page ? 6 : 2, visible));
+    int body_rows = SDL_min(shown, SDL_max(density->minimum_rows, visible));
     if (!lists->scroll_pending && lists->page.top_slot >= 0) {
         for (unsigned i = 0; i < count; ++i) if (available[i] >= lists->page.top_slot) {
             lists->page.first = (int)i;
@@ -659,11 +660,12 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
     lists->panel = (SDL_FRect){(width - w) / 2, (height - h) / 2, w, h};
     SDL_FRect panel = lists->panel;
     lists->body = (SDL_FRect){panel.x + pad, panel.y + header + summary, w - 2*pad, body_rows * row_height};
-    lists->close = (SDL_FRect){panel.x + w - header, panel.y + scale, header - scale, header - scale};
+    float button_width = SDL_min(header, (w-scale)/2);
+    lists->close = (SDL_FRect){panel.x + w - button_width, panel.y + scale, button_width - scale, header - scale};
     float lead = pad;
     if (bag_page || (browse_page && lists->parent.kind != SV_ITEM_LIST_CLOSED)) {
-        lists->back = (SDL_FRect){panel.x + scale, panel.y + scale, header - scale, header - scale};
-        lead += header;
+        lists->back = (SDL_FRect){panel.x + scale, panel.y + scale, button_width - scale, header - scale};
+        lead += button_width;
     }
     char bag_title[SV_ITEM_NAME + 12];
     SvMessageText bag_name = {0};
@@ -678,50 +680,71 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
             if(*letter>='a'&&*letter<='z')*letter=(char)SDL_toupper(*letter);
         title = bag_title;
     }
-    SDL_FRect heading = {panel.x + lead, panel.y, w - lead - header - 8*scale, header};
+    SDL_FRect heading = {panel.x + lead, panel.y, w - lead - button_width - ui->title_gap*scale, header};
+    SDL_FRect count_box = {0};
+    bool inventory_page = lists->page.kind == SV_ITEM_LIST_INVENTORY;
+    if (inventory_page) {
+        const SvInventoryCountUi *count_ui = &ui->inventory_count;
+        float right = lists->close.x - count_ui->gap*scale;
+        float count_width = SDL_clamp(right-heading.x, 0.f, count_ui->width*scale);
+        count_box = (SDL_FRect){right-count_width, heading.y, count_width, heading.h};
+        if (count_width > 0) heading.w = SDL_min(heading.w, count_box.x-heading.x);
+    }
     SDL_FRect hint = {panel.x + pad, panel.y + h - footer, w - 2*pad, footer};
+    SDL_Color backdrop = ui->backdrop;
+    backdrop.a = (Uint8)density->dim_opacity;
     if (!SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND) ||
-        !fill(renderer, (SDL_FRect){0, 0, width, height},
-            (SDL_Color){0, 2, 1, bag_page || browse_page ? 164 : 193}) ||
-        !sv_hud_modal_frame(renderer, panel, scale, header) ||
-        !text(renderer, font, title, heading.x, heading, bag_page || browse_page ? 13 : 17, scale,
-            (SDL_Color){228,196,83,255}) ||
-        !panel_button(renderer, font, lists->close, "×", scale, mouse) ||
-        (lists->back.w && !panel_button(renderer, font, lists->back, "‹", scale, mouse)))
+        !sv_ui_fill(renderer, (SDL_FRect){0, 0, width, height}, backdrop) ||
+        !sv_hud_dialog_frame(renderer, panel, scale, header, &ui->frame) ||
+        !text(renderer, font, title, heading.x, heading, density->title_size, scale, ui->title) ||
+        !list_header_button(renderer, font, lists->close, "×", scale, mouse, ui) ||
+        (lists->back.w && !list_header_button(renderer, font, lists->back, "‹", scale, mouse, ui)))
         return false;
-    if (lists->page.kind == SV_ITEM_LIST_INVENTORY) {
+    if (inventory_page) {
+        const SvInventoryCountUi *count_ui = &ui->inventory_count;
         char occupied[24];
         snprintf(occupied, sizeof(occupied), "%u / %d", count, SV_ITEM_PACK);
-        SDL_FRect count_box = {lists->close.x-78*scale, heading.y, 74*scale, heading.h};
-        if (!text(renderer, font, occupied, -1, count_box, 11, scale, quiet_colour)) return false;
+        if (!text(renderer, font, occupied, -1, count_box, count_ui->text_size, scale, count_ui->text))
+            return false;
     }
     if (bag_item) {
+        const SvBagSummaryUi *summary_ui = &ui->bag_summary;
         unsigned capacity = sv_items_bag_capacity(items, lists->bag), used;
         sv_item_list_bag_info(items, lists->bag, capacity, &used);
         char occupancy[24];
         snprintf(occupancy, sizeof(occupancy), "%u / %u", used, capacity);
         SDL_Color ink = sv_item_list_container_colour(app,bag_item);
-        SDL_FRect bar = {lists->body.x, panel.y + header + 6*scale, lists->body.w, 30*scale};
-        SDL_FRect symbol = {bar.x+8*scale,bar.y+7*scale,16*scale,16*scale};
-        SDL_FRect label = {bar.x+34*scale,bar.y,bar.w-100*scale,bar.h};
-        SDL_FRect value = {bar.x+bar.w-63*scale,bar.y,63*scale,bar.h};
-        if (!fill(renderer,bar,(SDL_Color){5,8,5,255}) ||
-            !outline(renderer,bar,(SDL_Color){79,66,33,255}) ||
+        SDL_FRect bar = {lists->body.x, panel.y + header + summary_ui->top*scale, lists->body.w,
+            summary-(summary_ui->top+summary_ui->bottom)*scale};
+        float icon_size = SDL_clamp(bar.w-summary_ui->icon_inset*scale, 0.f,
+            summary_ui->icon_size*scale);
+        float name_start = bar.x + summary_ui->name_inset*scale;
+        float value_width = SDL_clamp(bar.x+bar.w-name_start-summary_ui->name_gap*scale,
+            0.f, summary_ui->value_width*scale);
+        SDL_FRect symbol = {bar.x+summary_ui->icon_inset*scale, bar.y+(bar.h-icon_size)/2,
+            icon_size, icon_size};
+        SDL_FRect label = {name_start, bar.y,
+            bar.w-(summary_ui->name_inset+summary_ui->name_gap)*scale-value_width, bar.h};
+        SDL_FRect value = {bar.x+bar.w-value_width, bar.y, value_width, bar.h};
+        if (!sv_ui_box(renderer,bar,ui->summary.background,ui->summary.border) ||
             !sv_hud_icon_draw(renderer,SV_HUD_ICON_ITEM_BAG,symbol,ink) ||
-            !text(renderer,font,bag_name.text,label.x,label,12,scale,ink) ||
-            !text(renderer,font,occupancy,-1,value,10,scale,quiet_colour)) return false;
+            !text(renderer,font,bag_name.text,label.x,label,summary_ui->name_size,scale,ink) ||
+            !text(renderer,font,occupancy,-1,value,summary_ui->value_size,scale,ui->summary.text)) return false;
     }
-    if (lists->page.kind == SV_ITEM_LIST_EQUIPMENT && w >= 625*scale && lists->body.h >= 190*scale) {
+    if (lists->page.kind == SV_ITEM_LIST_EQUIPMENT && w >= ui->figure_min_width*scale &&
+        lists->body.h >= ui->figure_min_height*scale) {
         SDL_FRect figure = lists->body;
-        figure.w = 232*scale;
-        if (!equipment_figure(lists,items,app,renderer,font,figure,scale,allow_open,mouse)) return false;
-        lists->body.x += figure.w + 10*scale;
-        lists->body.w -= figure.w + 10*scale;
+        figure.w = ui->figure_width*scale;
+        if (!equipment_figure(lists,items,app,renderer,font,figure,scale,allow_open,mouse,&ui->figure)) return false;
+        lists->body.x += figure.w + ui->figure_gap*scale;
+        lists->body.w -= figure.w + ui->figure_gap*scale;
     }
-    if (!fill(renderer,lists->body,(SDL_Color){4,6,4,255}) ||
-        !fill(renderer,(SDL_FRect){panel.x+scale,hint.y,panel.w-2*scale,hint.h-scale},(SDL_Color){7,9,7,255}) ||
-        !fill(renderer,(SDL_FRect){panel.x+scale,hint.y,panel.w-2*scale,scale},(SDL_Color){77,63,34,255}))
-        return false;
+    const SvUiPaint *body = count ? &ui->body.normal : &ui->body.disabled;
+    SDL_FRect footer_band = {panel.x+scale,hint.y,panel.w-2*scale,hint.h-scale};
+    SDL_FRect footer_rule = {footer_band.x,footer_band.y,footer_band.w,scale};
+    if (!sv_ui_fill(renderer,lists->body,body->background) ||
+        !sv_ui_fill(renderer,footer_band,ui->footer.background) ||
+        !sv_ui_fill(renderer,footer_rule,ui->footer.border)) return false;
     unsigned long total = 0;
     for (unsigned i = 0; i < count; ++i) {
         int slot = available[i];
@@ -736,16 +759,16 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
         lists->page.kind == SV_ITEM_LIST_BROWSE ? "Choose a container by letter or click" :
         "x Inspect   s Unstow   Shift + letter: paste   Esc Close";
     if (view.notice[0]) hint_text=view.notice;
-    if (!text(renderer, font, hint_text, hint.x, hint, 11, scale, quiet_colour)) return false;
+    if (!text(renderer, font, hint_text, hint.x, hint, ui->value_size, scale, ui->footer.text)) return false;
     if (!view.notice[0] && lists->show_weights && total && lists->page.kind != SV_ITEM_LIST_BROWSE) {
         char load[32];
         sv_item_list_weight_label(load, sizeof(load), total);
         SDL_FRect load_box = {hint.x + hint.w - 85 * scale, hint.y, 85 * scale, hint.h};
-        if (!text(renderer, font, load, -1, load_box, 11, scale, title_colour)) return false;
+        if (!text(renderer, font, load, -1, load_box, ui->value_size, scale, ui->warm)) return false;
     }
-    if (!count) return outline(renderer, lists->body, (SDL_Color){79,66,33,255}) &&
+    if (!count) return sv_ui_outline(renderer, lists->body, body->border) &&
         text(renderer, font, browse_page ? "No containers available" : "Empty",
-            -1, lists->body, 12, scale, quiet_colour);
+            -1, lists->body, ui->name_size, scale, body->text);
     for (int i = 0; i < visible; ++i) {
         int slot = available[lists->page.first + i];
         SDL_FRect row = {lists->body.x, lists->body.y + i * row_height, lists->body.w, row_height};
@@ -753,16 +776,16 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
         const SvItem *item = sv_items_slot(items, slot);
         lists->rows[lists->row_count++] = (SvItemListRow){row, slot, item ? item->revision : 0};
         if (!draw_row(lists, items, app, renderer, font, row, slot, base, scale, enabled,
-                enabled && hit(row,mouse.x,mouse.y), false)) return false;
+                enabled && hit(row,mouse.x,mouse.y), false, ui)) return false;
     }
-    if (!outline(renderer,lists->body,(SDL_Color){76,63,34,255})) return false;
+    if (!sv_ui_outline(renderer,lists->body,body->border)) return false;
     if (count > (unsigned)visible) {
         float thumb_height=lists->body.h*visible/count;
         float offset=lists->body.h*lists->page.first/count;
         SDL_FRect thumb={lists->body.x+lists->body.w-4*scale,lists->body.y+offset,3*scale,thumb_height};
-        if (!fill(renderer,thumb,(SDL_Color){105,84,43,255})) return false;
+        if (!sv_ui_fill(renderer,thumb,ui->scroll_thumb)) return false;
     }
-    return draw_action_menu(&lists->menu, app, renderer, font, width, height, scale, mouse);
+    return draw_action_menu(&lists->menu, app, renderer, font, width, height, scale, mouse, ui);
 }
 
 static void browse(SvItemLists *lists)
@@ -1051,51 +1074,118 @@ static int selector_rows(SvApp *app, SvItemSelectorView selector, int *rows, int
 }
 
 static bool draw_action_text(SDL_Renderer *renderer, SvFont *font, SDL_FRect input,
-    const char *bytes, size_t length, size_t cursor, size_t anchor, float scale)
+    const char *bytes, size_t length, size_t cursor, size_t anchor, float scale,
+    const SvGameplayDialogsUi *ui, SDL_Color ink)
 {
     char display[2*SV_TEXT_CAPACITY+1], prefix[2*SV_TEXT_CAPACITY+1];
     editor_utf8(display,bytes,length);
     editor_utf8(prefix,bytes,cursor);
     int caret=0, measured_height;
-    if (cursor && !sv_font_measure(font,prefix,12,scale,&caret,&measured_height,false)) return false;
+    if (cursor && !sv_font_measure(font,prefix,ui->body_size,scale,&caret,&measured_height,false)) return false;
     sv_cursor_text(renderer,input);
-    input.x+=7*scale;
-    input.w-=14*scale;
+    input.x+=ui->field_inset*scale;
+    input.w-=2*ui->field_inset*scale;
     float caret_width=SDL_max(1.f,scale);
     float start=input.x-SDL_max(0,caret-input.w+caret_width);
     size_t from=SDL_min(cursor,anchor),to=SDL_max(cursor,anchor);
     if(from<to) {
         int begin=0,end=0;
         editor_utf8(prefix,bytes,from);
-        if(from && !sv_font_measure(font,prefix,12,scale,&begin,&measured_height,false)) return false;
+        if(from && !sv_font_measure(font,prefix,ui->body_size,scale,&begin,&measured_height,false)) return false;
         editor_utf8(prefix,bytes,to);
-        if(!sv_font_measure(font,prefix,12,scale,&end,&measured_height,false)) return false;
-        SDL_FRect selected={start+begin,input.y+5*scale,end-begin,input.h-10*scale};
+        if(!sv_font_measure(font,prefix,ui->body_size,scale,&end,&measured_height,false)) return false;
+        float inset=ui->selection_inset*scale;
+        SDL_FRect selected={start+begin,input.y+inset,end-begin,input.h-2*inset};
         SDL_FRect clipped;
         if(SDL_GetRectIntersectionFloat(&selected,&input,&clipped) &&
-            !fill(renderer,clipped,(SDL_Color){62,57,38,255})) return false;
+            !sv_ui_fill(renderer,clipped,ui->selection)) return false;
     }
-    return text(renderer,font,display,start,input,12,scale,(SDL_Color){239,234,223,255}) &&
-        fill(renderer,(SDL_FRect){start+caret,input.y+8*scale,caret_width,input.h-16*scale},title_colour);
+    float inset=ui->caret_inset*scale;
+    return text(renderer,font,display,start,input,ui->body_size,scale,ink) &&
+        sv_ui_fill(renderer,(SDL_FRect){start+caret,input.y+inset,caret_width,input.h-2*inset},ui->caret);
+}
+
+typedef struct {
+    SDL_FRect title, footer;
+} ItemDialog;
+
+static float dialog_width(const SvItemDialogLayoutUi *ui, int width, float scale)
+{
+    return SDL_min(width-2*ui->horizontal_margin*scale,ui->width*scale);
+}
+
+static bool item_dialog_layout(SvNativeItemSelector *native, ItemDialog *layout,
+    const SvGameplayDialogsUi *ui, const SvItemDialogLayoutUi *variant,
+    int width, int height, float w, float h, float s)
+{
+    if (w<variant->minimum_width*s || h>height-2*ui->vertical_margin*s) return false;
+    SDL_FRect b={(width-w)/2,(height-h)/2,w,h};
+    float header=variant->header_height*s, footer=variant->footer_height*s;
+    native->panel=b;
+    native->close=(SDL_FRect){b.x+w-(variant->close_width+1)*s,b.y+s,variant->close_width*s,header-s};
+    layout->title=(SDL_FRect){b.x+variant->title_inset*s,b.y,
+        native->close.x-b.x-(variant->title_inset+variant->title_gap)*s,header};
+    layout->footer=(SDL_FRect){b.x+s,b.y+h-footer,w-2*s,footer-s};
+    float button_width=SDL_min(ui->button_width*s,(w-(2*ui->button_inset+ui->button_gap)*s)/2);
+    native->yes=(SDL_FRect){b.x+w-ui->button_inset*s-button_width,
+        layout->footer.y+variant->footer_top*s,button_width,ui->button_height*s};
+    native->no=native->yes;
+    native->no.x-=button_width+ui->button_gap*s;
+    native->valid=true;
+    return true;
+}
+
+static SDL_FRect dialog_body(SDL_FRect panel, int inset, int top, int height, float s)
+{
+    return (SDL_FRect){panel.x+inset*s,panel.y+top*s,panel.w-2*inset*s,height*s};
+}
+
+static bool item_dialog_frame(SDL_Renderer *renderer, SDL_FRect panel, int width, int height,
+    float header, float scale, const SvGameplayDialogsUi *ui)
+{
+    return SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND) &&
+        sv_ui_fill(renderer, (SDL_FRect){0,0,width,height}, ui->backdrop) &&
+        sv_hud_dialog_frame(renderer, panel, scale, header, &ui->frame);
+}
+
+static bool item_dialog_footer(SDL_Renderer *renderer, SDL_FRect footer, float scale,
+    const SvGameplayDialogsUi *ui)
+{
+    return sv_ui_fill(renderer, footer, ui->footer.background) &&
+        sv_ui_fill(renderer, (SDL_FRect){footer.x,footer.y,footer.w,scale}, ui->footer.border);
+}
+
+static bool action_button(SDL_Renderer *renderer, SvFont *font, SDL_FRect box,
+    const char *label, float scale, bool hover, const SvUiStyle *style, const SvGameplayDialogsUi *ui)
+{
+    SDL_Color ink;
+    return sv_ui_control_draw(renderer, (SvUiControl){.bounds=box,.enabled=true}, style, hover, false, &ink) &&
+        text(renderer,font,label,-1,box,ui->button_size,scale,ink);
+}
+
+static bool dialog_actions(SvNativeItemSelector *native, SDL_Renderer *renderer, SvFont *font, float scale,
+    SDL_FPoint mouse, const char *accept, const SvUiStyle *cancel_style, const SvUiStyle *accept_style,
+    const SvGameplayDialogsUi *ui)
+{
+    return action_button(renderer,font,native->no,"Cancel",scale,hit(native->no,mouse.x,mouse.y),cancel_style,ui) &&
+        action_button(renderer,font,native->yes,accept,scale,hit(native->yes,mouse.x,mouse.y),accept_style,ui);
 }
 
 static bool draw_quantity(SvNativeItemSelector *native, SvApp *app, SvAppView view,
-    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height)
+    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height, const SvGameplayDialogsUi *ui)
 {
+    const SvItemDialogLayoutUi *variant=&ui->quantity;
+    ItemDialog layout;
+    if (!item_dialog_layout(native,&layout,ui,variant,width,height,dialog_width(variant,width,scale),
+            variant->height*scale,scale)) return true;
+
     SvQuantity quantity = sv_app_quantity_view(app, view.generation);
     const SvItemSelectorView *selector = &view.item_selector;
-    float w = SDL_min(width - 24 * scale, 286 * scale), h = 200 * scale;
-    if (w < 180*scale || h > height - 24*scale) return true;
-    SDL_FRect b = {(width-w)/2,(height-h)/2,w,h};
-    SDL_FRect title = {b.x+11*scale,b.y,b.w-50*scale,34*scale};
-    SDL_FRect body = {b.x+13*scale,b.y+42*scale,b.w-26*scale,24*scale};
-    SDL_FRect input = {body.x,b.y+88*scale,body.w,30*scale};
-    SDL_FRect footer = {b.x+scale,b.y+h-43*scale,b.w-2*scale,42*scale};
-    native->panel = b;
-    native->close = (SDL_FRect){b.x+w-34*scale,b.y+scale,33*scale,33*scale};
-    native->yes = (SDL_FRect){b.x+w-92*scale,footer.y+7*scale,82*scale,28*scale};
-    native->no = (SDL_FRect){native->yes.x-89*scale,native->yes.y,82*scale,28*scale};
-    native->valid = true;
+    SDL_FRect b=native->panel;
+    SDL_FRect body=dialog_body(b,ui->body_inset,ui->quantity_body_top,ui->quantity_body_height,scale);
+    SDL_FRect input=dialog_body(b,ui->body_inset,ui->quantity_field_top,ui->field_height,scale);
+    SDL_FRect instruction=dialog_body(b,ui->body_inset,ui->quantity_field_top+ui->field_height+ui->quantity_hint_gap,
+        ui->quantity_hint_height,scale);
     SDL_FPoint mouse = pointer(renderer);
     bool gold = quantity.maximum == -1;
     char available[64] = "";
@@ -1108,65 +1198,43 @@ static bool draw_quantity(SvNativeItemSelector *native, SvApp *app, SvAppView vi
     const char *help = selector->hint[0] ? selector->hint : quantity.all_shortcut ?
         (selector->quantity_stack > quantity.maximum && !gold ?
             "a or Space selects the maximum" : "a or Space selects all") : "Enter confirms";
-    if (!SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND) ||
-        !fill(renderer,(SDL_FRect){0,0,width,height},(SDL_Color){0,2,1,184}) ||
-        !sv_hud_modal_frame(renderer,b,scale,34*scale) ||
+    if (!item_dialog_frame(renderer,b,width,height,variant->header_height*scale,scale,ui) ||
         !text(renderer,font,selector->quantity_title ? selector->quantity_title : "QUANTITY",
-              title.x,title,11,scale,(SDL_Color){229,195,84,255}) ||
-        !panel_button(renderer,font,native->close,"×",scale,mouse) ||
-        !text(renderer,font,available,body.x,body,11,scale,quiet_colour)) return false;
-    body.y += 21*scale;
+              layout.title.x,layout.title,ui->title_size,scale,ui->title) ||
+        !dialog_close(renderer,font,native->close,scale,mouse,ui) ||
+        !text(renderer,font,available,body.x,body,ui->hint_size,scale,ui->hint)) return false;
+    body.y += ui->quantity_prompt_offset*scale;
     if (!text(renderer,font,selector->prompt[0] ? selector->prompt : "How many items?",
-              body.x,body,12,scale,(SDL_Color){196,197,186,255}) ||
-        !fill(renderer,input,(SDL_Color){2,4,2,255}) ||
-        !outline(renderer,input,(SDL_Color){128,102,49,255}) ||
-        !fill(renderer,footer,(SDL_Color){7,9,7,255}) ||
-        !fill(renderer,(SDL_FRect){footer.x,footer.y,footer.w,scale},(SDL_Color){78,66,40,255}) ||
-        !button(renderer,font,native->no,"Cancel",scale,true) ||
-        !button(renderer,font,native->yes,selector->quantity_accept ? selector->quantity_accept : "OK",scale,true))
-        return false;
-    SDL_FRect instruction = {body.x,b.y+121*scale,body.w,31*scale};
-    if (!text(renderer,font,help,instruction.x,instruction,11,scale,quiet_colour)) return false;
+              body.x,body,ui->body_size,scale,ui->amount_prompt) ||
+        !sv_ui_box(renderer,input,ui->amount_field.background,ui->amount_field.border) ||
+        !item_dialog_footer(renderer,layout.footer,scale,ui) ||
+        !dialog_actions(native,renderer,font,scale,mouse,selector->quantity_accept ? selector->quantity_accept : "OK",
+            &ui->amount_button,&ui->amount_button,ui) ||
+        !text(renderer,font,help,instruction.x,instruction,ui->hint_size,scale,ui->hint)) return false;
 
     const SvTextField *field = &quantity.field;
-    return draw_action_text(renderer,font,input,field->bytes,field->length,field->cursor,field->anchor,scale);
-}
-
-static bool action_button(SDL_Renderer *renderer, SvFont *font, SDL_FRect box,
-    const char *label, float scale, SDL_FPoint mouse, bool danger)
-{
-    bool hover=hit(box,mouse.x,mouse.y);
-    SDL_Color border=hover ? (SDL_Color){161,129,62,255} : (SDL_Color){101,83,45,255};
-    SDL_Color ink=hover ? (SDL_Color){240,211,109,255} : (SDL_Color){211,201,177,255};
-    if(danger) {
-        border=hover ? (SDL_Color){188,82,69,255} : (SDL_Color){118,55,47,255};
-        ink=hover ? (SDL_Color){255,148,136,255} : (SDL_Color){238,106,95,255};
-    }
-    sv_cursor_interactive(renderer,box);
-    return fill(renderer,box,(SDL_Color){17,19,14,255}) &&
-        outline(renderer,box,border) &&
-        text(renderer,font,label,-1,box,11,scale,ink);
+    return draw_action_text(renderer,font,input,field->bytes,field->length,field->cursor,field->anchor,
+        scale,ui,ui->amount_field.text);
 }
 
 static bool draw_inscription(SvNativeItemSelector *native, const SvItems *items, const SvItemSelectorView *selector,
-    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height)
+    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height, const SvGameplayDialogsUi *ui)
 {
-    float w=SDL_min(width-56*scale,480*scale), h=220*scale;
-    if(w<220*scale || h>height-24*scale) return true;
-    SDL_FRect panel={(width-w)/2,(height-h)/2,w,h};
-    SDL_FRect heading={panel.x+12*scale,panel.y+scale,w-57*scale,34*scale};
-    SDL_FRect body={panel.x+scale,panel.y+35*scale,w-2*scale,140*scale};
-    SDL_FRect label={panel.x+14*scale,panel.y+47*scale,w-28*scale,18*scale};
-    SDL_FRect input={label.x,panel.y+72*scale,label.w,30*scale};
-    SDL_FRect mode={label.x,panel.y+110*scale,label.w,31*scale};
-    SDL_FRect note={label.x,panel.y+147*scale,label.w,19*scale};
-    SDL_FRect footer={body.x,panel.y+175*scale,body.w,44*scale};
-    native->panel=panel;
-    native->close=(SDL_FRect){panel.x+w-35*scale,panel.y+scale,34*scale,33*scale};
-    native->yes=(SDL_FRect){panel.x+w-92*scale,footer.y+8*scale,82*scale,28*scale};
-    native->no=(SDL_FRect){native->yes.x-89*scale,native->yes.y,82*scale,28*scale};
+    const SvItemDialogLayoutUi *variant=&ui->inscription;
+    ItemDialog layout;
+    if (!item_dialog_layout(native,&layout,ui,variant,width,height,dialog_width(variant,width,scale),
+            variant->height*scale,scale)) return true;
+    SDL_FRect panel=native->panel;
+    layout.title.y+=scale;
+    layout.title.h-=scale;
+    SDL_FRect body={panel.x+scale,panel.y+variant->header_height*scale,panel.w-2*scale,
+        layout.footer.y-panel.y-variant->header_height*scale};
+    int inset=ui->body_inset+1;
+    SDL_FRect label=dialog_body(panel,inset,ui->inscription_label_top,ui->inscription_label_height,scale);
+    SDL_FRect input=dialog_body(panel,inset,ui->inscription_field_top,ui->field_height,scale);
+    SDL_FRect mode=dialog_body(panel,inset,ui->inscription_toggle_top,ui->inscription_toggle_height,scale);
+    SDL_FRect note=dialog_body(panel,inset,ui->inscription_hint_top,ui->inscription_hint_height,scale);
     native->inscription_mode=mode;
-    native->valid=true;
 
     char title[sizeof("INSCRIBE · ")+SV_ITEM_NAME]="INSCRIBE";
     const SvItem *item=sv_items_find(items,selector->inscription_slot);
@@ -1179,40 +1247,35 @@ static bool draw_inscription(SvNativeItemSelector *native, const SvItems *items,
     }
     bool append=selector->inscription_append;
     SDL_FPoint mouse=pointer(renderer);
-    SDL_Color gold={229,195,84,255};
     SDL_FRect check={mode.x+8*scale,mode.y+8*scale,14*scale,14*scale};
     SDL_FRect mode_label={mode.x+31*scale,mode.y,mode.w-100*scale,mode.h};
     SDL_FRect mode_value={mode.x+mode.w-63*scale,mode.y,55*scale,mode.h};
     const char *help=selector->hint[0] ? selector->hint : append ?
         "The entered text is appended to the current inscription." :
         "Unchecked replaces the complete current inscription.";
-    sv_cursor_interactive(renderer,mode);
-    if(!SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND) ||
-       !fill(renderer,(SDL_FRect){0,0,width,height},(SDL_Color){0,2,1,184}) ||
-       !sv_hud_modal_frame(renderer,panel,scale,35*scale) ||
-       !text(renderer,font,title,heading.x,heading,11,scale,gold) ||
-       !panel_button(renderer,font,native->close,"×",scale,mouse) ||
-       !fill(renderer,body,(SDL_Color){9,12,9,255}) ||
-       !text(renderer,font,"Inscription",label.x,label,12,scale,(SDL_Color){168,169,159,255}) ||
-       !fill(renderer,input,(SDL_Color){2,4,2,255}) ||
-       !outline(renderer,input,(SDL_Color){161,129,62,255}) ||
-       !fill(renderer,mode,(SDL_Color){7,9,7,255}) ||
-       !outline(renderer,mode,hit(mode,mouse.x,mouse.y) ? (SDL_Color){117,91,44,255} : (SDL_Color){57,50,31,255}) ||
-       !fill(renderer,check,append ? (SDL_Color){181,145,66,255} : (SDL_Color){255,255,255,255}) ||
-       !outline(renderer,check,(SDL_Color){118,118,118,255}) ||
-       !text(renderer,font,"Add to existing inscription",mode_label.x,mode_label,12,scale,(SDL_Color){194,192,181,255}) ||
-       !text(renderer,font,append ? "ADD" : "REPLACE",-1,mode_value,10,scale,gold) ||
-       !text(renderer,font,help,note.x,note,10,scale,selector->hint[0] ? gold : (SDL_Color){115,121,112,255}) ||
-       !fill(renderer,footer,(SDL_Color){7,9,7,255}) ||
-       !fill(renderer,(SDL_FRect){footer.x,footer.y,footer.w,scale},(SDL_Color){78,66,40,255}) ||
-       !action_button(renderer,font,native->no,"Cancel",scale,mouse,false) ||
-       !action_button(renderer,font,native->yes,"Apply",scale,mouse,false)) return false;
+    SDL_Color mode_ink;
+    if(!item_dialog_frame(renderer,panel,width,height,variant->header_height*scale,scale,ui) ||
+       !text(renderer,font,title,layout.title.x,layout.title,ui->title_size,scale,ui->title) ||
+       !dialog_close(renderer,font,native->close,scale,mouse,ui) ||
+       !sv_ui_fill(renderer,body,ui->inscription_body) ||
+       !text(renderer,font,"Inscription",label.x,label,ui->body_size,scale,ui->quiet) ||
+       !sv_ui_box(renderer,input,ui->field.background,ui->field.border) ||
+       !sv_ui_control_draw(renderer,(SvUiControl){.bounds=mode,.enabled=true},&ui->toggle,
+            hit(mode,mouse.x,mouse.y),false,&mode_ink) ||
+       !sv_ui_box(renderer,check,append ? ui->check_on : ui->check_off,ui->check_border) ||
+       !text(renderer,font,"Add to existing inscription",mode_label.x,mode_label,ui->body_size,scale,mode_ink) ||
+       !text(renderer,font,append ? "ADD" : "REPLACE",-1,mode_value,ui->small_size,scale,ui->title) ||
+       !text(renderer,font,help,note.x,note,ui->small_size,scale,selector->hint[0] ? ui->title : ui->inscription_hint) ||
+       !item_dialog_footer(renderer,layout.footer,scale,ui) ||
+       !dialog_actions(native,renderer,font,scale,mouse,"Apply",&ui->action,&ui->action,ui)) return false;
     if(append) {
         SDL_FPoint tick[]={{check.x+3*scale,check.y+7*scale},{check.x+6*scale,check.y+10*scale},
             {check.x+11*scale,check.y+4*scale}};
-        if(!SDL_SetRenderDrawColor(renderer,17,19,14,255) || !SDL_RenderLines(renderer,tick,3)) return false;
+        SDL_Color ink=ui->check_mark;
+        if(!SDL_SetRenderDrawColor(renderer,ink.r,ink.g,ink.b,ink.a) || !SDL_RenderLines(renderer,tick,3)) return false;
     }
-    return draw_action_text(renderer,font,input,selector->text,selector->length,selector->cursor,selector->anchor,scale);
+    return draw_action_text(renderer,font,input,selector->text,selector->length,selector->cursor,
+        selector->anchor,scale,ui,ui->field.text);
 }
 
 static SvMessageText item_prompt_text(const char *text)
@@ -1265,59 +1328,44 @@ static bool draw_prompt_lines(SDL_Renderer *renderer, SvFont *font, const char *
     return true;
 }
 
-static bool item_dialog_frame(SDL_Renderer *renderer, SDL_FRect panel, int width, int height,
-    float header, float scale)
-{
-    return SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND) &&
-        fill(renderer, (SDL_FRect){0,0,width,height}, (SDL_Color){0,2,1,184}) &&
-        sv_hud_modal_frame(renderer, panel, scale, header);
-}
-
-static bool item_dialog_footer(SDL_Renderer *renderer, SDL_FRect footer, float scale)
-{
-    return fill(renderer, footer, (SDL_Color){7,9,7,255}) &&
-        fill(renderer, (SDL_FRect){footer.x,footer.y,footer.w,scale}, (SDL_Color){78,66,40,255});
-}
-
 static bool draw_item_confirmation(SvNativeItemSelector *native, const SvItemSelectorView *selector,
-    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height)
+    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height, const SvGameplayDialogsUi *ui)
 {
-    float w = SDL_min(width - 40 * scale, 286 * scale);
-    if (w < 196 * scale) return true;
+    const SvItemDialogLayoutUi *variant=&ui->confirm;
+    float w=dialog_width(variant,width,scale);
+    if(w<variant->minimum_width*scale)return true;
+    int inset=ui->body_inset+1;
     SvMessageText prompt = item_prompt_text(selector->prompt);
     char lines[2 * SV_MESSAGE_BYTES];
-    int count = wrap_item_prompt(font, prompt.text, 12, scale, w - 28 * scale, lines);
+    int count=wrap_item_prompt(font,prompt.text,ui->body_size,scale,w-2*inset*scale,lines);
     if (count < 0) return false;
 
-    float header = 34 * scale, line_height = 18 * scale, footer_height = 43 * scale;
-    float h = header + count * line_height + 45 * scale + footer_height;
-    if (h > height - 24 * scale) return true;
-    SDL_FRect panel = {(width - w)/2, (height - h)/2, w, h};
-    SDL_FRect title = {panel.x + 11*scale, panel.y, w - 50*scale, header};
-    SDL_FRect question = {panel.x + 14*scale, panel.y + header + 10*scale, w - 28*scale, line_height};
-    SDL_FRect help = {question.x, question.y + count*line_height + 5*scale, question.w, 20*scale};
-    SDL_FRect footer = {panel.x+scale, panel.y+h-footer_height, w-2*scale, footer_height-scale};
-    native->panel = panel;
-    native->close = (SDL_FRect){panel.x+w-34*scale,panel.y+scale,33*scale,33*scale};
-    native->yes = (SDL_FRect){panel.x+w-92*scale,footer.y+7*scale,82*scale,28*scale};
-    native->no = (SDL_FRect){native->yes.x-89*scale,native->yes.y,82*scale,28*scale};
-    native->valid = true;
+    float header=variant->header_height*scale;
+    int question_top=variant->header_height+ui->confirm_top;
+    int hint_top=question_top+count*ui->confirm_line_height+ui->confirm_hint_gap;
+    float h=(hint_top+ui->confirm_hint_height+ui->confirm_bottom+variant->footer_height)*scale;
+    ItemDialog layout;
+    if(!item_dialog_layout(native,&layout,ui,variant,width,height,w,h,scale))return true;
+    SDL_FRect panel=native->panel;
+    SDL_FRect question=dialog_body(panel,inset,question_top,ui->confirm_line_height,scale);
+    SDL_FRect help=dialog_body(panel,inset,hint_top,ui->confirm_hint_height,scale);
 
     bool destroy = selector->destroy_confirm;
     SDL_FPoint mouse = pointer(renderer);
-    return item_dialog_frame(renderer,panel,width,height,header,scale) &&
-        text(renderer,font,destroy ? "DESTROY ITEM" : "VERIFY ITEM",title.x,title,11,scale,
-            (SDL_Color){229,195,84,255}) &&
-        panel_button(renderer,font,native->close,"×",scale,mouse) &&
-        draw_prompt_lines(renderer,font,lines,count,question,12,scale,(SDL_Color){211,209,196,255}) &&
-        text(renderer,font,"Y confirms · Enter or Esc cancels",help.x,help,10,scale,quiet_colour) &&
-        item_dialog_footer(renderer,footer,scale) &&
-        action_button(renderer,font,native->no,"Cancel",scale,mouse,false) &&
-        action_button(renderer,font,native->yes,destroy ? "Destroy" : "Confirm",scale,mouse,destroy);
+    return item_dialog_frame(renderer,panel,width,height,header,scale,ui) &&
+        text(renderer,font,destroy ? "DESTROY ITEM" : "VERIFY ITEM",layout.title.x,layout.title,
+            ui->title_size,scale,ui->title) &&
+        dialog_close(renderer,font,native->close,scale,mouse,ui) &&
+        draw_prompt_lines(renderer,font,lines,count,question,ui->body_size,scale,ui->prompt) &&
+        text(renderer,font,"Y confirms · Enter or Esc cancels",help.x,help,ui->small_size,scale,ui->hint) &&
+        item_dialog_footer(renderer,layout.footer,scale,ui) &&
+        dialog_actions(native,renderer,font,scale,mouse,destroy ? "Destroy" : "Confirm",
+            &ui->action,destroy ? &ui->danger : &ui->action,ui);
 }
 
 static bool draw_selector_sources(SvNativeItemSelector *native, const SvItemSelectorView *selector,
-    SDL_Renderer *renderer, SvFont *font, SDL_FRect strip, float scale, SDL_FPoint mouse)
+    SDL_Renderer *renderer, SvFont *font, SDL_FRect strip, float scale, SDL_FPoint mouse,
+    const SvGameplayDialogsUi *dialogs)
 {
     static const char *names[] = {"Inventory", "Equipment", "Bags"};
     unsigned tabs = 0;
@@ -1331,41 +1379,43 @@ static bool draw_selector_sources(SvNativeItemSelector *native, const SvItemSele
         native->sources[i] = tab;
         bool current = selector->source == selector_sources[i];
         bool hover = !selector->answer_waiting && hit(tab,mouse.x,mouse.y);
-        SDL_Color background = current ? (SDL_Color){29,32,22,255} :
-            hover ? (SDL_Color){22,25,18,255} : (SDL_Color){8,13,10,255};
-        SDL_Color ink = current || hover ? (SDL_Color){235,207,96,255} : quiet_colour;
+        const SvItemPickerUi *ui=&dialogs->picker;
+        SvUiPaint paint=current?ui->selected_tab:hover?ui->tab.hover:ui->tab.normal;
         if (!selector->answer_waiting) sv_cursor_interactive(renderer, tab);
-        if (!fill(renderer,tab,background) ||
-            !fill(renderer,(SDL_FRect){x+w-scale,tab.y,scale,tab.h},(SDL_Color){44,47,35,255}) ||
-            !text(renderer,font,names[i],-1,tab,12,scale,ink) ||
-            (current && !fill(renderer,(SDL_FRect){x,tab.y+tab.h-2*scale,w,2*scale},ink))) return false;
+        if (!sv_ui_fill(renderer,tab,paint.background) ||
+            !sv_ui_fill(renderer,(SDL_FRect){x+w-scale,tab.y,scale,tab.h},paint.border) ||
+            !text(renderer,font,names[i],-1,tab,dialogs->body_size,scale,paint.text) ||
+            (current && !sv_ui_fill(renderer,(SDL_FRect){x,tab.y+tab.h-2*scale,w,2*scale},paint.text))) return false;
         x += w;
     }
     return true;
 }
 
 static bool draw_picker(SvNativeItemSelector *native, SvApp *app, const SvItemSelectorView *selector,
-    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height)
+    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height,
+    const SvItemListUi *ui, const SvGameplayDialogsUi *dialogs)
 {
-    float w = SDL_min(width - 32*scale,620*scale);
-    if (w < 220*scale) return true;
+    const SvItemPickerUi *picker=&dialogs->picker;
+    float w=SDL_min(width-2*picker->margin*scale,picker->width*scale);
+    if (w < picker->minimum_width*scale) return true;
     char lines[2 * SV_MESSAGE_BYTES];
     SvMessageText title = item_prompt_text(selector->prompt);
-    int line_count = wrap_item_prompt(font,title.text,13,scale,w-60*scale,lines);
+    float title_width=w-(picker->title_inset+picker->close_width+picker->title_gap+1)*scale;
+    int line_count=wrap_item_prompt(font,title.text,picker->title_size,scale,title_width,lines);
     if (line_count < 0) return false;
-    float heading = SDL_max(38.f,18.f*line_count+12)*scale;
-    float footer_height = 28*scale, row_height = 26*scale, gutter = 4*scale;
-    float max_height = SDL_min(height - 32*scale,680*scale);
+    float heading=SDL_max(picker->header_minimum,picker->line_height*line_count+picker->header_padding)*scale;
+    float footer_height=picker->footer_height*scale,row_height=picker->row_height*scale,gutter=picker->gutter*scale;
+    float max_height=SDL_min(height-2*picker->margin*scale,picker->max_height*scale);
 
     bool containers = selector->phase == SV_ITEM_SELECT_BAGS;
     bool listed = selector->show_list || containers;
     int slots[SV_ITEM_SLOT_COUNT], base = 0;
     int count = listed ? selector_rows(app,*selector,slots,&base) : 0;
-    float tabs_height = selector->sources ? 34*scale : 0;
-    float path_height = selector->sources ? 25*scale : 0;
+    float tabs_height=selector->sources?picker->tabs_height*scale:0;
+    float path_height=selector->sources?picker->path_height*scale:0;
     float list_space = max_height - heading - tabs_height - path_height - footer_height - 2*gutter;
     if (list_space < row_height) return true;
-    int visible = SDL_min(count,(int)(list_space/row_height));
+    int visible=SDL_min(count,SDL_min((int)(list_space/row_height),(int)SDL_arraysize(native->rows)));
     native->first = SDL_clamp(native->first,0,count-visible);
     if (native->focus != selector->focus_slot) {
         native->focus = selector->focus_slot;
@@ -1377,27 +1427,26 @@ static bool draw_picker(SvNativeItemSelector *native, SvApp *app, const SvItemSe
     }
 
     float list_height = SDL_clamp(visible*row_height,
-        SDL_min((listed ? 172 : 26)*scale,list_space),list_space);
+        SDL_min(listed?picker->list_minimum*scale:row_height,list_space),list_space);
     float h = heading+tabs_height+path_height+list_height+2*gutter+footer_height;
     SDL_FRect panel = {(width-w)/2,(height-h)/2,w,h};
-    SDL_FRect heading_box = {panel.x+12*scale,panel.y+(heading-line_count*18*scale)/2,
-        w-60*scale,18*scale};
+    SDL_FRect heading_box={panel.x+picker->title_inset*scale,panel.y+(heading-line_count*picker->line_height*scale)/2,
+        title_width,picker->line_height*scale};
     SDL_FRect tabs = {panel.x+scale,panel.y+heading,w-2*scale,tabs_height};
     SDL_FRect path = {tabs.x,tabs.y+tabs.h,tabs.w,path_height};
     SDL_FRect list = {path.x,path.y+path.h,path.w,list_height+2*gutter};
     SDL_FRect footer = {tabs.x,list.y+list.h,tabs.w,footer_height-scale};
     native->panel = panel;
-    native->close = (SDL_FRect){panel.x+w-43*scale,panel.y+scale,42*scale,heading-scale};
+    native->close=(SDL_FRect){panel.x+w-(picker->close_width+1)*scale,panel.y+scale,picker->close_width*scale,heading-scale};
     native->valid = true;
 
     SDL_FPoint mouse = pointer(renderer);
-    SDL_Color rule = {76,66,31,255};
-    if (!item_dialog_frame(renderer,panel,width,height,heading,scale) ||
-        !draw_prompt_lines(renderer,font,lines,line_count,heading_box,13,scale,(SDL_Color){240,214,79,255}) ||
-        !panel_button(renderer,font,native->close,"×",scale,mouse) ||
-        !draw_selector_sources(native,selector,renderer,font,tabs,scale,mouse) ||
-        !fill(renderer,list,(SDL_Color){7,11,8,255}) ||
-        !item_dialog_footer(renderer,footer,scale)) return false;
+    if (!item_dialog_frame(renderer,panel,width,height,heading,scale,dialogs) ||
+        !draw_prompt_lines(renderer,font,lines,line_count,heading_box,picker->title_size,scale,picker->title) ||
+        !dialog_close(renderer,font,native->close,scale,mouse,dialogs) ||
+        !draw_selector_sources(native,selector,renderer,font,tabs,scale,mouse,dialogs) ||
+        !sv_ui_fill(renderer,list,picker->body) ||
+        !item_dialog_footer(renderer,footer,scale,dialogs)) return false;
 
     const SvItems *items = sv_app_items(app);
     if (path_height > 0) {
@@ -1412,31 +1461,32 @@ static bool draw_picker(SvNativeItemSelector *native, SvApp *app, const SvItemSe
         else snprintf(label,sizeof(label),"%s",name);
 
         SDL_FRect path_label = {path.x+10*scale,path.y,path.w-20*scale,path.h};
-        if (!fill(renderer,path,(SDL_Color){11,16,12,255}) ||
-            !fill(renderer,(SDL_FRect){path.x,path.y,path.w,scale},rule) ||
-            !fill(renderer,(SDL_FRect){path.x,path.y+path.h-scale,path.w,scale},(SDL_Color){32,39,30,255}) ||
-            !text(renderer,font,label,path_label.x,path_label,11,scale,quiet_colour)) return false;
+        if (!sv_ui_fill(renderer,path,picker->path.background) ||
+            !sv_ui_fill(renderer,(SDL_FRect){path.x,path.y,path.w,scale},picker->path.border) ||
+            !sv_ui_fill(renderer,(SDL_FRect){path.x,path.y+path.h-scale,path.w,scale},picker->path_bottom) ||
+            !text(renderer,font,label,path_label.x,path_label,dialogs->hint_size,scale,picker->path.text)) return false;
     }
 
     SvItemLists styling = {.show_weights = selector->show_weights, .show_newest = true,
         .page = {.focus = selector->focus_slot}};
-    float scroll = count > visible ? 6*scale : 0;
+    float thumb_width=picker->scroll_width*scale;
+    float scroll=count>visible?2*thumb_width:0;
     for (int i = 0; i < visible; ++i) {
         int slot = slots[native->first+i];
         SDL_FRect row = {list.x+gutter,list.y+gutter+i*row_height,list.w-2*gutter-scroll,row_height};
         native->rows[native->row_count++] = (SvItemListRow){.bounds = row,.slot = slot};
         if (!draw_row(&styling,items,app,renderer,font,row,slot,base,scale,!selector->answer_waiting,
-                !selector->answer_waiting && hit(row,mouse.x,mouse.y),true)) return false;
+                !selector->answer_waiting && hit(row,mouse.x,mouse.y),true,ui)) return false;
     }
     if (scroll) {
         float track = list_height;
-        SDL_FRect thumb = {list.x+list.w-gutter-3*scale,list.y+gutter+track*native->first/count,
-            3*scale,track*visible/count};
-        if (!fill(renderer,thumb,(SDL_Color){109,88,46,255})) return false;
+        SDL_FRect thumb={list.x+list.w-gutter-thumb_width,list.y+gutter+track*native->first/count,
+            thumb_width,track*visible/count};
+        if (!sv_ui_fill(renderer,thumb,picker->scroll_thumb)) return false;
     }
     if (!visible && !selector->answer_waiting) {
         const char *empty = !listed ? "Item list hidden" : containers ? "No containers available" : "No eligible items";
-        if (!text(renderer,font,empty,-1,list,12,scale,quiet_colour)) return false;
+        if (!text(renderer,font,empty,-1,list,dialogs->body_size,scale,dialogs->hint)) return false;
     }
 
     char help[128] = "";
@@ -1453,40 +1503,35 @@ static bool draw_picker(SvNativeItemSelector *native, SvApp *app, const SvItemSe
     if (!listed && !selector->answer_waiting)
         SDL_strlcat(help,help[0] ? "   * Show items" : "* Show items",sizeof(help));
     SDL_FRect hint = {footer.x+9*scale,footer.y,footer.w-18*scale,footer.h};
-    return text(renderer,font,selector->hint[0] ? selector->hint : help,hint.x,hint,11,scale,quiet_colour);
+    return text(renderer,font,selector->hint[0] ? selector->hint : help,hint.x,hint,dialogs->hint_size,scale,dialogs->footer.text);
 }
 
 static bool draw_item_name_query(SvNativeItemSelector *native, const SvItemSelectorView *selector,
-    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height)
+    SDL_Renderer *renderer, SvFont *font, float scale, int width, int height, const SvGameplayDialogsUi *ui)
 {
-    float w = SDL_min(width-40*scale,360*scale), h = 136*scale, header = 34*scale;
-    if (w < 196*scale || h > height-24*scale) return true;
-    SDL_FRect panel = {(width-w)/2,(height-h)/2,w,h};
-    SDL_FRect title = {panel.x+11*scale,panel.y,w-50*scale,header};
-    SDL_FRect input = {panel.x+13*scale,panel.y+44*scale,w-26*scale,30*scale};
-    SDL_FRect hint = {input.x,input.y+input.h,input.w,18*scale};
-    SDL_FRect footer = {panel.x+scale,panel.y+h-43*scale,w-2*scale,42*scale};
-    native->panel = panel;
-    native->close = (SDL_FRect){panel.x+w-34*scale,panel.y+scale,33*scale,33*scale};
-    native->yes = (SDL_FRect){panel.x+w-92*scale,footer.y+7*scale,82*scale,28*scale};
-    native->no = (SDL_FRect){native->yes.x-89*scale,native->yes.y,82*scale,28*scale};
-    native->valid = true;
-    SDL_FPoint mouse = pointer(renderer);
-    if (!item_dialog_frame(renderer,panel,width,height,header,scale) ||
-        !text(renderer,font,selector->prompt,title.x,title,11,scale,(SDL_Color){229,195,84,255}) ||
-        !panel_button(renderer,font,native->close,"×",scale,mouse) ||
-        !fill(renderer,input,(SDL_Color){2,4,2,255}) ||
-        !outline(renderer,input,(SDL_Color){161,129,62,255}) ||
-        !item_dialog_footer(renderer,footer,scale) ||
-        !action_button(renderer,font,native->no,"Cancel",scale,mouse,false) ||
-        !action_button(renderer,font,native->yes,"OK",scale,mouse,false) ||
-        !text(renderer,font,selector->hint,hint.x,hint,11,scale,quiet_colour)) return false;
+    const SvItemDialogLayoutUi *variant=&ui->name;
+    ItemDialog layout;
+    if(!item_dialog_layout(native,&layout,ui,variant,width,height,dialog_width(variant,width,scale),
+           variant->height*scale,scale))return true;
+    SDL_FRect panel=native->panel;
+    SDL_FRect input=dialog_body(panel,ui->body_inset,ui->name_field_top,ui->field_height,scale);
+    SDL_FRect hint={input.x,input.y+input.h,input.w,ui->name_hint_height*scale};
+    SDL_FPoint mouse=pointer(renderer);
+    if(!item_dialog_frame(renderer,panel,width,height,variant->header_height*scale,scale,ui) ||
+       !text(renderer,font,selector->prompt,layout.title.x,layout.title,ui->title_size,scale,ui->title) ||
+       !dialog_close(renderer,font,native->close,scale,mouse,ui) ||
+       !sv_ui_box(renderer,input,ui->field.background,ui->field.border) ||
+       !item_dialog_footer(renderer,layout.footer,scale,ui) ||
+       !dialog_actions(native,renderer,font,scale,mouse,"OK",&ui->action,&ui->action,ui) ||
+       !text(renderer,font,selector->hint,hint.x,hint,ui->hint_size,scale,ui->hint))return false;
     return draw_action_text(renderer,font,input,selector->text,selector->length,
-        SDL_min(selector->cursor,selector->length),SDL_min(selector->anchor,selector->length),scale);
+        SDL_min(selector->cursor,selector->length),SDL_min(selector->anchor,selector->length),
+        scale,ui,ui->field.text);
 }
 
 bool sv_item_selector_draw(SvNativeItemSelector *native, SvApp *app, SvAppView view,
-                           SDL_Renderer *renderer, SvFont *font, float scale)
+                           SDL_Renderer *renderer, SvFont *font, float scale, const SvItemListUi *ui,
+                           const SvGameplayDialogsUi *dialogs)
 {
     SvItemSelectorView selector = view.item_selector;
     if (native->generation != view.generation || native->phase != selector.phase ||
@@ -1506,11 +1551,11 @@ bool sv_item_selector_draw(SvNativeItemSelector *native, SvApp *app, SvAppView v
 
     int width, height;
     if (!SDL_GetCurrentRenderOutputSize(renderer, &width, &height)) return false;
-    if (view.quantity_active) return draw_quantity(native,app,view,renderer,font,scale,width,height);
-    if (selector.inscription) return draw_inscription(native,sv_app_items(app),&selector,renderer,font,scale,width,height);
-    if (selector.phase == SV_ITEM_SELECT_VERIFY) return draw_item_confirmation(native,&selector,renderer,font,scale,width,height);
-    if (selector.phase == SV_ITEM_SELECT_NAME) return draw_item_name_query(native,&selector,renderer,font,scale,width,height);
-    return draw_picker(native,app,&selector,renderer,font,scale,width,height);
+    if (view.quantity_active) return draw_quantity(native,app,view,renderer,font,scale,width,height,dialogs);
+    if (selector.inscription) return draw_inscription(native,sv_app_items(app),&selector,renderer,font,scale,width,height,dialogs);
+    if (selector.phase == SV_ITEM_SELECT_VERIFY) return draw_item_confirmation(native,&selector,renderer,font,scale,width,height,dialogs);
+    if (selector.phase == SV_ITEM_SELECT_NAME) return draw_item_name_query(native,&selector,renderer,font,scale,width,height,dialogs);
+    return draw_picker(native,app,&selector,renderer,font,scale,width,height,ui,dialogs);
 }
 
 bool sv_item_selector_pointer(SvNativeItemSelector *native, SvApp *app, SvAppView view,

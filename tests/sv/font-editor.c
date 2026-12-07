@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "ui/font-editor.h"
+#include "ui/widget-settings-config.h"
 #include <SDL3_ttf/SDL_ttf.h>
 #include <assert.h>
 #include <errno.h>
@@ -75,7 +76,8 @@ int main(int argc,char **argv)
     assert(sv_preferences_bootstrap(owner.preferences,NULL,sv_map_font_bootstrap,&owner.map).status!=SV_PREF_FATAL);
     sv_map_font_definitions(&owner.map.definitions,owner.preferences);
     sv_font_selection_prepare(selection,apply_map,&owner);
-    SvFontEditor *editor=sv_font_editor_create(selection,user,library,&config,&owner.map);assert(editor);
+    const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);assert(ui);
+    SvFontEditor *editor=sv_font_editor_create(selection,user,library,&config,&owner.map,&ui->font_editor);assert(editor);
     assert(!sv_font_editor_open(editor));
     SvFont *initial_text=sv_font_selection_font(selection,SV_FONT_TEXT);
     SvFont *initial_map=sv_font_selection_font(selection,SV_FONT_MAP);
@@ -148,7 +150,7 @@ int main(int argc,char **argv)
     sv_font_editor_destroy(editor);
     sv_graphics_destroy(graphics);sv_preferences_destroy(graphics_preferences);sv_map_effects_destroy(effects);
     strcpy(config.graphic_tiles,"missing-c006-sheet");
-    editor=sv_font_editor_create(selection,user,library,&config,&owner.map);assert(editor);
+    editor=sv_font_editor_create(selection,user,library,&config,&owner.map,&ui->font_editor);assert(editor);
     key(editor,SDLK_F6,0);draw(editor,renderer);
     assert(!strcmp(config.graphic_tiles,"missing-c006-sheet") && config.graphics==1);
     key(editor,SDLK_ESCAPE,0);sv_font_editor_destroy(editor);

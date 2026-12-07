@@ -94,20 +94,6 @@ static int attribute(unsigned char code)
     }
 }
 
-static bool caption(SDL_Renderer *renderer,SvFont *font,const char *label,float x,float y,
-    float width,SDL_Color colour,float points,float scale)
-{
-    SDL_Surface *surface=sv_font_render_surface(font,label,points,scale,colour,false);
-    if(!surface)return false;
-    SDL_FRect source={0,0,SDL_min(width,(float)surface->w),(float)surface->h};
-    SDL_FRect target={x,y,source.w,source.h};
-    SDL_Texture *texture=SDL_CreateTextureFromSurface(renderer,surface);
-    SDL_DestroySurface(surface);
-    bool ok=texture&&SDL_RenderTexture(renderer,texture,&source,&target);
-    SDL_DestroyTexture(texture);
-    return ok;
-}
-
 static bool cells(SDL_Renderer *renderer,SvFont *font,SvDocumentRaster *raster,const SvDocumentLine *line,
     float x,float y,int first,int columns,int cw,int ch,bool attributed)
 {
@@ -186,76 +172,196 @@ static void prepare_viewport(SvDocumentViewport *viewport,SvAppView view,SDL_FRe
     viewport->first=document->first;
 }
 
-static bool inspect_panel(SvDocumentViewport *viewport, SDL_Renderer *renderer, SvFont *font,
-    SvDocumentCache *cache, SvAppView view, SDL_FRect safe, float scale, SvFontMetrics metrics)
+typedef struct {
+    SDL_FRect text, footer;
+    int cw, ch, rows, columns, visible;
+    float step;
+} DocumentLayout;
+
+static DocumentLayout document_layout(SvAppView view, SDL_FRect frame, float content_top,
+    float scale, const SvDocumentLayoutUi *ui, int footer_inset, int cw, int ch, float step)
 {
-    const SvDocument *document = view.document;
-    int rows = SDL_clamp(document->total-document->first,0,document->page_size);
-    int cw = SDL_max(1,(int)SDL_roundf(metrics.width*scale*.9f));
-    int ch = SDL_max(1,(int)SDL_roundf(metrics.height*scale*.9f));
-    float step=SDL_max(ch+2*scale,18*scale),pad=20*scale;
-    float w=SDL_min(safe.w,680*scale);
+    float inset=ui->inset*scale;
+    float footer=frame.y+frame.h-ui->footer_height*scale;
+    SDL_FRect text={frame.x+inset,content_top,SDL_max(0,frame.w-2*inset),
+        SDL_max(0,footer-content_top-ui->body_bottom*scale)};
+    int rows=SDL_clamp(view.document->total-view.document->first,0,view.document->page_size);
+    float footer_pad=footer_inset*scale;
+    return (DocumentLayout){.text=text,
+        .footer={frame.x+footer_pad,footer,SDL_max(0,frame.w-2*footer_pad),ui->footer_height*scale},
+        .cw=cw,.ch=ch,.rows=rows,.columns=(int)(text.w/cw),
+        .visible=SDL_min(rows,(int)(text.h/step)),.step=step};
+}
+
+static SDL_FRect centered_panel(SDL_FRect safe, float width, float height)
+{
+    float w=SDL_min(safe.w,width),h=SDL_min(safe.h,height);
+    return (SDL_FRect){safe.x+(safe.w-w)/2,safe.y+(safe.h-h)/2,w,h};
+}
+
+static SDL_FRect inset_top(SDL_FRect area,float top)
+{
+    return (SDL_FRect){area.x,area.y+top,area.w,area.h-top};
+}
+
+static bool rule(SDL_Renderer *renderer, SDL_Color colour, float x, float y, float end_x, float end_y)
+{
+    return SDL_SetRenderDrawColor(renderer,colour.r,colour.g,colour.b,colour.a)&&
+        SDL_RenderLine(renderer,x,y,end_x,end_y);
+}
+
+static bool inspect_panel(SvDocumentViewport *viewport, SDL_Renderer *renderer, SvFont *font,
+    SvDocumentCache *cache, SvAppView view, SDL_FRect safe, float scale, SvFontMetrics metrics,
+    const SvServerDocumentsUi *config, const SvDialogFrameUi *frame)
+{
+    const SvDocument *document=view.document;
+    const SvDocumentInspectUi *ui=&config->inspect;
+    const SvDocumentLayoutUi *style=&ui->layout;
+    float cell_scale=style->cell_scale_percent/100.f;
+    int cw=SDL_max(1,(int)SDL_roundf(metrics.width*scale*cell_scale));
+    int ch=SDL_max(1,(int)SDL_roundf(metrics.height*scale*cell_scale));
+    float step=SDL_max(ch+style->line_gap*scale,style->minimum_line_height*scale);
     int frame_rows=SDL_min(document->total,document->rows-1);
-    float h=SDL_min(safe.h,77*scale+SDL_max(300*scale,46*scale+frame_rows*step));
-    SDL_FRect frame={safe.x+(safe.w-w)/2,safe.y+(safe.h-h)/2,w,h};
-    float left=frame.x+pad, width=frame.w-2*pad, top=frame.y+34*scale;
-    float footer=frame.y+frame.h-43*scale, content=top+17*scale;
-    int columns=(int)(width/cw);
-    int visible=SDL_clamp((int)((footer-content-23*scale)/step),0,rows);
-    prepare_viewport(viewport,view,frame,rows,visible);
-    if(columns<1) return true;
-    SDL_Color gold={229,195,84,255}, quiet={155,157,144,255};
-    SDL_FRect body={frame.x+scale,top+scale,frame.w-2*scale,footer-top-scale};
-    SDL_FRect cross={frame.x+w-34*scale,frame.y+scale,33*scale,33*scale};
+    float header=style->header_height*scale, footer=style->footer_height*scale;
+    float height=header+footer+SDL_max(ui->min_body_height*scale,ui->body_height_padding*scale+frame_rows*step);
+    SDL_FRect box=centered_panel(safe,style->width*scale,height);
+    float top=box.y+header;
+    DocumentLayout layout=document_layout(view,box,top+ui->body_top*scale,scale,style,style->inset,cw,ch,step);
+    if(box.h<=header+footer+scale || box.w<=header+(ui->title_inset+ui->title_gap)*scale ||
+       box.w<=(ui->button_width+ui->button_right)*scale || layout.columns<1) return true;
+    prepare_viewport(viewport,view,box,layout.rows,layout.visible);
+    float bottom=layout.footer.y;
+    SDL_FRect body={box.x+scale,top+scale,box.w-2*scale,bottom-top-scale};
+    SDL_FRect cross={box.x+box.w-header,box.y+scale,header-scale,header-scale};
+    float title_x=box.x+ui->title_inset*scale;
+    SDL_FRect title={title_x,box.y,cross.x-title_x-ui->title_gap*scale,header};
+    SDL_FRect cross_text={cross.x+ui->cross_text_x*scale,cross.y,
+        cross.w-ui->cross_text_x*scale,cross.h};
     sv_cursor_interactive(renderer,cross);
-    if(!sv_hud_modal_frame(renderer,frame,scale,34*scale)||
-       !caption(renderer,font,"OBJECT INFORMATION",frame.x+11*scale,frame.y+10*scale,w-50*scale,gold,11,scale)||
-       !caption(renderer,font,"×",cross.x+11*scale,cross.y+5*scale,cross.w,quiet,20,scale)||
-       !SDL_SetRenderDrawColor(renderer,84,69,37,255)||
-       !SDL_RenderLine(renderer,cross.x,cross.y,cross.x,top)||
-       !SDL_SetRenderDrawColor(renderer,1,3,2,255)||!SDL_RenderFillRect(renderer,&body))return false;
-    if(!SDL_SetRenderDrawColor(renderer,7,10,7,255))return false;
-    for(float y=body.y+17*scale;y<footer;y+=18*scale)
-        if(!SDL_RenderLine(renderer,body.x,y,body.x+body.w,y))return false;
-    if(!document->requested || (!document->lines[0].present && rows))
-        return caption(renderer,font,"Waiting for server",left,content,width,quiet,12,scale);
-    for(int row=0;row<visible;++row) {
+    if(!sv_hud_dialog_frame(renderer,box,scale,header,frame)||
+       !sv_ui_label_top(renderer,font,inset_top(title,style->title_top*scale),"OBJECT INFORMATION",
+            ui->title_size,scale,style->title)||
+       !sv_ui_label_top(renderer,font,inset_top(cross_text,ui->cross_text_y*scale),"×",
+            ui->cross_size,scale,style->hint)||
+       !rule(renderer,ui->cross_rule,cross.x,cross.y,cross.x,top)||
+       !sv_ui_fill(renderer,body,ui->body))return false;
+    for(float y=body.y+ui->stripe_start*scale;y<bottom;y+=ui->stripe_step*scale)
+        if(!rule(renderer,ui->stripe,body.x,y,body.x+body.w,y))return false;
+    if(!document->requested || (!document->lines[0].present && layout.rows))
+        return sv_ui_label_top(renderer,font,layout.text,"Waiting for server",config->waiting_size,scale,style->hint);
+    for(int row=0;row<layout.visible;++row) {
         int source=viewport->offset+row;
         bool name=!document->first&&!source;
-        float y=content+row*step;
-        if(!document->first&&!viewport->offset&&!name)y+=17*scale;
+        float y=layout.text.y+row*layout.step;
+        if(!document->first&&!viewport->offset&&!name)y+=ui->name_gap*scale;
         if(!cells(renderer,font,&cache->lines[source],&document->lines[source],
-            left,y,view.document_input.column,columns,cw,ch,true))return false;
-        if(name&&(!SDL_SetRenderDrawColor(renderer,61,67,47,255)||
-            !SDL_RenderLine(renderer,left,y+ch+7*scale,left+width,y+ch+7*scale)))return false;
+            layout.text.x,y,view.document_input.column,layout.columns,layout.cw,layout.ch,true))return false;
+        float separator=y+layout.ch+ui->name_rule_gap*scale;
+        if(name&&!rule(renderer,ui->name_rule,layout.text.x,separator,layout.text.x+layout.text.w,separator))
+            return false;
     }
-    float close=frame.x+frame.w-93*scale;
-    SDL_FRect button={close,footer+7*scale,83*scale,28*scale};
+    SDL_FRect button={box.x+box.w-(ui->button_right+ui->button_width)*scale,
+        bottom+ui->button_top*scale,ui->button_width*scale,ui->button_height*scale};
+    SDL_FRect button_text={button.x+ui->button_text_x*scale,bottom+ui->footer_text_top*scale,
+        button.w-ui->button_text_x*scale,button.y+button.h-bottom-ui->footer_text_top*scale};
+    SDL_FRect hint=inset_top(layout.footer,ui->footer_text_top*scale);
+    hint.w=button.x-hint.x-ui->footer_text_gap*scale;
     sv_cursor_interactive(renderer,button);
-    return SDL_SetRenderDrawColor(renderer,78,66,40,255)&&
-        SDL_RenderLine(renderer,frame.x+scale,footer,frame.x+frame.w-scale,footer)&&
-        SDL_SetRenderDrawColor(renderer,17,19,14,255)&&SDL_RenderFillRect(renderer,&button)&&
-        SDL_SetRenderDrawColor(renderer,101,83,45,255)&&SDL_RenderRect(renderer,&button)&&
-        caption(renderer,font,"Close",close+24*scale,footer+13*scale,58*scale,quiet,11,scale)&&
-        caption(renderer,font,"Any key or mouse button closes",left,footer+13*scale,close-left-8*scale,quiet,11,scale);
+    return rule(renderer,ui->footer_rule,box.x+scale,bottom,box.x+box.w-scale,bottom)&&
+        sv_ui_box(renderer,button,ui->close.background,ui->close.border)&&
+        sv_ui_label_top(renderer,font,button_text,"Close",config->hint_size,scale,ui->close.text)&&
+        sv_ui_label_top(renderer,font,hint,"Any key or mouse button closes",config->hint_size,scale,style->hint);
+}
+
+static bool viewer_panel(SvDocumentViewport *viewport,SDL_Renderer *renderer,SvFont *font,
+    SvDocumentCache *cache,SvAppView view,SDL_FRect safe,float scale,SvFontMetrics metrics,
+    const SvServerDocumentsUi *config)
+{
+    const SvDocument *document=view.document;
+    const SvDocumentViewerUi *ui=&config->viewer;
+    const SvDocumentLayoutUi *style=&ui->layout;
+    SDL_FRect box=centered_panel(safe,style->width*scale,ui->max_height*scale);
+    float cell_scale=style->cell_scale_percent/100.f;
+    int cw=SDL_max(1,(int)SDL_roundf(metrics.width*scale*cell_scale));
+    int ch=SDL_max(1,(int)SDL_roundf(metrics.height*scale*cell_scale));
+    float header=style->header_height*scale,body=box.y+header;
+    float step=SDL_max(ch+style->line_gap*scale,style->minimum_line_height*scale);
+    DocumentLayout layout=document_layout(view,box,body,scale,style,ui->footer_inset,cw,ch,step);
+    if(box.h<=(style->header_height+style->footer_height)*scale || layout.columns<1) return true;
+    if(!sv_hud_surface_with_rim(renderer,box,scale,ui->rim))return false;
+    float x=layout.text.x, width=layout.text.w, rule_y=body-ui->rule_gap*scale;
+    if(!rule(renderer,ui->rule,x,rule_y,x+width,rule_y))return false;
+    float title_inset=ui->title_inset*scale;
+    SDL_FRect title={box.x+title_inset,box.y,SDL_max(0,box.w-2*title_inset),header};
+    int title_columns=(int)(title.w/cw);
+    if(document->title.present) {
+        if(title_columns>0&&!cells(renderer,font,&cache->title,&document->title,title.x,
+            box.y+ui->server_title_top*scale,0,title_columns,layout.cw,layout.ch,true))return false;
+    } else {
+        if(!sv_ui_label_top(renderer,font,inset_top(title,style->title_top*scale),
+            "Server information",ui->title_size,scale,style->title))return false;
+    }
+    prepare_viewport(viewport,view,box,layout.rows,layout.visible);
+    if(!document->requested||(!document->lines[0].present&&
+       (!document->title.present||document->total>0))) {
+        if(!sv_ui_label_top(renderer,font,layout.text,"Waiting for server",
+            config->waiting_size,scale,style->hint))return false;
+    }
+    for(int row=0;row<layout.visible;++row) {
+        int source=viewport->offset+row;
+        if(!cells(renderer,font,&cache->lines[source],&document->lines[source],x,body+row*layout.step,
+            view.document_input.column,layout.columns,layout.cw,layout.ch,true))return false;
+    }
+
+    SvDocumentInputView input=view.document_input;
+    bool dismiss_on_press=sv_document_dismiss_on_press(document);
+    SDL_FRect footer_line=inset_top(layout.footer,ui->footer_line_gap*scale);
+    if(!dismiss_on_press&&input.edit!=SV_DOCUMENT_EDIT_NONE) {
+        const char *label=input.edit==SV_DOCUMENT_EDIT_GOTO?"Go to line":
+            input.edit==SV_DOCUMENT_EDIT_REGEXP?"Regular expression":"Search text";
+        if(!sv_ui_label_top(renderer,font,layout.footer,label,ui->editor_label_size,scale,style->title))return false;
+        int fit=(int)(footer_line.w/cw)-1;
+        if(fit<1||footer_line.h<ch)return true;
+        size_t first=input.cursor>=(size_t)fit?input.cursor-(size_t)fit+1:0;
+        SvDocumentLine draft={.present=true,.attr=TERM_L_WHITE};
+        memcpy(draft.text,input.draft,sizeof(input.draft));
+        float editor_x=footer_line.x,y=footer_line.y;
+        size_t a=SDL_min(input.cursor,input.anchor),z=SDL_max(input.cursor,input.anchor);
+        a=SDL_max(a,first);z=SDL_min(z,first+(size_t)fit);
+        if(z>a) {
+            SDL_FRect selected={editor_x+(a-first)*cw,y,(z-a)*cw,(float)ch};
+            if(!sv_ui_fill(renderer,selected,ui->selection))return false;
+        }
+        float caret=editor_x+(input.cursor-first)*cw;
+        return cells(renderer,font,&cache->draft,&draft,editor_x,y,(int)first,fit,cw,ch,false)&&
+            rule(renderer,ui->caret,caret,y,caret,y+ch);
+    }
+
+    char position[80],bindings[128];
+    long long start=(long long)document->first+viewport->offset;
+    long long first=layout.visible?start+1:0,last=layout.visible?start+layout.visible:0;
+    snprintf(position,sizeof(position),"%lld-%lld / %d   Column %d",
+        first,SDL_max(first,last),document->total,input.column+1);
+    if(dismiss_on_press) SDL_strlcpy(bindings,"Any key or mouse button closes",sizeof(bindings));
+    else snprintf(bindings,sizeof(bindings),"Esc Close   Arrows / PgUp / PgDn   # Go to%s%s",
+        input.search_available?"   s Search":"",input.regexp_available?"   r Regexp":"");
+    return sv_ui_label_top(renderer,font,layout.footer,position,ui->position_size,scale,style->title)&&
+        sv_ui_label_top(renderer,font,footer_line,bindings,config->hint_size,scale,style->hint);
 }
 
 bool sv_document_draw(SvDocumentViewport *viewport,SDL_Renderer *renderer,SvFont *font,
-    uint64_t font_revision,SvAppView view,
-    SDL_FRect safe,float scale)
+    uint64_t font_revision,SvAppView view,SDL_FRect safe,float scale,
+    const SvServerDocumentsUi *config,const SvDialogFrameUi *frame)
 {
     const SvDocument *document=view.document;
-    if(!document||safe.w<100||safe.h<100) {
-        viewport->bounds=(SDL_FRect){0};
-        return true;
-    }
+    viewport->bounds=(SDL_FRect){0};
+    if(!document||safe.w<100||safe.h<100)return true;
     bool inspect=document->title.present&&sv_document_dismiss_on_press(document);
     /* SPECIAL_OTHER opens before the caption identifies the document.
      * The first item line supplies the total used to size the Inspect frame. */
     if(document->page_revision<=1&&!document->lines[0].present&&
        (!document->title.present||inspect)) {
         viewport->valid=false;
-        viewport->bounds=(SDL_FRect){0};
         return true;
     }
     SvDocumentCache *cache=document_cache(renderer,font,font_revision);
@@ -263,67 +369,8 @@ bool sv_document_draw(SvDocumentViewport *viewport,SDL_Renderer *renderer,SvFont
     SvFontMetrics metrics;
     if(!sv_font_metrics(font,&metrics))return false;
     if(inspect)
-        return inspect_panel(viewport,renderer,font,cache,view,safe,scale,metrics);
-    float width=SDL_min(safe.w,1040*scale);
-    float height=SDL_min(safe.h,760*scale),pad=18*scale;
-    SDL_FRect box={safe.x+(safe.w-width)/2,safe.y+(safe.h-height)/2,width,height};
-    if(!sv_hud_surface(renderer,box,scale))return false;
-    int cw=SDL_max(1,(int)SDL_roundf(metrics.width*scale*.78f));
-    int ch=SDL_max(1,(int)SDL_roundf(metrics.height*scale*.78f));
-    int columns=(int)((width-2*pad)/cw);
-    if(columns<1)return true;
-    SDL_Color gold={223,189,99,255},muted={177,171,153,255};
-    float x=box.x+pad,content_width=width-2*pad,body=box.y+55*scale,footer=box.y+box.h-54*scale;
-    if(!SDL_SetRenderDrawColor(renderer,93,85,57,255)||
-       !SDL_RenderLine(renderer,x,body-10*scale,box.x+width-pad,body-10*scale))return false;
-    if(document->title.present) {
-        if(!cells(renderer,font,&cache->title,&document->title,x,box.y+17*scale,0,columns,cw,ch,true))return false;
-    } else if(!caption(renderer,font,"Server information",x,box.y+15*scale,content_width,gold,14,scale))return false;
-    int rows=SDL_clamp(document->total-document->first,0,document->page_size);
-    int visible=SDL_clamp((int)((footer-body-8*scale)/(ch+2*scale)),0,rows);
-    prepare_viewport(viewport,view,box,rows,visible);
-    if(!document->requested||(!document->lines[0].present&&
-       (!document->title.present||document->total>0))) {
-        if(!caption(renderer,font,"Waiting for server",x,body,content_width,muted,12,scale))return false;
-    }
-    for(int row=0;row<visible;++row) {
-        int source=viewport->offset+row;
-        if(!cells(renderer,font,&cache->lines[source],&document->lines[source],x,body+row*(ch+2*scale),
-            view.document_input.column,columns,cw,ch,true))return false;
-    }
-
-    SvDocumentInputView input=view.document_input;
-    bool dismiss_on_press=sv_document_dismiss_on_press(document);
-    if(!dismiss_on_press&&input.edit!=SV_DOCUMENT_EDIT_NONE) {
-        const char *label=input.edit==SV_DOCUMENT_EDIT_GOTO?"Go to line":
-            input.edit==SV_DOCUMENT_EDIT_REGEXP?"Regular expression":"Search text";
-        if(!caption(renderer,font,label,x,footer,content_width,gold,12,scale))return false;
-        int fit=SDL_max(1,columns-1);
-        size_t first=input.cursor>=(size_t)fit?input.cursor-(size_t)fit+1:0;
-        SvDocumentLine draft={.present=true,.attr=TERM_L_WHITE};
-        memcpy(draft.text,input.draft,sizeof(input.draft));
-        float y=footer+21*scale;
-        size_t a=SDL_min(input.cursor,input.anchor),z=SDL_max(input.cursor,input.anchor);
-        a=SDL_max(a,first);z=SDL_min(z,first+(size_t)fit);
-        if(z>a) {
-            SDL_FRect selected={x+(a-first)*cw,y,(z-a)*cw,(float)ch};
-            if(!SDL_SetRenderDrawColor(renderer,59,72,49,255)||!SDL_RenderFillRect(renderer,&selected))return false;
-        }
-        return cells(renderer,font,&cache->draft,&draft,x,y,(int)first,fit,cw,ch,false)&&
-            SDL_SetRenderDrawColor(renderer,gold.r,gold.g,gold.b,gold.a)&&
-            SDL_RenderLine(renderer,x+(input.cursor-first)*cw,y,x+(input.cursor-first)*cw,y+ch);
-    }
-
-    char position[80],bindings[128];
-    long long start=(long long)document->first+viewport->offset;
-    long long first=visible?start+1:0,last=visible?start+visible:0;
-    snprintf(position,sizeof(position),"%lld-%lld / %d   Column %d",
-        first,SDL_max(first,last),document->total,input.column+1);
-    if(dismiss_on_press) SDL_strlcpy(bindings,"Any key or mouse button closes",sizeof(bindings));
-    else snprintf(bindings,sizeof(bindings),"Esc Close   Arrows / PgUp / PgDn   # Go to%s%s",
-        input.search_available?"   s Search":"",input.regexp_available?"   r Regexp":"");
-    return caption(renderer,font,position,x,footer,content_width,gold,12,scale)&&
-        caption(renderer,font,bindings,x,footer+21*scale,content_width,muted,11,scale);
+        return inspect_panel(viewport,renderer,font,cache,view,safe,scale,metrics,config,frame);
+    return viewer_panel(viewport,renderer,font,cache,view,safe,scale,metrics,config);
 }
 
 static int scroll_key(const SDL_KeyboardEvent *key)

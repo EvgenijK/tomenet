@@ -1,7 +1,8 @@
 #include "login/creation/birth.h"
 /* Point-buy repeats exercise the production adapter, timer and cancellation. */
 #include "login/creation/native-birth.h"
-#include "login/ui/login-layout.h"
+#include "login/ui/character-creation-layout.h"
+#include "ui/widget-settings-config.h"
 #include <assert.h>
 #include <stdio.h>
 
@@ -40,10 +41,11 @@ int main(void)
  key(&birth,SDLK_MINUS,true);assert(birth.stats[0]==before+1);
  key(&birth,SDLK_RETURN,true);assert(!birth.stats_confirmation_pending && birth.owner==SV_BIRTH_STATS);
  key(&birth,SDLK_DOWN,true);assert(birth.highlighted_stat==1);
- SvBirthViewport v={.logical_width=1440,.logical_height=900};
+ const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);assert(ui);
+ SvBirthViewport v={.ui=ui,.logical_width=1440,.logical_height=900};
  sv_birth_viewport_sync(&v,&birth,900);
- SvBirthLayout l=sv_birth_layout(1440,900,SV_BIRTH_STATS);
- SvLoginRect row=sv_birth_choice_rect(l,1,0),plus=sv_birth_stat_plus(row);
+ SvBirthLayout l=sv_birth_layout(&ui->login_shell,&ui->character_creation.layout,1440,900,SV_BIRTH_STATS);
+ SvLoginRect row=sv_birth_choice_rect(l,1,0),plus=sv_birth_stat_button(&ui->character_creation.layout,row,true);
  before=birth.stats[1];mouse(&birth,&v,SDL_EVENT_MOUSE_BUTTON_DOWN,plus);
  assert(birth.stats[1]==before+1 && v.held_direction==1);
  uint64_t due=v.repeat_at_ms;
@@ -53,7 +55,7 @@ int main(void)
  sv_native_birth_tick(&birth,1,&v,due+65);assert(birth.stats[1]==before+3);
  mouse(&birth,&v,SDL_EVENT_MOUSE_BUTTON_UP,plus);
  sv_native_birth_tick(&birth,1,&v,due+1000);assert(birth.stats[1]==before+3 && !v.held_direction);
- mouse(&birth,&v,SDL_EVENT_MOUSE_BUTTON_DOWN,sv_birth_stat_minus(row));
+ mouse(&birth,&v,SDL_EVENT_MOUSE_BUTTON_DOWN,sv_birth_stat_button(&ui->character_creation.layout,row,false));
  before=birth.stats[1];due=v.repeat_at_ms;
  sv_native_birth_tick(&birth,1,&v,due);assert(birth.stats[1]==before-1);
  SDL_Event lost={.type=SDL_EVENT_WINDOW_FOCUS_LOST};

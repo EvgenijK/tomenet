@@ -42,10 +42,19 @@ with tempfile.TemporaryDirectory(prefix="sv-login-") as temp:
                     "src/client/sv/login/login-view.c",
                     "-o", str(interaction)], cwd=root, check=True)
     subprocess.run([str(interaction)], cwd=root, check=True)
+    build = subprocess.check_output(
+        ["make", "-s", "-f", "makefile.sv", "sv-endpoint-scene-check"],
+        cwd=root / "src", text=True)
+    scene_binary = Path(next(line.split("=", 1)[1] for line in build.splitlines()
+                             if line.startswith("SV_ENDPOINT_SCENE_CHECK=")))
+    objects = scene_binary.parent.parent
+    config_objects = [str(objects / name) for name in
+                      ("ui/widget-settings-config.o", "files/files.o", "settings/config.o")]
+    json_flags = subprocess.check_output(["pkg-config", "--libs", "jansson"], text=True).split()
     native = Path(temp) / "native-login"
     subprocess.run([cc, "-std=c99", "-Wall", "-Wextra", "-Werror",
                     "-Isrc/client/sv", "tests/sv/native-login.c",
-                    "src/client/sv/login/characters/native-login.c", *SDL_FLAGS,
+                    "src/client/sv/login/characters/native-login.c", *config_objects, *SDL_FLAGS, *json_flags,
                     "-o", str(native)], cwd=root, check=True)
     subprocess.run([str(native)], cwd=root, check=True)
 print("SV-B-006 login parser and contact handoff passed")

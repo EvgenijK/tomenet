@@ -75,7 +75,8 @@ SvLoginInputResult sv_native_name_event_at(SvLoginInteraction *input,const SDL_E
             return sv_login_interaction_name_key(input,SV_EDIT_ACCEPT);
         }
         if(sv_login_contains(layout.name,x,y)) {
-            size_t position=x<=layout.name.x+10?0:(size_t)((x-layout.name.x-10)/(cell>0?cell:8));
+            float offset=x-layout.name.x-layout.name_text_inset;
+            size_t position=offset<=0?0:(size_t)(offset/(cell>0?cell:8));
             if(position>input->character_name.length)position=input->character_name.length;
             sv_text_select(&input->character_name,event->button.clicks>=2?0:position,
                 event->button.clicks>=2?input->character_name.length:position);

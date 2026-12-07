@@ -289,7 +289,12 @@ static void baseline_presentation_boundaries(void)
      * and visible content are independently checked in paired runtime frames. */
     SvHudPresentation tabs={0};
     assert(sv_hud_prepare(&tabs,sv_app_view(a),(SvHudPreferences){.ui_scale_percent=100},1932,1208,1,1));
-    tabs.primary=(SDL_FRect){507,207,918,795};
+    tabs.character_primary=(SvHudCharacterLayout){
+        .panel={507,207,918,795},
+        .tabs={{1016,208,104,38},{1120,208,104,38},{1224,208,104,38}},
+        .dump={1328,208,58,38},
+        .close={1386,208,38,38}
+    };
     event=(SDL_Event){0};event.type=SDL_EVENT_KEY_DOWN;event.key.key=SDLK_C;event.key.mod=SDL_KMOD_SHIFT;
     assert(sv_hud_event(&tabs,sv_app_view(a),&event) && tabs.character_open);
     assert(tabs.character_page==SV_HUD_CHARACTER_PROFILE);
@@ -299,7 +304,9 @@ static void baseline_presentation_boundaries(void)
     event.button.x=1276;
     event.button.y=226;
     assert(sv_hud_event(&tabs,sv_app_view(a),&event) && tabs.character_page==SV_HUD_CHARACTER_RESISTS);
-    tabs.primary=(SDL_FRect){507,410,918,388};
+    tabs.character_primary.panel=(SDL_FRect){507,410,918,388};
+    for (int i=0;i<SV_HUD_CHARACTER_COUNT;++i) tabs.character_primary.tabs[i].y=411;
+    tabs.character_primary.dump.y=tabs.character_primary.close.y=411;
     event.button.x=1357;event.button.y=430;
     assert(sv_hud_event(&tabs,sv_app_view(a),&event) && tabs.character_page==SV_HUD_CHARACTER_RESISTS);
     assert(tabs.dump_notice);
@@ -317,6 +324,7 @@ static void baseline_presentation_boundaries(void)
     /* Renderer-provided widget bounds route its wheel independently from the
      * primary; opening the primary must also prevent pointer click-through. */
     p.widget=(SDL_FRect){700,450,300,300};
+    p.character_widget.title=(SDL_FRect){700/p.scale+1,450/p.scale+1,100,30};
     p.widget_scroll_max=120;
     event=(SDL_Event){0};event.type=SDL_EVENT_MOUSE_MOTION;event.motion.x=720;event.motion.y=500;
     assert(!sv_hud_event(&p,sv_app_view(a),&event));

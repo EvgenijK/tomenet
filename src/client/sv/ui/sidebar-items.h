@@ -1,7 +1,8 @@
 #ifndef SV_UI_SIDEBAR_ITEMS_H
 #define SV_UI_SIDEBAR_ITEMS_H
 #include "app.h"
-#include "ui/font.h"
+#include "ui/item-ui-config.h"
+#include "ui/hud-config.h"
 
 typedef struct {
     SDL_FRect panel, messages, inventory, equipment, bags, character;
@@ -41,7 +42,7 @@ typedef struct {
 typedef struct {
     SDL_FRect bounds, header, body, content;
     float first, maximum, scale;
-    int height, preferred_height, containers, row_count;
+    int height, preferred_height, containers, row_count, row_height, group_height;
     bool supported;
     SvSidebarBagRow rows[SV_ITEM_PACK * (1 + SV_ITEM_SLOT_COUNT)];
 } SvSidebarBags;
@@ -54,13 +55,10 @@ typedef struct {
     int occupied;
 } SvSidebarItems;
 
-/* All rectangles are in renderer pixels. Pass an empty panel in small mode. */
-SvSidebarLayout sv_sidebar_layout(SDL_FRect panel, float scale, bool messages,
-    bool inventory, bool equipment, int bags_height, bool character);
 /* Preferred logical height, or zero when bags are unsupported. */
-int sv_sidebar_bags_height(SvSidebarItems *, const SvItems *, uint64_t generation);
+int sv_sidebar_bags_height(SvSidebarItems *, const SvItems *, uint64_t generation, const SvSidebarItemsUi *);
 bool sv_sidebar_items_draw(SvSidebarItems *, SDL_Renderer *, SvFont *, SvApp *, SvAppView,
-    const SvSidebarLayout *, float scale, SvSidebarItemStyle, bool interactive);
+    const SvSidebarLayout *, float scale, SvSidebarItemStyle, bool interactive, const SvSidebarItemsUi *, const SvHudChromeUi *);
 /* Only active rows from the last presented frame can hit. */
 SvSidebarItemHit sv_sidebar_items_hit(const SvSidebarItems *, const SvItems *, float x, float y);
 /* Positive wheel lines move up. Scrolled rows cannot be selected until redrawn. */

@@ -2,6 +2,7 @@
 #define SV_LOGIN_UI_VIEW_H
 #include "input/text-field.h"
 #include "login/account/credentials.h"
+struct SvWidgetSettingsConfig;
 struct SvLoginView;
 struct SvBirthView;
 struct SvBirthViewport;
@@ -17,6 +18,7 @@ typedef struct {
     bool contact_failed, retry_available;
     bool preparation_identity; /* Accepted identity on the post-MOTD preparation surface. */
     bool blocking_wait; /* An actual in-flight operation; never an input prompt. */
+    const struct SvWidgetSettingsConfig *ui;
     size_t hover, hover_link;
     bool hover_enter, hover_manual, list_focus_manual;
     int manual_focus;

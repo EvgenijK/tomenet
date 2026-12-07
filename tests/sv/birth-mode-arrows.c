@@ -1,6 +1,7 @@
 #include "login/creation/birth.h"
 /* Mode arrows follow the displayed two-column grid without confirming it. */
 #include "login/creation/native-birth.h"
+#include "ui/widget-settings-config.h"
 #include <assert.h>
 #include <stdio.h>
 static void key(SvBirth *b,SvBirthViewport *v,SDL_Keycode code)
@@ -20,7 +21,8 @@ int main(void)
     assert(b.owner==SV_BIRTH_STATS);
     for(unsigned i=0;i<6;++i)sv_birth_command(&b,1,(SvBirthCommand){.kind=SV_BIRTH_CONFIRM});
     assert(b.owner==SV_BIRTH_MODE && b.legal_mode_count>=6);
-    SvBirthViewport v={.logical_width=1440,.logical_height=900};
+    const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);assert(ui);
+    SvBirthViewport v={.ui=ui,.logical_width=1440,.logical_height=900};
     sv_birth_viewport_sync(&v,&b,900);
     b.highlighted_mode=b.legal_modes[0];
     key(&b,&v,SDLK_DOWN);assert(b.highlighted_mode==b.legal_modes[2]);

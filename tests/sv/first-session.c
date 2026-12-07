@@ -12,7 +12,8 @@
 #include "ui/native-map.h"
 #include "status-fixture.h"
 #include "login/ui/endpoint-scene.h"
-#include "login/ui/login-layout.h"
+#include "login/ui/login-shell-layout.h"
+#include "ui/widget-settings-config.h"
 #include "login/ui/scale.h"
 #include "../../src/common/pack.h"
 #include "../../src/common/md5.h"
@@ -762,7 +763,6 @@ static void controls_native_gestures(void)
  * rendered-view driver; no mutation of production birth state. Include after
  * push_text declaration. Set native_birth_driver.enabled before endpoint run. */
 #include "login/ui/endpoint-scene.h"
-#include "login/ui/login-layout.h"
 #include "login/ui/scale.h"
 #include "login/login-view.h"
 #include "login/creation/birth-interaction.h"
@@ -827,10 +827,11 @@ bool __wrap_sv_endpoint_draw(SDL_Renderer *renderer,SvFont *font,const SvEndpoin
             if(flag==16&&getenv("SV_C014_PORTAL_CANCEL_MOUSE")) {
                 int w,h;assert(SDL_GetCurrentRenderOutputSize(renderer,&w,&h));SDL_Window *window=SDL_GetRenderWindow(renderer);
                 float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
-                SvLoginLayout layout=sv_login_layout(w/scale,h/scale,endpoint->server_count,endpoint->selected);
-                SvLoginFormLayout form=sv_login_form_layout(layout,h/scale);
+                SvLoginLayout layout=sv_login_layout(&view->ui->login_shell,w/scale,h/scale);
+                SvLoginFormLayout form=sv_login_form_layout(&view->ui->account_login,layout,h/scale);
                 SDL_Event click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};click.button.button=SDL_BUTTON_LEFT;
-                click.button.x=(form.back.x+form.back.w/2)*scale/density;click.button.y=(form.back.y+form.back.h/2)*scale/density;
+                SvLoginRect cancel=sv_login_contact_layout(&view->ui->login_shell.states,form).cancel;
+                click.button.x=(cancel.x+cancel.w/2)*scale/density;click.button.y=(cancel.y+cancel.h/2)*scale/density;
                 assert(SDL_PushEvent(&click));c014_portal_mouse_cancel=true;
             }
             if(flag==32 && (getenv("SV_C014_REASON")||getenv("SV_C014_HISTORY_FAIL"))) {
@@ -838,9 +839,10 @@ bool __wrap_sv_endpoint_draw(SDL_Renderer *renderer,SvFont *font,const SvEndpoin
                 if(getenv("SV_C014_REASON_MOUSE")) {
                     int w,h;assert(SDL_GetCurrentRenderOutputSize(renderer,&w,&h));SDL_Window *window=SDL_GetRenderWindow(renderer);
                     float scale=sv_login_ui_scale(window),density=SDL_GetWindowPixelDensity(window);
-                    SvLoginLayout layout=sv_login_layout(w/scale,h/scale,endpoint->server_count,endpoint->selected);
-                    SvLoginFormLayout form=sv_login_form_layout(layout,h/scale);
-                    SvLoginRect hit=!strcmp(getenv("SV_C014_REASON_MOUSE"),"retry")?form.submit:form.back;
+                    SvLoginLayout layout=sv_login_layout(&view->ui->login_shell,w/scale,h/scale);
+                    SvLoginFormLayout form=sv_login_form_layout(&view->ui->account_login,layout,h/scale);
+                    SvContactLayout contact=sv_login_contact_layout(&view->ui->login_shell.states,form);
+                    SvLoginRect hit=!strcmp(getenv("SV_C014_REASON_MOUSE"),"retry")?contact.retry:contact.cancel;
                     SDL_Event click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};click.button.button=SDL_BUTTON_LEFT;
                     click.button.x=(hit.x+hit.w/2)*scale/density;click.button.y=(hit.y+hit.h/2)*scale/density;
                     assert(SDL_PushEvent(&click));

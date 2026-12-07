@@ -1,5 +1,7 @@
+#include "login/ui/login-shell-layout.h"
 #include "login/ui/native-endpoint.h"
-#include "login/ui/login-layout.h"
+#include "login/ui/server-selection-layout.h"
+#include "ui/widget-settings-config.h"
 #include <assert.h>
 #include <string.h>
 
@@ -62,10 +64,13 @@ int main(void)
     assert(sv_contact_field_insert(&contact_field, long_account) == SV_TEXT_TRUNCATED);
     assert(contact_field.length == 15);
 
+    const SvWidgetSettingsConfig *config = sv_widget_settings_config_builtin(NULL,0);
+    assert(config);
+    const SvServerSelectionUi *ui = &config->server_selection;
     SvEndpoint endpoint;
     SvEndpointInput input;
     sv_endpoint_begin(&endpoint, 18348);
-    sv_endpoint_input_begin(&input);
+    sv_endpoint_input_begin(&input,config);
     SDL_Event event = text_event("q");
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(endpoint.phase == SV_ENDPOINT_MANUAL);
@@ -81,7 +86,7 @@ int main(void)
 
     sv_endpoint_begin(&endpoint, 18348);
     sv_endpoint_manual(&endpoint);
-    sv_endpoint_input_begin(&input);
+    sv_endpoint_input_begin(&input,config);
     event = key_event(SDLK_L,SDL_KMOD_CTRL);
     assert(sv_endpoint_event(&input,&endpoint,&event,read_clipboard,"\xE2\x82\xAC"));
     assert(input.text_error == SV_TEXT_ENCODING_ERROR);
@@ -91,7 +96,7 @@ int main(void)
     assert(endpoint.phase == SV_ENDPOINT_LIST && !endpoint.host[0] && !endpoint.port);
     sv_endpoint_begin(&endpoint,18348);
     sv_endpoint_manual(&endpoint);
-    sv_endpoint_input_begin(&input);
+    sv_endpoint_input_begin(&input,config);
     event = key_event(SDLK_LCTRL,0);
     event.key.scancode = SDL_SCANCODE_LCTRL;
     assert(sv_endpoint_event(&input,&endpoint,&event,read_clipboard,"sticky.example"));
@@ -106,17 +111,17 @@ int main(void)
     assert(!sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(!input.latch);
     /* The same production rectangles drive the native mouse adapter. */
-    assert(SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy"));
+    assert(SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER,"dummy",SDL_HINT_OVERRIDE));
     assert(SDL_Init(SDL_INIT_VIDEO));
     SDL_Window *window=SDL_CreateWindow("endpoint geometry",1024,768,0);
     assert(window);
     SvServer server={.host="mouse.example",.port=18348,.ping_ms=-1};
     sv_endpoint_begin(&endpoint,18348);
     assert(sv_endpoint_servers(&endpoint,&server,1));
-    sv_endpoint_input_begin(&input);
+    sv_endpoint_input_begin(&input,config);
     input.since_ns=100;
-    SvLoginLayout layout=sv_login_server_layout(1024,768,&endpoint);
-    SvLoginRect row=sv_login_row(layout,0);
+    SvLoginLayout layout=sv_login_server_layout(&config->login_shell,ui,1024,768,&endpoint).shell;
+    SvLoginRect row=sv_login_row(ui,layout,0);
     event=(SDL_Event){.type=SDL_EVENT_MOUSE_BUTTON_DOWN};
     event.button.button=SDL_BUTTON_LEFT;
     event.button.windowID=SDL_GetWindowID(window);
@@ -133,23 +138,25 @@ int main(void)
     sv_endpoint_begin(&endpoint,18348);
     assert(sv_endpoint_servers(&endpoint,&server,1));
     event.button.clicks=1;
-    SvLoginRect door=sv_login_server_door(row);
+    SvLoginRect door=sv_login_server_door(ui,row);
     event.button.x=door.x+4;event.button.y=door.y+4;
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(endpoint.phase==SV_ENDPOINT_SELECTED && !strcmp(endpoint.host,"mouse.example"));
     sv_endpoint_begin(&endpoint,18348);
     assert(sv_endpoint_servers(&endpoint,&server,1));
-    event.button.x=layout.links.x+20;event.button.y=layout.links.y+20;
+    SvLoginSideLayout compact=sv_login_side_layout(&input.ui->login_shell,layout,1024,768);
+    event.button.x=compact.hits[0].x+20;event.button.y=compact.hits[0].y+20;
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(opened_links==1 && !strcmp(opened_url,"https://www.tomenet.eu/"));
     assert(endpoint.phase==SV_ENDPOINT_LIST);
     assert(SDL_SetWindowSize(window,1600,1000));
-    SvLoginLayout wide=sv_login_server_layout(1600,1000,&endpoint);
+    SvLoginLayout wide=sv_login_server_layout(&config->login_shell,ui,1600,1000,&endpoint).shell;
+    SvLoginSideLayout sides=sv_login_side_layout(&input.ui->login_shell,wide,1600,1000);
     static const char *urls[]={"https://www.tomenet.eu/","https://discord.gg/rASkhCg",
         "https://web.libera.chat/?channels=%23tomenet","https://www.tomenet.eu/guide.php?",
         "https://igroglaz.com/tomenet","http://github.com/TomenetGame/"};
     for(size_t i=0;i<6;++i) {
-        SvLoginRect hit=sv_login_link_hit(wide,i);
+        SvLoginRect hit=sides.hits[i];
         for(int label=0;label<2;++label) {
             event.button.x=hit.x+(label?70:20);event.button.y=hit.y+20;
             unsigned before=opened_links;
@@ -171,15 +178,15 @@ int main(void)
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(endpoint.phase==SV_ENDPOINT_MANUAL);
     unsigned before=opened_links;
-    event.button.x=layout.links.x+20;event.button.y=layout.links.y+20;
+    event.button.x=compact.hits[0].x+20;event.button.y=compact.hits[0].y+20;
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(opened_links==before && endpoint.phase==SV_ENDPOINT_MANUAL);
     assert(input.manual_focus==0);
-    SvLoginFormLayout form=sv_login_form_layout(layout,768);
+    SvServerDirectLayout form=sv_login_server_direct_layout(&ui->direct,layout.panel);
     input.text_cell=10;
     endpoint.editor.cursor=endpoint.editor.anchor=8;
     SDL_SetModState(SDL_KMOD_SHIFT);
-    event.button.x=form.address.x+10+2*input.text_cell;
+    event.button.x=form.address.x+ui->direct.text_inset+2*input.text_cell;
     event.button.y=form.address.y+10;
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(endpoint.editor.cursor==2 && endpoint.editor.anchor==8);
@@ -205,7 +212,7 @@ int main(void)
         {.host="three.example",.port=18348}};
     sv_endpoint_begin(&endpoint,18348);
     assert(sv_endpoint_servers(&endpoint,navigation_rows,3));endpoint.selected=0;
-    sv_endpoint_input_begin(&input);
+    sv_endpoint_input_begin(&input,config);
     event=key_event(SDLK_UNKNOWN,0);event.key.scancode=SDL_SCANCODE_DOWN;
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));assert(endpoint.selected==1);
     event.key.scancode=SDL_SCANCODE_UP;

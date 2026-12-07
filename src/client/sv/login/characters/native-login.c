@@ -1,5 +1,5 @@
 #include "login/characters/native-login.h"
-#include "login/ui/login-layout.h"
+#include "login/ui/character-selection-layout.h"
 
 bool sv_native_login_command(const SDL_Event *event, SvLoginCommand *command)
 {
@@ -34,7 +34,7 @@ static size_t character_last_page(SvCharacterLayout c,size_t total)
     while(first) {
         float height=sv_character_row_height(c,first-1);
         if(used+height>c.list.h)break;
-        used+=height+SV_CHARACTER_ROW_GAP;
+        used+=height+c.row_gap;
         --first;
     }
     /* A short list still shows one clipped row. */

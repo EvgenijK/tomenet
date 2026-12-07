@@ -1,5 +1,7 @@
 #include "login/native-run.h"
-#include "login/ui/login-layout.h"
+#include "login/ui/character-selection-layout.h"
+#include "login/ui/character-creation-layout.h"
+#include "ui/widget-settings-config.h"
 #include "../../src/common/pack.h"
 #include <SDL3/SDL.h>
 #include <arpa/inet.h>
@@ -244,7 +246,11 @@ static void push_mouse_select_all(void)
     event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     event.button.button = SDL_BUTTON_LEFT;
     event.button.clicks = 2;
-    SvCharacterLayout layout=sv_character_layout(sv_character_shell_layout(1024,768,1),0);
+    const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);
+    assert(ui);
+    const SvCreationLayoutUi *creation=&ui->character_creation.layout;
+    SvCharacterLayout layout=sv_character_name_layout(creation,sv_creation_shell_layout(&ui->login_shell,creation,1024,768),
+        ui->account_login.text_inset);
     event.button.x = layout.name.x+20;
     event.button.y = layout.name.y+10;
     assert(SDL_PushEvent(&event));
@@ -255,7 +261,10 @@ static void push_mouse_ordinary_create(void)
     SDL_Event event = {0};
     event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     event.button.button = SDL_BUTTON_LEFT;
-    SvCharacterLayout layout=sv_character_layout(sv_character_shell_layout(1024,768,0),0);
+    const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);
+    assert(ui);
+    SvCharacterLayout layout=sv_character_selection_layout(&ui->character_selection,
+        sv_login_layout(&ui->login_shell,1024,768).panel,0);
     event.button.x = layout.ordinary.x+20;
     event.button.y = layout.ordinary.y+10;
     assert(SDL_PushEvent(&event));
@@ -270,7 +279,9 @@ static void push_mouse_birth(SvBirthOwner owner, unsigned position, unsigned cli
     assert(windows && count == 1);
     assert(SDL_GetWindowSize(windows[0], &width, &height));
     SDL_free(windows);
-    SvBirthLayout layout = sv_birth_layout(width, height, owner);
+    const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);
+    assert(ui);
+    SvBirthLayout layout = sv_birth_layout(&ui->login_shell,&ui->character_creation.layout,width, height, owner);
     SvLoginRect row = sv_birth_choice_rect(layout, position, 0);
     SDL_Event event = {0};
     event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
@@ -323,7 +334,9 @@ static void push_mouse_stats_warning(bool confirm)
     assert(windows && count == 1);
     assert(SDL_GetWindowSize(windows[0], &width, &height));
     SDL_free(windows);
-    SvBirthLayout layout = sv_birth_layout(width, height, SV_BIRTH_STATS);
+    const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);
+    assert(ui);
+    SvBirthLayout layout = sv_birth_layout(&ui->login_shell,&ui->character_creation.layout,width, height, SV_BIRTH_STATS);
     SvLoginRect button = confirm ? layout.warning_confirm : layout.warning_cancel;
     SDL_Event event = {0};
     event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
@@ -342,7 +355,9 @@ static void push_mouse_wheel(float y)
     assert(SDL_GetWindowSize(windows[0], &width, &height));
     SDL_free(windows);
     /* Class choice region is contained by the other birth choice viewports. */
-    SvBirthLayout layout = sv_birth_layout(width, height, SV_BIRTH_CLASS);
+    const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);
+    assert(ui);
+    SvBirthLayout layout = sv_birth_layout(&ui->login_shell,&ui->character_creation.layout,width, height, SV_BIRTH_CLASS);
     SDL_Event event = {0};
     event.type = SDL_EVENT_MOUSE_WHEEL;
     event.wheel.y = y;

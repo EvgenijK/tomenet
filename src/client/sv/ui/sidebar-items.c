@@ -7,57 +7,9 @@
 #include "ui/message-text.h"
 #include <stdio.h>
 
-enum { WIDGET_HEAD = 30, ITEM_ROW = 14, BAG_HEAD = 18, BAG_PREFERRED_ROWS = 13 };
-
-SvSidebarLayout sv_sidebar_layout(SDL_FRect panel, float scale, bool messages,
-    bool inventory, bool equipment, int bags_height, bool character)
-{
-    SvSidebarLayout layout = {.panel = panel};
-    bool bags = bags_height > 0;
-    const bool visible[] = {messages, inventory, equipment, bags, character};
-    SDL_FRect *areas[] = {&layout.messages, &layout.inventory, &layout.equipment,
-        &layout.bags, &layout.character};
-    int count = messages + inventory + equipment + bags + character;
-    if (!count || panel.w <= 0 || panel.h <= 0 || scale <= 0) return layout;
-
-    float inset = SDL_min(6 * scale, SDL_min(panel.w / 6, panel.h / (3 * (count + 1))));
-    float available = panel.h - (count + 1) * inset;
-    const float minimum[] = {98, WIDGET_HEAD + 3 * ITEM_ROW + 2, WIDGET_HEAD + 3 * ITEM_ROW + 2,
-        SDL_min(bags_height, WIDGET_HEAD + BAG_HEAD + 3 * ITEM_ROW + 2), 112};
-    const float wanted[] = {98, WIDGET_HEAD + SV_ITEM_PACK * ITEM_ROW + 2,
-        WIDGET_HEAD + (SV_ITEM_TOTAL - SV_ITEM_EQUIPMENT) * ITEM_ROW + 2,
-        bags_height,
-        SDL_max(112.f, (panel.h - 2 * inset) * .30f / scale)};
-    float min_total = 0, want_total = 0;
-    for (size_t i = 0; i < SDL_arraysize(visible); ++i) {
-        if (!visible[i]) continue;
-        min_total += minimum[i] * scale;
-        want_total += wanted[i] * scale;
-    }
-    float minimum_fit = SDL_min(1.f, available / min_total);
-    float extra_fit = want_total > min_total ?
-        SDL_clamp((available - min_total) / (want_total - min_total), 0.f, 1.f) : 0.f;
-    float y = panel.y + inset;
-    for (size_t i = 0; i < SDL_arraysize(visible); ++i) {
-        if (!visible[i]) continue;
-        float height = (minimum[i] * minimum_fit + (wanted[i] - minimum[i]) * extra_fit) * scale;
-        /* Any room left after the item lists reach their full height goes to the feed. */
-        if (areas[i] == &layout.messages) height += SDL_max(0.f, available - want_total);
-        *areas[i] = (SDL_FRect){panel.x + inset, y, panel.w - 2 * inset, height};
-        y += height + inset;
-    }
-    return layout;
-}
-
 static bool contains(SDL_FRect box, float x, float y)
 {
     return SDL_PointInRectFloat(&(SDL_FPoint){x, y}, &box);
-}
-
-static bool fill(SDL_Renderer *renderer, SDL_FRect box, SDL_Color colour)
-{
-    return SDL_SetRenderDrawColor(renderer, colour.r, colour.g, colour.b, colour.a) &&
-        SDL_RenderFillRect(renderer, &box);
 }
 
 static bool label(SDL_Renderer *renderer, SvFont *font, const char *text, SDL_FRect box,
@@ -140,9 +92,11 @@ static int equipment_key_role(SvSidebarItemStyle style, unsigned set)
     return set - 2 < SDL_arraysize(roles) ? roles[set - 2] : TERM_L_UMBER;
 }
 
-static void sync_bags(SvSidebarBags *bags, const SvItems *items, bool supported)
+static void sync_bags(SvSidebarBags *bags, const SvItems *items, bool supported, const SvSidebarItemsUi *ui)
 {
     bags->supported = supported;
+    bags->group_height = ui->bag_header_height;
+    bags->row_height = ui->row_height;
     bags->height = bags->row_count = bags->containers = bags->preferred_height = 0;
     if (!supported) return;
 
@@ -155,8 +109,8 @@ static void sync_bags(SvSidebarBags *bags, const SvItems *items, bool supported)
         ++bags->containers;
         SvSidebarBagRow *group = &bags->rows[bags->row_count++];
         *group = (SvSidebarBagRow){.slot = slot, .capacity = capacity, .y = bags->height};
-        bags->height += BAG_HEAD;
-        if (preferred_items < BAG_PREFERRED_ROWS) preferred_body += BAG_HEAD;
+        bags->height += bags->group_height;
+        if (preferred_items < ui->preferred_bag_rows) preferred_body += bags->group_height;
         for (unsigned position = 0; position < capacity; ++position) {
             int child = (slot + 1) * SV_ITEM_BAG_MULTIPLIER + (int)position;
             const SvItem *item = sv_items_slot(items, child);
@@ -164,14 +118,14 @@ static void sync_bags(SvSidebarBags *bags, const SvItems *items, bool supported)
 
             ++group->used;
             bags->rows[bags->row_count++] = (SvSidebarBagRow){.slot = child, .y = bags->height};
-            bags->height += ITEM_ROW;
-            if (preferred_items++ < BAG_PREFERRED_ROWS) preferred_body += ITEM_ROW;
+            bags->height += bags->row_height;
+            if (preferred_items++ < ui->preferred_bag_rows) preferred_body += bags->row_height;
         }
     }
-    bags->preferred_height = WIDGET_HEAD + SDL_max(BAG_HEAD, preferred_body) + 2;
+    bags->preferred_height = ui->header_height + SDL_max(bags->group_height, preferred_body) + 2;
 }
 
-static void sync_items(SvSidebarItems *sidebar, const SvItems *items, uint64_t generation)
+static void sync_items(SvSidebarItems *sidebar, const SvItems *items, uint64_t generation, const SvSidebarItemsUi *ui)
 {
     if (sidebar->generation != generation) *sidebar = (SvSidebarItems){.generation = generation};
     uint64_t revision = sv_items_revision(items);
@@ -194,17 +148,17 @@ static void sync_items(SvSidebarItems *sidebar, const SvItems *items, uint64_t g
             break;
         }
     }
-    sync_bags(&sidebar->bags, items, supported);
+    sync_bags(&sidebar->bags, items, supported, ui);
 }
 
-int sv_sidebar_bags_height(SvSidebarItems *sidebar, const SvItems *items, uint64_t generation)
+int sv_sidebar_bags_height(SvSidebarItems *sidebar, const SvItems *items, uint64_t generation, const SvSidebarItemsUi *ui)
 {
-    sync_items(sidebar, items, generation);
+    sync_items(sidebar, items, generation, ui);
     return sidebar->bags.preferred_height;
 }
 
 static bool draw_name(SDL_Renderer *renderer, SvFont *font, SvApp *app, const SvItem *item,
-    SDL_FRect box, float scale, SDL_Color ink, bool subdued)
+    SDL_FRect box, float points, float scale, SDL_Color ink, bool subdued)
 {
     if (box.w <= 0 || !item->name[0]) return true;
     SvMessage source = {0};
@@ -213,51 +167,50 @@ static bool draw_name(SDL_Renderer *renderer, SvFont *font, SvApp *app, const Sv
     if (!plain.length) return true;
 
     int width, height;
-    if (!sv_font_measure(font, plain.text, 11, scale, &width, &height, false)) return false;
+    if (!sv_font_measure(font, plain.text, points, scale, &width, &height, false)) return false;
     SDL_FRect ellipsis = {0};
     if (width > box.w) {
         int dots;
-        if (!sv_font_measure(font, "...", 11, scale, &dots, &height, false)) return false;
+        if (!sv_font_measure(font, "...", points, scale, &dots, &height, false)) return false;
         if (dots < box.w) {
             box.w -= dots;
             ellipsis = (SDL_FRect){box.x + box.w, box.y, dots, box.h};
         }
     }
-    bool ok = subdued ? label(renderer, font, plain.text, box, 11, scale, ink, 0) :
-        sv_item_list_name(app, renderer, font, item, item->name, box, scale * 11 / 12);
-    return ok && label(renderer, font, "...", ellipsis, 11, scale, ink, 1);
+    bool ok = subdued ? label(renderer, font, plain.text, box, points, scale, ink, 0) :
+        sv_item_list_name(app, renderer, font, item, item->name, box, points, scale);
+    return ok && label(renderer, font, "...", ellipsis, points, scale, ink, 1);
 }
 
 static bool draw_row(SDL_Renderer *renderer, SvFont *font, SvApp *app, const SvItems *items,
     const SvItem *item, int slot, bool equipment, SDL_FRect row, float scale,
-    SvSidebarItemStyle style, bool hover)
+    SvSidebarItemStyle style, bool hover, const SvSidebarItemsUi *ui)
 {
-    const SDL_Color muted = {133, 137, 128, 255};
-    const SDL_Color line = {32, 30, 22, 255};
-    const SDL_Color divider = {21, 22, 16, 255};
+    const SvUiPaint *paint = hover ? &ui->row.hover :
+        item && item->unavailable ? &ui->row.disabled : &ui->row.normal;
+    SDL_Color muted = paint->text;
     bool bag_item = slot >= SV_ITEM_BAG_MULTIPLIER;
     SDL_FRect full_row = row;
     if (bag_item) {
-        float indent = SDL_min(9 * scale, row.w * .06f);
-        if (!fill(renderer, (SDL_FRect){row.x, row.y, indent, row.h},
-                (SDL_Color){13, 16, 13, 255})) return false;
+        float indent = SDL_min(ui->bag_indent * scale, row.w * .06f);
+        if (!sv_ui_fill(renderer, (SDL_FRect){row.x, row.y, indent, row.h},
+                ui->indent)) return false;
         row.x += indent;
         row.w -= indent;
     }
-    float icon_width = SDL_min(22 * scale, row.w * .18f);
-    float key_width = SDL_min(25 * scale, row.w * .19f);
-    float weight_width = style.show_weights ? SDL_min(64 * scale, row.w * .32f) : 0.f;
+    float icon_width = SDL_min(ui->icon_column * scale, row.w * .18f);
+    float key_width = SDL_min(ui->key_column * scale, row.w * .19f);
+    float weight_width = style.show_weights ? SDL_min(ui->weight_column * scale, row.w * .32f) : 0.f;
     if (!bag_item && item && item->unavailable &&
-        !fill(renderer, row, (SDL_Color){17, 7, 6, 255})) return false;
-    if (hover && !fill(renderer, full_row, (SDL_Color){35, 29, 15, 255})) return false;
-    if (!fill(renderer, (SDL_FRect){full_row.x, row.y + row.h - 1, full_row.w, 1}, line) ||
-        !fill(renderer, (SDL_FRect){row.x + icon_width, row.y, 1, row.h}, divider) ||
-        !fill(renderer, (SDL_FRect){row.x + icon_width + key_width, row.y, 1, row.h}, divider) ||
-        (weight_width && !fill(renderer, (SDL_FRect){row.x + row.w - weight_width, row.y, 1, row.h}, divider)))
+        !sv_ui_fill(renderer, row, ui->row.disabled.background)) return false;
+    if (hover && !sv_ui_fill(renderer, full_row, paint->background)) return false;
+    if (!sv_ui_fill(renderer, (SDL_FRect){full_row.x, row.y + row.h - 1, full_row.w, 1}, ui->grid) ||
+        !sv_ui_fill(renderer, (SDL_FRect){row.x + icon_width, row.y, 1, row.h}, ui->divider) ||
+        !sv_ui_fill(renderer, (SDL_FRect){row.x + icon_width + key_width, row.y, 1, row.h}, ui->divider) ||
+        (weight_width && !sv_ui_fill(renderer, (SDL_FRect){row.x + row.w - weight_width, row.y, 1, row.h}, ui->divider)))
         return false;
     if (!item || (!equipment && !item->tval) || (equipment && !item->available)) return true;
-    if (hover && (!SDL_SetRenderDrawColor(renderer, 152, 121, 55, 255) ||
-        !SDL_RenderRect(renderer, &full_row))) return false;
+    if (paint->border.a && !sv_ui_outline(renderer, full_row, paint->border)) return false;
 
     int position = equipment ? slot - SV_ITEM_EQUIPMENT : slot % SV_ITEM_BAG_MULTIPLIER;
     bool subdued = item->unavailable || !item->tval;
@@ -277,12 +230,12 @@ static bool draw_row(SDL_Renderer *renderer, SvFont *font, SvApp *app, const SvI
         char symbol[] = {item_symbol(item), 0};
         if (!label(renderer, font, symbol, icon_box, 12, scale, ink, .5f)) return false;
     } else if (bag_item) {
-        float size = SDL_min(icon_width, 11 * scale);
+        float size = SDL_min(row.h, SDL_min(icon_width, 11 * scale));
         SDL_FRect icon = {icon_box.x + (icon_box.w - size) / 2, row.y + (row.h - size) / 2, size, size};
         if (!sv_hud_icon_draw(renderer, sv_item_list_icon(item), icon, ink)) return false;
     }
-    if (!label(renderer, font, key, key_box, 10, scale, key_colour, .5f) ||
-        !draw_name(renderer, font, app, item, name_box, scale, ink, subdued)) return false;
+    if (!label(renderer, font, key, key_box, ui->row_key_size, scale, key_colour, .5f) ||
+        !draw_name(renderer, font, app, item, name_box, ui->row_name_size, scale, ink, subdued)) return false;
     if (style.show_weights && item->tval) {
         unsigned long weight = sv_item_list_weight(item);
         unsigned capacity = bag_item ? 0 : sv_items_bag_capacity(items, slot), used;
@@ -290,46 +243,56 @@ static bool draw_row(SDL_Renderer *renderer, SvFont *font, SvApp *app, const SvI
         if (weight) {
             char text[32];
             sv_item_list_weight_label(text, sizeof(text), weight);
-            return label(renderer, font, text, weight_box, 9, scale, weight_colour, 1);
+            return label(renderer, font, text, weight_box, ui->row_weight_size, scale, weight_colour, 1);
         }
     }
     return true;
 }
 
+static SDL_FRect widget_header(SDL_FRect bounds, float scale, const SvSidebarItemsUi *ui)
+{
+    return (SDL_FRect){bounds.x + scale, bounds.y + scale, bounds.w - 2*scale,
+        SDL_min(ui->header_height*scale, bounds.h - 2*scale)};
+}
+
 static bool widget_head(SDL_Renderer *renderer, SvFont *font, SDL_FRect bounds, SDL_FRect head,
-    const char *name, const char *count, float scale, bool interactive, SDL_FPoint pointer)
+    const char *name, const char *count, float scale, bool interactive, SDL_FPoint pointer, const SvSidebarItemsUi *ui,
+    const SvHudChromeUi *chrome)
 {
     bool hover = interactive && contains(head, pointer.x, pointer.y);
+    const SvUiPaint *paint = hover ? &ui->header.hover : &ui->header.normal;
     if (interactive) sv_cursor_interactive(renderer, head);
-    if (!sv_hud_widget_surface(renderer, bounds, scale) ||
-        !fill(renderer, head, hover ? (SDL_Color){26, 23, 14, 255} : (SDL_Color){7, 9, 6, 255}) ||
-        !fill(renderer, (SDL_FRect){head.x, head.y + head.h - scale, head.w, scale},
-            (SDL_Color){81, 68, 38, 255})) return false;
+    if (!sv_hud_widget_surface(renderer, bounds, scale, chrome) ||
+        !sv_ui_fill(renderer, head, paint->background) ||
+        !sv_ui_fill(renderer, (SDL_FRect){head.x, head.y + head.h - scale, head.w, scale},
+            paint->border)) return false;
 
+    const SvSidebarItemCountsUi *counts = &ui->counts;
     bool long_count = SDL_strlen(count) > 8;
-    float count_width = count[0] ?
-        SDL_min(scale * (long_count ? 100 : 60), head.w * (long_count ? .42f : .34f)) : 0;
-    SDL_FRect title = {head.x + 10 * scale, head.y, head.w - count_width - 12 * scale, head.h};
-    SDL_FRect end = {head.x + head.w - count_width, head.y, count_width - 9 * scale, head.h};
-    return label(renderer, font, name, title, 10, scale,
-        hover ? (SDL_Color){240, 207, 102, 255} : (SDL_Color){227, 191, 88, 255}, 0) &&
-        label(renderer, font, count, end, 9, scale, (SDL_Color){130, 134, 124, 255}, 1);
+    float count_width = count[0] ? SDL_min(scale * (long_count ? counts->long_header_width : counts->header_width),
+        head.w * (long_count ? counts->long_header_ratio : counts->header_ratio)) : 0;
+    SDL_FRect title = {head.x + ui->title_inset * scale, head.y,
+        head.w - count_width - (ui->title_inset + counts->title_gap) * scale, head.h};
+    SDL_FRect end = {head.x + head.w - count_width, head.y, count_width - counts->header_inset * scale, head.h};
+    return label(renderer, font, name, title, ui->title_size, scale, paint->text, 0) &&
+        label(renderer, font, count, end, ui->count_size, scale, ui->count_text, 1);
 }
 
 static bool scrollbar(SDL_Renderer *renderer, SDL_FRect body, float track_width,
-    float content_height, float offset_fraction, float scale)
+    float content_height, float offset_fraction, float scale, const SvSidebarItemsUi *ui)
 {
     SDL_FRect track = {body.x + body.w - track_width, body.y, track_width, body.h};
     float height = SDL_min(track.h, SDL_max(12 * scale, track.h * body.h / content_height));
     SDL_FRect thumb = {track.x + scale, track.y + (track.h - height) * offset_fraction,
         track.w - 2 * scale, height};
-    return fill(renderer, track, (SDL_Color){14, 17, 13, 255}) &&
-        fill(renderer, thumb, (SDL_Color){98, 81, 43, 255});
+    return sv_ui_fill(renderer, track, ui->scroll_track) &&
+        sv_ui_fill(renderer, thumb, ui->scroll_thumb);
 }
 
 static bool draw_widget(SvSidebarItemWidget *widget, SDL_Renderer *renderer, SvFont *font,
     SvApp *app, const SvItems *items, SDL_FRect bounds, float scale, SvSidebarItemStyle style,
-    bool equipment, bool equipment_received, int occupied, bool interactive, SDL_FPoint pointer)
+    bool equipment, bool equipment_received, int occupied, bool interactive, SDL_FPoint pointer, const SvSidebarItemsUi *ui,
+    const SvHudChromeUi *chrome)
 {
     widget->bounds = bounds;
     widget->header = widget->body = (SDL_FRect){0};
@@ -337,32 +300,31 @@ static bool draw_widget(SvSidebarItemWidget *widget, SDL_Renderer *renderer, SvF
     widget->maximum = 0;
     if (bounds.w <= 2 * scale || bounds.h <= 2 * scale) return true;
 
-    SDL_FRect head = {bounds.x + scale, bounds.y + scale, bounds.w - 2 * scale,
-        SDL_min(WIDGET_HEAD * scale, bounds.h - 2 * scale)};
+    SDL_FRect head = widget_header(bounds, scale, ui);
     widget->header = head;
     char count_text[24] = "";
     if (!equipment) snprintf(count_text, sizeof(count_text), "%d / %d", occupied, SV_ITEM_PACK);
     if (!widget_head(renderer, font, bounds, head, equipment ? "EQUIPMENT" : "INVENTORY",
-            count_text, scale, interactive, pointer))
+            count_text, scale, interactive, pointer, ui, chrome))
         return false;
 
     SDL_FRect body = {head.x, head.y + head.h, head.w, bounds.h - head.h - 2 * scale};
     if (body.h < 1) return true;
     widget->body = body;
-    if (!fill(renderer, body, (SDL_Color){3, 5, 3, 255})) return false;
+    if (!sv_ui_fill(renderer, body, ui->row.normal.background)) return false;
     if (equipment && !equipment_received) {
         SDL_FRect status = {body.x + 9 * scale, body.y, body.w - 18 * scale,
             SDL_min(body.h, 26 * scale)};
-        return label(renderer, font, "Waiting for equipment...", status, 11, scale,
-            (SDL_Color){132, 139, 125, 255}, 0);
+        return label(renderer, font, "Waiting for equipment...", status, ui->row_name_size, scale,
+            ui->status, 0);
     }
 
-    float step = ITEM_ROW * scale;
+    float step = ui->row_height * scale;
     int count = equipment ? SV_ITEM_TOTAL - SV_ITEM_EQUIPMENT : SV_ITEM_PACK;
     int base = equipment ? SV_ITEM_EQUIPMENT : 0;
     widget->maximum = SDL_max(0.f, count - body.h / step);
     widget->first = SDL_clamp(widget->first, 0.f, widget->maximum);
-    float track_width = widget->maximum > 0 ? 5 * scale : 0;
+    float track_width = widget->maximum > 0 ? ui->scroll_width * scale : 0;
     SDL_Rect original, clip = {(int)SDL_floorf(body.x), (int)SDL_floorf(body.y),
         (int)SDL_ceilf(body.x + body.w) - (int)SDL_floorf(body.x),
         (int)SDL_ceilf(body.y + body.h) - (int)SDL_floorf(body.y)};
@@ -388,11 +350,11 @@ static bool draw_widget(SvSidebarItemWidget *widget, SDL_Renderer *renderer, SvF
             sv_cursor_interactive(renderer, visible);
         }
         ok = draw_row(renderer, font, app, items, item, slot, equipment, row, scale, style,
-            active && contains(visible, pointer.x, pointer.y));
+            active && contains(visible, pointer.x, pointer.y), ui);
         if (!ok) break;
     }
     if (ok && track_width > 0)
-        ok = scrollbar(renderer, body, track_width, count * step, widget->first / widget->maximum, scale);
+        ok = scrollbar(renderer, body, track_width, count * step, widget->first / widget->maximum, scale, ui);
     return SDL_SetRenderClipRect(renderer, clipped ? &original : NULL) && ok;
 }
 
@@ -400,17 +362,17 @@ static SDL_FRect bag_row_bounds(const SvSidebarBags *bags, SvSidebarBagRow row)
 {
     SDL_FRect at = bags->content;
     at.y += (row.y - bags->first) * bags->scale;
-    at.h = (row.capacity ? BAG_HEAD : ITEM_ROW) * bags->scale;
+    at.h = (row.capacity ? bags->group_height : bags->row_height) * bags->scale;
     return at;
 }
 
-static bool bag_group_fill(SDL_Renderer *renderer, SDL_FRect row, SDL_Color accent, bool hover)
+static bool bag_group_fill(SDL_Renderer *renderer, SDL_FRect row, SDL_Color accent, bool hover, SDL_Color base)
 {
-    const SDL_Color base = {8, 10, 8, 255};
-    if (!fill(renderer, row, base)) return false;
-    const SDL_FColor right = {base.r / 255.f, base.g / 255.f, base.b / 255.f, 1};
-    const SDL_FColor left = {right.r + accent.r * .09f / 255.f,
-        right.g + accent.g * .09f / 255.f, right.b + accent.b * .09f / 255.f, 1};
+    if (!sv_ui_fill(renderer, row, base)) return false;
+    const SDL_FColor right = {base.r / 255.f, base.g / 255.f, base.b / 255.f, base.a / 255.f};
+    const SDL_FColor left = {SDL_min(1.f, right.r + accent.r * .09f / 255.f),
+        SDL_min(1.f, right.g + accent.g * .09f / 255.f),
+        SDL_min(1.f, right.b + accent.b * .09f / 255.f), right.a};
     float end = row.x + row.w * (hover ? 1.f : .6f);
     float bottom = row.y + row.h;
     SDL_Vertex vertices[] = {
@@ -423,23 +385,24 @@ static bool bag_group_fill(SDL_Renderer *renderer, SDL_FRect row, SDL_Color acce
 }
 
 static bool draw_bag_group(SDL_Renderer *renderer, SvFont *font, SvApp *app,
-    const SvItem *item, SvSidebarBagRow group, SDL_FRect row, float scale, bool hover)
+    const SvItem *item, SvSidebarBagRow group, SDL_FRect row, float scale, bool hover, const SvSidebarItemsUi *ui)
 {
-    const SDL_Color muted = {132, 137, 128, 255};
+    SDL_Color muted = ui->bag_group.normal.text;
     SDL_Color ink = item->unavailable ? muted : term_colour(app, item->attr);
     SDL_Color accent = item->unavailable ? muted : sv_item_list_container_colour(app,item);
-    if (!bag_group_fill(renderer, row, hover ? (SDL_Color){255, 213, 122, 255} : accent, hover) ||
-        (group.y > 0 && !fill(renderer, (SDL_FRect){row.x, row.y, row.w, 1},
-            (SDL_Color){59, 49, 29, 255})) ||
-        !fill(renderer, (SDL_FRect){row.x, row.y + row.h - 1, row.w, 1},
-            (SDL_Color){59, 49, 29, 255}) ||
-        (hover && (!SDL_SetRenderDrawColor(renderer, 178, 138, 61, 255) ||
-            !SDL_RenderRect(renderer, &row)))) return false;
+    if (!bag_group_fill(renderer, row, hover ? ui->bag_group.hover.text : accent, hover,
+            hover ? ui->bag_group.hover.background : ui->bag_group.normal.background) ||
+        (group.y > 0 && !sv_ui_fill(renderer, (SDL_FRect){row.x, row.y, row.w, 1},
+            ui->bag_group.normal.border)) ||
+        !sv_ui_fill(renderer, (SDL_FRect){row.x, row.y + row.h - 1, row.w, 1},
+            ui->bag_group.normal.border) ||
+        (hover && !sv_ui_outline(renderer, row, ui->bag_group.hover.border))) return false;
 
-    float icon_width = SDL_min(22 * scale, row.w * .18f);
-    float slot_width = SDL_min(24 * scale, row.w * .20f);
-    float count_width = SDL_min(57 * scale, row.w * .34f);
-    float icon_size = SDL_min(12 * scale, icon_width);
+    float icon_width = SDL_min(ui->icon_column * scale, row.w * .18f);
+    float slot_width = SDL_min(SDL_max(1, ui->key_column - 1) * scale, row.w * .20f);
+    const SvSidebarItemCountsUi *counts = &ui->counts;
+    float count_width = SDL_min(counts->bag_width * scale, row.w * counts->bag_ratio);
+    float icon_size = SDL_min(row.h, SDL_min(counts->bag_icon_size * scale, icon_width));
     char slot[] = {'[', (char)('a' + group.slot), ']', '\0'};
     char count[24];
     snprintf(count, sizeof(count), "%u / %u", group.used, group.capacity);
@@ -447,16 +410,17 @@ static bool draw_bag_group(SDL_Renderer *renderer, SvFont *font, SvApp *app,
         row.y + (row.h - icon_size) / 2, icon_size, icon_size};
     SDL_FRect key = {row.x + icon_width, row.y, slot_width, row.h};
     SDL_FRect name = {key.x + slot_width, row.y, row.w - icon_width - slot_width - count_width, row.h};
-    SDL_FRect amount = {row.x + row.w - count_width, row.y, count_width - 7 * scale, row.h};
+    SDL_FRect amount = {row.x + row.w - count_width, row.y, count_width - counts->bag_inset * scale, row.h};
     return sv_hud_icon_draw(renderer, SV_HUD_ICON_ITEM_BAG, icon, accent) &&
-        label(renderer, font, slot, key, 9, scale, muted, 0) &&
-        draw_name(renderer, font, app, item, name, scale, ink, item->unavailable) &&
-        label(renderer, font, count, amount, 8, scale, muted, 1);
+        label(renderer, font, slot, key, ui->count_size, scale, muted, 0) &&
+        draw_name(renderer, font, app, item, name, ui->row_name_size, scale, ink, item->unavailable) &&
+        label(renderer, font, count, amount, counts->bag_size, scale, muted, 1);
 }
 
 static bool draw_bags(SvSidebarBags *bags, SDL_Renderer *renderer, SvFont *font,
     SvApp *app, const SvItems *items, SDL_FRect bounds, float scale,
-    SvSidebarItemStyle style, bool interactive, SDL_FPoint pointer)
+    SvSidebarItemStyle style, bool interactive, SDL_FPoint pointer, const SvSidebarItemsUi *ui,
+    const SvHudChromeUi *chrome)
 {
     bags->bounds = bounds;
     bags->header = bags->body = bags->content = (SDL_FRect){0};
@@ -464,26 +428,25 @@ static bool draw_bags(SvSidebarBags *bags, SDL_Renderer *renderer, SvFont *font,
     bags->scale = scale;
     if (bounds.w <= 2 * scale || bounds.h <= 2 * scale) return true;
 
-    SDL_FRect head = {bounds.x + scale, bounds.y + scale, bounds.w - 2 * scale,
-        SDL_min(WIDGET_HEAD * scale, bounds.h - 2 * scale)};
+    SDL_FRect head = widget_header(bounds, scale, ui);
     bags->header = head;
     char text[24];
     snprintf(text, sizeof(text), "%d CONTAINER%s", bags->containers, bags->containers == 1 ? "" : "S");
-    if (!widget_head(renderer, font, bounds, head, "BAGS", text, scale, interactive, pointer))
+    if (!widget_head(renderer, font, bounds, head, "BAGS", text, scale, interactive, pointer, ui, chrome))
         return false;
 
     SDL_FRect body = {head.x, head.y + head.h, head.w, bounds.h - head.h - 2 * scale};
     if (body.h < 1) return true;
     bags->body = body;
-    if (!fill(renderer, body, (SDL_Color){9, 12, 9, 255})) return false;
+    if (!sv_ui_fill(renderer, body, ui->bags_body)) return false;
     bags->maximum = SDL_max(0.f, bags->height - body.h / scale);
     bags->first = SDL_clamp(bags->first, 0.f, bags->maximum);
     if (!bags->containers) {
         SDL_FRect status = {body.x + 9 * scale, body.y, body.w - 18 * scale, SDL_min(body.h, 26 * scale)};
-        return label(renderer, font, "No containers", status, 11, scale, (SDL_Color){132, 139, 125, 255}, 0);
+        return label(renderer, font, "No containers", status, ui->row_name_size, scale, ui->status, 0);
     }
 
-    float track_width = bags->maximum > 0 ? 5 * scale : 0;
+    float track_width = bags->maximum > 0 ? ui->scroll_width * scale : 0;
     bags->content = body;
     bags->content.w = SDL_max(0.f, body.w - track_width);
     SDL_Rect original, clip = {(int)SDL_floorf(body.x), (int)SDL_floorf(body.y),
@@ -506,21 +469,21 @@ static bool draw_bags(SvSidebarBags *bags, SDL_Renderer *renderer, SvFont *font,
         bool active = interactive && !item->unavailable;
         bool hover = active && contains(visible, pointer.x, pointer.y);
         if (active) sv_cursor_interactive(renderer, visible);
-        ok = entry.capacity ? draw_bag_group(renderer, font, app, item, entry, row, scale, hover) :
-            draw_row(renderer, font, app, items, item, entry.slot, false, row, scale, style, hover);
+        ok = entry.capacity ? draw_bag_group(renderer, font, app, item, entry, row, scale, hover, ui) :
+            draw_row(renderer, font, app, items, item, entry.slot, false, row, scale, style, hover, ui);
         if (!ok) break;
     }
     if (ok && track_width > 0)
-        ok = scrollbar(renderer, body, track_width, bags->height * scale, bags->first / bags->maximum, scale);
+        ok = scrollbar(renderer, body, track_width, bags->height * scale, bags->first / bags->maximum, scale, ui);
     return SDL_SetRenderClipRect(renderer, clipped ? &original : NULL) && ok;
 }
 
 bool sv_sidebar_items_draw(SvSidebarItems *sidebar, SDL_Renderer *renderer, SvFont *font,
     SvApp *app, SvAppView view, const SvSidebarLayout *layout, float scale,
-    SvSidebarItemStyle style, bool interactive)
+    SvSidebarItemStyle style, bool interactive, const SvSidebarItemsUi *ui, const SvHudChromeUi *chrome)
 {
     const SvItems *items = sv_app_items(app);
-    sync_items(sidebar, items, view.generation);
+    sync_items(sidebar, items, view.generation, ui);
     sidebar->valid = false;
     SDL_FPoint pointer = {-1, -1};
     SDL_Window *window = SDL_GetRenderWindow(renderer);
@@ -531,11 +494,11 @@ bool sv_sidebar_items_draw(SvSidebarItems *sidebar, SDL_Renderer *renderer, SvFo
         pointer.y *= density;
     }
     bool ok = draw_widget(&sidebar->inventory, renderer, font, app, items, layout->inventory,
-        scale, style, false, false, sidebar->occupied, interactive, pointer) &&
+        scale, style, false, false, sidebar->occupied, interactive, pointer, ui, chrome) &&
         draw_widget(&sidebar->equipment, renderer, font, app, items, layout->equipment,
-            scale, style, true, sidebar->equipment_received, 0, interactive, pointer) &&
+            scale, style, true, sidebar->equipment_received, 0, interactive, pointer, ui, chrome) &&
         draw_bags(&sidebar->bags, renderer, font, app, items, layout->bags,
-            scale, style, interactive, pointer);
+            scale, style, interactive, pointer, ui, chrome);
     sidebar->valid = ok && interactive;
     return ok;
 }
@@ -592,7 +555,7 @@ bool sv_sidebar_items_scroll(SvSidebarItems *sidebar, float x, float y, float li
     if (!sidebar->valid || !lines) return false;
     SvSidebarBags *bags = &sidebar->bags;
     if (contains(bags->bounds, x, y)) {
-        float first = SDL_clamp(bags->first - 3 * ITEM_ROW * lines, 0.f, bags->maximum);
+        float first = SDL_clamp(bags->first - 3 * bags->row_height * lines, 0.f, bags->maximum);
         if (first == bags->first) return false;
         bags->first = first;
         bags->content = (SDL_FRect){0};

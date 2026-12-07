@@ -1,8 +1,7 @@
 #ifndef SV_WIDGET_SETTINGS_UI_H
 #define SV_WIDGET_SETTINGS_UI_H
 
-#include "settings/config.h"
-#include "ui/font.h"
+#include "ui/widget-settings-config.h"
 
 typedef enum {
     SV_WIDGET_SETTINGS_CLOSED,
@@ -12,8 +11,9 @@ typedef enum {
 } SvWidgetSettingsLayer;
 
 typedef struct {
-    SDL_FRect frame, close, setting, rows[SV_WIDGET_COUNT];
-    SDL_FRect save, cancel, discard, back;
+    SDL_FRect frame;
+    SvUiControl controls[SV_WIDGET_COUNT + 3];
+    size_t count;
 } SvWidgetSettingsLayout;
 
 typedef struct {
@@ -34,7 +34,8 @@ bool sv_widget_settings_active(const SvWidgetSettingsUi *);
 unsigned sv_widget_settings_visibility(const SvWidgetSettingsUi *, unsigned committed);
 /* Call only when this layer owns the event. Mouse coordinates use output pixels. */
 void sv_widget_settings_event(SvWidgetSettingsUi *, unsigned *committed,
-    const SvFilePath *target, const SDL_Event *);
-bool sv_widget_settings_draw(SvWidgetSettingsUi *, SDL_Renderer *, SvFont *, float scale);
+    const SvFilePath *target, const SvWidgetSettingsConfig *, const SDL_Event *);
+bool sv_widget_settings_draw(SvWidgetSettingsUi *, const SvWidgetSettingsConfig *,
+    SDL_Renderer *, SvFont *, float scale);
 
 #endif

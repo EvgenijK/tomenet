@@ -8,6 +8,7 @@ typedef struct {
     SDL_Keymod latch;
     SvTextResult text_error;
     bool clipboard_unavailable;
+    const struct SvWidgetSettingsConfig *ui;
     size_t hover, hover_link;
     bool hover_enter;
     float chronicle_scroll; /* Normalized 0..1 of current scrollable news height. */
@@ -17,7 +18,7 @@ typedef struct {
 } SvEndpointInput;
 /* The provider boundary is the OS clipboard. NULL selects SDL's real clipboard. */
 typedef char *(*SvClipboardRead)(void *context);
-void sv_endpoint_input_begin(SvEndpointInput *input);
+void sv_endpoint_input_begin(SvEndpointInput *input, const struct SvWidgetSettingsConfig *ui);
 void sv_endpoint_view_native(SvEndpointView *view, const SvEndpointInput *input);
 /* Contact credentials have no established Unicode-to-wire mapping. Keep the
  * private draft intact until the source bytes are unambiguous ASCII. */

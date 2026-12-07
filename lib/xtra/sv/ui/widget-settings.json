@@ -1,0 +1,1295 @@
+{
+  "schemaVersion": 1,
+  "kitGallery": {
+    "window": { "width": 1240, "height": 800, "minWidth": 960, "minHeight": 560 },
+    "margin": 32, "navTop": 100, "navHeight": 42, "navMaxWidth": 198,
+    "toolsGap": 13, "columnsGap": 5, "columnsHeight": 32, "headerGap": 3,
+    "rowHeight": 72, "footerHeight": 46, "scrollbarWidth": 6,
+    "filterWidth": 352, "filterHeight": 37, "badgeWidth": 208,
+    "frameStyle": "kitGalleryFrame", "stripeStyle": "kitGalleryStripe",
+    "sourceStyle": "kitGallerySource", "tabStyle": "kitGalleryTab",
+    "filterStyle": "kitGalleryFilter", "rowBackground": "kitGalleryRow", "selectedTabStyle": "kitGalleryTabSelected",
+    "fallbackText": "#F0A069"
+  },
+  "cursorGallery": {
+    "window": { "width": 1080, "height": 800, "minWidth": 800, "minHeight": 680 },
+    "inset": 16, "top": 82, "columnGap": 12, "rowGap": 10, "footerHeight": 54,
+    "labelInset": 10, "labelTop": 9, "previewsInset": 24, "previewsTop": 35, "previewLabelTop": 90,
+    "frameStyle": "cursorGalleryFrame", "cardStyle": "cursorGalleryCard", "pinnedStyle": "cursorGalleryPinned",
+    "title": "#E8DAAD", "sampleText": "#AABA9D", "status": "#E5D39E"
+  },
+  "colors": {
+    "kitGalleryAccent": "#E2BD5B",
+    "kitGalleryMuted": "#9DAB9D",
+    "kitGalleryInk": "#ECEADB",
+    "kitGalleryRule": "#2C3A30",
+    "kitGalleryRow": "#101713",
+    "kitGalleryActive": "#232619",
+    "cursorGalleryName": "#DFD3AA",
+    "hudEnamelBorder": "#826C43",
+    "forgedOuterRim": "#5D5D52",
+    "forgedMiddleRim": "#141611",
+    "forgedInnerRim": "#5F5740",
+    "gameFrameRule": "#755B2C",
+    "gameFrameBorder": "#9A7B3D",
+    "mapTargetBackground": "#050F0D",
+    "mapMenuBackground": "#080B08",
+    "mapMenuText": "#C8C9BF",
+    "mapMenuActiveBackground": "#183721",
+    "mapMenuActiveText": "#72E780",
+    "mapMenuSelectionBorder": "#568F87",
+    "characterMuted": "#827F74",
+    "characterTabDivider": "#3A311B",
+    "documentInspectHint": "#9B9D90",
+    "gold": "#E4C453",
+    "ink": "#E0DBCA",
+    "muted": "#9AA097",
+    "border": "#8B6F39",
+    "frame": "#0A0E0A",
+    "header": "#1C1B11",
+    "backdrop": "#000201",
+    "notice": "#ECAD6E",
+    "online": "#75C68A",
+    "control": "#0F120E",
+    "itemsQuiet": "#A9A99A",
+    "itemsWarm": "#ECD099",
+    "itemsBody": "#040604",
+    "itemsPanel": "#070907",
+    "messageRule": "#8D7138",
+    "messageSelectedText": "#F0CA5A",
+    "loginError": "#EE8676",
+    "serverAccent": "#C9AA4D",
+    "serverMuted": "#858D83",
+    "serverHintGold": "#D9BD61",
+    "serverLight": "#EEEADD",
+    "serverDirectHoverRim": "#9D8C59",
+    "accountBandRule": "#302A1B",
+    "accountLinkFocus": "#EFD36D",
+    "accountActionHoverRim": "#B18B3D",
+    "accountActionHoverText": "#F1CF5D",
+    "resourceEditorInk": "#EBE1C3"
+  },
+  "styles": {
+    "kitGalleryFrame": { "background": "#0A0F0D", "border": "kitGalleryRule", "text": "kitGalleryInk" },
+    "kitGalleryStripe": { "background": "#131B16", "border": "#718475", "text": "kitGalleryMuted" },
+    "kitGallerySource": { "background": "kitGalleryActive", "border": "kitGalleryRule", "text": "kitGalleryAccent" },
+    "kitGalleryTab": {
+      "background": "#00000000", "border": "#00000000", "text": "kitGalleryInk",
+      "states": { "hover": "kitGalleryTabHover", "keyboardFocus": "kitGalleryTabFocus" }
+    },
+    "kitGalleryTabHover": { "background": "kitGalleryRow", "border": "#00000000", "text": "kitGalleryInk" },
+    "kitGalleryTabFocus": { "background": "#00000000", "border": "kitGalleryAccent", "text": "kitGalleryInk" },
+    "kitGalleryTabSelected": { "background": "kitGalleryActive", "border": "kitGalleryAccent", "text": "kitGalleryAccent" },
+    "kitGalleryFilter": {
+      "background": "kitGalleryRow", "border": "kitGalleryRule", "text": "kitGalleryInk",
+      "states": { "keyboardFocus": "kitGalleryFilterFocus" }
+    },
+    "kitGalleryFilterFocus": { "background": "kitGalleryRow", "border": "kitGalleryAccent", "text": "kitGalleryInk" },
+    "cursorGalleryFrame": { "background": "#09120C", "border": "#00000000", "text": "#AFBBA3" },
+    "cursorGalleryCard": {
+      "background": "#162117", "border": "#506041", "text": "cursorGalleryName",
+      "states": { "hover": "cursorGalleryCardHover" }
+    },
+    "cursorGalleryCardHover": { "background": "#25301B", "border": "#506041", "text": "cursorGalleryName" },
+    "cursorGalleryPinned": { "background": "#25301B", "border": "#D2AA41", "text": "cursorGalleryName" },
+    "resourceEditorFrame": { "background": "#10141C", "border": "#00000000", "text": "resourceEditorInk" },
+    "resourceEditorText": { "background": "#00000000", "border": "#00000000", "text": "resourceEditorInk" },
+    "resourceEditorField": {
+      "background": "#00000000", "border": "#00000000", "text": "resourceEditorInk",
+      "states": { "keyboardFocus": "resourceEditorText" }
+    },
+    "loginShellPanel": { "background": "#0C100DF5", "border": "#826F3E85", "text": "serverLight" },
+    "loginChronicle": { "background": "#04080533", "border": "#4E534552", "text": "serverMuted" },
+    "loginChronicleBadge": { "background": "#00000000", "border": "#405244", "text": "#A9D5B1" },
+    "loginCommunityLink": {
+      "background": "#00000000", "border": "#00000000", "text": "#AAA997",
+      "states": { "hover": "loginCommunityLinkHover" }
+    },
+    "loginCommunityLinkHover": { "background": "#00000000", "border": "#00000000", "text": "#E6DCBF" },
+    "loginMotdFrame": { "background": "#000000", "border": "#00000000", "text": "serverLight" },
+    "loginStatePanel": { "background": "#070B07", "border": "serverAccent", "text": "serverAccent" },
+    "loginErrorPanel": { "background": "#070B07", "border": "loginError", "text": "loginError" },
+    "loginStateAction": {
+      "background": "#1F1E0DDC", "border": "#695F418C", "text": "serverAccent",
+      "states": { "hover": "loginStateActionHover", "keyboardFocus": "loginStateActionHover", "disabled": "loginStateActionDisabled" }
+    },
+    "loginStateActionHover": { "background": "#1F1E0DDC", "border": "serverDirectHoverRim", "text": "serverAccent" },
+    "loginStateActionDisabled": { "background": "#1F1E0DDC", "border": "#695F418C", "text": "serverMuted" },
+    "loginInterfaceNotice": { "background": "#0E110D", "border": "serverAccent", "text": "serverAccent" },
+    "dialogButton": {
+      "background": "control", "border": "border", "text": "ink",
+      "states": { "hover": "buttonHighlight", "keyboardFocus": "buttonHighlight", "disabled": "buttonDisabled" }
+    },
+    "buttonHighlight": { "background": "#3F3014", "border": "gold", "text": "ink" },
+    "buttonDisabled": { "background": "control", "border": "border", "text": "muted" },
+    "settingRow": {
+      "background": "control", "border": "#3E331E", "text": "ink",
+      "states": { "hover": "rowHighlight", "keyboardFocus": "rowHighlight" }
+    },
+    "rowHighlight": { "background": "#2C2312", "border": "gold", "text": "ink" },
+    "menuEntry": {
+      "background": "#11140F", "border": "border", "text": "ink",
+      "states": { "hover": "menuHighlight", "keyboardFocus": "menuHighlight" }
+    },
+    "menuHighlight": { "background": "#3B2D14", "border": "gold", "text": "ink" },
+    "toggleOn": { "background": "#233B27", "border": "#64976A", "text": "ink" },
+    "toggleOff": { "background": "#1A1E19", "border": "border", "text": "muted" },
+    "sectionLabel": { "background": "#332914", "border": "border", "text": "gold" },
+    "overviewButton": {
+      "background": "#070A07E1", "border": "#5E4E2C", "text": "#AEB2A4",
+      "states": { "hover": "overviewHover", "keyboardFocus": "overviewFocus" }
+    },
+    "overviewHover": { "background": "#1B1F14F5", "border": "#B29347", "text": "#AEB2A4" },
+    "overviewFocus": { "background": "#070A07E1", "border": "#E0BD54", "text": "#AEB2A4" },
+    "overviewSelected": {
+      "background": "#483B1CEB", "border": "#5E4E2C", "text": "#F1CF5D",
+      "states": { "hover": "overviewSelectedHover", "keyboardFocus": "overviewSelectedFocus" }
+    },
+    "overviewSelectedHover": { "background": "#5B4921F5", "border": "#B29347", "text": "#F1CF5D" },
+    "overviewSelectedFocus": { "background": "#483B1CEB", "border": "#E0BD54", "text": "#F1CF5D" },
+    "itemListRow": {
+      "background": "itemsBody", "border": "#00000000", "text": "#81877D",
+      "states": { "hover": "itemListHover", "keyboardFocus": "itemListFocus" }
+    },
+    "itemListHover": { "background": "#18150D", "border": "#00000000", "text": "#81877D" },
+    "itemListFocus": { "background": "#241E10", "border": "#997838", "text": "#81877D" },
+    "mapTargetButton": {
+      "background": "mapTargetBackground", "border": "#4B918B", "text": "#B1DBCF",
+      "states": { "disabled": "mapTargetButtonDisabled" }
+    },
+    "mapTargetButtonDisabled": { "background": "mapTargetBackground", "border": "#263A35", "text": "#5B6C64" },
+    "mapMenuPanel": { "background": "mapMenuBackground", "border": "#786033", "text": "mapMenuText" },
+    "mapMenuRow": {
+      "background": "mapMenuBackground", "border": "mapMenuBackground", "text": "mapMenuText",
+      "states": { "hover": "mapMenuHighlighted", "keyboardFocus": "mapMenuHighlighted" }
+    },
+    "mapMenuHighlighted": { "background": "#182A28", "border": "mapMenuSelectionBorder", "text": "mapMenuText" },
+    "mapMenuActiveRow": {
+      "background": "mapMenuActiveBackground", "border": "mapMenuActiveBackground", "text": "mapMenuActiveText",
+      "states": { "hover": "mapMenuActiveHighlighted", "keyboardFocus": "mapMenuActiveHighlighted" }
+    },
+    "mapMenuActiveHighlighted": {
+      "background": "mapMenuActiveBackground", "border": "mapMenuSelectionBorder", "text": "mapMenuActiveText"
+    },
+    "characterHeader": { "background": "#080B08", "border": "#8D7138", "text": "gold" },
+    "characterTab": {
+      "background": "#00000000", "border": "characterTabDivider", "text": "characterMuted",
+      "states": { "hover": "characterTabHover" }
+    },
+    "characterTabHover": { "background": "#CEAB562A", "border": "characterTabDivider", "text": "#D1CBBB" },
+    "characterPrimarySelected": { "background": "#A17E3018", "border": "#C89D40", "text": "messageSelectedText" },
+    "characterWidgetSelected": { "background": "#AE893E14", "border": "#9D7A35", "text": "#FFFF00" },
+    "characterWidgetTitle": {
+      "background": "#00000000", "border": "#00000000", "text": "gold",
+      "states": { "hover": "characterWidgetTitleHover" }
+    },
+    "characterWidgetTitleHover": { "background": "#CEAB5622", "border": "#00000000", "text": "gold" },
+    "characterClose": {
+      "background": "#00000000", "border": "characterTabDivider", "text": "#AAA99F",
+      "states": { "hover": "characterCloseHover" }
+    },
+    "characterCloseHover": { "background": "#3F351F", "border": "characterTabDivider", "text": "#F4DD9A" },
+    "characterDump": {
+      "background": "#00000000", "border": "characterTabDivider", "text": "#585950",
+      "states": { "disabled": "characterDumpUnavailable" }
+    },
+    "characterDumpUnavailable": { "background": "#00000000", "border": "characterTabDivider", "text": "#585950" },
+    "characterNotice": { "background": "#00000000", "border": "#00000000", "text": "characterMuted" },
+    "hudShortcut": { "background": "#0B0E0C", "border": "#67552F", "text": "#B9B7AA" },
+    "hudShortcutTooltip": { "background": "#050706", "border": "#68552E", "text": "#D5CBB5" },
+    "hudStatusTooltip": { "background": "#00000000", "border": "#00000000", "text": "#D1CBBB" },
+    "hudEncumbranceStrip": { "background": "#010302", "border": "#5E5235", "text": "#555B55" },
+    "hudEnemyMeter": { "background": "#030303", "border": "#846440", "text": "#D1CBBB" },
+    "hudCharacterHover": { "background": "#262115", "border": "#DFBD63", "text": "#F0DB9D" },
+    "hudActionHover": { "background": "#1B1B13", "border": "#B18C43", "text": "#EEE4CA" },
+    "hudEnamelMeter": { "background": "#030303", "border": "hudEnamelBorder", "text": "#EEE7D6" },
+    "hudPingMeter": { "background": "#020403", "border": "#77633B", "text": "#EEE9DC" },
+    "hudExpandedMeterBadge": { "background": "#020403D1", "border": "#BEA3637A", "text": "#FFFDF3" },
+    "documentClose": { "background": "#11130E", "border": "#65532D", "text": "documentInspectHint" },
+    "itemHeaderButton": {
+      "background": "itemsPanel", "border": "#544525", "text": "itemsQuiet",
+      "states": { "hover": "itemHeaderButtonHover" }
+    },
+    "itemHeaderButtonHover": { "background": "#1D180D", "border": "#544525", "text": "itemsWarm" },
+    "itemAction": {
+      "background": "#00000000", "border": "#00000000", "text": "itemsQuiet",
+      "states": { "hover": "itemActionHover" }
+    },
+    "itemActionHover": { "background": "#2D2515", "border": "#6E5931", "text": "itemsWarm" },
+    "itemDangerAction": {
+      "background": "#00000000", "border": "#00000000", "text": "#E26359",
+      "states": { "hover": "itemDangerActionHover" }
+    },
+    "itemDangerActionHover": { "background": "#341712", "border": "#6E5931", "text": "#E26359" },
+    "itemListBody": {
+      "background": "itemsBody", "border": "#4C3F22", "text": "itemsQuiet",
+      "states": { "disabled": "itemListEmpty" }
+    },
+    "itemListEmpty": { "background": "itemsBody", "border": "#4F4221", "text": "itemsQuiet" },
+    "itemListFooter": { "background": "itemsPanel", "border": "#4D3F22", "text": "itemsQuiet" },
+    "itemBagSummary": { "background": "#050805", "border": "#4F4221", "text": "itemsQuiet" },
+    "equipmentFigurePanel": { "background": "#050806", "border": "#524323", "text": "#262F28" },
+    "equipmentFigureSlot": {
+      "background": "#080B08", "border": "gameFrameBorder", "text": "itemsQuiet",
+      "states": { "hover": "equipmentFigureSlotHover", "disabled": "equipmentFigureSlotEmpty" }
+    },
+    "equipmentFigureSlotHover": { "background": "#252013", "border": "itemsWarm", "text": "itemsQuiet" },
+    "equipmentFigureSlotEmpty": { "background": "#080B08", "border": "#343A32", "text": "#343A32" },
+    "itemWidgetHeader": {
+      "background": "#070906", "border": "#514426", "text": "#E3BF58",
+      "states": { "hover": "itemWidgetHeaderHover" }
+    },
+    "itemWidgetHeaderHover": { "background": "#1A170E", "border": "#514426", "text": "#F0CF66" },
+    "itemWidgetRow": {
+      "background": "#030503", "border": "#00000000", "text": "#858980",
+      "states": { "hover": "itemWidgetRowHover", "disabled": "itemWidgetRowUnavailable" }
+    },
+    "itemWidgetRowHover": { "background": "#231D0F", "border": "#987937", "text": "#858980" },
+    "itemWidgetRowUnavailable": { "background": "#110706", "border": "#00000000", "text": "#858980" },
+    "itemWidgetBagGroup": {
+      "background": "#080A08", "border": "#3B311D", "text": "#848980",
+      "states": { "hover": "itemWidgetBagGroupHover" }
+    },
+    "itemWidgetBagGroupHover": { "background": "#080A08", "border": "#B28A3D", "text": "#FFD57A" },
+    "messageFeedTab": {
+      "background": "#00000022", "border": "#66552DB2", "text": "#777B73",
+      "states": {"hover": "messageFeedTabHover"}
+    },
+    "messageFeedTabHover": { "background": "#9777301A", "border": "#66552DB2", "text": "#E1D2A5" },
+    "messageFeedTabSelected": { "background": "#9373312E", "border": "#9A7C39", "text": "messageSelectedText" },
+    "messageHistoryTab": {
+      "background": "#00000022", "border": "#5B4C29A3", "text": "#777B73",
+      "states": {"hover": "messageHistoryTabHover"}
+    },
+    "messageHistoryTabHover": { "background": "#9777301A", "border": "#5B4C29A3", "text": "#E1D2A5" },
+    "messageHistoryTabSelected": { "background": "#A17E3033", "border": "#5B4C29A3", "text": "messageSelectedText" },
+    "messageButton": {
+      "background": "#00000022", "border": "#8D713887", "text": "#AEAE9D",
+      "states": {"hover": "messageButtonHighlight"}
+    },
+    "messageButtonHighlight": { "background": "#634D1F60", "border": "messageRule", "text": "messageSelectedText" },
+    "messageHistoryFrame": { "background": "#050907B3", "border": "#9A7B3D", "text": "gold" },
+    "messageHistoryBand": { "background": "#040705B3", "border": "#765F30", "text": "#70766F" },
+    "messageField": { "background": "#00000057", "border": "messageRule", "text": "#50E8E2" },
+    "messageClose": {
+      "background": "#00000024", "border": "#6D582BA8", "text": "#AAA99F",
+      "states": {"hover": "messageCloseHover"}
+    },
+    "messageCloseHover": { "background": "#9E773026", "border": "#6D582BA8", "text": "#F1CF5D" },
+    "gameAction": {
+      "background": "#11130E", "border": "#65532D", "text": "#D3C9B1",
+      "states": {"hover": "gameActionHover"}
+    },
+    "gameActionHover": { "background": "#11130E", "border": "#A1813E", "text": "#F0D36D" },
+    "gameDanger": {
+      "background": "#11130E", "border": "#76372F", "text": "#EE6A5F",
+      "states": {"hover": "gameDangerHover"}
+    },
+    "gameDangerHover": { "background": "#11130E", "border": "#BC5245", "text": "#FF9488" },
+    "gameQuantityButton": { "background": "#0D100D", "border": "#745E37", "text": "itemsWarm" },
+    "gameToggle": {
+      "background": "itemsPanel", "border": "#39321F", "text": "#C2C0B5",
+      "states": {"hover": "gameToggleHover"}
+    },
+    "gameToggleHover": { "background": "itemsPanel", "border": "#755B2C", "text": "#C2C0B5" },
+    "gameFooter": { "background": "itemsPanel", "border": "#4E4228", "text": "itemsQuiet" },
+    "gameField": { "background": "#020402", "border": "#A1813E", "text": "#EFEADF" },
+    "gameQuantityField": { "background": "#020402", "border": "#806631", "text": "#EFEADF" },
+    "gamePickerTab": {
+      "background": "#080D0A", "border": "#2C2F23", "text": "itemsQuiet",
+      "states": {"hover": "gamePickerTabHover"}
+    },
+    "gamePickerTabHover": { "background": "#161912", "border": "#2C2F23", "text": "#EBCF60" },
+    "gamePickerSelected": { "background": "#1D2016", "border": "#2C2F23", "text": "#EBCF60" },
+    "gamePickerPath": { "background": "#0B100C", "border": "#4C421F", "text": "itemsQuiet" },
+    "gameRequestButton": {
+      "background": "#090E0A", "border": "#645839", "text": "#D1CBBB",
+      "states": {"hover": "gameRequestHover", "disabled": "gameRequestDisabled"}
+    },
+    "gameRequestPrimary": {
+      "background": "#090E0A", "border": "#A5843E", "text": "#D1CBBB",
+      "states": {"hover": "gameRequestHover", "disabled": "gameRequestDisabled"}
+    },
+    "gameRequestHover": { "background": "#372F1B", "border": "#DFBD63", "text": "#D1CBBB" },
+    "gameRequestDisabled": { "background": "#090E0A", "border": "#827F74", "text": "#827F74" },
+    "gameRequestField": { "background": "#030705", "border": "#DFBD63", "text": "#D1CBBB" },
+    "serverPanel": { "background": "#0C100DF5", "border": "#826F3E85", "text": "serverMuted" },
+    "serverBadge": { "background": "#00000000", "border": "#3A4238", "text": "serverHintGold" },
+    "serverKey": {
+      "background": "#080B08C2", "border": "#4D4937", "text": "serverHintGold",
+      "states": { "hover": "serverKeyHighlight", "keyboardFocus": "serverKeyHighlight" }
+    },
+    "serverKeyHighlight": { "background": "#080B08C2", "border": "#4D4937", "text": "#FFE276" },
+    "serverCard": {
+      "background": "#070B08C2", "border": "#31352D", "text": "#E5E2D5",
+      "states": { "hover": "serverCardHover" }
+    },
+    "serverCardHover": { "background": "#0C100D", "border": "#72633A", "text": "#E5E2D5" },
+    "serverCardSelected": { "background": "#4E3D1266", "border": "#E6C04F", "text": "#E5E2D5" },
+    "serverDoor": {
+      "background": "#0B0E0AEB", "border": "#5C512E", "text": "serverHintGold",
+      "states": { "hover": "serverDoorHover" }
+    },
+    "serverDoorHover": { "background": "#29220D", "border": "#D3AE3F", "text": "serverHintGold" },
+    "serverDirectFrame": { "background": "#050906", "border": "serverAccent", "text": "serverLight" },
+    "serverDirectField": {
+      "background": "#020503F5", "border": "#695F41B4", "text": "serverLight",
+      "states": { "hover": "serverDirectFieldHover", "keyboardFocus": "serverDirectFieldFocus" }
+    },
+    "serverDirectFieldHover": { "background": "#020503F5", "border": "serverDirectHoverRim", "text": "serverLight" },
+    "serverDirectFieldFocus": { "background": "#020503F5", "border": "serverAccent", "text": "serverLight" },
+    "serverDirectCancel": {
+      "background": "#1F1E0DDC", "border": "#695F418C", "text": "serverAccent",
+      "states": { "hover": "serverDirectCancelHover", "keyboardFocus": "serverDirectCancelFocus" }
+    },
+    "serverDirectCancelHover": { "background": "#1F1E0DDC", "border": "serverDirectHoverRim", "text": "serverAccent" },
+    "serverDirectCancelFocus": { "background": "#1F1E0DDC", "border": "serverAccent", "text": "serverAccent" },
+    "serverDirectConnect": {
+      "background": "serverAccent", "border": "#826F3E", "text": "#070907",
+      "states": { "hover": "serverDirectConnectHover", "keyboardFocus": "serverDirectConnectFocus" }
+    },
+    "serverDirectConnectHover": { "background": "#DEC26B", "border": "#826F3E", "text": "#070907" },
+    "serverDirectConnectFocus": { "background": "serverAccent", "border": "serverLight", "text": "#070907" },
+    "accountPanel": { "background": "#0E120EF5", "border": "#826F3E85", "text": "serverMuted" },
+    "accountHeading": { "background": "#1E1E18AE", "border": "accountBandRule", "text": "#EFD069" },
+    "accountFooter": { "background": "#040705B8", "border": "accountBandRule", "text": "#777D75" },
+    "accountField": { "background": "#010402D1", "border": "#464A41", "text": "serverLight" },
+    "accountSubmit": {
+      "background": "#080B08", "border": "#8D7138", "text": "gold",
+      "states": { "hover": "accountSubmitHover" }
+    },
+    "accountSubmitHover": { "background": "#10140E", "border": "accountActionHoverRim", "text": "accountActionHoverText" },
+    "accountBack": {
+      "background": "#070907", "border": "#4E4228", "text": "#AAA99F",
+      "states": { "hover": "accountBackHover" }
+    },
+    "accountBackHover": { "background": "#070907", "border": "accountActionHoverRim", "text": "accountActionHoverText" },
+    "characterHeading": { "background": "#151811AE", "border": "accountBandRule", "text": "#EFD069" },
+    "characterShortcut": { "background": "#00000000", "border": "#62572F", "text": "#E1C058" },
+    "characterRow": {
+      "background": "#070B08C2", "border": "#31352D", "text": "serverLight",
+      "states": { "hover": "characterRowHover" }
+    },
+    "characterRowHover": { "background": "#0C100D", "border": "#72633A", "text": "serverLight" },
+    "characterSlot": { "background": "#05080661", "border": "#30352E", "text": "#666C65" },
+    "characterExclusiveSlot": { "background": "#05080661", "border": "#383A32", "text": "#706E64" },
+    "characterLevelBadge": { "background": "#201C11", "border": "#B18A37", "text": "#F3C84C" },
+    "characterDisabledAction": { "background": "#090B09", "border": "#34372F", "text": "#686B64" },
+    "creationPanel": { "background": "#0C100DF5", "border": "#826F3E85", "text": "#EEEADD" },
+    "creationSummary": { "background": "#030805EB", "border": "#8A7135", "text": "#E0DECA" },
+    "creationSummaryStat": { "background": "#0408059E", "border": "#5B543475", "text": "#E8C753" },
+    "creationModifierBadge": { "background": "#00000000", "border": "#4D49317A", "text": "#878C82" },
+    "creationGuidance": { "background": "#0408059E", "border": "#5B543475", "text": "#B9BBB2" },
+    "creationOption": {
+      "background": "#080C09EB", "border": "#373B33", "text": "#EEEADD",
+      "states": { "hover": "creationOptionHover" }
+    },
+    "creationOptionHover": { "background": "#080C09EB", "border": "#736238", "text": "#EEEADD" },
+    "creationOptionSelected": { "background": "#2C250DEB", "border": "#C9AA4D", "text": "#C9AA4D" },
+    "creationCard": {
+      "background": "#080C09C2", "border": "#373B33", "text": "#D0CEC2",
+      "states": { "hover": "creationCardHover" }
+    },
+    "creationCardHover": { "background": "#12160EE6", "border": "#736238", "text": "#D0CEC2" },
+    "creationCardSelected": { "background": "#4A3A1057", "border": "#C6A43F", "text": "#F0D268" },
+    "creationStatSelected": { "background": "#5B461347", "border": "#D7B548", "text": "#D7D3C4" },
+    "creationStatButton": {
+      "background": "#080B08", "border": "#4D4935", "text": "#D4B758",
+      "states": { "disabled": "creationStatButtonDisabled" }
+    },
+    "creationStatButtonDisabled": { "background": "#080B08", "border": "#2E312B", "text": "#4F534C" },
+    "creationNotice": { "background": "#070B07", "border": "#C9AA4D", "text": "#C9AA4D" },
+    "creationNoticeBack": {
+      "background": "#1F1E0DDC", "border": "#695F418C", "text": "#C9AA4D",
+      "states": { "hover": "creationNoticeBackHover", "keyboardFocus": "creationNoticeBackFocus" }
+    },
+    "creationNoticeBackHover": { "background": "#1F1E0DDC", "border": "#9D8C59", "text": "#C9AA4D" },
+    "creationNoticeBackFocus": { "background": "#1F1E0DDC", "border": "#C9AA4D", "text": "#C9AA4D" },
+    "creationNoticeContinue": {
+      "background": "#C9AA4D", "border": "#826F3E", "text": "#070907",
+      "states": { "hover": "creationNoticeContinueHover", "keyboardFocus": "creationNoticeContinueFocus" }
+    },
+    "creationNoticeContinueHover": { "background": "#DEC26B", "border": "#826F3E", "text": "#070907" },
+    "creationNoticeContinueFocus": { "background": "#C9AA4D", "border": "#EEEADD", "text": "#070907" }
+  },
+  "textSizes": { "title": 14, "label": 13, "button": 12, "small": 11, "hint": 10 },
+  "frame": { "width": 426, "outerMargin": 10, "headerHeight": 39, "titleInset": 13, "closeWidth": 38 },
+  "menu": {
+    "height": 135, "dimOpacity": 187,
+    "entry": [11, 50, 404, 38],
+    "shortcut": [9, 0, 29, 38],
+    "label": [49, 0, 260, 38],
+    "indicator": [345, 0, 55, 38],
+    "online": [223, 1, 153, 37],
+    "hint": [14, 97, 399, 29]
+  },
+  "panel": {
+    "dimOpacity": 105,
+    "section": [11, 50, 122, 29],
+    "row": [11, 87, 404, 35],
+    "rowGap": 4,
+    "label": [9, 0, 310, 35],
+    "toggle": [339, 6, 55, 23],
+    "rows": ["msgChat", "inventory", "equipment", "bags", "character"],
+    "statusInset": 12,
+    "statusHeight": 23,
+    "footerGap": 5,
+    "bottomInset": 12,
+    "footer": {
+      "inset": 11, "gap": 8, "height": 34,
+      "buttons": [{ "id": "save", "width": 80 }, { "id": "cancel", "width": 85 }]
+    }
+  },
+  "unsaved": {
+    "dimOpacity": 105,
+    "message": [13, 48, 400, 43],
+    "footerGap": 11,
+    "bottomInset": 12,
+    "footer": {
+      "inset": 11, "gap": 10, "height": 34,
+      "buttons": [
+        { "id": "save", "width": 128 },
+        { "id": "discard", "width": 128 },
+        { "id": "back", "width": 128 }
+      ]
+    }
+  },
+  "serverSelection": {
+    "panelWidthOffset": 414, "panelMinimumWidth": 400, "panelMaximumWidth": 860, "panelRadius": 3,
+    "panelStyle": "serverPanel",
+    "compactMaxHeight": 800,
+    "compact": { "hintTop": 14, "listTop": 51, "rowHeight": 72 },
+    "regular": { "hintTop": 26, "listTop": 58, "rowHeight": 88 },
+    "listInset": 21, "listBottom": 18, "rowGap": 9, "groupHeight": 30, "rowRadius": 8,
+    "badgeInset": 14, "addressInset": 62, "columnGap": 12,
+    "doorSize": 34, "doorInset": 13, "doorRadius": 5, "doorIconInset": 3.5,
+    "hintInset": 21, "hintLineGap": 20, "hintRadius": 3,
+    "hintKeyStyle": "serverKey", "cardStyle": "serverCard", "selectedStyle": "serverCardSelected",
+    "badgeStyle": "serverBadge", "doorStyle": "serverDoor",
+    "muted": "serverMuted", "hintText": "#878B83",
+    "groupTitle": "#C8A94B", "groupRule": "#312B1B", "doorSelected": "#A98A32",
+    "detail": "#6F756E", "pingOnline": "#4ADD5A", "playerCount": "#777C75", "players": "#68AEBA",
+    "direct": {
+      "width": 390, "height": 270, "inset": 19, "centerOffset": 207,
+      "addressTop": 113, "addressHeight": 40, "textInset": 10,
+      "actionBottom": 19, "actionHeight": 36, "cancelWidth": 88, "connectWidth": 98,
+      "shade": "#000000B4", "selection": "#4F421A", "caret": "serverAccent", "error": "#EE8676",
+      "frameStyle": "serverDirectFrame", "fieldStyle": "serverDirectField",
+      "cancelStyle": "serverDirectCancel", "connectStyle": "serverDirectConnect"
+    }
+  },
+  "resourceEditor": {
+    "form": {
+      "inset": 16,
+      "top": 12,
+      "rowStep": 30,
+      "textSize": 18,
+      "frameStyle": "resourceEditorFrame",
+      "fieldStyle": "resourceEditorField",
+      "statusStyle": "resourceEditorText"
+    },
+    "preview": {
+      "top": 230,
+      "bottomInset": 30,
+      "definitionsGapColumns": 1,
+      "tileGapColumns": 1,
+      "rawTileRow": 2,
+      "compositionGapColumns": 1,
+      "compositionBottomInset": 16,
+      "compositionHeadingGap": 24,
+      "style": "resourceEditorText"
+    }
+  },
+  "loginShell": {
+    "panelStyle": "loginShellPanel", "panelRadius": 3, "background": "#020403",
+    "layout": {
+      "compactWidth": 1240, "shortHeight": 800,
+      "panelWidthOffset": 414, "panelMinWidth": 400, "panelMaxWidth": 860,
+      "compactHeroBase": 21, "compactHeroMax": 160, "compactHeroWidthRatio": 0.1125,
+      "compactLinksReserve": 40,
+      "logoBreakpoint": 1184, "logoWidthOffset": 54, "logoWideWidth": 1160,
+      "regular": { "top": 12, "bottom": 14, "heroGap": 10, "heroHeight": 250 },
+      "short": { "top": 8, "bottom": 8, "heroGap": 8, "heroHeight": 190 }
+    },
+    "chronicle": {
+      "panelStyle": "loginChronicle", "regionStyle": "loginChronicleBadge", "dateText": "#AEB4AC",
+      "maxWidth": 340, "outerMargin": 15, "panelGap": 12, "inset": 14, "top": 19, "bottom": 12,
+      "regionWidth": 31, "regionHeight": 17, "regionInset": 4,
+      "metadataTop": 3, "metadataSize": 10, "dateGap": 7,
+      "bodyTop": 24, "eventGap": 19, "dividerGap": 11, "dividerInset": 12,
+      "emptyInset": 16, "emptyTop": 32, "statusGap": 10, "textSize": 12, "lineStep": 18.6
+    },
+    "links": {
+      "style": "loginCommunityLink", "compactSize": 40, "compactGap": 10, "size": 48, "gap": 13,
+      "left": 46, "top": 28, "labelGap": 11, "labelTop": 15, "labelSize": 10, "hoverShift": 2
+    },
+    "motd": { "style": "loginMotdFrame", "insetX": 24, "insetY": 24, "padding": 0 },
+    "states": {
+      "panelStyle": "loginStatePanel", "errorStyle": "loginErrorPanel", "actionStyle": "loginStateAction",
+      "shade": "#000000BE", "statusText": "serverMuted", "preparationText": "serverLight",
+      "inset": 22, "titleTop": 22, "titleSize": 22, "bodyTop": 74, "bodyBottom": 22,
+      "bodySize": 12, "bodyStep": 18, "preparationSize": 15, "panelMargin": 24,
+      "contact": {
+        "top": 22, "height": 244, "statusTop": 48, "statusHeight": 130,
+        "cancelWidth": 100, "cancelHeight": 30, "cancelTop": 4,
+        "retryTop": 170, "retryHeight": 32, "actionSize": 12
+      },
+      "character": { "bodyTop": 64, "footer": 35, "hintBottom": 31 },
+      "notice": {
+        "style": "loginInterfaceNotice", "inset": 12, "bottom": 16, "height": 30,
+        "textTop": 9, "textSize": 12
+      }
+    }
+  },
+  "accountLogin": {
+    "layout": {
+      "maxWidth": 520, "sideInset": 40, "shortHeight": 800, "compactTop": 156, "regularTop": 168,
+      "fieldHeight": 40, "fieldGap": 54, "fieldTextInset": 10, "labelGap": 22,
+      "revealWidth": 48, "revealInset": 10,
+      "submitGap": 36, "actionHeight": 32, "backWidth": 58, "backTop": 6.5,
+      "footerHeight": 46, "footerInset": 20,
+      "headingHeight": 52, "headingInset": 20,
+      "introTop": 72, "introStep": 19,
+      "tipsTop": 47, "tipStep": 15.5, "guideIntroTop": 93, "guideWidth": 192, "guideHeight": 15.5,
+      "statusTop": 140, "statusHeight": 42
+    },
+    "text": {
+      "titleSize": 19, "bodySize": 12, "labelSize": 11, "helpSize": 10,
+      "actionSize": 10, "actionTracking": 1, "revealSize": 16
+    },
+    "chrome": {
+      "panelStyle": "accountPanel", "headingStyle": "accountHeading", "footerStyle": "accountFooter",
+      "fieldStyle": "accountField", "submitStyle": "accountSubmit", "backStyle": "accountBack",
+      "panelRadius": 3, "fieldRadius": 6, "fieldFocusGap": 3, "actionFocusGap": 3,
+      "fieldFocus": "#E0BA4B", "selection": "#4F421A", "caret": "serverAccent", "actionFocus": "#D3AB50",
+      "label": "#A8A99F", "error": "#EE8676",
+      "reveal": "#9A8C58", "revealHot": "accountLinkFocus",
+      "guide": "#B59E51", "guideHot": "accountLinkFocus", "ornament": "#765F34",
+      "actionGlow": "#8D7037", "actionGlowHover": "#B78F3A",
+      "glowOpacity": 10, "glowHoverOpacity": 16, "glowHeight": 72
+    }
+  },
+  "characterSelection": {
+    "layout": {
+      "inset": 20, "headingHeight": 50, "sectionTop": 70, "shortcutsTop": 90, "ornamentWidth": 160,
+      "listTop": 128, "listBottom": 10, "listGutter": 5, "scrollWidth": 3,
+      "compactRowWidth": 600, "rowHeight": 28, "compactRowHeight": 44, "slotHeight": 40,
+      "rowGap": 7, "rowRadius": 8, "nameInset": 68, "rowEndInset": 12, "columnGap": 8,
+      "modeWidth": 90, "locationWidth": 180, "slotTextInset": 52,
+      "wideFooterWidth": 800, "compactFooterHeight": 70, "footerHeight": 46,
+      "buttonHeight": 32, "buttonTop": 7, "buttonGap": 10,
+      "backWidth": 58, "createWidth": 157, "exclusiveWidth": 177, "playWidth": 58, "hintWidth": 102,
+      "noticeWidth": 550, "noticeHeight": 200
+    },
+    "text": {
+      "titleSize": 19, "subtitleSize": 9, "sectionSize": 10,
+      "rowNameSize": 17, "rowTextSize": 11, "locationSize": 13, "badgeSize": 10, "modeSize": 9,
+      "hintSize": 9, "actionSize": 10, "actionTracking": 1
+    },
+    "chrome": {
+      "panelStyle": "accountPanel", "headingStyle": "characterHeading", "footerStyle": "accountFooter",
+      "shortcutStyle": "characterShortcut", "rowStyle": "characterRow", "slotStyle": "characterSlot",
+      "exclusiveSlotStyle": "characterExclusiveSlot", "levelBadgeStyle": "characterLevelBadge",
+      "playStyle": "accountSubmit", "secondaryActionStyle": "accountBack",
+      "disabledActionStyle": "characterDisabledAction", "panelRadius": 3,
+      "ornament": "#765F34", "sectionLabel": "#A99F7C", "shortcutLabel": "#9B9E95",
+      "rowKey": "#DFBD50", "rowDetail": "#A3A69E",
+      "selectedCenter": "#342C1085", "selectedLeft": "#57461852", "selectedRight": "#111208B8",
+      "selectedBorder": "serverAccent", "location": "#D9DACD", "selectedLocation": "#F4E2AC",
+      "modeBorder": "#45493F", "modeText": "#BBB7A8", "slotDiamond": "#383B34",
+      "slotMark": "#555B54", "levelRing": "#080907", "scrollThumb": "#5C512E", "hint": "#5E625C",
+      "actionFocus": "#D3AB50", "actionFocusGap": 3,
+      "actionGlow": "#8D7037", "actionGlowHover": "#B78F3A",
+      "glowOpacity": 10, "glowHoverOpacity": 16, "glowHeight": 72
+    }
+  },
+  "characterCreation": {
+    "summaryName": { "text": "#F1D46C", "size": 30 },
+    "attributes": {
+      "table": {
+        "compactMaxWidth": 800, "inset": 10,
+        "compact": { "nameSize": 14, "headerSize": 10, "gap": 2, "baseWidth": 44, "adjustmentWidth": 58, "separatorWidth": 14, "currentWidth": 78, "buttonsWidth": 54 },
+        "regular": { "nameSize": 18, "headerSize": 12, "gap": 4, "baseWidth": 58, "adjustmentWidth": 72, "separatorWidth": 18, "currentWidth": 90, "buttonsWidth": 60 }
+      },
+      "text": {
+        "base": "#B8B6AA", "adjustment": "#D2CAA8", "negativeAdjustment": "#D97964",
+        "recommendation": "#55BD72", "headerRule": "#4B4731",
+        "current": { "normal": "#C79D55", "selected": "#FF8D00" },
+        "minimum": { "normal": "#B70000", "selected": "#FF3030" },
+        "maximum": { "normal": "#AF00FF", "selected": "#00FFFF" },
+        "headerHeight": 36, "headerTop": 8, "baseSize": 21, "adjustmentSize": 15,
+        "currentSize": 21, "recommendationSize": 13, "buttonSize": 15
+      },
+      "modifierBadge": {
+        "style": "creationModifierBadge", "positiveText": "#DFC45D",
+        "width": 58, "height": 24, "gap": 4, "textSize": 12,
+        "labelInset": 6, "valueWidth": 25, "textTop": 5
+      }
+    },
+    "layout": {
+      "maxWidth": 1480, "outerInset": 15, "inset": 21, "headingHeight": 50,
+      "summaryTop": 70, "compactSummaryWidth": 290, "summaryWidth": 340, "stageGap": 17,
+      "detailGap": 14, "listShare": 60, "detailInset": 18,
+      "summaryInset": 23, "compactSummaryInset": 19,
+      "footerHeight": 46, "compactFooterHeight": 70, "buttonHeight": 32, "buttonBottom": 7,
+      "backWidth": 58, "continueWidth": 86, "createWidth": 127,
+      "nameWidth": 466, "nameHeight": 40, "randomWidth": 86, "randomGap": 8, "nameRulesTop": 93,
+      "optionRowHeight": 50, "optionGap": 8, "cardMinHeight": 58, "statsRowHeight": 58,
+      "statButtonSize": 25, "statButtonGap": 4,
+      "noticeWidth": 480, "noticeHeight": 190, "noticeInset": 22, "noticeButtonWidth": 150
+    },
+    "text": {
+      "titleSize": 19, "subtitleSize": 9, "stageSize": 22, "introSize": 15,
+      "noteSize": 13, "hintSize": 12
+    },
+    "chrome": {
+      "panelStyle": "creationPanel", "headingStyle": "characterHeading", "footerStyle": "accountFooter",
+      "summaryStyle": "creationSummary", "summaryStatStyle": "creationSummaryStat", "guidanceStyle": "creationGuidance",
+      "optionStyle": "creationOption", "optionSelectedStyle": "creationOptionSelected",
+      "cardStyle": "creationCard", "cardSelectedStyle": "creationCardSelected",
+      "statSelectedStyle": "creationStatSelected", "statButtonStyle": "creationStatButton",
+      "noticeStyle": "creationNotice", "noticeBackStyle": "creationNoticeBack", "noticeContinueStyle": "creationNoticeContinue",
+      "panelRadius": 3, "optionRadius": 4, "ornament": "#765F34", "muted": "#858D83",
+      "title": "#EEEADD", "intro": "#858B82", "error": "#EE8676",
+      "disabledLabel": "#555B54", "cardCopy": "#858D83", "cardSelectedCopy": "#AAA789",
+      "detailRule": "#806D38B8", "detailTitle": "#C9AA4D", "detailBody": "#C7A778",
+      "summaryCorner": "#1A190EEB", "summaryEnd": "#0A0F0AF5", "summaryGlow": "#DAB24529",
+      "summaryInner": "#020503CC", "summaryTrim": "#92793833", "summaryEdge": "#FFE6891F", "summaryStar": "#D3AE4147",
+      "summaryLabel": "#858A80", "summarySection": "#A69150", "summaryRule": "#8D76356B",
+      "summaryRowRule": "#58523657", "summaryStatLabel": "#7F847B",
+      "selectedMark": "#D8B443", "statRule": "#242820", "statMark": "#D1AD3F",
+      "statHeader": "#8F948A", "statSeparator": "#70653B75",
+      "nameTitle": "#EEE7D4", "nameLabel": "#A8A99F", "nameRules": "#747A72",
+      "nameHint": "#5E625C", "birthHint": "#72786F",
+      "noticeShade": "#000000BE", "noticeText": "#EEEADD"
+    }
+  },
+  "mapControls": {
+    "target": {
+      "sideInset": 8, "bottomInset": 6, "maximumButtonWidth": 150, "buttonHeight": 26, "gap": 4,
+      "textSize": 12, "buttonStyle": "mapTargetButton"
+    },
+    "activityMenu": {
+      "width": 210, "margin": 6, "inset": 4, "rowHeight": 30, "rowGap": 0, "textSize": 12,
+      "keyInset": 3, "keyWidth": 26, "labelInset": 35, "labelGap": 1,
+      "statusInset": 2, "statusWidth": 35, "shortcutText": "#E2C65A",
+      "panelStyle": "mapMenuPanel", "rowStyle": "mapMenuRow", "activeRowStyle": "mapMenuActiveRow"
+    }
+  },
+  "mapOverview": {
+    "outerMargin": 22, "localWidth": 990, "worldWidth": 960, "mapInset": 0,
+    "headerHeight": 38, "titleInset": 13, "titleTop": 12, "titleSize": 12, "closeWidth": 38,
+    "modeInset": 12, "modeTopGap": 4, "modeWidth": 92, "modeHeight": 26, "modeGap": 8, "contentGap": 4,
+    "modeOrder": ["local", "world"],
+    "buttonInset": 12, "buttonTop": 7, "buttonSize": 10,
+    "noticeHeight": 28, "legendHeight": 26, "sectorHeight": 26, "statusHeight": 34, "helpHeight": 28,
+    "dimOpacity": 194,
+    "border": "gameFrameBorder", "header": "#080B08F0",
+    "band": "#070907", "notice": "#EBD15C", "status": "#AEB1A8", "helpBand": "#050705", "hint": "#70766F",
+    "buttonStyle": "overviewButton", "selectedStyle": "overviewSelected",
+    "content": {
+      "notice": { "inset": 12, "top": 9, "size": 10 },
+      "status": { "inset": 6, "top": 10, "size": 10, "left": 12 },
+      "help": { "inset": 6, "size": 9 },
+      "waitingSize": 12, "waitingText": "#9CA199", "sectorSize": 10,
+      "legendSize": 9, "legendIcon": 12, "legendIconGap": 5, "legendColumnGap": 16,
+      "legendRowGap": 6, "legendInset": 12, "legendTop": 4, "legendBottom": 4, "legendText": "#A8ADA5"
+    }
+  },
+  "itemSurfaces": {
+    "list": {
+      "standard": { "width": 720, "headerHeight": 47, "rowHeight": 29, "minimumRows": 2, "titleSize": 17, "dimOpacity": 193 },
+      "compact": { "width": 620, "headerHeight": 34, "rowHeight": 21, "minimumRows": 6, "titleSize": 13, "dimOpacity": 164 },
+      "margin": 12, "minimumWidth": 150, "footerHeight": 36, "summaryHeight": 43, "titleGap": 8,
+      "iconColumn": 28, "keyColumn": 30, "valueColumn": 78, "extraValueColumn": 55, "nameInset": 6,
+      "iconSize": 14, "keySize": 11, "nameSize": 12, "valueSize": 11, "detailSize": 10, "headerButtonSize": 20,
+      "figureWidth": 232, "figureGap": 10, "figureMinWidth": 625, "figureMinHeight": 190,
+      "menuWidth": 214, "menuRowHeight": 27, "menuInset": 4, "menuMargin": 6, "menuOffset": 8,
+      "rowGrid": "#211E15", "rowDivider": "#161710", "focusAccent": "#E0BD54", "newestBorder": "#998153",
+      "scrollThumb": "#69542B",
+      "footerStyle": "itemListFooter",
+      "rowStyle": "itemListRow", "bodyStyle": "itemListBody", "summaryStyle": "itemBagSummary",
+      "headerButtonStyle": "itemHeaderButton", "menuRowStyle": "itemAction", "dangerRowStyle": "itemDangerAction",
+      "equipmentFigure": {
+        "silhouetteCenterPercent": 48, "silhouetteScaleLimit": 17,
+        "slotWidthPercent": 10.8, "slotSizeLimit": 35, "shortcutSize": 8,
+        "slotPositions": {
+          "weapon": [38, 28], "offHand": [62, 28], "shooter": [79, 28],
+          "leftRing": [38, 47], "rightRing": [38, 66], "amulet": [50, 28],
+          "light": [79, 66], "body": [50, 47], "cloak": [62, 47],
+          "head": [50, 10], "gloves": [62, 66], "boots": [50, 84],
+          "quiver": [79, 47], "tool": [79, 84]
+        },
+        "iconPercent": [22, 19, 56, 56], "shortcutPercent": [65, 57, 32, 40],
+        "panelStyle": "equipmentFigurePanel", "slotStyle": "equipmentFigureSlot",
+        "torso": "#0D110E", "head": "#111612", "useItemColor": true
+      },
+      "inventoryCount": { "width": 74, "gap": 4, "textSize": 11, "text": "itemsQuiet" },
+      "bagSummary": {
+        "top": 6, "bottom": 7, "iconInset": 8, "iconSize": 16,
+        "nameInset": 34, "nameGap": 3, "valueWidth": 63, "nameSize": 12, "valueSize": 10
+      }
+    },
+    "widgets": {
+      "headerHeight": 30, "rowHeight": 14, "bagHeaderHeight": 18, "minimumRows": 3, "preferredBagRows": 13,
+      "titleInset": 10, "iconColumn": 22, "keyColumn": 25, "weightColumn": 64, "bagIndent": 9, "scrollWidth": 5,
+      "titleSize": 10, "countSize": 9, "rowKeySize": 10, "rowNameSize": 11, "rowWeightSize": 9,
+      "bagsBody": "#090C09", "rowGrid": "#201E16", "rowDivider": "#151610", "bagIndentFill": "#0D100D",
+      "statusText": "#848B7D", "countText": "#82867C", "scrollTrack": "#0E110D", "scrollThumb": "#62512B",
+      "headerStyle": "itemWidgetHeader", "rowStyle": "itemWidgetRow", "bagGroupStyle": "itemWidgetBagGroup",
+      "counts": {
+        "headerWidth": 60, "longHeaderWidth": 100, "headerInset": 9, "titleGap": 2,
+        "headerPercent": 34, "longHeaderPercent": 42,
+        "bagWidth": 57, "bagPercent": 34, "bagInset": 7, "bagSize": 8, "bagIconSize": 12
+      }
+    }
+  },
+  "messages": {
+    "rule": "messageRule",
+    "accent": "#C89D40",
+    "feed": {
+      "headerHeight": 30,
+      "titleInset": 13,
+      "titleGap": 9,
+      "titleSize": 10,
+      "tabInset": 9,
+      "tabTop": 5,
+      "tabHeight": 20,
+      "tabGap": 2,
+      "textInset": 10,
+      "textTop": 9,
+      "textBottom": 10,
+      "textSize": 12,
+      "rowGap": 1,
+      "glowHeight": 21,
+      "header": "#080B08",
+      "headerGlow": "#8D703729",
+      "body": "#0002019E",
+      "empty": "#848B7D",
+      "modes": {
+        "widths": {
+          "all": 32,
+          "chat": 38,
+          "noChat": 54,
+          "important": 104
+        },
+        "textSize": 8,
+        "underlineHeight": 1,
+        "tabStyle": "messageFeedTab",
+        "selectedStyle": "messageFeedTabSelected"
+      }
+    },
+    "history": {
+      "narrowWidth": 760,
+      "lowHeight": 520,
+      "maxWidth": 1180,
+      "maxHeight": 760,
+      "margin": 48,
+      "narrowMargin": 8,
+      "lowMargin": 6,
+      "headerHeight": 37,
+      "titleInset": 13,
+      "titleGap": 10,
+      "titleSize": 12,
+      "titleTracking": 9,
+      "closeWidth": 38,
+      "closeIcon": 4,
+      "modeReserve": 300,
+      "narrowModeReserve": 172,
+      "modeTracking": 8,
+      "searchHeight": 38,
+      "composerHeight": 38,
+      "footerInset": 10,
+      "controlTop": 6,
+      "controlHeight": 27,
+      "buttonWidth": 78,
+      "narrowButtonWidth": 67,
+      "compactButtonWidth": 45,
+      "compactWidth": 400,
+      "buttonGap": 4,
+      "fieldGap": 8,
+      "buttonSize": 10,
+      "hintSize": 8,
+      "narrowHintSize": 9,
+      "fieldInset": 6,
+      "fieldClip": 2,
+      "caretInset": 3,
+      "rowInset": 16,
+      "rowTop": 12,
+      "rowBottom": 18,
+      "lowRowInset": 11,
+      "lowRowTop": 8,
+      "lowRowBottom": 13,
+      "textSize": 14,
+      "rowGap": 3,
+      "emptySize": 12,
+      "scrollWidth": 5,
+      "scrollInset": 3,
+      "scrollGap": 1,
+      "scrollMinimum": 20,
+      "latestWidth": 184,
+      "latestHeight": 27,
+      "latestBottom": 10,
+      "shadowSize": 12,
+      "shadowOffset": 6,
+      "glowPercent": 70,
+      "body": "#0002015D",
+      "insetBorder": "#090C09",
+      "innerBorder": "#AEB5A96B",
+      "headerGlow": "#8D703724",
+      "selectedTabEnd": "#090C0940",
+      "backdrop": "#0002013D",
+      "shadow": "#00000004",
+      "empty": "#919787",
+      "hint": "#8E958D",
+      "error": "#E16A5F",
+      "selection": "#2C3023",
+      "caret": "#E1D093",
+      "scrollTrack": "#050705",
+      "scrollThumb": "#6D582E",
+      "frameStyle": "messageHistoryFrame",
+      "bandStyle": "messageHistoryBand",
+      "fieldStyle": "messageField",
+      "buttonStyle": "messageButton",
+      "closeStyle": "messageClose",
+      "modes": {
+        "widths": {
+          "all": 124,
+          "chat": 124,
+          "noChat": 124,
+          "important": 190
+        },
+        "textSize": 9,
+        "underlineHeight": 2,
+        "tabStyle": "messageHistoryTab",
+        "selectedStyle": "messageHistoryTabSelected"
+      }
+    },
+    "topline": {
+      "height": 32,
+      "inset": 12,
+      "caret": "gold",
+      "background": "#040706B8",
+      "border": "#997E429E"
+    }
+  },
+  "character": {
+    "layout": {
+      "margin": 14, "maximumWidth": 918, "minimumHeight": 300,
+      "widthShare": 0.54, "heightShare": 0.6578, "resistsHeight": 387.359375,
+      "tabWidth": 104, "compactBelow": 600, "compactMinimum": 48, "titleReserve": 160,
+      "closeWidth": 38, "dumpWidth": 58, "summaryWidth": 98, "resistsWidth": 50,
+      "widgetEnd": 3, "titleInset": 13
+    },
+    "primary": {
+      "headerHeight": 38, "titleSize": 13, "titleTop": 10, "tabSize": 9,
+      "bodySize": 12, "underlineInset": 2, "selectedTabStyle": "characterPrimarySelected"
+    },
+    "widget": {
+      "headerHeight": 30, "titleSize": 10, "titleTop": 9, "tabSize": 8,
+      "bodySize": 9, "underlineInset": 1, "selectedTabStyle": "characterWidgetSelected"
+    },
+    "headerStyle": "characterHeader", "tabStyle": "characterTab", "widgetTitleStyle": "characterWidgetTitle",
+    "closeStyle": "characterClose", "dumpStyle": "characterDump",
+    "backdrop": "#000201C2", "rims": ["#9A7B3D", "#090C09", "#63695F"],
+    "headerGlow": "#8D703729", "bodyFill": "#01030282",
+    "body": {
+      "paddingEm": 1.05, "topEm": 0.45, "rowStepEm": 1.322, "sectionGapEm": 0.65,
+      "combatGapEm": 1, "columnRatio": 1.15, "columnGap": 16, "detailMinimum": 116,
+      "locationHeight": 18, "bottom": 12, "labelGap": 10, "valueGap": 6,
+      "label": "#FFFFFF", "name": "#00FFFF", "section": "#C79D55", "rule": "#24231B",
+      "divider": "#362F1E", "columnDivider": "#4E442B", "rowRule": "#1C1D18",
+      "unavailable": "characterMuted", "locationMissing": "#9D9D9D"
+    },
+    "resists": {
+      "paddingEm": 0.7, "rowGap": 1, "groupGapEm": 0.45, "labelExtra": 3,
+      "cellMinimum": 14, "cellGap": 2, "footerHeight": 26, "iconWidth": 14, "iconHeight": 22, "iconTop": 2,
+      "heading": "#D5B95C", "label": "#AEB0A8", "columnLabel": "#D8BD65", "unknown": "#646962",
+      "background": "#080A07", "rule": "#554624", "divider": "#6D582E", "icon": "#777B73",
+      "legendText": "#848981"
+    },
+    "notice": {
+      "style": "characterNotice", "width": 440, "height": 28, "gap": 3,
+      "inset": 9, "top": 8, "size": 10
+    }
+  },
+  "hud": {
+    "referenceWidth": 1672, "widthMinPercent": 82, "widthMaxPercent": 118,
+    "compactBelow": 1400, "minimumLeftContent": 220,
+    "wide": { "leftWidth": 320, "rightWidth": 481, "fitHeight": false, "fitBottom": 8 },
+    "small": { "leftWidth": 320, "feedHeight": 84, "feedGap": 5, "fitBottom": 8 },
+    "compact": {
+      "inset": 10, "top": 9, "effectsInset": 6, "effectsHeadingHeight": 20,
+      "effectsTitleTop": 5, "effectsTitleSize": 10, "effectsRuleTop": 10,
+      "tileHeight": 22, "tileGap": 2, "effectsBottom": 6, "expandedMinimum": 104
+    },
+    "regular": {
+      "inset": 14, "top": 12, "effectsInset": 8, "effectsHeadingHeight": 25,
+      "effectsTitleTop": 7, "effectsTitleSize": 11, "effectsRuleTop": 13,
+      "tileHeight": 28, "tileGap": 3, "effectsBottom": 9, "expandedMinimum": 144
+    },
+    "groups": {
+      "contentInset": 10, "experience": 50, "gold": 41, "encumbrance": 39, "ping": 43,
+      "stats": 132, "statStep": 19, "sanity": 47, "armorOnly": 46, "resourceStep": 38,
+      "enemy": 39, "speed": 34, "blows": 34
+    },
+    "map": {
+      "insetX": 6, "insetY": 6, "minimumWidth": 96, "locationHeight": 26,
+      "locationInset": 10, "wellInset": 3
+    },
+    "sidebar": { "inset": 6, "feedMinimum": 98, "characterMinimum": 112, "characterShare": 30 },
+    "shortcuts": {
+      "inset": 7, "gap": 4, "height": 42, "bottom": 7, "trayHeight": 100, "trayInset": 1,
+      "baseStyle": "hudShortcut", "characterHoverStyle": "hudCharacterHover", "actionHoverStyle": "hudActionHover",
+      "key": "#D4B758", "keyBackground": "#040504", "inner": "#20251F", "innerHover": "#343A30",
+      "content": {
+        "iconSize": 22, "innerInset": 1, "keySize": 8,
+        "badgeWidth": 10, "longBadgeWidth": 18, "badgeHeight": 10, "badgeRight": 2, "badgeBottom": 1,
+        "characterIconSize": 20, "characterIconOffsetY": -2, "characterKeyRight": 8, "characterKeyBottom": 11,
+        "positions": { "character": [1, 1], "inventory": [1, 0], "equipment": [0, 1], "menu": [0, 0] }
+      },
+      "tooltip": {
+        "style": "hudShortcutTooltip", "textSize": 10, "insetX": 6, "insetY": 4, "gap": 7,
+        "alignment": { "inventory": "center", "equipment": "start", "menu": "start" }
+      }
+    },
+    "statusTooltip": {
+      "style": "hudStatusTooltip", "textSize": 11, "insetX": 10, "textTop": 7, "height": 28,
+      "bottom": 2, "mapGap": 6, "effectGap": 2, "encumbranceGap": 2
+    },
+    "details": {
+      "gold": { "iconTop": 10, "iconSize": 21, "labelLeft": 33, "labelTop": 13, "labelSize": 14, "valueTop": 11, "valueSize": 16 },
+      "attribute": { "iconTop": 9, "iconSize": 18, "labelLeft": 27, "labelTop": 11, "labelSize": 14, "valueTop": 11, "valueSize": 14 },
+      "sanity": { "iconTop": 4, "iconSize": 18, "labelLeft": 30, "labelTop": 6, "labelSize": 14, "valueTop": 6, "valueSize": 14 },
+      "armour": { "iconTop": 0, "iconSize": 18, "labelLeft": 30, "labelTop": 2, "labelSize": 14, "valueTop": 2, "valueSize": 14 },
+      "action": { "iconTop": 7, "iconSize": 20, "labelLeft": 30, "labelTop": 10, "labelSize": 13, "valueTop": 10, "valueSize": 12 },
+      "armourTop": 24, "armourOnlyTop": 9, "armourOnlyFrameInset": 7, "blowsReserve": 135, "goldText": "#4CE83D",
+      "encumbrance": {
+        "style": "hudEncumbranceStrip", "divider": "#1F1E15",
+        "regularInset": 9, "compactInset": 7, "top": 7, "height": 25,
+        "regularIcon": 17, "compactIcon": 15, "iconTop": 4, "dividerInset": 1,
+        "textTop": 8, "textSize": 9, "textOffset": 0.28
+      },
+      "effects": {
+        "compactIcon": 15, "regularIcon": 20, "headingGap": 8, "afkSize": 11, "afkText": "#FF9B3C",
+        "extraTop": 11, "extraSize": 11, "extraStep": 16, "extraPadding": 15,
+        "extraRuleTop": 4, "extraRule": "#4A412A"
+      },
+      "sanityMeter": { "width": 112, "reserve": 90, "top": 7, "height": 13,
+        "outerRim": "#1C201B", "background": "#020302", "border": "#665A3B" },
+      "enemyMeter": {
+        "inset": 7, "top": 8, "height": 23, "style": "hudEnemyMeter",
+        "outerRim": "#45473F", "middleRim": "#171914", "topRule": "#353123",
+        "inactiveFill": "#02030294", "inactiveOuter": "#10120F94",
+        "inactiveBorder": "#25282194", "inactiveRule": "#00000094",
+        "enamel": { "start": "#B92D27", "middle": "#74130F", "end": "#3E0907", "midpoint": 0.62,
+          "highlight": "#FFC2AB47", "highlightEnd": 0.28 }
+      },
+      "location": { "size": 11, "gap": 10, "markerGap": 4 }
+    },
+    "meters": {
+      "enamel": {
+        "style": "hudEnamelMeter", "outerRim": "#45473F", "middleRim": "#171914",
+        "topRule": "#353123", "segment": "#0C110C", "segmentStep": 24
+      },
+      "experience": {
+        "barInset": 8.5, "barTop": 12.5, "height": 24, "valueRight": 7, "valueTop": 6,
+        "valueSize": 11, "valueShadow": 3, "valueText": "#EEE8D7", "border": "#8D7542", "nearLevelBorder": "hudEnamelBorder",
+        "levelSize": 12, "capLeft": 31, "capTop": 7, "capReserve": 235, "capSize": 9, "capText": "#827F74",
+        "badgeRadius": 21.92031, "badgeEdge": "#B69851", "badgeOuter": "#080906",
+        "badgeInner": "#4D4229", "badgeDetail": "#3D351E",
+        "badgeLight": "#29251A", "badgeMiddle": "#12130E", "badgeDark": "#050605",
+        "normal": {
+          "start": "#FFFFFF", "middle": "#DCE3E7", "end": "#8F999F", "midpoint": 0.57,
+          "highlight": "#FFFFFFA8", "highlightEnd": 0.38
+        },
+        "nearLevel": {
+          "start": "#5278FF", "middle": "#174BFF", "end": "#0829D8", "midpoint": 0.52,
+          "highlight": "#C1DCFF6B", "highlightEnd": 0.38
+        },
+        "drained": {
+          "start": "#B98A28", "middle": "#725013", "end": "#3E2A0B", "midpoint": 0.68,
+          "highlight": "#FFF19E47", "highlightEnd": 0.3
+        }
+      },
+      "resources": {
+        "height": 34, "top": 9, "bottom": 0, "expandedTop": 4, "expandedBottom": 4, "tallStamina": 12,
+        "labelInset": 9, "labelSize": 14, "labelLineHeight": 16,
+        "valueInset": 7, "valueSize": 12, "valueLineHeight": 14, "shadow": 4, "unavailable": "#827F74",
+        "health": {
+          "start": "#C9362D", "middle": "#851711", "end": "#4B0C08", "midpoint": 0.62,
+          "highlight": "#FFC6B252", "highlightEnd": 0.28
+        },
+        "mana": {
+          "start": "#2BB5D2", "middle": "#176F9B", "end": "#0B3858", "midpoint": 0.61,
+          "highlight": "#C0F6FF57", "highlightEnd": 0.28
+        },
+        "stamina": {
+          "start": "#58B83D", "middle": "#2C7925", "end": "#153F15", "midpoint": 0.62,
+          "highlight": "#D5FFB84D", "highlightEnd": 0.28
+        }
+      },
+      "ping": {
+        "style": "hudPingMeter", "labelWidth": 47, "labelTop": 13, "labelSize": 14,
+        "barTop": 10.5, "height": 21, "outerRim": "#292C26",
+        "valueInset": 7, "valueTop": 14, "valueSize": 12, "shadow": 4,
+        "good": "#FFFFFF", "fair": "#FFB2B7", "slow": "#F5C55A", "poor": "#E95545"
+      },
+      "expanded": {
+        "top": 8, "bottom": 10, "columnGap": 8, "tickInset": 7,
+        "outerRim": "#3F443D", "middleRim": "#171A16", "border": "#71613E", "graphicsBorder": "#DFBD63",
+        "tick": "#303728", "badgeStyle": "hudExpandedMeterBadge",
+        "badgeWidth": 74, "badgeHeight": 37, "badgeInset": 4,
+        "badgeTop": "#141713E0", "badgeInner": "#0000008C", "badgeRule": "#FFFFFF14",
+        "valueTop": 5, "valueSize": 13, "maximumTop": 24, "maximumSize": 8, "maximumText": "#AAA99F",
+        "healthBackground": { "start": "#390504", "middle": "#760B08", "end": "#300302", "midpoint": 0.48 },
+        "manaBackground": { "start": "#030B25", "middle": "#07194B", "end": "#02081F", "midpoint": 0.48 },
+        "healthFill": { "start": "#FF493D", "middle": "#ED110D", "end": "#A90705", "midpoint": 0.54 },
+        "manaFill": { "start": "#398CFF", "middle": "#0759EF", "end": "#022DB7", "midpoint": 0.54 }
+      }
+    },
+    "chrome": {
+      "clear": "#020302", "panelOuterRim": "forgedOuterRim", "panelMiddleRim": "forgedMiddleRim", "panelInnerRim": "forgedInnerRim",
+      "leftEdge": "#9A7F49", "leftInnerEdge": "#4A504A",
+      "mapWell": "#4A3E25", "mapBorder": "#736541", "mapBackground": "#000000",
+      "cardFill": "#010302A8", "cardTop": "#DCE6E10F", "cardShadow": "#000000D1", "cardRule": "#5C4E30",
+      "widgetBorder": "#5E5033", "blockCorner": "#80693D",
+      "heading": "#D5B75D", "label": "#D4C9B2", "secondaryLabel": "#C9BEA8", "detailLabel": "#D8C79D",
+      "effectsRule": "#765F34"
+    }
+  },
+  "store": {
+    "width": 520, "margin": 16, "height": 126, "headerHeight": 37,
+    "textInset": 18, "textRightInset": 18,
+    "titleTop": 12, "titleSize": 12,
+    "detailsTop": 51, "detailsSize": 14,
+    "hintTop": 87, "hintSize": 11
+  },
+  "serverDocuments": {
+    "safeMargin": 12,
+    "waitingSize": 12,
+    "hintSize": 11,
+    "backdrop": "#000201C2",
+    "viewer": {
+      "layout": {
+        "width": 1040, "inset": 18, "headerHeight": 55, "titleTop": 15,
+        "footerHeight": 54, "bodyBottom": 8, "cellScalePercent": 78, "lineGap": 2, "minimumLineHeight": 0,
+        "title": "#DFBD63", "hint": "#B1AB99"
+      },
+      "maxHeight": 760, "titleSize": 14, "titleInset": 18, "serverTitleTop": 17, "ruleGap": 10,
+      "footerInset": 18, "footerLineGap": 21, "positionSize": 12, "editorLabelSize": 12,
+      "outerRim": "forgedOuterRim", "middleRim": "forgedMiddleRim", "innerRim": "forgedInnerRim",
+      "rule": "#5D5539", "selection": "#3B4831", "caret": "#DFBD63"
+    },
+    "inspect": {
+      "layout": {
+        "width": 680, "inset": 20, "headerHeight": 34, "titleTop": 10,
+        "footerHeight": 43, "bodyBottom": 23, "cellScalePercent": 90, "lineGap": 2, "minimumLineHeight": 18,
+        "title": "#E5C354", "hint": "documentInspectHint"
+      },
+      "minBodyHeight": 300, "bodyHeightPadding": 46, "bodyTop": 17,
+      "nameGap": 17, "nameRuleGap": 7,
+      "titleInset": 11, "titleGap": 5, "titleSize": 11, "stripeStart": 17, "stripeStep": 18,
+      "crossTextX": 11, "crossTextY": 5, "crossSize": 20,
+      "buttonWidth": 83, "buttonHeight": 28, "buttonRight": 10, "buttonTop": 7,
+      "buttonTextX": 24, "footerTextTop": 13, "footerTextGap": 8,
+      "closeStyle": "documentClose",
+      "body": "#010302", "stripe": "#070A07", "nameRule": "#3D432F",
+      "crossRule": "#544525", "footerRule": "#4E4228"
+    }
+  },
+  "gameFrames": {
+    "outerRim": "forgedOuterRim",
+    "middleRim": "forgedMiddleRim",
+    "innerRim": "forgedInnerRim",
+    "itemList": {
+      "headerTop": [0.085, 0.079, 0.052, 1],
+      "headerBottom": [0.024, 0.035, 0.023, 1],
+      "body": "itemsPanel",
+      "rule": "gameFrameRule",
+      "border": "gameFrameBorder"
+    }
+  },
+  "gameplayDialogs": {
+    "frame": {
+      "headerTop": "#16140D",
+      "headerBottom": "#060906",
+      "body": "itemsPanel",
+      "rule": "gameFrameRule",
+      "border": "gameFrameBorder"
+    },
+    "item": {
+      "verticalMargin": 12,
+      "bodyInset": 13,
+      "titleSize": 11,
+      "bodySize": 12,
+      "hintSize": 11,
+      "smallSize": 10,
+      "buttonSize": 11,
+      "closeSize": 20,
+      "buttonWidth": 82,
+      "buttonHeight": 28,
+      "buttonGap": 7,
+      "buttonInset": 10,
+      "fieldHeight": 30,
+      "fieldInset": 7,
+      "selectionInset": 5,
+      "caretInset": 8,
+      "quantityBodyTop": 42,
+      "quantityBodyHeight": 24,
+      "quantityPromptOffset": 21,
+      "quantityFieldTop": 88,
+      "quantityHintGap": 3,
+      "quantityHintHeight": 31,
+      "nameFieldTop": 44,
+      "nameHintHeight": 18,
+      "inscriptionLabelTop": 47,
+      "inscriptionLabelHeight": 18,
+      "inscriptionFieldTop": 72,
+      "inscriptionToggleTop": 110,
+      "inscriptionToggleHeight": 31,
+      "inscriptionHintTop": 147,
+      "inscriptionHintHeight": 19,
+      "confirmTop": 10,
+      "confirmLineHeight": 18,
+      "confirmHintGap": 5,
+      "confirmHintHeight": 20,
+      "confirmBottom": 10,
+      "backdrop": "#000201B8",
+      "title": "#E5C354",
+      "hint": "itemsQuiet",
+      "prompt": "#D3D1C4",
+      "amountPrompt": "#C4C5BA",
+      "quiet": "#A8A99F",
+      "inscriptionBody": "#090C09",
+      "inscriptionHint": "#737970",
+      "selection": "#3E3926",
+      "caret": "itemsWarm",
+      "checkOn": "#B59142",
+      "checkOff": "#FFFFFF",
+      "checkBorder": "#767676",
+      "checkMark": "#11130E",
+      "actionStyle": "gameAction",
+      "dangerStyle": "gameDanger",
+      "amountButtonStyle": "gameQuantityButton",
+      "closeStyle": "itemHeaderButton",
+      "toggleStyle": "gameToggle",
+      "footerStyle": "gameFooter",
+      "fieldStyle": "gameField",
+      "amountFieldStyle": "gameQuantityField",
+      "quantity": {
+        "width": 286,
+        "height": 200,
+        "minimumWidth": 180,
+        "horizontalMargin": 12,
+        "headerHeight": 34,
+        "footerHeight": 43,
+        "footerTop": 7,
+        "closeWidth": 33,
+        "titleInset": 11,
+        "titleGap": 5
+      },
+      "inscription": {
+        "width": 480,
+        "height": 220,
+        "minimumWidth": 220,
+        "horizontalMargin": 28,
+        "headerHeight": 35,
+        "footerHeight": 45,
+        "footerTop": 8,
+        "closeWidth": 34,
+        "titleInset": 12,
+        "titleGap": 10
+      },
+      "name": {
+        "width": 360,
+        "height": 136,
+        "minimumWidth": 196,
+        "horizontalMargin": 20,
+        "headerHeight": 34,
+        "footerHeight": 43,
+        "footerTop": 7,
+        "closeWidth": 33,
+        "titleInset": 11,
+        "titleGap": 5
+      },
+      "confirm": {
+        "width": 286,
+        "minimumWidth": 196,
+        "horizontalMargin": 20,
+        "headerHeight": 34,
+        "footerHeight": 43,
+        "footerTop": 7,
+        "closeWidth": 33,
+        "titleInset": 11,
+        "titleGap": 5
+      }
+    },
+    "picker": {
+      "width": 620,
+      "maxHeight": 680,
+      "minimumWidth": 220,
+      "margin": 16,
+      "headerMinimum": 38,
+      "titleInset": 12,
+      "titleGap": 5,
+      "titleSize": 13,
+      "lineHeight": 18,
+      "headerPadding": 12,
+      "closeWidth": 42,
+      "tabsHeight": 34,
+      "pathHeight": 25,
+      "rowHeight": 26,
+      "listMinimum": 172,
+      "footerHeight": 28,
+      "gutter": 4,
+      "scrollWidth": 3,
+      "title": "#F0D64F",
+      "body": "#070B08",
+      "pathBottom": "#20271E",
+      "scrollThumb": "#6D582E",
+      "tabStyle": "gamePickerTab",
+      "selectedTabStyle": "gamePickerSelected",
+      "pathStyle": "gamePickerPath"
+    },
+    "request": {
+      "standardWidth": 640,
+      "amountWidth": 286,
+      "margin": 12,
+      "standardInset": 18,
+      "amountInset": 13,
+      "standardHeader": 37,
+      "amountHeader": 34,
+      "titleTop": 12,
+      "titleSize": 12,
+      "promptTop": 49,
+      "promptSize": 14,
+      "hintSize": 10,
+      "promptRowGap": 5,
+      "hintRowGap": 4,
+      "hintGap": 8,
+      "feedbackGap": 8,
+      "editorGap": 7,
+      "editorInset": 8,
+      "editorAfter": 12,
+      "caretInset": 2,
+      "buttonWidth": 132,
+      "amountButtonWidth": 82,
+      "buttonHeight": 30,
+      "buttonGap": 12,
+      "buttonBottom": 16,
+      "footerGap": 14,
+      "readOnlyFooterGap": 19,
+      "backdrop": "#000201C2",
+      "flatHeader": "#080B08",
+      "flatRule": "messageRule",
+      "title": "#DFBD63",
+      "hint": "#827F74",
+      "selection": "#3B4831",
+      "inactiveBorder": "#827F74",
+      "buttonStyle": "gameRequestButton",
+      "primaryStyle": "gameRequestPrimary",
+      "fieldStyle": "gameRequestField"
+    }
+  }
+}

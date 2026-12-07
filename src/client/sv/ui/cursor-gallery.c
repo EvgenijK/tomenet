@@ -2,12 +2,15 @@
 #include "ui/cursor.h"
 #include "ui/window-icon.h"
 #include "ui/font.h"
+#include "ui/widget-settings-config.h"
 #include "login/ui/scale.h"
 #include <SDL3_ttf/SDL_ttf.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-static const char *names[SV_CURSOR_COUNT]={
+enum { CARD_COLUMNS = 3, CARD_ROWS = 4 };
+
+static const char *const names[SV_CURSOR_COUNT]={
     "Default / forged steel", "Interactive / W2", "Text / smooth T1",
     "Target / G3-B", "Grab / P1 A", "Grabbing / P1 A",
     "Resize horizontal / R1", "Resize vertical / R1",
@@ -22,6 +25,26 @@ static bool text(SDL_Renderer *r,SvFont *font,const char *value,float x,float y,
     SDL_Texture *texture=SDL_CreateTextureFromSurface(r,image);SDL_DestroySurface(image);
     bool ok=texture && SDL_RenderTexture(r,texture,NULL,&rect);SDL_DestroyTexture(texture);return ok;
 }
+
+static bool draw_card(SDL_Renderer *r, SvFont *font, const SvCursorGalleryUi *ui,
+    SDL_FRect logical, float scale, SvCursorKind cursor, const SvUiPaint *paint)
+{
+    SDL_FRect card = {logical.x*scale, logical.y*scale, logical.w*scale, logical.h*scale};
+    if (!sv_ui_box(r, card, paint->background, paint->border) ||
+        !text(r,font,names[cursor],logical.x+ui->label_inset,logical.y+ui->label_top,11,scale,paint->text))
+        return false;
+    for (int j = 0; j < 3; ++j) {
+        int size = 32 + j*8;
+        float x = logical.x + ui->previews_inset + j*(logical.w-ui->previews_inset-11)/3;
+        SDL_FRect icon = {x*scale, (logical.y+ui->previews_top)*scale, size*scale, size*scale};
+        if (!sv_cursor_draw_preview(r, cursor, icon)) return false;
+        char value[16];
+        SDL_snprintf(value, sizeof(value), "%d px", size);
+        if (!text(r,font,value,x,logical.y+ui->preview_label_top,10,scale,ui->sample_text)) return false;
+    }
+    return true;
+}
+
 int sv_cursor_gallery_main(int argc,char **argv)
 {
     const char *library="lib",*capture=NULL;int limit=0;
@@ -40,13 +63,25 @@ int sv_cursor_gallery_main(int argc,char **argv)
     SDL_Window *window=NULL;SDL_Renderer *r=NULL;SvFont *font=NULL;int result=1;
     SDL_SetAppMetadata("TomeNET SV",NULL,"org.tomenet.sv");
     if(!SDL_Init(SDL_INIT_VIDEO) || !TTF_Init())goto done;
+    SvWidgetSettingsConfig config;
+    char reason[SV_FILE_PATH+256];
+    SvWidgetUiConfigResult loaded = sv_widget_settings_config_load(&config, library, reason, sizeof(reason));
+    if (loaded == SV_WIDGET_UI_CONFIG_ERROR) {
+        SDL_SetError("%s", reason);
+        goto done;
+    }
+    bool fallback = loaded == SV_WIDGET_UI_CONFIG_FALLBACK;
+    if (fallback)
+        fprintf(stderr, "SV UI: %s; using built-in interface settings\n", reason);
+    const SvCursorGalleryUi *ui = &config.cursor_gallery;
     char path[4096];
     if(SDL_snprintf(path,sizeof(path),"%s/xtra/font/CascadiaMono-Regular.ttf",library)>=(int)sizeof(path))goto done;
     font=sv_font_open_file(path);if(!font)goto done;
-    window=SDL_CreateWindow("TomeNET SV - Selected cursors",1080,800,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    window=SDL_CreateWindow("TomeNET SV - Selected cursors",ui->window.width,ui->window.height,
+        SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if(window && !sv_window_set_icon(window))
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,"SV window icon unavailable");
-    if(!window || !SDL_SetWindowMinimumSize(window,800,680))goto done;
+    if(!window || !SDL_SetWindowMinimumSize(window,ui->window.min_width,ui->window.min_height))goto done;
     r=SDL_CreateRenderer(window,NULL);if(!r)goto done;
     int pinned=-1,hover=-1;bool quit=false;unsigned submitted=0;
     while(!quit){
@@ -70,34 +105,37 @@ int sv_cursor_gallery_main(int argc,char **argv)
         if(quit)break;
         int w,h;if(!SDL_GetRenderOutputSize(r,&w,&h))goto done;
         float scale=sv_login_display_scale(window),lw=w/scale,lh=h/scale;
-        float cw=(lw-56)/3,ch=(lh-166)/4;
+        float cw=(lw-2*ui->inset-(CARD_COLUMNS-1)*ui->column_gap)/CARD_COLUMNS;
+        float ch=(lh-ui->top-ui->footer_height-(CARD_ROWS-1)*ui->row_gap)/CARD_ROWS;
         float mx,my,density=SDL_GetWindowPixelDensity(window);SDL_GetMouseState(&mx,&my);mx*=density;my*=density;
         click_x*=density;click_y*=density;
+        SDL_FPoint pointer={mx/scale,my/scale}, click={click_x/scale,click_y/scale};
         hover=-1;sv_cursor_begin(r);
-        if(!SDL_SetRenderDrawColor(r,9,18,12,255) || !SDL_RenderClear(r) ||
-           !text(r,font,"Selected cursors",20,16,23,scale,(SDL_Color){232,218,173,255}) ||
-           !text(r,font,"Hover to try; click to pin. Right-click / Space releases. Left / Right cycles; Esc closes.",20,51,11,scale,(SDL_Color){175,187,163,255}))goto done;
+        if(!sv_ui_fill(r,(SDL_FRect){0,0,w,h},ui->frame.background) ||
+           !text(r,font,"Selected cursors",ui->inset+4,16,23,scale,ui->title) ||
+           !text(r,font,"Hover to try; click to pin. Right-click / Space releases. Left / Right cycles; Esc closes.",
+                ui->inset+4,51,11,scale,ui->frame.text))goto done;
         for(int i=0;i<SV_CURSOR_COUNT;++i){
-            float x=16+(i%3)*(cw+12),y=82+(i/3)*(ch+10);
-            SDL_FRect card={x*scale,y*scale,cw*scale,ch*scale};
-            bool hit=SDL_GetMouseFocus()==window && mx>=card.x && mx<card.x+card.w && my>=card.y && my<card.y+card.h;
-            if(pin_click && click_x>=card.x && click_x<card.x+card.w && click_y>=card.y && click_y<card.y+card.h)pinned=i;
-            if(hit)hover=i;
-            if(!SDL_SetRenderDrawColor(r,hit||pinned==i?37:22,hit||pinned==i?48:33,hit||pinned==i?27:23,255) ||
-               !SDL_RenderFillRect(r,&card) || !SDL_SetRenderDrawColor(r,pinned==i?210:80,pinned==i?170:96,65,255) ||
-               !SDL_RenderRect(r,&card) || !text(r,font,names[i],x+10,y+9,11,scale,(SDL_Color){223,211,170,255}))goto done;
-            for(int j=0;j<3;++j){
-                int n=32+j*8;float px=x+24+j*(cw-35)/3;
-                SDL_FRect icon={px*scale,(y+35)*scale,n*scale,n*scale};
-                if(!sv_cursor_draw_preview(r,(SvCursorKind)i,icon))goto done;
-                char value[16];SDL_snprintf(value,sizeof(value),"%d px",n);
-                if(!text(r,font,value,px,y+90,10,scale,(SDL_Color){170,186,157,255}))goto done;
-            }
+            SDL_FRect card = {
+                ui->inset+(i%CARD_COLUMNS)*(cw+ui->column_gap),
+                ui->top+(i/CARD_COLUMNS)*(ch+ui->row_gap), cw, ch
+            };
+            bool hit = SDL_GetMouseFocus()==window && SDL_PointInRectFloat(&pointer,&card);
+            if (pin_click && SDL_PointInRectFloat(&click,&card)) pinned=i;
+            if (hit) hover=i;
+            const SvUiPaint *paint = pinned==i ? &ui->pinned : sv_ui_control_paint(&ui->card,true,hit,false);
+            if (!draw_card(r,font,ui,card,scale,(SvCursorKind)i,paint)) goto done;
         }
         int selected=pinned>=0?pinned:hover>=0?hover:SV_CURSOR_NORMAL;
         sv_cursor_select(r,(SvCursorKind)selected);sv_cursor_end(r);
         char status[160];SDL_snprintf(status,sizeof(status),"%s: %s",pinned>=0?"Pinned":"Pointer",names[selected]);
-        if(!text(r,font,status,20,lh-36,12,scale,(SDL_Color){229,211,158,255}))goto done;
+        if(!text(r,font,status,ui->inset+4,lh-ui->footer_height+18,12,scale,ui->status))goto done;
+        if (fallback) {
+            SDL_FRect notice = {(lw-ui->inset-170)*scale, (lh-ui->footer_height+18)*scale,
+                170*scale, 20*scale};
+            if (!sv_ui_label_top(r, font, notice, "Built-in UI settings", 12, scale, config.notice))
+                goto done;
+        }
         ++submitted;
         if(limit && submitted==(unsigned)limit && capture){
             SDL_Surface *image=SDL_RenderReadPixels(r,NULL);

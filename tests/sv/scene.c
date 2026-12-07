@@ -1,5 +1,6 @@
 #include "login/native-run.h"
-#include "login/ui/login-layout.h"
+#include "login/ui/account-layout.h"
+#include "ui/widget-settings-config.h"
 #include <SDL3/SDL.h>
 #include <assert.h>
 #include <string.h>
@@ -135,8 +136,10 @@ static int back_events(void *context)
     event=(SDL_Event){.type=SDL_EVENT_KEY_DOWN};
     event.key.key=SDLK_TAB;event.key.scancode=SDL_SCANCODE_TAB;
     assert(SDL_PushEvent(&event));
-    SvLoginLayout layout=sv_login_layout(1024,768,1,0);
-    SvLoginFormLayout form=sv_login_form_layout(layout,768);
+    const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);
+    assert(ui);
+    SvLoginLayout layout=sv_login_layout(&ui->login_shell,1024,768);
+    SvLoginFormLayout form=sv_login_form_layout(&ui->account_login,layout,768);
     event=(SDL_Event){.type=SDL_EVENT_MOUSE_BUTTON_DOWN};
     event.button.button=SDL_BUTTON_LEFT;
     event.button.x=form.account_back.x+4;event.button.y=form.account_back.y+4;

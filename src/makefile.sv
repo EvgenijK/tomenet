@@ -27,7 +27,7 @@ SV_CORE_PLATFORM := -DMINGW -DWIN32 -DDUMB_WIN
 else
 $(error PLATFORM must be linux or mingw)
 endif
-SV_MODULES := sdl3 sdl3-ttf sdl3-mixer freetype2 libpng libcurl
+SV_MODULES := sdl3 sdl3-ttf sdl3-mixer freetype2 libpng libcurl jansson
 ifeq ($(PLATFORM),linux)
 SV_MODULES += libsecret-1
 endif
@@ -55,7 +55,7 @@ SV_CLIENT_OBJECTS += protocol/startup-prefix.o protocol/lifecycle.o
 SV_CLIENT_OBJECTS += protocol/status-update.o protocol/map-update.o
 SV_CLIENT_OBJECTS += protocol/temporary-passive.o protocol/temporary-collections.o protocol/server-request.o input/server-request.o
 SV_CLIENT_OBJECTS += ui/hud.o ui/hud-icons.o ui/native-map.o
-SV_CLIENT_OBJECTS += ui/sidebar-items.o ui/widget-settings.o
+SV_CLIENT_OBJECTS += ui/sidebar-items.o ui/widget-settings.o ui/widget-settings-config.o ui/kit.o ui/kit-gallery.o
 SV_CLIENT_OBJECTS += protocol/overview.o session/overview.o input/map-interaction.o input/map-route.o ui/overview.o
 SV_CLIENT_OBJECTS += messages/history.o messages/recall.o ui/messages.o
 SV_CLIENT_OBJECTS += session/items.o protocol/items.o settings/item-inscription.o
@@ -80,7 +80,7 @@ shell: $(SV_OUT)/$(SV_NAME)
 	cp $< $(SV_NAME)
 	@echo "SV shell: $(SV_OUT)/build.txt"
 check-deps:
-	@$(SV_PKG) --exists 'sdl3 >= 3.2.0' 'sdl3-ttf >= 3.2.0' sdl3-mixer freetype2 libpng 'libcurl >= 7.85.0' $(filter libsecret-1,$(SV_MODULES)) || { echo 'Missing SV platform development dependencies' >&2; exit 1; }
+	@$(SV_PKG) --exists 'sdl3 >= 3.2.0' 'sdl3-ttf >= 3.2.0' sdl3-mixer freetype2 libpng 'libcurl >= 7.85.0' 'jansson >= 2.5' $(filter libsecret-1,$(SV_MODULES)) || { echo 'Missing SV platform development dependencies' >&2; exit 1; }
 ifeq ($(PLATFORM),linux)
 	@$(SV_CC) -dumpmachine | grep -Eq '^x86_64.*linux' || { echo 'SV Linux target must be amd64' >&2; exit 1; }
 else
@@ -89,6 +89,12 @@ endif
 $(SV_OUT)/%.o: client/sv/%.c client/sv/ui/font.h makefile.sv | check-deps
 	@mkdir -p $(dir $@)
 	$(SV_CC) $(SV_CFLAGS) $(SV_CORE_PLATFORM) -Wno-deprecated-non-prototype -DSV_BUILD_ID='"$(PLATFORM)-$(SV_KEY)"' -MMD -MP -c $< -o $@
+$(SV_OUT)/widget-settings-default.inc: ../lib/xtra/sv/ui/widget-settings.json makefile.sv
+	@mkdir -p $(dir $@)
+	@od -v -An -tu1 $< | awk '{ for (i=1; i<=NF; i++) printf "%s,", $$i; print "" }' > $@.tmp
+	@mv $@.tmp $@
+$(SV_OUT)/ui/widget-settings-config.o: $(SV_OUT)/widget-settings-default.inc
+$(SV_OUT)/ui/widget-settings-config.o: private SV_CFLAGS += -I$(SV_OUT)
 $(SV_OUT)/diagnostics/%.o: ../tests/sv/diagnostics/%.c makefile.sv | check-deps
 	@mkdir -p $(dir $@)
 	$(SV_CC) $(SV_CFLAGS) $(SV_CORE_PLATFORM) -Wno-deprecated-non-prototype -DSV_BUILD_ID='"$(PLATFORM)-$(SV_KEY)"' -MMD -MP -c $< -o $@
@@ -104,6 +110,16 @@ $(SV_OUT)/lua-engine/%.o: server/lua/%.c makefile.sv | check-deps
 $(SV_OUT)/$(SV_NAME): $(SV_OBJECTS)
 	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections $^ $(SV_LIBS) -o $@
 	@printf '%s\n' 'build=$(PLATFORM)-$(SV_KEY)' 'compiler=$(SV_CC)' '$(shell $(SV_CC) --version | head -1)' 'cflags=$(SV_CFLAGS)' 'ldflags=$(LDFLAGS)' 'libs=$(SV_LIBS)' 'dependencies=$(SV_DEPS)' 'core_platform=$(SV_CORE_PLATFORM)' 'features=synthetic-peer,hp,messages,text,endpoint-input,metaserver,physical-route;game-contact=credential-stdin,credential-ui;gameplay=map,walk,run,tunnel,open,close,bash,disarm;late-commands=absent;audio=startup-only;terminal=absent' > $(SV_OUT)/build.txt
+# Endpoint scene check drives the production application with native input events.
+.PHONY: sv-endpoint-scene-check
+sv-endpoint-scene-check: $(SV_OUT)/checks/endpoint-scene
+	@echo "SV_ENDPOINT_SCENE_CHECK=$(abspath $<)"
+$(SV_OUT)/checks/endpoint-scene.o: ../tests/sv/scene.c makefile.sv | check-deps
+	@mkdir -p $(dir $@)
+	$(SV_CC) $(SV_CFLAGS) $(SV_CORE_PLATFORM) -MMD -MP -c $< -o $@
+$(SV_OUT)/checks/endpoint-scene: $(SV_OUT)/checks/endpoint-scene.o $(filter-out $(SV_OUT)/main.o,$(SV_OBJECTS))
+	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections $^ $(SV_LIBS) -o $@
+-include $(SV_OUT)/checks/endpoint-scene.d
 # Focused native check reuses the actual production closure, with its own main.
 .PHONY: sv-first-session-check
 sv-first-session-check: $(SV_OUT)/checks/first-session

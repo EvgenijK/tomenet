@@ -1,5 +1,4 @@
 #include "ui/overview.h"
-#include "ui/cursor.h"
 #include "input/map-interaction.h"
 #include "login/ui/scale.h"
 #include <math.h>
@@ -21,10 +20,12 @@ static const SvOverviewKey world_key[]={
     {'^',8,"Mountain"},{'^',4,"Volcano"},{'.',11,"Desert"},{'.',1,"Icy waste"}
 };
 struct SvOverviewUi {
+    const SvOverviewUiConfig *config;
     SvOverviewLayout layout;
     uint64_t generation,epoch,entered_ns;
-    int focus,hover_x,hover_y;
-    bool hover,open,suspended,viewport;
+    SvOverviewFocus focus;
+    int hover_x,hover_y;
+    bool hover,open,suspended,viewport,layout_valid;
     uint64_t hint_until;
     SvOverviewGlyphs map_glyphs,key_glyphs;
     SDL_FRect key_items[16];
@@ -71,11 +72,29 @@ static bool centered_text(SDL_Renderer *r,SvFont *font,SDL_FRect area,float poin
     return clipped_text(r,font,area,area.x+(area.w-width)/2,area.y+(area.h-height)/2,
         points,scale,value,colour);
 }
-SvOverviewUi *sv_overview_ui_create(void){return calloc(1,sizeof(SvOverviewUi));}
+static SDL_FRect inset_band(SDL_FRect band, int inset, float scale)
+{
+    band.x += inset * scale;
+    band.w -= 2 * inset * scale;
+    return band;
+}
+SvOverviewUi *sv_overview_ui_create(const SvOverviewUiConfig *config)
+{
+    if (!config) return NULL;
+    SvOverviewUi *ui = calloc(1, sizeof(*ui));
+    if (ui) ui->config = config;
+    return ui;
+}
 void sv_overview_ui_reset(SvOverviewUi *ui)
 {if(ui){for(unsigned i=0;i<257;++i){SDL_DestroyTexture(ui->map_glyphs.glyphs[i]);
-    SDL_DestroyTexture(ui->key_glyphs.glyphs[i]);}memset(ui,0,sizeof(*ui));}}
+    SDL_DestroyTexture(ui->key_glyphs.glyphs[i]);}
+    *ui=(SvOverviewUi){.config=ui->config};}}
 void sv_overview_ui_destroy(SvOverviewUi *ui){if(ui){sv_overview_ui_reset(ui);free(ui);}}
+void sv_overview_ui_invalidate_layout(SvOverviewUi *ui)
+{
+    ui->layout_valid=false;
+    ui->hover=false;
+}
 const SvOverviewLayout *sv_overview_ui_layout(const SvOverviewUi *ui){return ui?&ui->layout:NULL;}
 static bool inside(SDL_FRect b,float x,float y){return x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;}
 static void action(SvOverviewUi *ui,SvApp *app,uint64_t generation,SvMapAction kind,int x,int y)
@@ -122,54 +141,78 @@ static bool glyph(SvOverviewGlyphs *ui,SDL_Renderer *r,SvFont *font,SvGraphics *
         SDL_RenderTexture(r,ui->glyphs[slot],NULL,&rect);
 }
 static bool button(SvOverviewUi *ui,SDL_Renderer *r,SvFont *font,SDL_FRect b,
-    const char *label,bool selected,int focus,float scale,bool enabled)
+    const char *label,bool selected,SvOverviewFocus focus,float scale,bool enabled)
 {
     float x,y,density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(r));
     SDL_GetMouseState(&x,&y);
     bool hover=enabled && SDL_GetMouseFocus()==SDL_GetRenderWindow(r) && inside(b,x*density,y*density);
-    SDL_Color border=ui->focus==focus?(SDL_Color){224,189,84,255}:hover?(SDL_Color){178,147,71,255}:(SDL_Color){94,78,44,255};
-    return fill(r,b,hover?(selected?(SDL_Color){91,73,33,245}:(SDL_Color){27,31,20,245}):selected?(SDL_Color){72,59,28,235}:(SDL_Color){7,10,7,225})&&rim(r,b,border)&&
-        text(r,font,b.x+12*scale,b.y+7*scale,10,scale,label,
-            selected?(SDL_Color){241,207,93,255}:(SDL_Color){174,178,164,255});
+    const SvOverviewUiConfig *c = ui->config;
+    SvUiStyle paint = selected ? c->selected : c->button;
+    /* A focused overview control keeps its border while pointer hover can
+     * still change the fill. The chosen map mode is independent of both. */
+    if (hover) paint.keyboard_focus.background = paint.hover.background;
+    if (ui->focus == focus) paint.disabled.border = paint.keyboard_focus.border;
+    SDL_Color ink;
+    return sv_ui_control_draw(r,(SvUiControl){focus,b,enabled},&paint,hover,ui->focus==focus,&ink)&&
+        clipped_text(r,font,b,b.x+c->button_inset*scale,b.y+c->button_top*scale,c->button_size,scale,label,ink);
 }
 static bool geometry(SvOverviewUi *ui,int width,int height,float s,const SvOverviewView *v,
     SvFont *font,SvFont *map_font,SvOverviewInformation info,bool has_notice,int columns)
 {
+    const SvOverviewUiConfig *c = ui->config;
+    const SvOverviewContentUi *content = &c->content;
+    float width_required = SDL_max(2*c->map_inset+1,
+        c->mode_inset+2*c->mode_width+c->mode_gap+1);
+    width_required = SDL_max(width_required, c->title_inset+c->close_width+1);
+    width_required = SDL_max(width_required, SDL_max(2*content->notice.inset, 2*content->help.inset)+1);
+    width_required = SDL_max(width_required, content->status_left+content->status.inset+1);
+    s = SDL_min(s, width/(2*c->outer_margin+width_required));
     SvFontMetrics m={.width=8,.height=12};sv_font_metrics(map_font,&m);
-    float margin=22*s,w=SDL_min((v&&v->world?960:990)*s,width-2*margin);
+    float margin=c->outer_margin*s,w=SDL_min((v&&v->world?c->world_width:c->local_width)*s,width-2*margin);
     unsigned rows=v&&v->rows?v->rows:24;
-    float aspect=(float)m.width/SDL_max(1,m.height),key_height=26*s;
-    float line_height=0,key_y=0,key_x=12*s;
+    float aspect=(float)m.width/SDL_max(1,m.height),key_height=c->legend_height*s;
+    float line_height=0,key_y=0,key_inset=content->legend_inset*s,key_x=key_inset;
     if(info.full_key){
         int text_width,text_height;
-        if(!sv_font_measure(font,"Thick woods",9,s,&text_width,&text_height,false))return false;
-        line_height=SDL_max(text_height,12*s)+6*s;
+        if(!sv_font_measure(font,"Thick woods",content->legend_size,s,&text_width,&text_height,false))return false;
+        line_height=SDL_max(text_height,content->legend_icon*s)+content->legend_row_gap*s;
         for(unsigned i=0;i<SDL_arraysize(world_key);++i){
-            if(!sv_font_measure(font,world_key[i].label,9,s,&text_width,&text_height,false))return false;
-            float item_width=12*s*aspect+5*s+text_width+16*s;
-            if(key_x>12*s&&key_x+item_width>w-12*s){key_x=12*s;key_y+=line_height;}
+            if(!sv_font_measure(font,world_key[i].label,content->legend_size,s,&text_width,&text_height,false))return false;
+            float item_width=content->legend_icon*s*aspect+content->legend_icon_gap*s+
+                text_width+content->legend_column_gap*s;
+            if(key_x>key_inset&&key_x+item_width>w-key_inset){key_x=key_inset;key_y+=line_height;}
             ui->key_items[i]=(SDL_FRect){key_x,key_y,item_width,line_height};key_x+=item_width;
         }
-        key_height=key_y+line_height+8*s;
+        key_height=key_y+line_height+(content->legend_top+content->legend_bottom)*s;
     }
-    float current_height=info.current_sector_available?26*s:0;
-    float notice_height=has_notice?28*s:0;
-    float reserved=key_height+current_height,fixed=134*s+notice_height;
-    float body=SDL_min(w*rows/(columns*aspect)+reserved,height-2*margin-fixed);
-    body=SDL_max(reserved+1,body);
+    float current_height=info.current_sector_available?c->sector_height*s:0;
+    float notice_height=has_notice?c->notice_height*s:0;
+    float content_top=(c->header_height+c->mode_top_gap+c->mode_height+c->content_gap)*s;
+    float reserved=key_height+current_height, fixed=content_top+notice_height+(c->status_height+c->help_height)*s;
+    float inset=c->map_inset*s, grid_w=SDL_max(1,w-2*inset);
+    float body=SDL_min(grid_w*rows/(columns*aspect)+reserved+2*inset,height-2*margin-fixed);
+    body=SDL_max(reserved+2*inset+1,body);
     float h=body+fixed,x=(width-w)/2,y=(height-h)/2;
-    SvOverviewLayout l={.window={x,y,w,h},.body={x,y+72*s+notice_height,w,body},.columns=columns,.rows=rows,.scale=s};
-    float map_height=SDL_max(1,body-reserved);
-    l.cell_width=SDL_min(w/columns,map_height*aspect/rows);l.cell_height=l.cell_width/aspect;
-    l.cells=(SDL_FRect){x+(w-l.cell_width*columns)/2,l.body.y+(map_height-l.cell_height*rows)/2,
+    SvOverviewLayout l={.window={x,y,w,h},.body={x,y+content_top+notice_height,w,body},
+        .notice={x,y+content_top,w,notice_height},.columns=columns,.rows=rows,.scale=s};
+    l.status=(SDL_FRect){x,l.body.y+body,w,c->status_height*s};
+    l.help=(SDL_FRect){x,l.status.y+l.status.h,w,c->help_height*s};
+    float map_height=SDL_max(1,body-reserved-2*inset);
+    l.cell_width=SDL_min(grid_w/columns,map_height*aspect/rows);l.cell_height=l.cell_width/aspect;
+    l.cells=(SDL_FRect){x+(w-l.cell_width*columns)/2,l.body.y+inset+(map_height-l.cell_height*rows)/2,
         l.cell_width*columns,l.cell_height*rows};
-    l.key=(SDL_FRect){x,l.body.y+map_height,w,key_height};
+    l.key=(SDL_FRect){x,l.body.y+map_height+2*inset,w,key_height};
     l.current_sector=(SDL_FRect){x,l.key.y+key_height,w,current_height};
     if(info.full_key)for(unsigned i=0;i<SDL_arraysize(world_key);++i){
-        ui->key_items[i].x+=l.key.x;ui->key_items[i].y+=l.key.y+4*s;
+        ui->key_items[i].x+=l.key.x;ui->key_items[i].y+=l.key.y+content->legend_top*s;
     }
-    l.close=(SDL_FRect){x+w-38*s,y,38*s,38*s};
-    l.local=(SDL_FRect){x+12*s,y+42*s,92*s,26*s};l.world=(SDL_FRect){x+112*s,y+42*s,92*s,26*s};ui->layout=l;
+    l.close=(SDL_FRect){x+w-c->close_width*s,y,c->close_width*s,c->header_height*s};
+    SDL_FRect first={x+c->mode_inset*s,y+(c->header_height+c->mode_top_gap)*s,c->mode_width*s,c->mode_height*s};
+    SDL_FRect second=first;
+    second.x+=(c->mode_width+c->mode_gap)*s;
+    l.local=c->modes[0]==SV_OVERVIEW_FOCUS_LOCAL?first:second;
+    l.world=c->modes[0]==SV_OVERVIEW_FOCUS_WORLD?first:second;
+    ui->layout=l;
     return true;
 }
 bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *font,
@@ -177,9 +220,9 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
 {
     if(!ui||!app||!r)return false;
     SvMapInteractionView interaction=view.map_interaction;
-    if(!interaction.overview){ui->open=false;ui->hover=false;ui->suspended=false;return true;}
+    if(!interaction.overview){ui->open=false;ui->hover=false;ui->suspended=false;ui->layout_valid=false;return true;}
     if(!ui->open||ui->generation!=view.generation||ui->epoch!=interaction.epoch){
-        ui->focus=0;ui->hover=false;ui->hint_until=0;ui->entered_ns=SDL_GetTicksNS();
+        ui->focus=SV_OVERVIEW_FOCUS_MAP;ui->hover=false;ui->hint_until=0;ui->entered_ns=SDL_GetTicksNS();
         ui->generation=view.generation;ui->epoch=interaction.epoch;ui->open=true;
     }
     const SvOverview *map=sv_app_overview(app);const SvOverviewView *v=sv_overview_view(map);
@@ -202,24 +245,30 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
     SvOverviewInformation info=sv_overview_information(v,&view.hud);
     if(!geometry(ui,width,height,scale,&presentation,font,map_font,info,view.notice[0]!=0,ui->viewport?SV_MAP_COLUMNS:SV_OVERVIEW_COLUMNS))return false;
     SvOverviewLayout *l=&ui->layout;const SvMapEffects *effects=sv_app_map_effects(app);
+    const SvOverviewUiConfig *c=ui->config;
+    const SvOverviewContentUi *content=&c->content;
+    scale=l->scale;
+    SDL_FRect header={l->window.x,l->window.y,l->window.w,c->header_height*scale};
     SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
-    bool ok=fill(r,(SDL_FRect){0,0,width,height},(SDL_Color){0,2,1,194})&&sv_hud_surface(r,l->window,scale)&&
-        rim(r,l->window,(SDL_Color){154,123,61,255})&&
-        fill(r,(SDL_FRect){l->window.x,l->window.y,l->window.w,38*scale},(SDL_Color){8,11,8,240})&&
-        text(r,font,l->window.x+13*scale,l->window.y+12*scale,12,scale,
-            presentation.world?"WILDERNESS MAP":"LOCAL MINI-MAP",(SDL_Color){228,196,83,255})&&
-        button(ui,r,font,l->close,"x",false,3,scale,!suspended&&!interaction.pending)&&
-        button(ui,r,font,l->local,"Local",interaction.mode==0,1,scale,!suspended&&!interaction.pending)&&
-        button(ui,r,font,l->world,"World",interaction.mode==1,2,scale,!suspended&&!interaction.pending)&&
+    bool enabled=!suspended&&!interaction.pending;
+    bool ok=sv_ui_fill(r,(SDL_FRect){0,0,width,height},c->backdrop)&&
+        sv_hud_surface_with_rim(r,l->window,scale,c->rims)&&
+        sv_ui_outline(r,l->window,c->border)&&sv_ui_fill(r,header,c->header)&&
+        clipped_text(r,font,(SDL_FRect){header.x,header.y,header.w-l->close.w,header.h},
+            header.x+c->title_inset*scale,header.y+c->title_top*scale,c->title_size,scale,
+            presentation.world?"WILDERNESS MAP":"LOCAL MINI-MAP",c->title)&&
+        button(ui,r,font,l->close,"x",false,SV_OVERVIEW_FOCUS_CLOSE,scale,enabled)&&
+        button(ui,r,font,l->local,"Local",interaction.mode==0,SV_OVERVIEW_FOCUS_LOCAL,scale,enabled)&&
+        button(ui,r,font,l->world,"World",interaction.mode==1,SV_OVERVIEW_FOCUS_WORLD,scale,enabled)&&
         fill(r,l->body,(SDL_Color){0,0,0,255});
     /* Session/local feedback belongs to this surface while it is open. Reserve
      * its own band so a notice cannot overlap the title, controls or map. */
     if(ok&&view.notice[0]){
-        SDL_FRect band={l->window.x,l->window.y+72*scale,l->window.w,28*scale};
-        SDL_FRect content={band.x+12*scale,band.y,band.w-24*scale,band.h};
-        ok=fill(r,band,(SDL_Color){7,9,7,255})&&
-            clipped_text(r,font,content,content.x,band.y+9*scale,10,scale,
-                view.notice,(SDL_Color){235,209,92,255});
+        SDL_FRect band=l->notice;
+        SDL_FRect area=inset_band(band,content->notice.inset,scale);
+        ok=sv_ui_fill(r,band,c->band)&&
+            clipped_text(r,font,area,area.x,band.y+content->notice.top*scale,content->notice.size,scale,
+                view.notice,c->notice);
     }
     SDL_Rect oldclip;bool clipped=SDL_RenderClipEnabled(r);SDL_GetRenderClipRect(r,&oldclip);
     SDL_Rect clip={(int)l->body.x,(int)l->body.y,(int)l->body.w,(int)l->body.h};SDL_SetRenderClipRect(r,&clip);
@@ -239,39 +288,40 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
                 effect_colour(effects,player.attribute,v->marker.x,v->marker.y,SV_EFFECT_AUXILIARY),filter);
         }
         if(ok&&ui->hover)ok=rim(r,cell_rect(l,ui->hover_x,ui->hover_y),(SDL_Color){102,238,232,230});
-        if(ok&&ui->focus==0)ok=rim(r,l->cells,(SDL_Color){224,189,84,190});
+        if(ok&&ui->focus==SV_OVERVIEW_FOCUS_MAP)ok=rim(r,l->cells,(SDL_Color){224,189,84,190});
         if(ok&&interaction.selecting){SDL_FRect b=cell_rect(l,interaction.selection_x,interaction.selection_y);
             ok=rim(r,b,(SDL_Color){255,219,89,255});b.x+=scale;b.y+=scale;b.w-=2*scale;b.h-=2*scale;
             if(b.w>0&&b.h>0)ok=ok&&rim(r,b,(SDL_Color){255,219,89,255});}
         if(ok&&info.full_key){
             SvFontMetrics metrics={.width=8,.height=12};sv_font_metrics(map_font,&metrics);
-            float gh=12*scale,gw=gh*metrics.width/SDL_max(1,metrics.height);
+            float gh=content->legend_icon*scale,gw=gh*metrics.width/SDL_max(1,metrics.height);
             for(unsigned i=0;ok&&i<SDL_arraysize(world_key);++i){
                 SDL_FRect item=ui->key_items[i],g={item.x,item.y+(item.h-gh)/2,gw,gh};
                 SvMapVisual visual={.glyph=world_key[i].glyph,.attribute=world_key[i].attribute,.present=true};
-                int tw,th;ok=sv_font_measure(font,world_key[i].label,9,scale,&tw,&th,false)&&
+                int tw,th;ok=sv_font_measure(font,world_key[i].label,content->legend_size,scale,&tw,&th,false)&&
                     glyph(&ui->key_glyphs,r,map_font,graphics,&visual,g,
                         effect_colour(effects,visual.attribute,0,0,SV_EFFECT_AUXILIARY),filter)&&
-                    text(r,font,item.x+gw+5*scale,item.y+(item.h-th)/2,9,scale,
+                    text(r,font,item.x+gw+content->legend_icon_gap*scale,item.y+(item.h-th)/2,content->legend_size,scale,
                         world_key[i].label,effect_colour(effects,1,0,0,SV_EFFECT_AUXILIARY));
             }
-        }else if(ok)ok=centered_text(r,font,l->key,9,scale,
+        }else if(ok)ok=centered_text(r,font,l->key,content->legend_size,scale,
             interaction.selecting?"@ player    [ ] selected sector":v->marker.available?"@ player":"",
-            (SDL_Color){168,173,165,255});
+            content->legend);
         if(ok&&info.current_sector_available){char current[80];
             if(info.sector_known)SDL_snprintf(current,sizeof(current),"Your Sector (%d, %d)",info.x,info.y);
             else SDL_strlcpy(current,"Your Sector (??, ?" "?)",sizeof(current));
-            ok=centered_text(r,font,l->current_sector,10,scale,current,
+            ok=centered_text(r,font,l->current_sector,content->sector_size,scale,current,
                 effect_colour(effects,info.sector_colour,0,0,SV_EFFECT_AUXILIARY));
         }
     }else if(ok){
         const char *message=v&&v->receiving?"Loading mini-map data...":"Waiting for mini-map data...";
-        int width,height;ok=sv_font_measure(font,message,12,scale,&width,&height,false);
-        if(ok)ok=text(r,font,l->body.x+(l->body.w-width)/2,
-            l->body.y+(l->body.h-26*scale-height)/2,12,scale,message,(SDL_Color){156,161,153,255});
+        int width,height;
+        ok=sv_font_measure(font,message,content->waiting_size,scale,&width,&height,false);
+        if(ok)ok=text(r,font,l->body.x+(l->body.w-width)/2,l->body.y+(l->body.h-l->key.h-height)/2,
+            content->waiting_size,scale,message,content->waiting);
     }
     SDL_SetRenderClipRect(r,clipped?&oldclip:NULL);
-    float status_y=l->body.y+l->body.h;char status[256],distance[32]="";
+    float status_y=l->status.y;char status[256],distance[32]="";
     if(ui->hint_until>SDL_GetTicks())SDL_strlcpy(status,"Map request busy - try again",sizeof(status));
     else if(interaction.selecting){
         if(info.sector_known)SDL_snprintf(status,sizeof(status),"Selector %d, %d   Offset %+d, %+d   Dist ",
@@ -288,28 +338,26 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
     else if(ui->hover&&v&&v->ready&&!v->world)
         SDL_snprintf(status,sizeof(status),"Map cell %d, %d",ui->hover_x,ui->hover_y);
     else SDL_strlcpy(status,ui->viewport?"Current viewport":interaction.pending?"Map transition pending...":v&&v->ready?"Complete server map":"Receiving server map",sizeof(status));
-    SDL_FRect status_area={l->window.x+6*scale,status_y,l->window.w-12*scale,34*scale};
-    ok=ok&&fill(r,(SDL_FRect){l->window.x,status_y,l->window.w,34*scale},(SDL_Color){7,9,7,255})&&
-        clipped_text(r,font,status_area,
-            l->window.x+12*scale,status_y+10*scale,10,scale,status,
-            distance[0]?effect_colour(effects,1,0,0,SV_EFFECT_AUXILIARY):(SDL_Color){174,177,168,255});
-    if(ok&&distance[0]){int width,height;ok=sv_font_measure(font,status,10,scale,&width,&height,false);
-        if(ok)ok=clipped_text(r,font,status_area,l->window.x+12*scale+width,status_y+10*scale,
-            10,scale,distance,effect_colour(effects,interaction.distance_attribute,0,0,SV_EFFECT_AUXILIARY));}
+    SDL_FRect status_area=inset_band(l->status,content->status.inset,scale);
+    float status_x=l->window.x+content->status_left*scale;
+    status_y+=content->status.top*scale;
+    ok=ok&&sv_ui_fill(r,l->status,c->band)&&
+        clipped_text(r,font,status_area,status_x,status_y,content->status.size,scale,status,
+            distance[0]?effect_colour(effects,1,0,0,SV_EFFECT_AUXILIARY):c->status);
+    if(ok&&distance[0]){int width,height;ok=sv_font_measure(font,status,content->status.size,scale,&width,&height,false);
+        if(ok)ok=clipped_text(r,font,status_area,status_x+width,status_y,content->status.size,scale,
+            distance,effect_colour(effects,interaction.distance_attribute,0,0,SV_EFFECT_AUXILIARY));}
     bool selector_eligible=!ui->viewport && (interaction.mode==1||!view.hud.depth.town);
     char help[160];SDL_snprintf(help,sizeof(help),"%s%s%sM / Esc close",
         presentation.world?"Directions pan | ":"",selector_eligible?"s selector | ":"",
         ui->viewport?"":"5 / Space / r player | ");
-    ok=ok&&fill(r,(SDL_FRect){l->window.x,status_y+34*scale,l->window.w,28*scale},(SDL_Color){5,7,5,255})&&
-        centered_text(r,font,(SDL_FRect){l->window.x+6*scale,status_y+34*scale,l->window.w-12*scale,28*scale},
-            9,scale,help,(SDL_Color){112,118,111,255})&&
-        rim(r,l->window,(SDL_Color){154,123,61,255});
-    if(!suspended && !interaction.pending){
-        sv_cursor_interactive(r,l->close);
-        sv_cursor_interactive(r,l->local);
-        sv_cursor_interactive(r,l->world);
-    }
-    SDL_SetRenderDrawBlendMode(r,old);return ok;
+    ok=ok&&sv_ui_fill(r,l->help,c->help_band)&&
+        centered_text(r,font,inset_band(l->help,content->help.inset,scale),
+            content->help.size,scale,help,c->hint)&&
+        sv_ui_outline(r,l->window,c->border);
+    SDL_SetRenderDrawBlendMode(r,old);
+    ui->layout_valid=ok;
+    return ok;
 }
 bool sv_overview_ui_event(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,const SDL_Event *event)
 {
@@ -323,11 +371,20 @@ bool sv_overview_ui_event(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,const SDL_
     if(event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE||event->type==SDL_EVENT_WINDOW_FOCUS_LOST){ui->hover=false;return false;}
     if(event->type==SDL_EVENT_KEY_DOWN&&event->key.repeat&&
        (event->key.key==SDLK_TAB||event->key.key==SDLK_RETURN||event->key.key==SDLK_KP_ENTER))return true;
-    if(event->type==SDL_EVENT_KEY_DOWN&&event->key.key==SDLK_TAB){ui->focus=(ui->focus+((event->key.mod&SDL_KMOD_SHIFT)?3:1))%4;return true;}
-    if(event->type==SDL_EVENT_KEY_DOWN&&(event->key.key==SDLK_RETURN||event->key.key==SDLK_KP_ENTER)&&ui->focus){
-        SvMapAction a=ui->focus==1?SV_MAP_OPEN_LOCAL:ui->focus==2?SV_MAP_OPEN_WORLD:SV_MAP_CLOSE;
+    if(event->type==SDL_EVENT_KEY_DOWN&&event->key.key==SDLK_TAB){
+        const SvOverviewFocus order[]={SV_OVERVIEW_FOCUS_MAP,ui->config->modes[0],
+            ui->config->modes[1],SV_OVERVIEW_FOCUS_CLOSE};
+        size_t index=0;
+        while(index+1<SDL_arraysize(order)&&order[index]!=ui->focus) ++index;
+        ui->focus=order[(index+((event->key.mod&SDL_KMOD_SHIFT)?3:1))%SDL_arraysize(order)];
+        return true;
+    }
+    if(event->type==SDL_EVENT_KEY_DOWN&&(event->key.key==SDLK_RETURN||event->key.key==SDLK_KP_ENTER)&&ui->focus!=SV_OVERVIEW_FOCUS_MAP){
+        SvMapAction a=ui->focus==SV_OVERVIEW_FOCUS_LOCAL?SV_MAP_OPEN_LOCAL:
+            ui->focus==SV_OVERVIEW_FOCUS_WORLD?SV_MAP_OPEN_WORLD:SV_MAP_CLOSE;
         action(ui,app,v.generation,a,0,0);return true;}
     if(!pointer)return false;
+    if(!ui->layout_valid)return true;
     if(event->type==SDL_EVENT_MOUSE_WHEEL)return true;
     float density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(r));
     float x=(event->type==SDL_EVENT_MOUSE_MOTION?event->motion.x:event->button.x)*density;
@@ -344,14 +401,14 @@ bool sv_overview_ui_event(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,const SDL_
     }
     if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event->button.button==SDL_BUTTON_LEFT){
         SvMapAction a;bool dispatch=true;
-        if(inside(ui->layout.close,x,y)){a=SV_MAP_CLOSE;ui->focus=3;}
-        else if(inside(ui->layout.local,x,y)){a=SV_MAP_OPEN_LOCAL;ui->focus=1;}
-        else if(inside(ui->layout.world,x,y)){a=SV_MAP_OPEN_WORLD;ui->focus=2;}
+        if(inside(ui->layout.close,x,y)){a=SV_MAP_CLOSE;ui->focus=SV_OVERVIEW_FOCUS_CLOSE;}
+        else if(inside(ui->layout.local,x,y)){a=SV_MAP_OPEN_LOCAL;ui->focus=SV_OVERVIEW_FOCUS_LOCAL;}
+        else if(inside(ui->layout.world,x,y)){a=SV_MAP_OPEN_WORLD;ui->focus=SV_OVERVIEW_FOCUS_WORLD;}
         else if(!ui->viewport&&map&&map->ready&&inside(ui->layout.cells,x,y)){
             int sx=(x-ui->layout.cells.x)/ui->layout.cell_width;
             int sy=(y-ui->layout.cells.y)/ui->layout.cell_height;
             if(pointer_cell(map,sx,sy)){
-                ui->focus=0;action(ui,app,v.generation,SV_MAP_SELECT_CELL,sx,sy);
+                ui->focus=SV_OVERVIEW_FOCUS_MAP;action(ui,app,v.generation,SV_MAP_SELECT_CELL,sx,sy);
             }
             dispatch=false;
         }else dispatch=false;

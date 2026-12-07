@@ -25,12 +25,22 @@ def check(binary, sources, flags=(), env=None):
 
 with tempfile.TemporaryDirectory(prefix="sv-endpoint-") as temp:
     directory = Path(temp)
+    build = subprocess.check_output(
+        ["make", "-s", "-f", "makefile.sv", "-j4", "tomenet-sv", "sv-endpoint-scene-check"],
+        cwd=ROOT / "src", text=True)
+    scene_binary = Path(next(line.split("=", 1)[1] for line in build.splitlines()
+                             if line.startswith("SV_ENDPOINT_SCENE_CHECK=")))
+    objects = scene_binary.parent.parent
+    config_objects = [str(objects / name) for name in
+                      ("ui/widget-settings-config.o", "files/files.o", "settings/config.o")]
+    json_flags = subprocess.check_output(["pkg-config", "--libs", "jansson"], text=True).split()
     check(directory / "endpoint", ["tests/sv/endpoint.c", *COMMON,
                                    "src/client/sv/input/confirm.c"])
     for name, flags in (("native", ()), ("sticky", ("-DSDL3_STICKY_KEYS",))):
         check(directory / name, ["tests/sv/native-endpoint.c", *COMMON,
                                  "src/client/sv/login/ui/native-endpoint.c",
-                                 "src/client/sv/input/key-encoding.c"], (*flags, *SDL_FLAGS))
+                                 "src/client/sv/input/key-encoding.c", *config_objects],
+              (*flags, *SDL_FLAGS, *json_flags))
     check(directory / "credentials", ["tests/sv/credentials.c", *COMMON,
                                       "src/client/sv/login/account/credentials.c",
                                       "src/client/sv/login/ui/native-endpoint.c",
@@ -43,10 +53,10 @@ with tempfile.TemporaryDirectory(prefix="sv-endpoint-") as temp:
           "src/client/sv/input/key-encoding.c"], SDL_FLAGS)
     check(directory / "birth-stats-repeat", ["tests/sv/birth-stats-repeat.c",
           "src/client/sv/login/creation/native-birth.c", "src/client/sv/login/creation/birth.c",
-          "src/client/sv/input/key-encoding.c"], SDL_FLAGS)
+          "src/client/sv/input/key-encoding.c", *config_objects], (*SDL_FLAGS, *json_flags))
     check(directory / "birth-mode-arrows", ["tests/sv/birth-mode-arrows.c",
           "src/client/sv/login/creation/native-birth.c", "src/client/sv/login/creation/birth.c",
-          "src/client/sv/input/key-encoding.c"], SDL_FLAGS)
+          "src/client/sv/input/key-encoding.c", *config_objects], (*SDL_FLAGS, *json_flags))
     check(directory / "physical", ["tests/sv/physical.c",
                                    "src/client/sv/input/key-encoding.c"], SDL_FLAGS)
     check(directory / "metaserver", ["tests/sv/metaserver.c", *COMMON,
@@ -55,8 +65,6 @@ with tempfile.TemporaryDirectory(prefix="sv-endpoint-") as temp:
     check(directory / "chronicle", ["tests/sv/chronicle.c",
                                      "src/client/sv/login/chronicle.c"], SCENE_FLAGS)
 
-    subprocess.run(["make", "-f", "makefile.sv", "tomenet-sv", "-j4"],
-                   cwd=ROOT / "src", check=True, capture_output=True)
     binary = ROOT / "src/tomenet-sv"
     profile = directory / "profile"
     profile.mkdir()
@@ -76,37 +84,7 @@ with tempfile.TemporaryDirectory(prefix="sv-endpoint-") as temp:
     assert "no contact attempted" in listing.stdout
     bad = subprocess.run([*command, "--server", "host.example:0"],
                          cwd=ROOT, env=env, text=True, capture_output=True)
-    assert bad.returncode == 2 and "Invalid server address" in bad.stderr
-    scene_sources = ["src/client/sv/files/files.c", "src/client/sv/files/history.c", "src/client/sv/files/dna.c", "tests/sv/scene.c", "src/client/sv/login/native-run.c", "src/client/sv/settings/config.c", "src/client/sv/settings/startup.c", "src/client/sv/settings/audio.c", "src/client/sv/login/flow.c", "src/client/sv/login/chronicle.c",
-                     "src/client/sv/credential/vault.c",
-                     "src/client/sv/login/account/credentials.c",
-                     "src/client/sv/login/characters/login-interaction.c",
-                     "src/client/sv/login/characters/native-login.c",
-                     "src/client/sv/login/characters/native-name.c",
-                     "src/client/sv/login/creation/native-birth.c",
-                     "src/client/sv/protocol/contact.c", "src/client/sv/protocol/contact-socket.c",
-                     "src/client/sv/protocol/login.c", "src/client/sv/settings/options.c", "src/client/sv/settings/preferences.c",
-                     "src/client/sv/protocol/login-identity.c", "src/common/md5.c",
-                     "src/client/sv/login/pregame.c",
-                     "src/client/sv/login/login-view.c",
-                     "src/client/sv/login/creation/birth.c",
-                     "src/client/sv/login/ui/endpoint-scene.c",
-                     "src/client/sv/login/ui/login-shell.c",
-                     "src/client/sv/ui/font.c",
-                     "src/client/sv/login/ui/native-endpoint.c", "src/client/sv/input/key-encoding.c",
-                     "src/client/sv/login/servers/metaserver.c", *COMMON]
-    scene_sources += ["src/client/sv/" + name + ".c" for name in
-                      ("app", "input/input", "input/keymap", "input/quantity", "session/alerts", "session/session",
-                       "protocol/protocol", "protocol/version", "result")]
-    scene_sources += ["tests/sv/diagnostics/peer.c"]
-    scene_sources += ["src/common/" + name + ".c" for name in
-                      ("sockbuf", "z-util", "z-form", "z-virt")]
-    scene_binary = directory / "scene"
-    subprocess.run([CC, "-std=c99", "-D_DEFAULT_SOURCE", "-DCLIENT=",
-                    "-Wall", "-Wextra", "-Werror", "-Wno-deprecated-non-prototype",
-                    "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
-                    "-fsanitize=undefined", "-Isrc/client/sv", *scene_sources,
-                    *SCENE_FLAGS, "-o", str(scene_binary)], cwd=ROOT, check=True)
+    assert bad.returncode == 2 and "Invalid startup setting argument" in bad.stderr
     subprocess.run([str(scene_binary), str(profile), str(ROOT / "lib"), str(server_list)],
                    cwd=ROOT, env=env, check=True)
 print("SV-B-001 endpoint, native input, physical keys, and SDL scene passed")

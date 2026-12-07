@@ -1,10 +1,13 @@
+#include "login/ui/character-creation-layout.h"
 #include "login/ui/scale.h"
 #include "ui/cursor.h"
 #include "ui/font.h"
 /* D shell, derived from tomenet_interface/login.html in the external UX prototype.
  * Source commit: 1bb2d5d45b9001bf2a6f2084f78184c29a73fca7. See docs/evidence/sv-login/PROVENANCE.md. */
 #include "login/ui/login-shell.h"
-#include "login/ui/login-layout.h"
+#include "login/ui/server-selection-layout.h"
+#include "login/ui/login-shell-layout.h"
+#include "ui/widget-settings-config.h"
 #include "login/motd/motd-colors.h"
 #include "login/login-view.h"
 #include "login/chronicle.h"
@@ -41,7 +44,8 @@ typedef struct {
     SDL_Texture *background[2], *icons[6][2], *doors[2], *motd_texture, *glow;
     int background_lower[2],background_count[2];
     SvMotd motd;
-    int motd_width,motd_height,motd_raster_width,motd_raster_height;
+    float motd_available_w,motd_available_h;
+    int motd_raster_width,motd_raster_height;
     float motd_dpi;
     uint32_t motd_tick;
     bool motd_valid;
@@ -421,33 +425,32 @@ static bool hint_text(SDL_Renderer *r,Shell *s,const char *value,float x,float y
                       float width,float scale,SDL_Color color)
 {
     float actual,sx,sy;
-    if(!text_width(s,value,10,scale,false,&actual) || actual<=0 ||
+    if(!text_width(s,value,SV_SERVER_HINT_TEXT_SIZE,scale,false,&actual) || actual<=0 ||
        !SDL_GetRenderScale(r,&sx,&sy))return false;
     float factor=width/actual;
     if(!SDL_SetRenderScale(r,sx*factor,sy))return false;
-    bool ok=text(r,s,value,x/factor,y,10,scale,color);
+    bool ok=text(r,s,value,x/factor,y,SV_SERVER_HINT_TEXT_SIZE,scale,color);
     bool restored=SDL_SetRenderScale(r,sx,sy);
     return ok && restored;
 }
-static bool server_shortcuts(SDL_Renderer *r,Shell *s,SvLoginLayout l,float scale,size_t count,bool direct_hover)
+static bool server_shortcuts(SDL_Renderer *r, Shell *s, const SvServerSelectionUi *ui,
+    const SvServerSelectionLayout *layout, float scale, size_t count, const SvEndpointView *input)
 {
     char last[2]={(char)('a'+(count?SDL_min(count,26)-1:0)),0};
     const char *pieces[]={"↑"," ","↓"," select · ","a","–",last," select directly · ","Enter"," connect · press ","Q"," for direct connection"};
-    const bool keys[]={true,false,true,false,true,false,true,false,true,false,true,false};
-    float widths[12],total=sv_login_hint_width(0,12);
-    for(unsigned i=0;i<SDL_arraysize(pieces);++i)widths[i]=sv_login_hint_piece_width(i);
-    /* Narrow supported layouts wrap the same hint into two centered lines. */
-    bool wrap=total>l.panel.w-42;
-    float first=0;for(int i=0;i<(wrap?8:12);++i)first+=widths[i];
-    float x=l.panel.x+(l.panel.w-first)/2,y=l.panel.y+(l.row_height<=72?14:26);
-    for(unsigned i=0;i<SDL_arraysize(pieces);++i) {
-        if(wrap && i==8) {float rest=total-first;x=l.panel.x+(l.panel.w-rest)/2;y+=20;}
-        SDL_Color keycolor=i==10 && direct_hover?(SDL_Color){255,226,118,255}:(SDL_Color){217,189,97,255};
-        if(keys[i] && (!roundbox(r,(SvLoginRect){x,y-2,widths[i],15},3,scale,(SDL_Color){8,11,8,194},false) ||
-                         !roundbox(r,(SvLoginRect){x,y-2,widths[i],15},3,scale,(SDL_Color){77,73,55,255},true)))return false;
-        if(!hint_text(r,s,pieces[i],x+(keys[i]?6:0),y,widths[i]-(keys[i]?12:0),scale,
-                     keys[i]?keycolor:(SDL_Color){135,139,131,255}))return false;
-        x+=widths[i];
+    for (unsigned i = 0; i < SV_SERVER_HINT_COUNT; ++i) {
+        SvLoginRect rect = layout->hints[i];
+        bool key = sv_server_hint_key(i);
+        const SvUiPaint *paint = &ui->hint_key.normal;
+        if (i == SV_SERVER_HINT_DIRECT) {
+            if (input->list_focus_manual) paint = &ui->hint_key.keyboard_focus;
+            else if (input->hover_manual) paint = &ui->hint_key.hover;
+        }
+        if (key && (!roundbox(r,rect,ui->hint_radius,scale,paint->background,false) ||
+                    !roundbox(r,rect,ui->hint_radius,scale,paint->border,true))) return false;
+        float inset = key ? SV_SERVER_HINT_TEXT_INSET : 0;
+        if (!hint_text(r,s,pieces[i],rect.x+inset,rect.y+2,rect.w-2*inset,scale,
+                       key ? paint->text : ui->hint_text)) return false;
     }
     return true;
 }
@@ -549,9 +552,9 @@ bool sv_login_shell_heading(SDL_Renderer *r,const char *value,float x,float y,
 /* Wrap public UTF-8 at word boundaries. Glyph preparation stays at output DPI;
  * no source/news pixels are cached or scaled as a fixed-size UI surface. */
 static bool news_text(SDL_Renderer *r,Shell *s,const char *value,float x,float y,float width,
-                      float scale,SDL_Color color,bool draw,float *height)
+                      float scale,SDL_Color color,const SvChronicleUi *ui,bool draw,float *height)
 {
-    size_t columns=(size_t)SDL_max(1,SDL_floorf(width/7.2f));
+    size_t columns=(size_t)SDL_max(1,SDL_floorf(width/(7.2f*(ui->text_size/12.f))));
     float used=0;
     while(*value) {
         size_t end=0,space=0,characters=0;
@@ -563,28 +566,30 @@ static bool news_text(SDL_Renderer *r,Shell *s,const char *value,float x,float y
         }
         if(value[end] && value[end]!='\n' && space)end=space;
         char line[256];SDL_memcpy(line,value,end);line[end]=0;
-        if(draw && !text(r,s,line,x,y+used,12,scale,color))return false;
-        used+=18.6f;value+=end;
+        if(draw && !text(r,s,line,x,y+used,ui->text_size,scale,color))return false;
+        used+=ui->line_step;value+=end;
         if(*value=='\n')++value;
         while(*value==' ')++value;
     }
     *height=used;return true;
 }
-static bool chronicle(SDL_Renderer *r,Shell *s,SvLoginRect area,float scale,const SvEndpointView *input)
+static bool chronicle(SDL_Renderer *r,Shell *s,SvLoginRect area,float scale,
+                      const SvEndpointView *input,const SvChronicleUi *ui)
 {
-    const SvChronicleSnapshot *snapshot=input?input->chronicle:NULL;
-    float width=area.w-28,heights[SV_CHRONICLE_EVENTS],total=0;
-    SDL_Color muted={133,141,131,255};
+    if(area.w<=0 || area.h<=0)return true;
+    const SvChronicleSnapshot *snapshot=input->chronicle;
+    float width=area.w-2*ui->inset,heights[SV_CHRONICLE_EVENTS],total=0;
     size_t count=snapshot?snapshot->count:0;
     for(size_t i=0;i<count;++i) {
         float height;
-        if(!news_text(r,s,snapshot->events[i].text,0,0,width,scale,muted,false,&height))return false;
-        heights[i]=height+43;total+=heights[i];
+        if(!news_text(r,s,snapshot->events[i].text,0,0,width,scale,ui->panel.text,ui,false,&height))return false;
+        heights[i]=height+ui->body_top+ui->event_gap;total+=heights[i];
     }
     SDL_Rect clip={(int)(area.x*scale),(int)(area.y*scale),(int)(area.w*scale),(int)(area.h*scale)};
-    if(!SDL_SetRenderClipRect(r,&clip))return false;
+    if(!box(r,area,scale,ui->panel.background,false) || !SDL_SetRenderClipRect(r,&clip))return false;
     bool ok=true;
-    float y=area.y+19-SDL_clamp(input?input->chronicle_scroll:0,0,1)*SDL_max(0,total-area.h+31);
+    float x=area.x+ui->inset;
+    float y=area.y+ui->top-SDL_clamp(input->chronicle_scroll,0,1)*SDL_max(0,total-area.h+ui->top+ui->bottom);
     static const char *const regions[]={"EU","NA","APAC"};
     for(size_t i=0;ok && i<count;++i) {
         const SvChronicleEvent *event=&snapshot->events[i];
@@ -593,11 +598,15 @@ static bool chronicle(SDL_Renderer *r,Shell *s,SvLoginRect area,float scale,cons
             SDL_Color color={(Uint8)(((rgb>>16)&255)*.78f+255*.22f),
                              (Uint8)(((rgb>>8)&255)*.78f+255*.22f),
                              (Uint8)((rgb&255)*.78f+255*.22f),255};
-            ok=(i==0 || box(r,(SvLoginRect){area.x+12,y-11,area.w-24,1},scale,(SDL_Color){78,83,69,82},false)) &&
-               box(r,(SvLoginRect){area.x+14,y,31,17},scale,(SDL_Color){64,82,68,255},true) &&
-               text(r,s,regions[event->server<3?event->server:0],area.x+18,y+3,10,scale,(SDL_Color){169,213,177,255}) &&
-               text(r,s,event->date_label,area.x+52,y+3,10,scale,(SDL_Color){174,180,172,255}) &&
-               news_text(r,s,event->text,area.x+14,y+24,width,scale,color,true,&ignored);
+            SvLoginRect badge={x,y,ui->badge_width,ui->badge_height};
+            float date_x=x+ui->badge_width+ui->date_gap,meta_y=y+ui->meta_top;
+            ok=(i==0 || box(r,(SvLoginRect){area.x+ui->divider_inset,y-ui->divider_gap,
+                    SDL_max(0,area.w-2*ui->divider_inset),1},scale,ui->panel.border,false)) &&
+               (!ui->badge.background.a || box(r,badge,scale,ui->badge.background,false)) &&
+               box(r,badge,scale,ui->badge.border,true) &&
+               text(r,s,regions[event->server<3?event->server:0],x+ui->badge_inset,meta_y,ui->meta_size,scale,ui->badge.text) &&
+               text(r,s,event->date_label,date_x,meta_y,ui->meta_size,scale,ui->date) &&
+               news_text(r,s,event->text,x,y+ui->body_top,width,scale,color,ui,true,&ignored);
         }
         y+=heights[i];
     }
@@ -605,11 +614,130 @@ static bool chronicle(SDL_Renderer *r,Shell *s,SvLoginRect area,float scale,cons
         const char *message=snapshot && snapshot->loading?"Loading World Chronicle...":
             snapshot && !snapshot->failed_sources?"No recent events.":"World Chronicle unavailable.";
         float ignored;
-        ok=news_text(r,s,message,area.x+16,area.y+32,width,scale,muted,true,&ignored);
+        ok=news_text(r,s,message,area.x+ui->empty_inset,area.y+ui->empty_top,width,scale,ui->panel.text,ui,true,&ignored);
     } else if(snapshot->failed_sources || snapshot->loading) {
         float ignored;
         ok=ok && news_text(r,s,snapshot->loading?"Updating other sources...":"Some sources unavailable.",
-                 area.x+14,y+10,width,scale,muted,true,&ignored);
+                           x,y+ui->status_gap,width,scale,ui->panel.text,ui,true,&ignored);
+    }
+    return SDL_SetRenderClipRect(r,NULL) && ok;
+}
+
+static bool server_list(SDL_Renderer *r, Shell *s, const SvServerSelectionUi *ui,
+    const SvServerSelectionLayout *layout, const SvEndpoint *endpoint,
+    const SvEndpointView *input, float scale)
+{
+    SvLoginLayout l = layout->shell;
+    bool interactive = endpoint->phase == SV_ENDPOINT_LIST;
+    if (interactive)
+        sv_cursor_interactive(r,(SDL_FRect){l.manual.x*scale,l.manual.y*scale,l.manual.w*scale,l.manual.h*scale});
+    if (!server_shortcuts(r,s,ui,layout,scale,endpoint->server_count,input)) return false;
+    /* Rows reach both horizontal list edges. Round outward and retain the
+     * one-output-pixel antialias fringe instead of clipping their borders. */
+    int clip_left=(int)SDL_floorf(l.list.x*scale)-1;
+    int clip_right=(int)SDL_ceilf((l.list.x+l.list.w)*scale)+1;
+    SDL_Rect clip={clip_left,(int)(l.list.y*scale),clip_right-clip_left,(int)(l.list.h*scale)};
+    if(!SDL_SetRenderClipRect(r,&clip))return false;
+    bool ok=true;
+    if(!endpoint->server_count)ok=text(r,s,"No server list available.",l.list.x+12,l.list.y+14,14,scale,ui->panel.text);
+    for(size_t i=l.first;ok && i<endpoint->server_count && i<l.first+l.rows;++i) {
+        SvLoginRect row=sv_login_row(ui,l,i),door=sv_login_server_door(ui,row);
+        if (interactive) {
+            SvLoginRect hit = sv_login_server_row_hit(l,row);
+            sv_cursor_interactive(r,(SDL_FRect){hit.x*scale,hit.y*scale,hit.w*scale,hit.h*scale});
+        }
+        const SvServer *server=&endpoint->servers[i];
+        bool selected=i==endpoint->selected;
+        bool hover=input && input->hover==i;
+        bool door_hover=hover && input->hover_enter;
+        if(l.group_headers & (UINT32_C(1)<<i)) {
+            bool official=sv_login_server_official(server);
+            ok=text(r,s,official?"OFFICIAL SERVERS":"UNOFFICIAL SERVERS",row.x,row.y-ui->group_height,11,scale,
+                        official?ui->group_title:ui->muted) &&
+               box(r,(SvLoginRect){row.x,row.y-10,row.w,1},scale,ui->group_rule,false);
+            if(!ok)break;
+        }
+        char address[128],health[48],badge[4],detail_text[128],count_text[48];
+        SDL_snprintf(badge,sizeof(badge),"%c",(int)('a'+i));
+        if(server->ping_ms>=0)SDL_snprintf(health,sizeof(health),"%d ms",server->ping_ms);
+        else SDL_strlcpy(health,server->ping_ms==-1?"ping pending":"ping unavailable",sizeof(health));
+        if(server->metadata_available)
+            SDL_snprintf(count_text,sizeof(count_text),"%u %s",server->player_count,
+                         server->player_count==1?"player":"players");
+        else SDL_strlcpy(count_text,"players unavailable",sizeof(count_text));
+        float address_width,health_width,players_width,region_width;
+        if(!text_width(s,health,12,scale,false,&health_width) ||
+           !text_width(s,count_text,10,scale,false,&players_width)) {ok=false;break;}
+        float health_right=door.x-ui->column_gap-6;
+        float health_left=health_right-SDL_max(health_width,players_width);
+        float address_x=row.x+ui->address_inset;
+        float address_budget=health_left-address_x-ui->column_gap;
+        int host_chars=(int)SDL_strlen(server->host);
+        do {
+            SDL_snprintf(address,sizeof(address),"%.*s:%u",host_chars,server->host,server->port);
+            if(!text_width(s,address,14,scale,true,&address_width)) {ok=false;break;}
+        } while(address_width>address_budget && --host_chars>0);
+        if(!ok)break;
+        const char *detail=strcmp(server->label,server->host)?server->label:"Version unavailable";
+        if(*server->version)SDL_snprintf(detail_text,sizeof(detail_text),"%s %s",
+            *server->game?server->game:"TomeNET",server->version);
+        else SDL_strlcpy(detail_text,detail,sizeof(detail_text));
+        float detail_width;
+        for(;;) {
+            if(!text_width(s,detail_text,11,scale,false,&detail_width)) {ok=false;break;}
+            if(detail_width<=address_budget || !*detail_text)break;
+            size_t n=SDL_strlen(detail_text)-1;
+            while(n && ((unsigned char)detail_text[n]&0xc0)==0x80)--n;
+            detail_text[n]=0;
+        }
+        if(!ok)break;
+        char region_text[160];
+        const char *region=!strcmp(server->host,"europe.tomenet.eu")?"(Europe)":
+            !strcmp(server->host,"na.tomenet.eu")?"(North America)":
+            !strcmp(server->host,"apac.tomenet.eu")?"(Asia-Pacific)":"";
+        if(*server->notes) {
+            SDL_snprintf(region_text,sizeof(region_text),"(%s)",server->notes);
+            region=region_text;
+        }
+        bool show_players=server->metadata_available && server->player_count && *server->players;
+        float main_y=row.y+(row.h-(show_players?64:48))/2;
+        const SvUiPaint *card = selected ? &ui->selected : hover ? &ui->card.hover : &ui->card.normal;
+        SvLoginRect badge_box = {row.x+ui->badge_inset,main_y+4,36,30};
+        ok=roundbox(r,row,ui->row_radius,scale,card->background,false) &&
+           roundbox(r,row,ui->row_radius,scale,card->border,true) &&
+           box(r,badge_box,scale,ui->badge.background,false) &&
+           box(r,badge_box,scale,ui->badge.border,true) &&
+           text_style(r,s,badge,badge_box.x+15,main_y+13,10,scale,ui->badge.text,true) &&
+           text_style(r,s,address,address_x,main_y+3,14,scale,card->text,true) &&
+           text(r,s,detail_text,address_x,main_y+25,11,scale,ui->detail) &&
+           text(r,s,health,health_right-health_width,main_y+3,12,scale,
+                    server->ping_ms>=0?ui->ping_online:ui->muted) &&
+           text(r,s,count_text,health_right-players_width,main_y+25,10,scale,ui->player_count);
+        if(ok && show_players) {
+            char names[sizeof(server->players)+10];float names_width;
+            SDL_snprintf(names,sizeof(names),"Players: %s",server->players);
+            for(;;) {
+                if(!text_width(s,names,10,scale,false,&names_width)) {ok=false;break;}
+                if(names_width<=health_right-address_x || !*names)break;
+                size_t n=SDL_strlen(names)-1;
+                while(n && ((unsigned char)names[n]&0xc0)==0x80)--n;
+                names[n]=0;
+            }
+            if(ok)ok=text(r,s,names,address_x,main_y+47,10,scale,ui->players);
+        }
+        float note_x=address_x+address_width+8;
+        if(ok && *region) {
+            ok=text_width(s,region,12,scale,false,&region_width);
+            if(ok && note_x+region_width<=health_left-ui->column_gap)
+                ok=text(r,s,region,note_x,main_y+4,12,scale,ui->muted);
+        }
+        const SvUiPaint *entry = door_hover ? &ui->door.hover : &ui->door.normal;
+        SDL_Color rim = selected && !door_hover ? ui->door_selected : entry->border;
+        ok=ok && roundbox(r,door,ui->door_radius,scale,entry->background,false) &&
+           roundbox(r,door,ui->door_radius,scale,rim,true);
+        float inset = ui->door_icon_inset, icon_size = door.w - 2*inset;
+        SDL_FRect icon={(door.x+inset)*scale,(door.y+inset)*scale,icon_size*scale,icon_size*scale};
+        ok=ok && SDL_RenderTexture(r,s->doors[door_hover?1:0],NULL,&icon);
     }
     return SDL_SetRenderClipRect(r,NULL) && ok;
 }
@@ -661,9 +789,22 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
     }
     int w,h;if (!SDL_GetCurrentRenderOutputSize(r,&w,&h))return false;
     float scale=sv_login_ui_scale(window);if(scale<=0)scale=1;
-    SvLoginLayout l=sv_login_server_layout(w/scale,h/scale,endpoint);
+    if (!input || !input->ui) return SDL_SetError("Login shell UI is unavailable");
+    const SvLoginShellUi *ui = &input->ui->login_shell;
+    bool selecting = endpoint->phase == SV_ENDPOINT_LIST || endpoint->phase == SV_ENDPOINT_MANUAL;
+    SvServerSelectionLayout selection;
+    const SvServerSelectionUi *selection_ui = NULL;
+    SvLoginLayout l;
+    if (selecting) {
+        selection_ui = &input->ui->server_selection;
+        selection = sv_login_server_layout(ui,selection_ui,w/scale,h/scale,endpoint);
+        l = selection.shell;
+    } else {
+        l = sv_login_layout(ui,w/scale,h/scale);
+    }
+    SDL_Color bg = ui->background;
     if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND) ||
-       !SDL_SetRenderDrawColor(r,2,4,3,255) || !SDL_RenderClear(r))return false;
+       !SDL_SetRenderDrawColor(r,bg.r,bg.g,bg.b,bg.a) || !SDL_RenderClear(r))return false;
     for(int layer=1;layer>=0;--layer) if(s->background[layer]) {
         float tw,th;if(!SDL_GetTextureSize(s->background[layer],&tw,&th))return false;
         float zoom=0,pan=0;
@@ -691,153 +832,59 @@ bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEn
     if(s->background[1] && s->elapsed-s->rotation>=BACKGROUND_FADE_MS) {
         SDL_DestroyTexture(s->background[1]);s->background[1]=NULL;
     }
-    SDL_Color muted={133,141,131,255};
-    bool name_entry=input && input->login_view && (input->login_view->ordinary_name_entry || input->birth_view);
-    if(name_entry)l=sv_character_shell_layout(w/scale,h/scale,1);
-    if(input && input->birth_view)l.panel=sv_birth_layout(w/scale,h/scale,input->birth_view->owner).panel;
-    SDL_Color surface=input && (input->credentials || (input->login_view && input->login_view->overview && !name_entry))?(SDL_Color){14,18,14,245}:
-                                                  (SDL_Color){12,16,13,245};
+    bool name_entry=input->login_view && (input->login_view->ordinary_name_entry || input->birth_view);
+    const SvUiPaint *panel = selection_ui ? &selection_ui->panel : &ui->panel;
+    float radius = selection_ui ? selection_ui->panel_radius : ui->panel_radius;
+    if (name_entry) {
+        const SvCharacterCreationUi *creation = &input->ui->character_creation;
+        l=sv_creation_shell_layout(ui,&creation->layout,w/scale,h/scale);
+        radius=creation->panel_radius;
+        panel=&creation->panel;
+    } else if (input->login_view && input->login_view->overview) {
+        const SvCharacterSelectionUi *character = &input->ui->character_selection;
+        radius = character->panel_radius;
+        panel = &character->panel;
+    }
+    if (input->credentials) {
+        const SvAccountLoginUi *account = &input->ui->account_login;
+        radius = account->panel_radius;
+        panel = &account->panel;
+    }
     if(!background_veil(r,s,w,h) ||
        !logo(r,s,l.logo,scale) ||
-       !roundbox(r,l.panel,3,scale,surface,false) ||
-       !roundbox(r,l.panel,3,scale,(SDL_Color){130,111,62,133},true))return false;
-    if(!l.compact && !name_entry) {
-        if(!box(r,l.chronicle,scale,(SDL_Color){4,8,5,51},false) ||
-           !chronicle(r,s,l.chronicle,scale,input))return false;
+       !roundbox(r,l.panel,radius,scale,panel->background,false) ||
+       !roundbox(r,l.panel,radius,scale,panel->border,true))return false;
+    if(!name_entry) {
+        SvLoginSideLayout sides=sv_login_side_layout(ui,l,w/scale,h/scale);
+        if(!l.compact && !chronicle(r,s,sides.chronicle,scale,input,&ui->chronicle))return false;
+        const SvLoginLinksUi *links=&ui->links;
+        for(size_t i=0;i<SDL_arraysize(sides.icons);++i) {
+            bool interactive=endpoint->phase!=SV_ENDPOINT_MANUAL;
+            bool hover=interactive && input->hover_link==i;
+            SvLoginRect bounds=sides.icons[i],hit=sides.hits[i];
+            const SvUiPaint *paint=sv_ui_control_paint(&links->label,true,hover,false);
+            if(interactive)sv_cursor_interactive(r,(SDL_FRect){hit.x*scale,hit.y*scale,hit.w*scale,hit.h*scale});
+            if(paint->background.a && !box(r,hit,scale,paint->background,false))return false;
+            if(paint->border.a && !box(r,hit,scale,paint->border,true))return false;
+            if(hover)bounds.x+=links->hover_shift;
+            SDL_FRect icon={bounds.x*scale,bounds.y*scale,bounds.w*scale,bounds.h*scale};
+            if(!SDL_RenderTexture(r,s->icons[i][hover?1:0],NULL,&icon))return false;
+            if(!l.compact && !text(r,s,sv_login_link_labels[i],bounds.x+bounds.w+links->label_gap,
+                bounds.y+links->label_top,links->label_size,scale,paint->text))return false;
+        }
     }
-    static const char *labels[]={"TomeNET website","Discord chat","IRC channel","Official Guide","Tangar's Ru Guide","Github"};
-    for(int i=0;!name_entry && i<6;++i) {
-        bool hover=input && input->hover_link==(size_t)i && endpoint->phase!=SV_ENDPOINT_MANUAL;
-        SvLoginRect bounds=sv_login_link_rect(l,(size_t)i);
-        if(endpoint->phase!=SV_ENDPOINT_MANUAL) {
-            SvLoginRect hit=sv_login_link_hit(l,(size_t)i);
-            sv_cursor_interactive(r,(SDL_FRect){hit.x*scale,hit.y*scale,hit.w*scale,hit.h*scale});
-        }
-        if(hover)bounds.x+=2;
-        SDL_FRect icon={bounds.x*scale,bounds.y*scale,bounds.w*scale,bounds.h*scale};
-        if(!SDL_RenderTexture(r,s->icons[i][hover?1:0],NULL,&icon))return false;
-        if(!l.compact && !text(r,s,labels[i],bounds.x+59,bounds.y+15,10,scale,
-                              hover?(SDL_Color){230,220,191,255}:(SDL_Color){170,169,151,255}))return false;
-    }
-    if(endpoint->phase == SV_ENDPOINT_LIST || endpoint->phase == SV_ENDPOINT_MANUAL) {
-    if(endpoint->phase==SV_ENDPOINT_LIST)
-        sv_cursor_interactive(r,(SDL_FRect){l.manual.x*scale,l.manual.y*scale,l.manual.w*scale,l.manual.h*scale});
-    if(!server_shortcuts(r,s,l,scale,endpoint->server_count,input && (input->hover_manual || input->list_focus_manual)))return false;
-    /* Rows reach both horizontal list edges. Round outward and retain the
-     * one-output-pixel antialias fringe instead of clipping their borders. */
-    int clip_left=(int)SDL_floorf(l.list.x*scale)-1;
-    int clip_right=(int)SDL_ceilf((l.list.x+l.list.w)*scale)+1;
-    SDL_Rect clip={clip_left,(int)(l.list.y*scale),clip_right-clip_left,(int)(l.list.h*scale)};
-    if(!SDL_SetRenderClipRect(r,&clip))return false;
-    bool ok=true;
-    if(!endpoint->server_count)ok=text(r,s,"No server list available.",l.list.x+12,l.list.y+14,14,scale,muted);
-    for(size_t i=l.first;ok && i<endpoint->server_count && i<l.first+l.rows;++i) {
-        SvLoginRect row=sv_login_row(l,i),door=sv_login_server_door(row);
-        if(endpoint->phase==SV_ENDPOINT_LIST)
-            sv_cursor_interactive(r,(SDL_FRect){row.x*scale,row.y*scale,row.w*scale,row.h*scale});
-        const SvServer *server=&endpoint->servers[i];
-        bool selected=i==endpoint->selected;
-        bool hover=input && input->hover==i;
-        bool door_hover=hover && input->hover_enter;
-        if(l.group_headers & (UINT32_C(1)<<i)) {
-            bool official=sv_login_server_official(server);
-            ok=text(r,s,official?"OFFICIAL SERVERS":"UNOFFICIAL SERVERS",row.x,row.y-30,11,scale,
-                        official?(SDL_Color){200,169,75,255}:muted) &&
-               box(r,(SvLoginRect){row.x,row.y-10,row.w,1},scale,(SDL_Color){49,43,27,255},false);
-            if(!ok)break;
-        }
-        char address[128],health[48],badge[4],detail_text[128],count_text[48];
-        SDL_snprintf(badge,sizeof(badge),"%c",(int)('a'+i));
-        if(server->ping_ms>=0)SDL_snprintf(health,sizeof(health),"%d ms",server->ping_ms);
-        else SDL_strlcpy(health,server->ping_ms==-1?"ping pending":"ping unavailable",sizeof(health));
-        if(server->metadata_available)
-            SDL_snprintf(count_text,sizeof(count_text),"%u %s",server->player_count,
-                         server->player_count==1?"player":"players");
-        else SDL_strlcpy(count_text,"players unavailable",sizeof(count_text));
-        float address_width,health_width,players_width,region_width;
-        if(!text_width(s,health,12,scale,false,&health_width) ||
-           !text_width(s,count_text,10,scale,false,&players_width)) {ok=false;break;}
-        float health_right=row.x+row.w-65;
-        float health_left=health_right-SDL_max(health_width,players_width);
-        float address_budget=health_left-(row.x+62)-12;
-        int host_chars=(int)SDL_strlen(server->host);
-        do {
-            SDL_snprintf(address,sizeof(address),"%.*s:%u",host_chars,server->host,server->port);
-            if(!text_width(s,address,14,scale,true,&address_width)) {ok=false;break;}
-        } while(address_width>address_budget && --host_chars>0);
-        if(!ok)break;
-        const char *detail=strcmp(server->label,server->host)?server->label:"Version unavailable";
-        if(*server->version)SDL_snprintf(detail_text,sizeof(detail_text),"%s %s",
-            *server->game?server->game:"TomeNET",server->version);
-        else SDL_strlcpy(detail_text,detail,sizeof(detail_text));
-        float detail_width;
-        for(;;) {
-            if(!text_width(s,detail_text,11,scale,false,&detail_width)) {ok=false;break;}
-            if(detail_width<=address_budget || !*detail_text)break;
-            size_t n=SDL_strlen(detail_text)-1;
-            while(n && ((unsigned char)detail_text[n]&0xc0)==0x80)--n;
-            detail_text[n]=0;
-        }
-        if(!ok)break;
-        char region_text[160];
-        const char *region=!strcmp(server->host,"europe.tomenet.eu")?"(Europe)":
-            !strcmp(server->host,"na.tomenet.eu")?"(North America)":
-            !strcmp(server->host,"apac.tomenet.eu")?"(Asia-Pacific)":"";
-        if(*server->notes) {
-            SDL_snprintf(region_text,sizeof(region_text),"(%s)",server->notes);
-            region=region_text;
-        }
-        bool show_players=server->metadata_available && server->player_count && *server->players;
-        float main_y=row.y+(row.h-(show_players?64:48))/2;
-        ok=roundbox(r,row,8,scale,selected?(SDL_Color){78,61,18,102}:
-                         hover?(SDL_Color){12,16,13,255}:(SDL_Color){7,11,8,194},false) &&
-           roundbox(r,row,8,scale,selected?(SDL_Color){230,192,79,255}:
-                         hover?(SDL_Color){114,99,58,255}:(SDL_Color){49,53,45,255},true);
-        ok=ok && box(r,(SvLoginRect){row.x+14,main_y+4,36,30},scale,(SDL_Color){58,66,56,255},true) &&
-           text_style(r,s,badge,row.x+29,main_y+13,10,scale,(SDL_Color){217,189,97,255},true) &&
-           text_style(r,s,address,row.x+62,main_y+3,14,scale,(SDL_Color){229,226,213,255},true) &&
-           text(r,s,detail_text,row.x+62,main_y+25,11,scale,(SDL_Color){111,117,110,255}) &&
-           text(r,s,health,health_right-health_width,main_y+3,12,scale,
-                    server->ping_ms>=0?(SDL_Color){74,221,90,255}:muted) &&
-           text(r,s,count_text,health_right-players_width,main_y+25,10,scale,(SDL_Color){119,124,117,255});
-        if(ok && show_players) {
-            char names[sizeof(server->players)+10];float names_width;
-            SDL_snprintf(names,sizeof(names),"Players: %s",server->players);
-            for(;;) {
-                if(!text_width(s,names,10,scale,false,&names_width)) {ok=false;break;}
-                if(names_width<=row.w-127 || !*names)break;
-                size_t n=SDL_strlen(names)-1;
-                while(n && ((unsigned char)names[n]&0xc0)==0x80)--n;
-                names[n]=0;
-            }
-            if(ok)ok=text(r,s,names,row.x+62,main_y+47,10,scale,(SDL_Color){104,174,186,255});
-        }
-        float note_x=row.x+62+address_width+8;
-        if(ok && *region) {
-            ok=text_width(s,region,12,scale,false,&region_width);
-            if(ok && note_x+region_width<=health_left-12)
-                ok=text(r,s,region,note_x,main_y+4,12,scale,muted);
-        }
-        ok=ok && roundbox(r,door,5,scale,door_hover?(SDL_Color){41,34,13,255}:(SDL_Color){11,14,10,235},false) &&
-           roundbox(r,door,5,scale,door_hover?(SDL_Color){211,174,63,255}:
-                            selected?(SDL_Color){169,138,50,255}:(SDL_Color){92,81,46,255},true);
-        SDL_FRect icon={(door.x+3.5f)*scale,(door.y+3.5f)*scale,27*scale,27*scale};
-        ok=ok && SDL_RenderTexture(r,s->doors[door_hover?1:0],NULL,&icon);
-    }
-    if(!SDL_SetRenderClipRect(r,NULL) || !ok)return false;
-
-    }
-    return true;
+    return !selection_ui || server_list(r,s,selection_ui,&selection,endpoint,input,scale);
 }
 
 /* C has its own whole-window composition. Prepare glyphs at the final output
  * metrics: the complete fixed-cell scene is presented 1:1 without steady-state
  * texture scaling. Markers never occupy columns; empty rows retain height. */
-bool sv_login_shell_motd(SDL_Renderer *r,const SvMotd *motd)
+bool sv_login_shell_motd(SDL_Renderer *r,const SvMotd *motd,const SvMotdFrameUi *ui)
 {
     Shell *s=SDL_GetPointerProperty(SDL_GetRendererProperties(r),SHELL_PROPERTY,NULL);
-    if(!s || !SDL_SetRenderDrawColor(r,0,0,0,255) || !SDL_RenderClear(r))return false;
-    if(!motd->columns)return true;
+    SDL_Color background=ui->frame.background;
+    if(!s || !SDL_SetRenderDrawColor(r,background.r,background.g,background.b,background.a) ||
+       !SDL_RenderClear(r))return false;
     /* Canonical default client_color_map, independent of shell D palette. */
     static const SDL_Color colors[]={
         {0,0,0,255},{255,255,255,255},{157,157,157,255},{255,141,0,255},
@@ -847,20 +894,24 @@ bool sv_login_shell_motd(SDL_Renderer *r,const SvMotd *motd)
     int w,h;
     if(!SDL_GetCurrentRenderOutputSize(r,&w,&h))return false;
     float dpi=sv_login_ui_scale(SDL_GetRenderWindow(r));if(dpi<=0)dpi=1;
+    SvLoginRect viewport={ui->inset_x,ui->inset_y,w/dpi-2*ui->inset_x,h/dpi-2*ui->inset_y};
+    float padding=SDL_max(ui->padding,ui->frame.border.a ? 1 : 0);
+    float available_w=w-2*(ui->inset_x+padding)*dpi,available_h=h-2*(ui->inset_y+padding)*dpi;
+    if(available_w<=0 || available_h<=0)return SDL_SetError("Invalid MOTD geometry");
+    if(ui->frame.border.a && !box(r,viewport,dpi,ui->frame.border,true))return false;
+    if(!motd->columns)return true;
     bool animated=false;
     for(size_t row=0;row<SV_MOTD_ROWS;++row)for(size_t col=0;col<motd->length[row];++col) {
         unsigned role=motd->colors[row][col];
         if(role>=16 && (!s->reduced || role==56 || role==57 || role==58 || role==59 || role==61))animated=true;
     }
     uint32_t tick=animated?(uint32_t)(SDL_GetTicks()/100):0;
-    if(s->motd_valid && s->motd_width==w && s->motd_height==h && s->motd_dpi==dpi &&
+    if(s->motd_valid && s->motd_available_w==available_w && s->motd_available_h==available_h && s->motd_dpi==dpi &&
        s->motd_tick==tick && !memcmp(&s->motd,motd,sizeof(*motd))) {
         SDL_FRect dest={(w-s->motd_raster_width)/2.f,(h-s->motd_raster_height)/2.f,
                         (float)s->motd_raster_width,(float)s->motd_raster_height};
         return SDL_RenderTexture(r,s->motd_texture,NULL,&dest);
     }
-    float available_w=w-48*dpi,available_h=h-48*dpi;
-    if(available_w<=0 || available_h<=0)return SDL_SetError("Invalid MOTD geometry");
     /* Search final font metrics rather than assuming integer glyph sizes are
      * a continuous multiple of a base raster. Both axes constrain the fit. */
     float low=.1f,high=available_h;int cell=0,height=0;
@@ -909,7 +960,8 @@ bool sv_login_shell_motd(SDL_Renderer *r,const SvMotd *motd)
     } else ok=false;
     if(ok) {
         SDL_DestroyTexture(s->motd_texture);s->motd_texture=texture;texture=NULL;
-        s->motd=*motd;s->motd_width=w;s->motd_height=h;s->motd_dpi=dpi;s->motd_tick=tick;
+        s->motd=*motd;s->motd_available_w=available_w;s->motd_available_h=available_h;
+        s->motd_dpi=dpi;s->motd_tick=tick;
         s->motd_raster_width=scene->w;s->motd_raster_height=scene->h;s->motd_valid=true;
     }
     SDL_DestroyTexture(texture);SDL_DestroySurface(scene);return ok;
