@@ -1,6 +1,7 @@
 #ifndef SV_UI_OVERVIEW_H
 #define SV_UI_OVERVIEW_H
-#include "ui/hud.h"
+#include "app.h"
+#include "ui/font.h"
 #include "ui/overview-config.h"
 #include "settings/graphics.h"
 typedef struct {

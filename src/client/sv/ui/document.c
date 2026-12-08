@@ -1,6 +1,7 @@
 #include "ui/document.h"
 #include "ui/cursor.h"
-#include "ui/hud.h"
+#include "ui/frame.h"
+#include "ui/kit.h"
 #define CLIENT_SIDE
 #include "../../../common/defines.h"
 #include <stdio.h>
@@ -238,7 +239,7 @@ static bool inspect_panel(SvDocumentViewport *viewport, SDL_Renderer *renderer, 
     SDL_FRect cross_text={cross.x+ui->cross_text_x*scale,cross.y,
         cross.w-ui->cross_text_x*scale,cross.h};
     sv_cursor_interactive(renderer,cross);
-    if(!sv_hud_dialog_frame(renderer,box,scale,header,frame)||
+    if(!sv_ui_dialog_frame(renderer,box,scale,header,frame)||
        !sv_ui_label_top(renderer,font,inset_top(title,style->title_top*scale),"OBJECT INFORMATION",
             ui->title_size,scale,style->title)||
        !sv_ui_label_top(renderer,font,inset_top(cross_text,ui->cross_text_y*scale),"×",
@@ -288,7 +289,7 @@ static bool viewer_panel(SvDocumentViewport *viewport,SDL_Renderer *renderer,SvF
     float step=SDL_max(ch+style->line_gap*scale,style->minimum_line_height*scale);
     DocumentLayout layout=document_layout(view,box,body,scale,style,ui->footer_inset,cw,ch,step);
     if(box.h<=(style->header_height+style->footer_height)*scale || layout.columns<1) return true;
-    if(!sv_hud_surface_with_rim(renderer,box,scale,ui->rim))return false;
+    if(!sv_ui_surface_with_rim(renderer,box,scale,ui->rim))return false;
     float x=layout.text.x, width=layout.text.w, rule_y=body-ui->rule_gap*scale;
     if(!rule(renderer,ui->rule,x,rule_y,x+width,rule_y))return false;
     float title_inset=ui->title_inset*scale;

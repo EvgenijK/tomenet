@@ -2,6 +2,7 @@
 #define SV_GAMEPLAY_DIALOGS_CONFIG_H
 
 #include "ui/frame-config.h"
+#include "ui/kit.h"
 
 typedef struct {
     int width, height, minimum_width, horizontal_margin;

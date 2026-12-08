@@ -112,10 +112,6 @@ struct SvWidgetSettingsConfig;
 bool sv_hud_draw_scene_layered(SvHudPresentation *,SDL_Renderer *,SvFont *,SvAppView,
     SvHudPreferences,float display_scale,uint64_t font_revision,
     SvHudBackground,void *,SvHudForeground,void *,const struct SvWidgetSettingsConfig *);
-/* Existing forged theme for another native primary surface; area is output pixels. */
-bool sv_hud_surface_with_rim(SDL_Renderer *, SDL_FRect area, float output_scale, const SDL_Color rims[3]);
-bool sv_hud_dialog_frame(SDL_Renderer *, SDL_FRect area, float scale, float header_height,
-    const SvDialogFrameUi *);
 /* Inset widget material used by Character and the permanent message feed. */
 bool sv_hud_widget_surface(SDL_Renderer *,SDL_FRect area,float output_scale,const SvHudChromeUi *);
 bool sv_hud_shortcut_draw(SDL_Renderer *, SvFont *, SDL_FRect, float scale, SvHudShortcut,

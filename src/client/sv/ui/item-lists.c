@@ -5,6 +5,7 @@
 #include "session/map-effects.h"
 #include "ui/cursor.h"
 #include "ui/hud.h"
+#include "ui/frame.h"
 #include "ui/message-text.h"
 #include "messages/colours.h"
 #include <stdio.h>
@@ -495,7 +496,7 @@ static bool draw_action_menu(SvItemActionMenu *menu, SvApp *app, SDL_Renderer *r
     SDL_FRect title = menu_row(menu, -1);
     title.x += 7*scale;
     title.w -= 14*scale;
-    if (!sv_hud_surface_with_rim(renderer, menu->bounds, scale, ui->frame.rims) ||
+    if (!sv_ui_surface_with_rim(renderer, menu->bounds, scale, ui->frame.rims) ||
         !sv_item_list_name(app, renderer, font, item, item->name, title, ui->name_size, scale)) return false;
     for (int i = 0; i < menu->visible; ++i) {
         int choice = menu->choices[menu->first + i];
@@ -695,7 +696,7 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
     backdrop.a = (Uint8)density->dim_opacity;
     if (!SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND) ||
         !sv_ui_fill(renderer, (SDL_FRect){0, 0, width, height}, backdrop) ||
-        !sv_hud_dialog_frame(renderer, panel, scale, header, &ui->frame) ||
+        !sv_ui_dialog_frame(renderer, panel, scale, header, &ui->frame) ||
         !text(renderer, font, title, heading.x, heading, density->title_size, scale, ui->title) ||
         !list_header_button(renderer, font, lists->close, "×", scale, mouse, ui) ||
         (lists->back.w && !list_header_button(renderer, font, lists->back, "‹", scale, mouse, ui)))
@@ -1145,7 +1146,7 @@ static bool item_dialog_frame(SDL_Renderer *renderer, SDL_FRect panel, int width
 {
     return SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND) &&
         sv_ui_fill(renderer, (SDL_FRect){0,0,width,height}, ui->backdrop) &&
-        sv_hud_dialog_frame(renderer, panel, scale, header, &ui->frame);
+        sv_ui_dialog_frame(renderer, panel, scale, header, &ui->frame);
 }
 
 static bool item_dialog_footer(SDL_Renderer *renderer, SDL_FRect footer, float scale,

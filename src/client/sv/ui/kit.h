@@ -17,6 +17,13 @@ typedef struct {
     bool enabled;
 } SvUiControl;
 
+/* Controls are in focus order with unique IDs. Hits use half-open output
+ * bounds and, like keyboard activation, skip disabled controls. A focus-only
+ * stop can have empty bounds. */
+const SvUiControl *sv_ui_control_at(const SvUiControl *, size_t count, SDL_FPoint point);
+bool sv_ui_control_enabled(const SvUiControl *, size_t count, int id);
+int sv_ui_control_step(const SvUiControl *, size_t count, int focus, bool backwards);
+
 bool sv_ui_fill(SDL_Renderer *, SDL_FRect, SDL_Color);
 bool sv_ui_outline(SDL_Renderer *, SDL_FRect, SDL_Color);
 bool sv_ui_box(SDL_Renderer *, SDL_FRect, SDL_Color background, SDL_Color border);

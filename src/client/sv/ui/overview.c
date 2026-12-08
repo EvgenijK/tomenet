@@ -1,4 +1,5 @@
 #include "ui/overview.h"
+#include "ui/frame.h"
 #include "input/map-interaction.h"
 #include "login/ui/scale.h"
 #include <math.h>
@@ -97,10 +98,40 @@ void sv_overview_ui_invalidate_layout(SvOverviewUi *ui)
 }
 const SvOverviewLayout *sv_overview_ui_layout(const SvOverviewUi *ui){return ui?&ui->layout:NULL;}
 static bool inside(SDL_FRect b,float x,float y){return x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;}
+static bool input_suspended(const SvAppView *view)
+{
+    return view->paused || view->request.pending || view->quantity_active || view->quantity_completed ||
+        view->temporary.store_open || view->temporary.document_open || view->temporary.sell_pending;
+}
+
+enum { OVERVIEW_CONTROL_COUNT = 4 };
+
+static void overview_controls(const SvOverviewUi *ui, bool pending, bool suspended,
+    SvUiControl controls[OVERVIEW_CONTROL_COUNT])
+{
+    /* The map is a keyboard focus stop. Its cell hits are handled separately. */
+    controls[0] = (SvUiControl){.id=SV_OVERVIEW_FOCUS_MAP, .enabled=!suspended};
+    for (size_t i = 0; i < SDL_arraysize(ui->config->modes); ++i) {
+        SvOverviewFocus id = ui->config->modes[i];
+        SDL_FRect bounds = id == SV_OVERVIEW_FOCUS_LOCAL ? ui->layout.local : ui->layout.world;
+        controls[i+1] = (SvUiControl){.id=id, .bounds=bounds, .enabled=!suspended&&!pending};
+    }
+    controls[OVERVIEW_CONTROL_COUNT-1] = (SvUiControl){
+        .id=SV_OVERVIEW_FOCUS_CLOSE, .bounds=ui->layout.close, .enabled=!suspended
+    };
+}
+
 static void action(SvOverviewUi *ui,SvApp *app,uint64_t generation,SvMapAction kind,int x,int y)
 {
     SvResult result=sv_app_map_action(app,generation,kind,x,y);
     ui->hint_until=result==SV_BUSY?SDL_GetTicks()+1200:0;
+}
+
+static void activate_control(SvOverviewUi *ui, SvApp *app, uint64_t generation, int id)
+{
+    SvMapAction kind = id == SV_OVERVIEW_FOCUS_LOCAL ? SV_MAP_OPEN_LOCAL :
+        id == SV_OVERVIEW_FOCUS_WORLD ? SV_MAP_OPEN_WORLD : SV_MAP_CLOSE;
+    action(ui, app, generation, kind, 0, 0);
 }
 static bool pointer_cell(const SvOverviewView *map,int x,int y)
 {
@@ -140,20 +171,23 @@ static bool glyph(SvOverviewGlyphs *ui,SDL_Renderer *r,SvFont *font,SvGraphics *
     return SDL_SetTextureColorMod(ui->glyphs[slot],colour.r,colour.g,colour.b)&&
         SDL_RenderTexture(r,ui->glyphs[slot],NULL,&rect);
 }
-static bool button(SvOverviewUi *ui,SDL_Renderer *r,SvFont *font,SDL_FRect b,
-    const char *label,bool selected,SvOverviewFocus focus,float scale,bool enabled)
+static bool button(const SvOverviewUi *ui, SDL_Renderer *r, SvFont *font, SvUiControl control,
+    unsigned mode, float scale, bool hover)
 {
-    float x,y,density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(r));
-    SDL_GetMouseState(&x,&y);
-    bool hover=enabled && SDL_GetMouseFocus()==SDL_GetRenderWindow(r) && inside(b,x*density,y*density);
+    bool close = control.id == SV_OVERVIEW_FOCUS_CLOSE;
+    bool local = control.id == SV_OVERVIEW_FOCUS_LOCAL;
+    const char *label = close ? "x" : local ? "Local" : "World";
+    bool selected = !close && (local ? mode == 0 : mode == 1);
+    bool focused = (int)ui->focus == control.id;
+    SDL_FRect b = control.bounds;
     const SvOverviewUiConfig *c = ui->config;
     SvUiStyle paint = selected ? c->selected : c->button;
     /* A focused overview control keeps its border while pointer hover can
      * still change the fill. The chosen map mode is independent of both. */
     if (hover) paint.keyboard_focus.background = paint.hover.background;
-    if (ui->focus == focus) paint.disabled.border = paint.keyboard_focus.border;
+    if (focused) paint.disabled.border = paint.keyboard_focus.border;
     SDL_Color ink;
-    return sv_ui_control_draw(r,(SvUiControl){focus,b,enabled},&paint,hover,ui->focus==focus,&ink)&&
+    return sv_ui_control_draw(r,control,&paint,hover,focused,&ink)&&
         clipped_text(r,font,b,b.x+c->button_inset*scale,b.y+c->button_top*scale,c->button_size,scale,label,ink);
 }
 static bool geometry(SvOverviewUi *ui,int width,int height,float s,const SvOverviewView *v,
@@ -226,8 +260,7 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
         ui->generation=view.generation;ui->epoch=interaction.epoch;ui->open=true;
     }
     const SvOverview *map=sv_app_overview(app);const SvOverviewView *v=sv_overview_view(map);
-    bool suspended=view.paused||view.request.pending||view.quantity_active||view.quantity_completed||
-        view.temporary.store_open||view.temporary.document_open||view.temporary.sell_pending;
+    bool suspended=input_suspended(&view);
     if(ui->suspended&&!suspended)ui->entered_ns=SDL_GetTicksNS();
     ui->suspended=suspended;
     ui->viewport=!interaction.pending && interaction.mode==0 && (!v || !v->open);
@@ -250,17 +283,27 @@ bool sv_overview_ui_draw(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,SvFont *fon
     scale=l->scale;
     SDL_FRect header={l->window.x,l->window.y,l->window.w,c->header_height*scale};
     SDL_BlendMode old;SDL_GetRenderDrawBlendMode(r,&old);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
-    bool enabled=!suspended&&!interaction.pending;
+    SvUiControl controls[OVERVIEW_CONTROL_COUNT];
+    overview_controls(ui, interaction.pending, suspended, controls);
+    SDL_Window *window = SDL_GetRenderWindow(r);
+    const SvUiControl *hovered = NULL;
+    if (SDL_GetMouseFocus() == window) {
+        SDL_FPoint point;
+        SDL_GetMouseState(&point.x, &point.y);
+        float density = SDL_GetWindowPixelDensity(window);
+        point.x *= density;
+        point.y *= density;
+        hovered = sv_ui_control_at(controls, SDL_arraysize(controls), point);
+    }
     bool ok=sv_ui_fill(r,(SDL_FRect){0,0,width,height},c->backdrop)&&
-        sv_hud_surface_with_rim(r,l->window,scale,c->rims)&&
+        sv_ui_surface_with_rim(r,l->window,scale,c->rims)&&
         sv_ui_outline(r,l->window,c->border)&&sv_ui_fill(r,header,c->header)&&
         clipped_text(r,font,(SDL_FRect){header.x,header.y,header.w-l->close.w,header.h},
             header.x+c->title_inset*scale,header.y+c->title_top*scale,c->title_size,scale,
-            presentation.world?"WILDERNESS MAP":"LOCAL MINI-MAP",c->title)&&
-        button(ui,r,font,l->close,"x",false,SV_OVERVIEW_FOCUS_CLOSE,scale,enabled)&&
-        button(ui,r,font,l->local,"Local",interaction.mode==0,SV_OVERVIEW_FOCUS_LOCAL,scale,enabled)&&
-        button(ui,r,font,l->world,"World",interaction.mode==1,SV_OVERVIEW_FOCUS_WORLD,scale,enabled)&&
-        fill(r,l->body,(SDL_Color){0,0,0,255});
+            presentation.world?"WILDERNESS MAP":"LOCAL MINI-MAP",c->title);
+    for (size_t i = 1; ok && i < SDL_arraysize(controls); ++i)
+        ok = button(ui, r, font, controls[i], interaction.mode, scale, hovered == &controls[i]);
+    ok = ok && fill(r,l->body,(SDL_Color){0,0,0,255});
     /* Session/local feedback belongs to this surface while it is open. Reserve
      * its own band so a notice cannot overlap the title, controls or map. */
     if(ok&&view.notice[0]){
@@ -363,26 +406,25 @@ bool sv_overview_ui_event(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,const SDL_
 {
     if(!ui||!ui->open)return false;SvAppView v=sv_app_view(app);
     if(!v.map_interaction.overview||v.generation!=ui->generation||v.map_interaction.epoch!=ui->epoch)return false;
-    if(v.paused||v.request.pending||v.quantity_active||v.quantity_completed||
-       v.temporary.store_open||v.temporary.document_open||v.temporary.sell_pending){ui->suspended=true;return false;}
+    if(input_suspended(&v)){ui->suspended=true;return false;}
     if(ui->suspended){ui->entered_ns=SDL_GetTicksNS();ui->suspended=false;ui->hover=false;}
     bool pointer=event->type==SDL_EVENT_MOUSE_MOTION||event->type==SDL_EVENT_MOUSE_BUTTON_DOWN||event->type==SDL_EVENT_MOUSE_BUTTON_UP||event->type==SDL_EVENT_MOUSE_WHEEL;
     if((pointer||event->type==SDL_EVENT_KEY_DOWN)&&event->common.timestamp&&event->common.timestamp<ui->entered_ns)return true;
     if(event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE||event->type==SDL_EVENT_WINDOW_FOCUS_LOST){ui->hover=false;return false;}
     if(event->type==SDL_EVENT_KEY_DOWN&&event->key.repeat&&
        (event->key.key==SDLK_TAB||event->key.key==SDLK_RETURN||event->key.key==SDLK_KP_ENTER))return true;
+    SvUiControl controls[OVERVIEW_CONTROL_COUNT];
+    overview_controls(ui, v.map_interaction.pending, false, controls);
     if(event->type==SDL_EVENT_KEY_DOWN&&event->key.key==SDLK_TAB){
-        const SvOverviewFocus order[]={SV_OVERVIEW_FOCUS_MAP,ui->config->modes[0],
-            ui->config->modes[1],SV_OVERVIEW_FOCUS_CLOSE};
-        size_t index=0;
-        while(index+1<SDL_arraysize(order)&&order[index]!=ui->focus) ++index;
-        ui->focus=order[(index+((event->key.mod&SDL_KMOD_SHIFT)?3:1))%SDL_arraysize(order)];
+        ui->focus=sv_ui_control_step(controls, SDL_arraysize(controls), ui->focus,
+            (event->key.mod&SDL_KMOD_SHIFT)!=0);
         return true;
     }
     if(event->type==SDL_EVENT_KEY_DOWN&&(event->key.key==SDLK_RETURN||event->key.key==SDLK_KP_ENTER)&&ui->focus!=SV_OVERVIEW_FOCUS_MAP){
-        SvMapAction a=ui->focus==SV_OVERVIEW_FOCUS_LOCAL?SV_MAP_OPEN_LOCAL:
-            ui->focus==SV_OVERVIEW_FOCUS_WORLD?SV_MAP_OPEN_WORLD:SV_MAP_CLOSE;
-        action(ui,app,v.generation,a,0,0);return true;}
+        if (sv_ui_control_enabled(controls, SDL_arraysize(controls), ui->focus))
+            activate_control(ui, app, v.generation, ui->focus);
+        return true;
+    }
     if(!pointer)return false;
     if(!ui->layout_valid)return true;
     if(event->type==SDL_EVENT_MOUSE_WHEEL)return true;
@@ -400,18 +442,17 @@ bool sv_overview_ui_event(SvOverviewUi *ui,SvApp *app,SDL_Renderer *r,const SDL_
         action(ui,app,v.generation,SV_MAP_CLOSE,0,0);return true;
     }
     if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event->button.button==SDL_BUTTON_LEFT){
-        SvMapAction a;bool dispatch=true;
-        if(inside(ui->layout.close,x,y)){a=SV_MAP_CLOSE;ui->focus=SV_OVERVIEW_FOCUS_CLOSE;}
-        else if(inside(ui->layout.local,x,y)){a=SV_MAP_OPEN_LOCAL;ui->focus=SV_OVERVIEW_FOCUS_LOCAL;}
-        else if(inside(ui->layout.world,x,y)){a=SV_MAP_OPEN_WORLD;ui->focus=SV_OVERVIEW_FOCUS_WORLD;}
+        const SvUiControl *control=sv_ui_control_at(controls,SDL_arraysize(controls),(SDL_FPoint){x,y});
+        if(control){
+            ui->focus=control->id;
+            activate_control(ui,app,v.generation,control->id);
+        }
         else if(!ui->viewport&&map&&map->ready&&inside(ui->layout.cells,x,y)){
             int sx=(x-ui->layout.cells.x)/ui->layout.cell_width;
             int sy=(y-ui->layout.cells.y)/ui->layout.cell_height;
             if(pointer_cell(map,sx,sy)){
                 ui->focus=SV_OVERVIEW_FOCUS_MAP;action(ui,app,v.generation,SV_MAP_SELECT_CELL,sx,sy);
             }
-            dispatch=false;
-        }else dispatch=false;
-        if(dispatch)action(ui,app,v.generation,a,0,0);
+        }
     }return true;
 }

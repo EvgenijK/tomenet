@@ -1,5 +1,5 @@
 #include "ui/widget-settings.h"
-#include "ui/hud.h"
+#include "ui/frame.h"
 
 void sv_widget_settings_reset(SvWidgetSettingsUi *ui)
 {
@@ -46,6 +46,15 @@ static unsigned changed(const SvWidgetSettingsUi *ui)
     return ui->opening ^ ui->draft;
 }
 
+static void update_control_availability(SvWidgetSettingsUi *ui)
+{
+    bool can_save = ui->layer != SV_WIDGET_SETTINGS_PANEL || changed(ui);
+    for (size_t i = 0; i < ui->layout.count; ++i) {
+        SvUiControl *control = &ui->layout.controls[i];
+        control->enabled = can_save || control->id != SV_WIDGET_UI_SAVE;
+    }
+}
+
 static void save_panel(SvWidgetSettingsUi *ui,unsigned *committed,const SvFilePath *target)
 {
     if (!changed(ui)) return;
@@ -80,6 +89,7 @@ static void activate(SvWidgetSettingsUi *ui,unsigned *committed,const SvFilePath
     case SV_WIDGET_SETTINGS_PANEL:
         if (control<SV_WIDGET_UI_SAVE) {
             ui->draft^=1u<<control;
+            update_control_availability(ui);
             if (ui->file_opening_valid) ui->status=NULL;
         } else if (control==SV_WIDGET_UI_SAVE) {
             save_panel(ui,committed,target);
@@ -99,88 +109,10 @@ static void activate(SvWidgetSettingsUi *ui,unsigned *committed,const SvFilePath
     }
 }
 
-static bool enabled(const SvWidgetSettingsUi *ui, int id)
-{
-    return ui->layer != SV_WIDGET_SETTINGS_PANEL || id != SV_WIDGET_UI_SAVE || changed(ui);
-}
-
-static int pointed_control(const SvWidgetSettingsUi *ui)
-{
-    if (!ui->pointer_valid || !ui->layout_valid) return -1;
-    for (size_t i = 0; i < ui->layout.count; ++i) {
-        const SvUiControl *control = &ui->layout.controls[i];
-        if (enabled(ui, control->id) && SDL_PointInRectFloat(&ui->pointer, &control->bounds))
-            return control->id;
-    }
-    return -1;
-}
-
 static const SvWidgetUiFooter *layer_footer(const SvWidgetSettingsConfig *config,
     SvWidgetSettingsLayer layer)
 {
     return layer == SV_WIDGET_SETTINGS_PANEL ? &config->panel.footer : &config->unsaved.footer;
-}
-
-static void move_focus(SvWidgetSettingsUi *ui, const SvWidgetSettingsConfig *config, int step)
-{
-    int order[SV_WIDGET_COUNT + 3], count = 0;
-    if (ui->layer == SV_WIDGET_SETTINGS_MENU) {
-        order[count++] = SV_WIDGET_UI_SETTING;
-    } else {
-        if (ui->layer == SV_WIDGET_SETTINGS_PANEL) {
-            for (size_t i = 0; i < SV_WIDGET_COUNT; ++i) order[count++] = config->panel.rows[i];
-        }
-        const SvWidgetUiFooter *footer = layer_footer(config, ui->layer);
-        for (int i = 0; i < footer->count; ++i) order[count++] = footer->buttons[i].id;
-    }
-    order[count++] = SV_WIDGET_UI_CLOSE;
-    int index = 0;
-    while (index < count && order[index] != ui->focus) ++index;
-    do {
-        index = (index + step + count) % count;
-    } while (!enabled(ui, order[index]));
-    ui->focus = order[index];
-}
-
-void sv_widget_settings_event(SvWidgetSettingsUi *ui, unsigned *committed,
-    const SvFilePath *target, const SvWidgetSettingsConfig *config, const SDL_Event *event)
-{
-    if (!sv_widget_settings_active(ui)) return;
-    if (event->type == SDL_EVENT_MOUSE_MOTION) {
-        ui->pointer = (SDL_FPoint){event->motion.x, event->motion.y};
-        ui->pointer_valid = true;
-        return;
-    }
-    if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
-        ui->pointer = (SDL_FPoint){event->button.x, event->button.y};
-        ui->pointer_valid = true;
-        if (!ui->layout_valid) return;
-        if (!SDL_PointInRectFloat(&ui->pointer, &ui->layout.frame)) {
-            if (ui->layer == SV_WIDGET_SETTINGS_PANEL && !changed(ui)) sv_widget_settings_reset(ui);
-            else activate(ui, committed, target, SV_WIDGET_UI_CLOSE);
-            return;
-        }
-        int control = pointed_control(ui);
-        if (event->button.button == SDL_BUTTON_LEFT && control >= 0) {
-            ui->focus = control;
-            activate(ui, committed, target, control);
-        }
-        return;
-    }
-    if (event->type != SDL_EVENT_KEY_DOWN) return;
-    SDL_Keycode key = event->key.key;
-    SDL_Keymod mod = event->key.mod;
-    if (mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) return;
-    if (key == SDLK_TAB || key == SDLK_UP || key == SDLK_DOWN || key == SDLK_LEFT || key == SDLK_RIGHT) {
-        int step = (key == SDLK_UP || key == SDLK_LEFT || (key == SDLK_TAB && (mod & SDL_KMOD_SHIFT))) ? -1 : 1;
-        move_focus(ui, config, step);
-    } else if (!event->key.repeat) {
-        if (key == SDLK_ESCAPE) activate(ui, committed, target, SV_WIDGET_UI_CLOSE);
-        else if ((key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE) && enabled(ui, ui->focus))
-            activate(ui, committed, target, ui->focus);
-        else if (ui->layer == SV_WIDGET_SETTINGS_MENU && key == SDLK_E)
-            activate(ui, committed, target, SV_WIDGET_UI_SETTING);
-    }
 }
 
 static SDL_FRect area(SDL_FRect parent, SDL_FRect logical, float scale)
@@ -205,7 +137,7 @@ static void add_control(SvWidgetSettingsUi *ui, int id, SDL_FRect logical, float
 {
     SvWidgetSettingsLayout *layout = &ui->layout;
     layout->controls[layout->count++] = (SvUiControl){
-        .id = id, .bounds = area(layout->frame, logical, scale), .enabled = enabled(ui, id)
+        .id = id, .bounds = area(layout->frame, logical, scale), .enabled = true
     };
 }
 
@@ -239,6 +171,52 @@ static void layout_controls(SvWidgetSettingsUi *ui, const SvWidgetSettingsConfig
             (SDL_FRect){x, footer_top(ui, config), footer->buttons[i].width, footer->height}, scale);
         x += footer->buttons[i].width + footer->gap;
     }
+    update_control_availability(ui);
+}
+
+void sv_widget_settings_event(SvWidgetSettingsUi *ui, unsigned *committed,
+    const SvFilePath *target, const SvWidgetSettingsConfig *config, const SDL_Event *event)
+{
+    if (!sv_widget_settings_active(ui)) return;
+    SvWidgetSettingsLayout *layout = &ui->layout;
+    if (event->type == SDL_EVENT_MOUSE_MOTION) {
+        ui->pointer = (SDL_FPoint){event->motion.x, event->motion.y};
+        ui->pointer_valid = true;
+        return;
+    }
+    if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+        ui->pointer = (SDL_FPoint){event->button.x, event->button.y};
+        ui->pointer_valid = true;
+        if (!ui->layout_valid) return;
+        if (!SDL_PointInRectFloat(&ui->pointer, &layout->frame)) {
+            if (ui->layer == SV_WIDGET_SETTINGS_PANEL && !changed(ui)) sv_widget_settings_reset(ui);
+            else activate(ui, committed, target, SV_WIDGET_UI_CLOSE);
+            return;
+        }
+        const SvUiControl *control = sv_ui_control_at(layout->controls, layout->count, ui->pointer);
+        if (event->button.button == SDL_BUTTON_LEFT && control) {
+            ui->focus = control->id;
+            activate(ui, committed, target, control->id);
+        }
+        return;
+    }
+    if (event->type != SDL_EVENT_KEY_DOWN) return;
+    SDL_Keycode key = event->key.key;
+    SDL_Keymod mod = event->key.mod;
+    if (mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) return;
+    /* Keyboard input can arrive before the first frame of a new layer. */
+    if (!ui->layout_valid) layout_controls(ui, config, (SDL_FRect){0}, 0);
+    if (key == SDLK_TAB || key == SDLK_UP || key == SDLK_DOWN || key == SDLK_LEFT || key == SDLK_RIGHT) {
+        bool backwards = key == SDLK_UP || key == SDLK_LEFT || (key == SDLK_TAB && (mod & SDL_KMOD_SHIFT));
+        ui->focus = sv_ui_control_step(layout->controls, layout->count, ui->focus, backwards);
+    } else if (!event->key.repeat) {
+        if (key == SDLK_ESCAPE) activate(ui, committed, target, SV_WIDGET_UI_CLOSE);
+        else if ((key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE) &&
+            sv_ui_control_enabled(layout->controls, layout->count, ui->focus))
+            activate(ui, committed, target, ui->focus);
+        else if (ui->layer == SV_WIDGET_SETTINGS_MENU && key == SDLK_E)
+            activate(ui, committed, target, SV_WIDGET_UI_SETTING);
+    }
 }
 
 static const char *button_label(int id)
@@ -254,10 +232,10 @@ static const char *button_label(int id)
 }
 
 static bool draw_control(const SvWidgetSettingsUi *ui, const SvWidgetSettingsConfig *config,
-    SDL_Renderer *renderer, SvFont *font, SvUiControl control, int hover, float scale)
+    SDL_Renderer *renderer, SvFont *font, SvUiControl control, bool hovered, float scale)
 {
     SDL_Color text;
-    bool focused = control.id == ui->focus, hovered = control.id == hover;
+    bool focused = control.id == ui->focus;
     if (control.id < SV_WIDGET_COUNT) {
         bool on = (ui->draft & (1u << control.id)) != 0;
         SvUiPaint paint = on ? config->toggle_on : config->toggle_off;
@@ -298,7 +276,7 @@ static bool draw_frame(const SvWidgetSettingsUi *ui, const SvWidgetSettingsConfi
     SDL_FRect frame = ui->layout.frame;
     float w = config->width, h = config->header_height;
     bool painted = ui->layer == SV_WIDGET_SETTINGS_DIRTY
-        ? sv_hud_dialog_frame(renderer, frame, scale, h*scale, &config->dialogs.frame)
+        ? sv_ui_dialog_frame(renderer, frame, scale, h*scale, &config->dialogs.frame)
         : sv_ui_box(renderer, frame, config->frame, config->border) &&
         sv_ui_fill(renderer, area(frame, (SDL_FRect){1, 1, w-2, h-2}, scale), config->header) &&
         sv_ui_fill(renderer, area(frame, (SDL_FRect){1, h-1, w-2, 1}, scale), config->border);
@@ -361,12 +339,13 @@ bool sv_widget_settings_draw(SvWidgetSettingsUi *ui, const SvWidgetSettingsConfi
     float w = config->width * scale, h = logical_height * scale;
     layout_controls(ui, config, (SDL_FRect){(width-w)/2, (height-h)/2, w, h}, scale);
     ui->layout_valid = true;
-    int hover = pointed_control(ui);
+    const SvUiControl *hover = ui->pointer_valid
+        ? sv_ui_control_at(ui->layout.controls, ui->layout.count, ui->pointer) : NULL;
     bool ok = backdrop(renderer, (SDL_FRect){0, 0, width, height}, config->backdrop, opacity) &&
         draw_frame(ui, config, renderer, font, title, scale) &&
         draw_content(ui, config, renderer, font, scale);
     for (size_t i = 0; ok && i < ui->layout.count; ++i)
-        ok = draw_control(ui, config, renderer, font, ui->layout.controls[i], hover, scale);
+        ok = draw_control(ui, config, renderer, font, ui->layout.controls[i], hover == &ui->layout.controls[i], scale);
     if (!ok) sv_widget_settings_invalidate_layout(ui);
     return ok;
 }

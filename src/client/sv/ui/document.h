@@ -3,7 +3,7 @@
 #include "app.h"
 #include "ui/font.h"
 #include "ui/document-config.h"
-#include "ui/gameplay-dialogs-config.h"
+#include "ui/frame-config.h"
 
 typedef struct {
     uint64_t generation, sequence, page_revision, entered_ns, preserve_for_page;

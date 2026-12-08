@@ -2,6 +2,7 @@
 #define SV_ITEM_UI_CONFIG_H
 
 #include "ui/frame-config.h"
+#include "ui/kit.h"
 #include "session/items.h"
 
 typedef struct {

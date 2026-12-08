@@ -1,6 +1,37 @@
 #include "ui/kit.h"
 #include "ui/cursor.h"
 
+const SvUiControl *sv_ui_control_at(const SvUiControl *controls, size_t count, SDL_FPoint point)
+{
+    for (size_t i = 0; i < count; ++i) {
+        SDL_FRect bounds = controls[i].bounds;
+        if (controls[i].enabled && point.x >= bounds.x && point.x < bounds.x + bounds.w &&
+            point.y >= bounds.y && point.y < bounds.y + bounds.h)
+            return &controls[i];
+    }
+    return NULL;
+}
+
+bool sv_ui_control_enabled(const SvUiControl *controls, size_t count, int id)
+{
+    for (size_t i = 0; i < count; ++i) {
+        if (controls[i].id == id) return controls[i].enabled;
+    }
+    return false;
+}
+
+int sv_ui_control_step(const SvUiControl *controls, size_t count, int focus, bool backwards)
+{
+    size_t index = 0;
+    while (index < count && controls[index].id != focus) ++index;
+    for (size_t i = 0; i < count; ++i) {
+        if (backwards) index = index == 0 ? count - 1 : index - 1;
+        else index = index + 1 < count ? index + 1 : 0;
+        if (controls[index].enabled) return controls[index].id;
+    }
+    return focus;
+}
+
 static bool colour(SDL_Renderer *renderer, SDL_Color value)
 {
     return SDL_SetRenderDrawColor(renderer, value.r, value.g, value.b, value.a);

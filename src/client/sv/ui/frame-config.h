@@ -1,7 +1,7 @@
 #ifndef SV_FRAME_CONFIG_H
 #define SV_FRAME_CONFIG_H
 
-#include "ui/kit.h"
+#include <SDL3/SDL_pixels.h>
 
 typedef struct {
     SDL_Color rims[3], body, rule, border;

@@ -2,6 +2,8 @@
 #include "ui/widget-settings-config.h"
 #include "ui/cursor.h"
 #include "ui/document.h"
+#include "ui/frame.h"
+#include "ui/raster-colour.h"
 #define CLIENT_SIDE
 #include "../../../common/defines.h"
 #include "ui/message-text.h"
@@ -467,86 +469,8 @@ static bool rim(SDL_Renderer *r,float s,float x,float y,float w,float h,SDL_Colo
 { SDL_FRect b={x*s,y*s,w*s,h*s};return SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)&&SDL_RenderRect(r,&b); }
 static bool line(SDL_Renderer *r,float s,float x,float y,float x2,float y2,SDL_Color c)
 { return SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a)&&SDL_RenderLine(r,x*s,y*s,x2*s,y2*s); }
-/* CSS colour compositing uses sRGB values, as the prototype's gradients do. */
-typedef struct { float r,g,b; } HudRgb;
-typedef struct { float at; SDL_Color colour; } HudStop;
-static HudRgb rgb(SDL_Color c) { return (HudRgb){c.r,c.g,c.b}; }
-static HudRgb over(HudRgb b,SDL_Color c,float opacity)
-{ float a=c.a/255.f*opacity;return (HudRgb){b.r+(c.r-b.r)*a,b.g+(c.g-b.g)*a,b.b+(c.b-b.b)*a}; }
-static SDL_Color colour_mix(SDL_Color a,SDL_Color b,float t)
-{ return (SDL_Color){a.r+(b.r-a.r)*t,a.g+(b.g-a.g)*t,a.b+(b.b-a.b)*t,a.a+(b.a-a.a)*t}; }
-static SDL_Color gradient(const HudStop *stops,size_t n,float t)
-{
-    if(t<=stops[0].at)return stops[0].colour;
-    for(size_t i=1;i<n;++i)if(t<=stops[i].at)return colour_mix(stops[i-1].colour,stops[i].colour,(t-stops[i-1].at)/(stops[i].at-stops[i-1].at));
-    return stops[n-1].colour;
-}
-static float css_angle(float x,float y,float w,float h,float degrees)
-{ float a=degrees*.01745329252f,dx=SDL_sinf(a),dy=-SDL_cosf(a);return .5f+((x-w*.5f)*dx+(y-h*.5f)*dy)/(SDL_fabsf(w*dx)+SDL_fabsf(h*dy)); }
-static HudRgb forged_pixel(float x,float y,float w,float h)
-{
-    static const HudStop base[]={{0,{36,41,37,255}},{.42,{23,28,25,255}},{1,{12,16,14,255}}};
-    static const HudStop slope[]={{0,{211,222,216,18}},{.18,{211,222,216,0}},{.44,{0,0,0,46}},{.66,{0,0,0,0}},{1,{185,198,192,13}}};
-    static const HudStop seams[]={{0,{0,0,0,0}},{.11,{0,0,0,0}},{.114,{220,229,224,15}},{.119,{220,229,224,0}},{.39,{0,0,0,0}},{.395,{0,0,0,41}},{.402,{0,0,0,0}},{.74,{0,0,0,0}},{.744,{204,214,209,11}},{.75,{204,214,209,0}},{1,{0,0,0,0}}};
-    HudRgb c=rgb(gradient(base,3,y/h));c=over(c,gradient(slope,5,css_angle(x,y,w,h,107)),1);c=over(c,gradient(seams,11,css_angle(x,y,w,h,91)),1);
-    float a=96*.01745329252f,projection=x*SDL_sinf(a)-y*SDL_cosf(a);float stripe=SDL_fmodf(projection,17);
-    if(stripe<1)c=over(c,(SDL_Color){220,228,224,5},1);else if(stripe>=8&&stripe<9)c=over(c,(SDL_Color){0,0,0,6},1);
-    /* Back-to-front order of the five --forged-surface radial gradients. */
-    static const struct{float cx,cy,rx,ry;SDL_Color middle,edge;float middle_at;} spot[]={
-        {.57,.46,31,22,{182,193,188,17},{182,193,188,0},0},
-        {.74,.87,74,38,{0,0,0,64},{0,0,0,0},0},
-        {.36,.71,43,29,{158,171,164,23},{158,171,164,0},0},
-        {.84,.28,68,42,{0,0,0,71},{42,48,45,15},.52},
-        {.13,.16,54,31,{178,190,184,27},{65,73,69,11},.42}};
-    for(size_t i=0;i<SDL_arraysize(spot);++i){float dx=(x-w*spot[i].cx)/spot[i].rx,dy=(y-h*spot[i].cy)/spot[i].ry,t=SDL_sqrtf(dx*dx+dy*dy);
-        float end=i==0?.73f:i==1?.76f:i==2?.71f:i==3?.76f:.72f;
-        if(t<end){SDL_Color k;if(spot[i].middle_at&&t<spot[i].middle_at)k=colour_mix(spot[i].middle,spot[i].edge,t/spot[i].middle_at);else {float start=spot[i].middle_at;SDL_Color from=start?spot[i].edge:spot[i].middle;SDL_Color transparent=from;transparent.a=0;k=colour_mix(from,transparent,(t-start)/(end-start));}c=over(c,k,1);}}
-    /* inset 0 0 27px black, and the left iron edge's broad pale reflection. */
-    float d=SDL_min(SDL_min(x,w-x),SDL_min(y,h-y));float shade=.65f*SDL_expf(-d*d/(2*13.5f*13.5f));
-    c=over(c,(SDL_Color){0,0,0,255},shade);c=over(c,(SDL_Color){195,207,200,14},SDL_expf(-x*x/(2*35.f*35.f)));
-    return c;
-}
-typedef struct {int width,height;float scale;SDL_Texture *texture;} HudRaster;
-typedef struct {HudRaster raster[24];unsigned next;} HudRasterCache;
 static void SDLCALL raster_cache_free(void *userdata,void *value)
 { (void)userdata;SDL_free(value); /* SDL_Renderer owns and destroys the cached textures. */ }
-static SDL_Texture *forged_texture(SDL_Renderer *r,int width,int height,float scale)
-{
-    SDL_PropertiesID properties=SDL_GetRendererProperties(r);const char *key="sv.hud.forged-raster-cache";
-    HudRasterCache *cache=SDL_GetPointerProperty(properties,key,NULL);
-    if(!cache){cache=SDL_calloc(1,sizeof(*cache));if(!cache)return NULL;if(!SDL_SetPointerPropertyWithCleanup(properties,key,cache,raster_cache_free,NULL))return NULL;}
-    for(size_t i=0;i<SDL_arraysize(cache->raster);++i){HudRaster *item=&cache->raster[i];if(item->texture&&item->width==width&&item->height==height&&item->scale==scale)return item->texture;}
-    SDL_Surface *surface=SDL_CreateSurface(width,height,SDL_PIXELFORMAT_RGBA32);if(!surface)return NULL;
-    for(int y=0;y<height;++y){unsigned char *pixel=(unsigned char *)surface->pixels+y*surface->pitch;for(int x=0;x<width;++x){HudRgb c=forged_pixel((x+.5f)/scale,(y+.5f)/scale,width/scale,height/scale);pixel[x*4]=(unsigned char)SDL_clamp(c.r,0,255);pixel[x*4+1]=(unsigned char)SDL_clamp(c.g,0,255);pixel[x*4+2]=(unsigned char)SDL_clamp(c.b,0,255);pixel[x*4+3]=255;}}
-    SDL_Texture *texture=SDL_CreateTextureFromSurface(r,surface);SDL_DestroySurface(surface);if(!texture)return NULL;
-    HudRaster *slot=&cache->raster[cache->next++%SDL_arraysize(cache->raster)];if(slot->texture)SDL_DestroyTexture(slot->texture);*slot=(HudRaster){width,height,scale,texture};
-    return texture;
-}
-static bool forged_frame(SDL_Renderer *r,float s,float x,float y,float w,float h,const SDL_Color rim_colours[3])
-{
-    if(w<=0||h<=0)return true;int pw=(int)SDL_ceilf(w*s),ph=(int)SDL_ceilf(h*s);SDL_Texture *t=forged_texture(r,pw,ph,s);if(!t)return false;
-    SDL_FRect target={x*s,y*s,w*s,h*s};if(!SDL_RenderTexture(r,t,NULL,&target))return false;
-    return rim(r,s,x,y,w,h,rim_colours[0])&&rim(r,s,x+2,y+2,w-4,h-4,rim_colours[1])&&rim(r,s,x+3,y+3,w-6,h-6,rim_colours[2]);
-}
-bool sv_hud_surface_with_rim(SDL_Renderer *r,SDL_FRect area,float scale,const SDL_Color rims[3])
-{
-    return r&&scale>0&&forged_frame(r,scale,area.x/scale,area.y/scale,area.w/scale,area.h/scale,rims);
-}
-bool sv_hud_dialog_frame(SDL_Renderer *r,SDL_FRect b,float s,float header,const SvDialogFrameUi *ui)
-{
-    SDL_FColor top=ui->header_top,bottom=ui->header_bottom;
-    float x=b.x+s,y=b.y+s,right=b.x+b.w-s,end=b.y+header;
-    const SDL_Vertex vertices[]={
-        {{x,y},top,{0}},{{right,y},top,{0}},{{right,end},bottom,{0}},{{x,end},bottom,{0}}
-    };
-    const int indices[]={0,1,2,0,2,3};
-    return sv_hud_surface_with_rim(r,b,s,ui->rims)&&
-        fill(r,1,x,end,b.w-2*s,b.h-header-s,ui->body)&&
-        SDL_RenderGeometry(r,NULL,vertices,4,indices,6)&&
-        line(r,1,x,end,right,end,ui->rule)&&
-        sv_ui_outline(r,b,ui->border);
-}
-
 static const struct {
     SvHudIcon icon;
     const char *key, *tooltip;
@@ -605,7 +529,7 @@ static bool status_tooltip(SDL_Renderer *r, SvFont *font, float scale, float lef
     y = SDL_min(y,height-(ui->height+ui->bottom));
     float width = w/scale+2*ui->inset_x;
     SDL_FRect bounds = {x*scale,y*scale,width*scale,ui->height*scale};
-    return forged_frame(r,scale,x,y,width,ui->height,rims) &&
+    return sv_ui_forged_frame(r,(SDL_FRect){x,y,width,ui->height},scale,rims) &&
         (!ui->paint.background.a ||
             fill(r,scale,x+4,y+4,width-8,ui->height-8,ui->paint.background)) &&
         (!ui->paint.border.a || sv_ui_outline(r,bounds,ui->paint.border)) &&
@@ -677,7 +601,7 @@ static bool level_badge(SDL_Renderer *r,float s,float cx,float cy,const SvHudExp
     int extent=(int)SDL_ceilf(radius*s),pixels=extent*2;
     SDL_Surface *surface=SDL_CreateSurface(pixels,pixels,SDL_PIXELFORMAT_RGBA32);
     if(!surface)return false;
-    const HudStop stops[]={{0,ui->badge_light},{.54,ui->badge_middle},{.56,ui->badge_dark},{1,ui->badge_dark}};
+    const SvUiColourStop stops[]={{0,ui->badge_light},{.54,ui->badge_middle},{.56,ui->badge_dark},{1,ui->badge_dark}};
     for(int y=0;y<pixels;++y){
         unsigned char *pixel=(unsigned char*)surface->pixels+y*surface->pitch;
         for(int x=0;x<pixels;++x){
@@ -780,11 +704,11 @@ static bool enamel_meter(SDL_Renderer *r,float s,SDL_FRect box,double current,do
     float fraction=maximum>0?(float)(current/maximum):0;
     fraction=SDL_clamp(fraction,0,1);
     const SvHudMeterGradient *g=&ui->gradient;
-    const HudStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
+    const SvUiColourStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
     int rows=(int)SDL_ceilf((h-2)*s);
     for(int i=0;i<rows;++i){
         float t=rows>1?(float)i/(rows-1):0;
-        HudRgb c=rgb(gradient(stops,SDL_arraysize(stops),t));
+        SvUiRgb c=rgb(gradient(stops,SDL_arraysize(stops),t));
         if(t<ui->highlight_end)c=over(c,ui->highlight,1-t/ui->highlight_end);
         c=over(c,(SDL_Color){0,0,0,255},.3f*SDL_expf(-(1-t)*(1-t)*h*h/32.f));
         SDL_FRect band={(x+1)*s,(y+1)*s+i,(w-2)*fraction*s,1};
@@ -1059,7 +983,7 @@ failed:SDL_SetRenderClipRect(r,NULL);return false;
 static bool coin(SDL_Renderer *r,float s,float x,float y,int size)
 {
     /* .gold-icon: 21px circular brass radial gradient, not a generic glyph. */
-    static const HudStop stops[]={{0,{255,241,132,255}},{.32,{216,163,31,255}},{.72,{104,65,7,255}},{1,{104,65,7,255}}};
+    static const SvUiColourStop stops[]={{0,{255,241,132,255}},{.32,{216,163,31,255}},{.72,{104,65,7,255}},{1,{104,65,7,255}}};
     int pixels=(int)SDL_ceilf(size*s);SDL_Surface *surface=SDL_CreateSurface(pixels,pixels,SDL_PIXELFORMAT_RGBA32);if(!surface)return false;
     for(int yy=0;yy<pixels;++yy){unsigned char *p=(unsigned char*)surface->pixels+surface->pitch*yy;for(int xx=0;xx<pixels;++xx){float u=(xx+.5f)/pixels,v=(yy+.5f)/pixels,d=SDL_sqrtf((u-.5f)*(u-.5f)+(v-.5f)*(v-.5f));SDL_Color c=gradient(stops,4,SDL_sqrtf((u-.35f)*(u-.35f)+(v-.30f)*(v-.30f))/.9f);if(d>.5f)c.a=0;else if(d>.455f)c=(SDL_Color){208,157,35,255};p[xx*4]=c.r;p[xx*4+1]=c.g;p[xx*4+2]=c.b;p[xx*4+3]=c.a;}}
     SDL_Texture *texture=SDL_CreateTextureFromSurface(r,surface);SDL_DestroySurface(surface);if(!texture)return false;SDL_FRect target={x*s,y*s,size*s,size*s};bool ok=SDL_RenderTexture(r,texture,NULL,&target);SDL_DestroyTexture(texture);return ok;
@@ -1076,7 +1000,7 @@ static bool status_tile(SDL_Renderer *r,float s,float x,float y,float w,float h,
     if(!texture){SDL_Surface *surface=SDL_CreateSurface(pw,ph,SDL_PIXELFORMAT_RGBA32);if(!surface)return false;
         float opacity=1; /* Whole-tile CSS opacity is applied after group composition. */
         for(int row=0;row<ph;++row){unsigned char *pixel=(unsigned char*)surface->pixels+row*surface->pitch;for(int column=0;column<pw;++column){float u=(column+.5f)/s-padding,v=(row+.5f)/s-padding,qx=SDL_fabsf(u-w/2)-(w/2-2),qy=SDL_fabsf(v-h/2)-(h/2-2);float distance=SDL_sqrtf(SDL_max(qx,0)*SDL_max(qx,0)+SDL_max(qy,0)*SDL_max(qy,0))+SDL_min(SDL_max(qx,qy),0)-2;
-            HudRgb c={0,0,0};float alpha=0;
+            SvUiRgb c={0,0,0};float alpha=0;
             if(distance<=0){alpha=opacity;
                 if(critical)c=rgb((SDL_Color){16,11,9,255});else c=rgb(colour_mix(active?(SDL_Color){25,28,24,255}:(SDL_Color){18,21,18,255},active?(SDL_Color){7,9,7,255}:(SDL_Color){5,7,5,255},v/h));
                 float dx=u-w*.5f,dy=v-h*.35f,radius=SDL_sqrtf((w*.5f)*(w*.5f)+(h*.65f)*(h*.65f)),radial=SDL_sqrtf(dx*dx+dy*dy)/radius,end=critical?.70f:.68f;
@@ -1086,8 +1010,8 @@ static bool status_tile(SDL_Renderer *r,float s,float x,float y,float w,float h,
                 else if(distance> -2)c=rgb(critical?colour_mix((SDL_Color){23,8,6,255},(SDL_Color){37,10,7,255},pulse):(SDL_Color){8,10,8,255});
                 else if(v<2)c=over(c,(SDL_Color){255,255,255,18},1);
             }else if(active){float blur=critical?(severity>=4?11:7):3,near=SDL_expf(-distance*distance/(2*blur*blur));alpha=(critical?.42f+.33f*pulse:.23f)*near*opacity;c=rgb(colour);}
-            if(critical){float gray=c.r*.2126f+c.g*.7152f+c.b*.0722f,saturation=.92f+.22f*pulse,brightness=.92f+((severity>=4?1.3f:1.2f)-.92f)*pulse;c=(HudRgb){(gray+(c.r-gray)*saturation)*brightness,(gray+(c.g-gray)*saturation)*brightness,(gray+(c.b-gray)*saturation)*brightness};}
-            if(!active){float gray=c.r*.2126f+c.g*.7152f+c.b*.0722f;c=(HudRgb){gray*.9664f+c.r*.0336f,gray*.9664f+c.g*.0336f,gray*.9664f+c.b*.0336f};}
+            if(critical){float gray=c.r*.2126f+c.g*.7152f+c.b*.0722f,saturation=.92f+.22f*pulse,brightness=.92f+((severity>=4?1.3f:1.2f)-.92f)*pulse;c=(SvUiRgb){(gray+(c.r-gray)*saturation)*brightness,(gray+(c.g-gray)*saturation)*brightness,(gray+(c.b-gray)*saturation)*brightness};}
+            if(!active){float gray=c.r*.2126f+c.g*.7152f+c.b*.0722f;c=(SvUiRgb){gray*.9664f+c.r*.0336f,gray*.9664f+c.g*.0336f,gray*.9664f+c.b*.0336f};}
             pixel[column*4]=SDL_clamp(c.r,0,255);pixel[column*4+1]=SDL_clamp(c.g,0,255);pixel[column*4+2]=SDL_clamp(c.b,0,255);pixel[column*4+3]=SDL_clamp(alpha*255,0,255);
         }}
         texture=SDL_CreateTextureFromSurface(r,surface);SDL_DestroySurface(surface);if(!texture)return false;SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_BLEND);
@@ -1151,7 +1075,7 @@ static bool condition_tile(SDL_Renderer *r,float s,float x,float y,float w,float
 }
 static bool wide_ground(SDL_Renderer *r,float s,float x,float y,float w,float h,const SvHudMeterGradient *g)
 {
-    const HudStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
+    const SvUiColourStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
     int cols=(int)SDL_ceilf(w*s);
     for(int i=0;i<cols;++i){
         SDL_Color c=gradient(stops,SDL_arraysize(stops),(float)i/cols);
@@ -1168,9 +1092,9 @@ static bool wide_reflection(SDL_Renderer *r,float s,float x,float y,float w,floa
 static bool xp_drained(SDL_Renderer *r,float s,float x,float y,float w,float h,const SvHudEnamelUi *ui)
 {
     const SvHudMeterGradient *g=&ui->gradient;
-    const HudStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
+    const SvUiColourStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
     int rows=(int)SDL_ceilf(h*s);
-    for(int row=0;row<rows;++row){float t=rows>1?(float)row/(rows-1):0;HudRgb c=rgb(gradient(stops,3,t));if(t<ui->highlight_end)c=over(c,ui->highlight,1-t/ui->highlight_end);c=over(c,(SDL_Color){0,0,0,77},SDL_expf(-(1-t)*(1-t)*h*h/32));float jag=t<.21f?3-2*t/.21f:t<.43f?1+2*(t-.21f)/.22f:t<.61f?3-3*(t-.43f)/.18f:t<.79f?3*(t-.61f)/.18f:3-2*(t-.79f)/.21f;SDL_FRect band={(x+jag)*s,y*s+row,SDL_max(0,(w-jag)*s),1};if(!SDL_SetRenderDrawColor(r,c.r,c.g,c.b,245)||!SDL_RenderFillRect(r,&band))return false;}
+    for(int row=0;row<rows;++row){float t=rows>1?(float)row/(rows-1):0;SvUiRgb c=rgb(gradient(stops,3,t));if(t<ui->highlight_end)c=over(c,ui->highlight,1-t/ui->highlight_end);c=over(c,(SDL_Color){0,0,0,77},SDL_expf(-(1-t)*(1-t)*h*h/32));float jag=t<.21f?3-2*t/.21f:t<.43f?1+2*(t-.21f)/.22f:t<.61f?3-3*(t-.43f)/.18f:t<.79f?3*(t-.61f)/.18f:3-2*(t-.79f)/.21f;SDL_FRect band={(x+jag)*s,y*s+row,SDL_max(0,(w-jag)*s),1};if(!SDL_SetRenderDrawColor(r,c.r,c.g,c.b,245)||!SDL_RenderFillRect(r,&band))return false;}
     return true;
 }
 /* Match overview: composite a dim layer over the freshly drawn live scene.
@@ -1421,8 +1345,8 @@ static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
     bool same=previous.valid&&previous.generation==layout.generation&&previous.sequence==layout.sequence&&
         previous.window.x==box.x&&previous.window.y==box.y&&previous.window.w==box.w&&previous.window.h==box.h;
     layout.entered_ns=same?previous.entered_ns:SDL_GetTicksNS();
-    if(!(amount?sv_hud_dialog_frame(r,box,s,header*s,&dialogs->frame):
-        sv_hud_surface_with_rim(r,box,s,dialogs->frame.rims)&&
+    if(!(amount?sv_ui_dialog_frame(r,box,s,header*s,&dialogs->frame):
+        sv_ui_surface_with_rim(r,box,s,dialogs->frame.rims)&&
         sv_ui_fill(r,(SDL_FRect){box.x+s,box.y+s,box.w-2*s,(header-1)*s},ui->flat_header)&&
         line(r,1,box.x+2*s,box.y+header*s,box.x+box.w-2*s,box.y+header*s,ui->flat_rule))||
        !text(r,font,s,(box.x+pad)/s,box.y/s+ui->title_top,amount?"QUANTITY":"SERVER REQUEST",ui->title,ui->title_size))return false;
@@ -1481,7 +1405,7 @@ static bool draw_store(SDL_Renderer *r, SvFont *font, SDL_FRect box, float scale
     if (!SDL_GetRenderDrawBlendMode(r,&blend) || !SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))
         return false;
     float header = SDL_min(ui->header_height*scale, box.h-scale);
-    bool ok = sv_hud_dialog_frame(r,box,scale,header,&ui->frame);
+    bool ok = sv_ui_dialog_frame(r,box,scale,header,&ui->frame);
     if (!SDL_SetRenderDrawBlendMode(r,blend) || !ok) return false;
 
     char details[SV_STATUS_TEXT];
@@ -1615,7 +1539,7 @@ static bool draw_expanded_meters(SDL_Renderer *r,SvFont *font,float s,SDL_FRect 
             float fraction=maximum>0?(float)current/maximum:0;
             fraction=SDL_clamp(fraction,0,1);
             const SvHudMeterGradient *g=fills[role];
-            const HudStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
+            const SvUiColourStop stops[]={{0,g->start},{g->midpoint,g->middle},{1,g->end}};
             int rows=(int)SDL_ceilf((h-2)*fraction*s);
             for(int band=0;band<rows;++band){
                 float t=rows>1?(float)band/(rows-1):0;
@@ -1773,7 +1697,7 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
     }
     const SvHud *v=&view.hud;char val[SV_HUD_ROW_TEXT],tooltip[160]={0};int tw,th;float tooltip_y=0;
 #define DRAW(expression) do{if(!(expression))return false;}while(0)
-    DRAW(forged_frame(r,s,0,0,left,lh,chrome->panel_rim));
+    DRAW(sv_ui_forged_frame(r,(SDL_FRect){0,0,left,lh},s,chrome->panel_rim));
     DRAW(line(r,s,left-2,0,left-2,lh,chrome->left_edge));
     DRAW(line(r,s,left-4,0,left-4,lh,chrome->left_inner_edge));
     float at=top;DRAW(block_card(r,s,pad,at,left-2*pad,groups->experience,chrome));
@@ -1930,7 +1854,7 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
             prefs.widget_visibility&(1u<<SV_WIDGET_CHARACTER),&config->item_widgets,&ui->sidebar);
         p->messages=p->sidebar.messages;
         p->widget=p->sidebar.character;
-        DRAW(forged_frame(r,s,right_x/s,0,right_width/s,lh,chrome->panel_rim));
+        DRAW(sv_ui_forged_frame(r,(SDL_FRect){right_x/s,0,right_width/s,lh},s,chrome->panel_rim));
         if (p->widget.w > 0 && p->widget.h > 0) {
             SDL_FRect widget = p->widget;
             SDL_FRect logical = {widget.x/primary_scale,widget.y/primary_scale,
@@ -1957,13 +1881,13 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
         const SvHudCharacterLayout *layout = &p->character_primary;
         if (layout->panel.w > 0) {
             DRAW(modal_backdrop(r,w,h,character_ui->backdrop));
-            DRAW(forged_frame(r,s,bounds.x,bounds.y,bounds.w,bounds.h,character_ui->rims));
+            DRAW(sv_ui_forged_frame(r,bounds,s,character_ui->rims));
             DRAW(character_panel(r,s,layout->body,character_ui->body_fill));
             DRAW(character_head(p,r,font,layout,character_ui,true,controls_available));
             DRAW(character_content(p,r,font,view,layout->body,true,&p->scroll,character_ui,&details->location));
             if (p->dump_notice) {
                 SDL_FRect notice = layout->notice;
-                DRAW(forged_frame(r,s,notice.x,notice.y,notice.w,notice.h,dialogs->frame.rims));
+                DRAW(sv_ui_forged_frame(r,notice,s,dialogs->frame.rims));
                 DRAW(character_fill(r,s,notice,character_ui->notice.background));
                 if (character_ui->notice.border.a)
                     DRAW(sv_ui_outline(r,character_pixels(notice,s),character_ui->notice.border));
