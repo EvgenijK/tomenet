@@ -37,6 +37,8 @@ bool sv_protocol_document_regexp(const SvProtocol *);
 SvResult sv_protocol_raw_key(SvProtocol *protocol, unsigned char key);
 SvResult sv_protocol_send_message(SvProtocol *, const char *);
 SvResult sv_protocol_send_inscription(SvProtocol *, int slot, const char *tag);
+SvResult sv_protocol_send_skill_mod(SvProtocol *, int id);
+SvResult sv_protocol_send_skill_dev(SvProtocol *, int id, bool dev);
 SvResult sv_protocol_inscribe(SvProtocol *, int slot, const char *text);
 SvResult sv_protocol_autoinscribe(SvProtocol *, int slot);
 typedef enum {

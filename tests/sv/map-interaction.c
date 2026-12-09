@@ -349,8 +349,296 @@ static void wilderness_local_viewport(void)
     action(a,SV_MAP_CLOSE,0,0);
     assert(sv_app_destroy(a)==SV_OK);
 }
+/* C023 caller checks use network input and the actual app interaction. */
+static void c023_u16(unsigned char *p,int n){p[0]=(unsigned)n>>8;p[1]=(unsigned)n;}
+static void c023_u32(unsigned char *p,int n)
+{for(unsigned i=0;i<4;++i)p[i]=(unsigned)n>>((3-i)*8);}
+static void c023_seed(SvApp *app,int id,int father,int mkey,const char *name,const char *action_name)
+{
+    unsigned char p[512]={154};c023_u16(p+1,id);c023_u16(p+3,father);c023_u16(p+5,id);c023_u16(p+7,mkey);
+    size_t n=14;memcpy(p+n,name,strlen(name)+1);n+=strlen(name)+1;
+    p[n++]=0;memcpy(p+n,action_name,strlen(action_name)+1);n+=strlen(action_name)+1;feed(app,p,n);
+    memset(p,0,sizeof(p));p[0]=65;c023_u32(p+1,id);c023_u32(p+5,1000);c023_u32(p+9,500);c023_u32(p+18,mkey);feed(app,p,22);
+}
+static void c023_expect_command(SvApp *app,unsigned type,int id,bool dev)
+{
+    unsigned char want[6]={(unsigned char)type},got[64];c023_u32(want+1,id);want[5]=dev;
+    size_t size=type==128?6:5;assert(output(app,got,sizeof(got))==size&&!memcmp(want,got,size));
+}
+static void c023_skills_interactions(void)
+{
+    SvApp *app=create();c023_seed(app,1,-1,14,"Combat","Check parry/block chance");
+    c023_seed(app,2,1,11,"Magic","Cast a spell");
+    c023_seed(app,3,-1,11,"Duplicate","Other learned ability");
+    unsigned char points[]={160,0,0,0,7};feed(app,points,sizeof(points));
+    key(app,'G');assert(sv_app_view(app).skills.surface==SV_SKILLS_TREE);
+    assert(sv_app_view(app).skills.row_count==2&&sv_app_view(app).skills.selected==1);
+    key(app,13);c023_expect_command(app,128,1,true);
+    assert(sv_app_view(app).skills.row_count==3);
+    key(app,'2');assert(sv_app_view(app).skills.selected==2);
+    key(app,'6');c023_expect_command(app,65,2,false);
+    assert(sv_skills_points(sv_app_skills(app))==7&&sv_skills_get(sv_app_skills(app),2)->value==1000);
+    key(app,'c');c023_expect_command(app,128,-1,false);
+    assert(sv_app_view(app).skills.selected==1&&sv_app_view(app).skills.top==0);
+    key(app,'s');assert(sv_app_view(app).skills.prompt==SV_SKILLS_PROMPT_SEARCH);
+    assert(sv_app_skills_text(app,generation(app),"mAgIc")==SV_OK);
+    key(app,13);assert(sv_app_view(app).skills.selected==2);
+    unsigned char commands[32];size_t n=output(app,commands,sizeof(commands));
+    assert(n==12&&!memcmp(commands,(unsigned char[]){128,0,0,0,2,1,128,0,0,0,1,1},12));
+    key(app,'/');key(app,27);assert(sv_app_view(app).skills.surface==SV_SKILLS_TREE&&sv_app_view(app).skills.prompt==SV_SKILLS_PROMPT_NONE);empty(app);
+    key(app,'#');assert(sv_app_skills_text(app,generation(app),"999")==SV_OK);key(app,13);
+    assert(sv_app_view(app).skills.selected==3);
+    key(app,27);assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
+    key(app,'m');assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES&&sv_app_view(app).skills.ability_count==2);
+    key(app,'@');assert(!strcmp(sv_app_view(app).skills.text,"Cast a spell"));
+    key(app,13);assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES&&sv_app_view(app).skills.selected==2);empty(app);
+    key(app,'@');assert(sv_app_skills_text(app,generation(app),"Other learned ability")==SV_OK);key(app,13);
+    assert(sv_app_view(app).skills.selected==3);empty(app); /* Full model, not dedup list. */
+    key(app,'@');key(app,27);assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);empty(app);key(app,'m');
+    key(app,'A');assert(sv_app_view(app).skills.selected==1&&sv_app_view(app).skills.hint[0]);empty(app);
+    key(app,27);assert(sv_app_view(app).context==SV_CONTEXT_GAME);empty(app);
+    for(int id=4;id<=25;++id)c023_seed(app,id,-1,id+20,"Active","Unique");
+    key(app,'m');key(app,'+');assert(sv_app_view(app).skills.page==20);key(app,'a');
+    assert(sv_app_view(app).skills.selected==22);empty(app);
+    key(app,'8');assert(sv_app_view(app).skills.selected==21&&sv_app_view(app).skills.page==0);empty(app);
+    key(app,'2');assert(sv_app_view(app).skills.selected==22&&sv_app_view(app).skills.page==20);empty(app);
+    key(app,'+');assert(sv_app_view(app).skills.page==20);key(app,'-');assert(!sv_app_view(app).skills.page);
+    key(app,27);key(app,'G');key(app,'s');
+    char boundary[82];memset(boundary,'x',sizeof(boundary)-1);boundary[sizeof(boundary)-1]=0;
+    assert(sv_app_skills_text(app,generation(app),boundary)==SV_OK&&strlen(sv_app_view(app).skills.text)==80);
+    key(app,27);key(app,27);
+    uint64_t stale=generation(app);assert(sv_app_close(app)==SV_OK);assert(sv_app_open(app,version)==SV_OK);
+    assert(sv_app_skills_open(app,stale,false)==SV_STALE&&sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
+    assert(sv_app_destroy(app)==SV_OK);
+    puts("C023 production skills interactions: PASS (tree/fold/search/train/selection/name/cancel/pages/reset)");
+}
+/* Held Skills gestures reach the real native SDL adapter. One physical
+ * occurrence may also carry TEXT_INPUT, but must emit only one MOD. */
+static void c023_navigation_edges(SvNativeInput *input,SvApp *app)
+{
+    for(int repeat=0;repeat<=1;++repeat){
+        for(int i=0;i<3;++i){
+            (void)native_key(input,app,SDLK_UP,SDL_SCANCODE_UP,repeat);
+            assert(sv_app_view(app).skills.selected==1);empty(app);
+        }
+        for(int i=0;i<4;++i){
+            (void)native_key(input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,repeat);
+            assert(sv_app_view(app).skills.selected==(i?3:2));empty(app);
+        }
+        for(int i=0;i<4;++i){
+            (void)native_key(input,app,SDLK_UP,SDL_SCANCODE_UP,repeat);
+            assert(sv_app_view(app).skills.selected==(i?1:2));empty(app);
+        }
+    }
+}
+static void c023_native_skill_repeat(void)
+{
+    assert(SDL_Init(SDL_INIT_EVENTS));
+    SvApp *app=create();c023_seed(app,1,-1,14,"Combat","Check");
+    c023_seed(app,2,-1,0,"Magic","");c023_seed(app,3,-1,0,"Device","");
+    unsigned char points[]={160,0,0,0,3};feed(app,points,sizeof(points));key(app,'G');
+    SvNativeInput input;sv_native_input_begin(&input,app);input.map_entry_only=true;
+    (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,false);
+    assert(sv_app_view(app).skills.selected==2);
+    (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,true);
+    assert(sv_app_view(app).skills.selected==3);
+    (void)native_key(&input,app,SDLK_UP,SDL_SCANCODE_UP,true);
+    assert(sv_app_view(app).skills.selected==2);
+    (void)native_key(&input,app,SDLK_UP,SDL_SCANCODE_UP,true);
+    assert(sv_app_view(app).skills.selected==1);empty(app);
+    const SDL_Keycode navigation_keys[]={SDLK_2,SDLK_8,SDLK_J,SDLK_K,SDLK_KP_2,SDLK_KP_8};
+    const SDL_Scancode navigation_codes[]={SDL_SCANCODE_2,SDL_SCANCODE_8,SDL_SCANCODE_J,
+        SDL_SCANCODE_K,SDL_SCANCODE_KP_2,SDL_SCANCODE_KP_8};
+    const char *navigation_text[]={"2","8","j","k","2","8"};
+    for(unsigned i=0;i<6;++i) {
+        (void)native_key(&input,app,navigation_keys[i],navigation_codes[i],true);
+        (void)native_text(&input,app,navigation_text[i]);
+        assert(sv_app_view(app).skills.selected==(i%2?1:2));empty(app);
+    }
+    c023_navigation_edges(&input,app);
+    SDL_Event navigation_up={.type=SDL_EVENT_KEY_UP};
+    navigation_up.key.key=SDLK_DOWN;navigation_up.key.scancode=SDL_SCANCODE_DOWN;
+    (void)sv_native_input(&input,app,&navigation_up);
+    assert(sv_app_view(app).skills.selected==1);empty(app);
+    SDL_KeyboardEvent down={.key=SDLK_DOWN,.scancode=SDL_SCANCODE_DOWN};SvPhysicalKey down_key;
+    assert(sv_physical_key(&down,0,&down_key));
+    assert(sv_app_bind_physical(app,down_key.bytes,down_key.size,'2',SV_MACRO_COMMAND)==SV_OK);
+    (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,true);
+    assert(sv_app_view(app).skills.selected==1);empty(app);
+    assert(sv_app_bind_physical(app,down_key.bytes,down_key.size,'c',SV_MACRO_NORMAL)==SV_OK);
+    (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,true);
+    assert(sv_app_view(app).skills.selected==1);empty(app);
+    assert(native_key(&input,app,SDLK_RIGHT,SDL_SCANCODE_RIGHT,false)==SV_OK);
+    c023_expect_command(app,65,1,false);
+    assert(native_key(&input,app,SDLK_RIGHT,SDL_SCANCODE_RIGHT,true)==SV_OK);
+    c023_expect_command(app,65,1,false);
+    SDL_Event up={.type=SDL_EVENT_KEY_UP};up.key.key=SDLK_RIGHT;up.key.scancode=SDL_SCANCODE_RIGHT;
+    (void)sv_native_input(&input,app,&up);empty(app);
+    (void)native_key(&input,app,SDLK_6,SDL_SCANCODE_6,false);
+    (void)native_text(&input,app,"6");c023_expect_command(app,65,1,false);
+    (void)native_key(&input,app,SDLK_6,SDL_SCANCODE_6,true);
+    (void)native_text(&input,app,"6");c023_expect_command(app,65,1,false);
+    (void)native_key(&input,app,SDLK_KP_6,SDL_SCANCODE_KP_6,true);
+    (void)native_text(&input,app,"6");c023_expect_command(app,65,1,false);
+    (void)native_key(&input,app,SDLK_L,SDL_SCANCODE_L,true);
+    (void)native_text(&input,app,"l");c023_expect_command(app,65,1,false);
+    assert(sv_app_bind_physical(app,(const unsigned char *)"x",1,'6',SV_MACRO_NORMAL)==SV_OK);
+    (void)native_key(&input,app,SDLK_X,SDL_SCANCODE_X,true);
+    (void)native_text(&input,app,"x");c023_expect_command(app,65,1,false);
+    /* Resolve the binding before repeat policy: a remapped arrow must not
+     * become another raise or repeatedly collapse the tree. */
+    SDL_KeyboardEvent arrow={.key=SDLK_RIGHT,.scancode=SDL_SCANCODE_RIGHT};SvPhysicalKey physical;
+    assert(sv_physical_key(&arrow,0,&physical));
+    assert(sv_app_bind_physical(app,physical.bytes,physical.size,'6',SV_MACRO_COMMAND)==SV_OK);
+    assert(native_key(&input,app,SDLK_RIGHT,SDL_SCANCODE_RIGHT,true)==SV_WAITING);empty(app);
+    assert(sv_app_bind_physical(app,physical.bytes,physical.size,'c',SV_MACRO_NORMAL)==SV_OK);
+    (void)native_key(&input,app,SDLK_RIGHT,SDL_SCANCODE_RIGHT,true);empty(app);
+    (void)native_key(&input,app,SDLK_RETURN,SDL_SCANCODE_RETURN,true);empty(app);
+    key(app,'s');assert(sv_app_view(app).skills.prompt==SV_SKILLS_PROMPT_SEARCH);
+    (void)native_key(&input,app,SDLK_RIGHT,SDL_SCANCODE_RIGHT,true);empty(app);
+    assert(sv_app_view(app).skills.prompt==SV_SKILLS_PROMPT_SEARCH);key(app,27);key(app,27);
+    c023_seed(app,2,-1,15,"Magic","Cast");c023_seed(app,3,-1,16,"Device","Use");
+    assert(sv_app_bind_physical(app,down_key.bytes,down_key.size,'2',SV_MACRO_NORMAL)==SV_OK);
+    key(app,'m');assert(sv_app_view(app).skills.ability_count==3);
+    (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,false);
+    assert(sv_app_view(app).skills.selected==2);empty(app);
+    (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,true);
+    assert(sv_app_view(app).skills.selected==3);empty(app);
+    (void)native_key(&input,app,SDLK_UP,SDL_SCANCODE_UP,true);
+    assert(sv_app_view(app).skills.selected==2);empty(app);
+    (void)native_key(&input,app,SDLK_UP,SDL_SCANCODE_UP,false);
+    assert(sv_app_view(app).skills.selected==1);empty(app);
+    for(unsigned i=0;i<6;++i){
+        if(i==2||i==3)continue; /* j/k remain ability letters. */
+        (void)native_key(&input,app,navigation_keys[i],navigation_codes[i],true);
+        (void)native_text(&input,app,navigation_text[i]);
+        assert(sv_app_view(app).skills.selected==(i%2?1:2));empty(app);
+    }
+    assert(sv_app_bind_physical(app,down_key.bytes,down_key.size,'2',SV_MACRO_COMMAND)==SV_OK);
+    (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,true);
+    assert(sv_app_view(app).skills.selected==1);empty(app);
+    assert(sv_app_bind_physical(app,down_key.bytes,down_key.size,'c',SV_MACRO_NORMAL)==SV_OK);
+    (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,true);
+    assert(sv_app_view(app).skills.selected==1);empty(app);
+    assert(sv_app_bind_physical(app,down_key.bytes,down_key.size,'2',SV_MACRO_NORMAL)==SV_OK);
+    c023_navigation_edges(&input,app);
+    (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,true);
+    assert(sv_app_view(app).skills.selected==2);
+    (void)sv_native_input(&input,app,&navigation_up);empty(app);
+    (void)native_key(&input,app,SDLK_RETURN,SDL_SCANCODE_RETURN,false);
+    assert(sv_app_view(app).skills.choice.id==2&&sv_app_view(app).skills.hint[0]);empty(app);
+    uint64_t choice=sv_app_view(app).skills.choice.sequence;
+    (void)native_key(&input,app,SDLK_A,SDL_SCANCODE_A,true);
+    (void)native_text(&input,app,"a");empty(app);
+    assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES&&sv_app_view(app).skills.choice.sequence==choice);
+    assert(sv_skills_points(sv_app_skills(app))==3&&sv_skills_get(sv_app_skills(app),1)->value==1000);
+    assert(sv_app_destroy(app)==SV_OK);SDL_Quit();
+    puts("C023 native Skills/Abilities hold: PASS (tree navigation/raise; abilities UP/DOWN/2/8/KP2/KP8 and Enter once; bindings, paired text, release, authoritative)");
+}
+static void c023_skill_wire_edges(void)
+{
+    const int old[]={4,4,8,2,0,0};
+    SvApp *app=create_version(old,22);c023_seed(app,1,-1,14,"Combat","Check");
+    key(app,'G');key(app,13);assert(sv_skills_get(sv_app_skills(app),1)->dev);empty(app);
+    key(app,'c');assert(!sv_skills_get(sv_app_skills(app),1)->dev);empty(app);
+    assert(sv_app_destroy(app)==SV_OK);
+    app=create();c023_seed(app,1,-1,14,"Combat","Check");
+    for(unsigned i=0;i<512;++i)assert(sv_app_raw_key(app,generation(app),'a')==SV_OK);
+    key(app,'G');assert(sv_app_skills_raise(app,generation(app))==SV_OK);
+    const unsigned char points[]={160,0,0,0,4};feed(app,points,sizeof(points));
+    assert(sv_skills_points(sv_app_skills(app))==4&&sv_skills_get(sv_app_skills(app),1)->value==1000);
+    unsigned char bytes[1024];assert(output(app,bytes,sizeof(bytes))==1024);
+    assert(sv_app_tick_map(app,generation(app),0)==SV_OK);c023_expect_command(app,65,1,false);
+    assert(sv_app_tick_map(app,generation(app),1)==SV_OK);empty(app);
+    assert(sv_app_destroy(app)==SV_OK);
+    puts("C023 production skills wire edges: PASS (DEV old-peer local fold; retained MOD once while ingress continues)");
+}
+static void c023_unavailable_filter(void)
+{
+    SvPreferences *prefs=sv_preferences_create("/tmp",NULL,NULL);assert(prefs);
+    SvSettingsOptions *options=sv_preferences_options_mutable(prefs);
+    assert(sv_settings_option_set(options,"hide_unusable_skills",true));
+    SvApp *app=create();assert(sv_app_set_input_preferences(app,generation(app),prefs)==SV_OK);
+    c023_seed(app,1,-1,0,"Combat","");c023_seed(app,2,-1,0,"Unavailable","");
+    c023_seed(app,3,-1,0,"Hidden","");
+    unsigned char state[22]={65};c023_u32(state+1,2);feed(app,state,sizeof(state));
+    c023_u32(state+1,3);c023_u32(state+5,1000);c023_u32(state+9,500);state[17]=1;feed(app,state,sizeof(state));
+    key(app,'G');assert(!sv_app_view(app).skills.show_unavailable&&sv_app_view(app).skills.row_count==1);
+    uint64_t revision=sv_app_view(app).skills.revision;
+    assert(sv_app_skills_toggle_unavailable(app,generation(app))==SV_OK);
+    assert(sv_app_view(app).skills.show_unavailable&&sv_app_view(app).skills.row_count==2&&
+        sv_app_view(app).skills.selected==1&&sv_app_view(app).skills.revision>revision);empty(app);
+    assert(sv_app_skills_pick(app,generation(app),2)==SV_OK);
+    assert(sv_app_skills_toggle_unavailable(app,generation(app))==SV_OK);
+    assert(!sv_app_view(app).skills.show_unavailable&&sv_app_view(app).skills.row_count==1&&sv_app_view(app).skills.selected==1);empty(app);
+    assert(sv_app_skills_toggle_unavailable(app,generation(app))==SV_OK);
+    const unsigned char points[]={160,0,0,0,4};feed(app,points,sizeof(points));
+    assert(sv_app_view(app).skills.show_unavailable&&sv_app_view(app).skills.row_count==2);empty(app);
+    key(app,27);key(app,'G');assert(!sv_app_view(app).skills.show_unavailable&&sv_app_view(app).skills.row_count==1);
+    key(app,27);assert(sv_settings_option_set(options,"hide_unusable_skills",false));
+    key(app,'G');assert(sv_app_view(app).skills.show_unavailable&&sv_app_view(app).skills.row_count==2);empty(app);
+    assert(sv_app_close(app)==SV_OK);assert(sv_settings_option_set(options,"hide_unusable_skills",true));
+    assert(sv_app_open(app,version)==SV_OK);assert(sv_app_set_input_preferences(app,generation(app),prefs)==SV_OK);
+    c023_seed(app,1,-1,0,"Combat","");
+    c023_seed(app,2,-1,0,"Unavailable","");memset(state,0,sizeof(state));state[0]=65;c023_u32(state+1,2);feed(app,state,sizeof(state));
+    key(app,'G');assert(!sv_app_view(app).skills.show_unavailable&&sv_app_view(app).skills.row_count==1);empty(app);
+    assert(sv_app_destroy(app)==SV_OK);sv_preferences_destroy(prefs);
+    puts("C023 unavailable filter: PASS (local toggle, hidden stays hidden, sync, preference on reopen/reset, no wire output)");
+}
+static void c023_skills_macros(void)
+{
+    char root[]="/tmp/sv-skills-macro-XXXXXX",user[256],file[512];assert(mkdtemp(root));
+    snprintf(user,sizeof(user),"%s/user",root);assert(!mkdir(user,0700));
+    snprintf(file,sizeof(file),"%s/skills.prf",user);
+    for(int safe=0;safe<=1;++safe) {
+        FILE *out=fopen(file,"w");assert(out);
+        assert(fprintf(out,"%c:safe_macros\nA:m@Missing ability\\r\nP:Q\nA:m@14\\r\nP:V\n"
+            "A:\\e\\em\nP:U\nA:\\e\\em@14\\r\\eG6\nP:W\nA:\\e\\e6\nP:Z\n"
+            "A:m@\\em\nP:T\nA:mG\nP:R\nA:6\nH:x\n",safe?'Y':'X')>0&&!fclose(out));
+        SvPreferences *prefs=sv_preferences_create(root,NULL,NULL);assert(prefs);
+        SvPreferenceContext ctx=sv_preferences_default_context();
+        assert(sv_preferences_load(prefs,SV_OPTION_SHARED,"skills.prf",SV_PREF_EXPLICIT,&ctx).status==SV_PREF_CLEAN);
+        SvApp *app=create();c023_seed(app,1,-1,14,"Combat","Check parry/block chance");
+        assert(sv_app_set_input_preferences(app,generation(app),prefs)==SV_OK);
+        /* Owner Escapes in a scoped PRF must reach the next Skills owner;
+         * successful unsupported execution still consumes its Esc/G/6 tail. */
+        for(int abilities=0;abilities<=1;++abilities) {
+            key(app,abilities?'m':'G');key(app,'U');
+            assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES);
+            assert(sv_app_view(app).skills.choice.kind==SV_SKILL_CHOICE_NONE);empty(app);
+            key(app,27);key(app,abilities?'m':'G');key(app,'W');
+            assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES);
+            assert(sv_app_view(app).skills.choice.kind==SV_SKILL_CHOICE_SELECTED&&
+                sv_app_view(app).skills.chosen_id==1);empty(app);
+            key(app,27);
+        }
+        key(app,'G');key(app,'Z');
+        assert(sv_app_view(app).context==SV_CONTEXT_GAME);empty(app); /* No gameplay tail escape. */
+        key(app,'T');
+        assert(sv_app_view(app).skills.surface==(safe?SV_SKILLS_CLOSED:SV_SKILLS_ABILITIES));empty(app);
+        if(!safe)key(app,27);
+        key(app,'Q');assert(sv_app_view(app).skills.surface==(safe?SV_SKILLS_CLOSED:SV_SKILLS_ABILITIES));empty(app);
+        if(!safe)key(app,27);
+        key(app,'V');assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES&&sv_app_view(app).skills.chosen_id==1);empty(app);
+        key(app,27);key(app,'G');key(app,'s');key(app,'x');
+        assert(!strcmp(sv_app_view(app).skills.text,"x"));empty(app); /* Hybrid is suppressed inside search. */
+        key(app,27);key(app,27);
+        assert(sv_app_destroy(app)==SV_OK);
+        app=create();assert(sv_app_set_input_preferences(app,generation(app),prefs)==SV_OK);
+        key(app,'R'); /* Empty abilities abort only under safe macros; scoped G may otherwise continue. */
+        assert(sv_app_view(app).skills.surface==(safe?SV_SKILLS_CLOSED:SV_SKILLS_TREE));empty(app);
+        assert(sv_app_destroy(app)==SV_OK);sv_preferences_destroy(prefs);
+    }
+    assert(!unlink(file)&&!rmdir(user)&&!rmdir(root));
+    puts("C023 production skills PRF caller: PASS (safe on/off, named result, hybrid suppression)");
+}
 int main(void)
 {
+    c023_native_skill_repeat();
+    c023_skill_wire_edges();
+    c023_unavailable_filter();
+    c023_skills_macros();
+    c023_skills_interactions();
     overview_selector_and_drain();pressure_suspend_and_locate();rogue_owner();coordinate_layouts();native_input_parity();wilderness_local_viewport();
     puts("C015 production map interactions: PASS");return 0;
 }

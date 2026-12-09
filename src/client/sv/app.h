@@ -13,6 +13,7 @@
 #include "input/map-interaction.h"
 #include "input/document.h"
 #include "input/item-paste.h"
+#include "input/skills.h"
 #include "protocol/protocol.h"
 #include "protocol/visuals.h"
 #include "ui/flush-policy.h"
@@ -59,6 +60,7 @@ typedef struct {
     SvKeyRequest request;
     SvServerRequestDraft request_draft;
     SvItemSelectorView item_selector;
+    SvSkillsView skills;
     SvTemporarySurfaces temporary;
     const SvDocument *document; /* Borrowed until the next owner-thread update. */
     SvDocumentInputView document_input;
@@ -149,6 +151,22 @@ SvResult sv_app_set_flush_options(SvApp *app, SvFlushOptions options);
 SvResult sv_app_frame(SvApp *app, uint64_t generation, uint64_t now_ms);
 SvAppView sv_app_view(const SvApp *app);
 const SvItems *sv_app_items(const SvApp *);
+const SvSkills *sv_app_skills(const SvApp *);
+const SvSkillsView *sv_app_skills_view(const SvApp *);
+SvResult sv_app_skills_open(SvApp *,uint64_t generation,bool abilities);
+SvResult sv_app_skills_key(SvApp *,uint64_t generation,unsigned char key);
+SvResult sv_app_skills_pick(SvApp *,uint64_t generation,int skill_id);
+SvResult sv_app_skills_choose(SvApp *,uint64_t generation,int skill_id);
+SvResult sv_app_skills_raise(SvApp *,uint64_t generation);
+SvResult sv_app_skills_toggle(SvApp *,uint64_t generation);
+SvResult sv_app_skills_toggle_unavailable(SvApp *,uint64_t generation);
+SvResult sv_app_skills_search(SvApp *,uint64_t generation);
+SvResult sv_app_skills_text(SvApp *,uint64_t generation,const char *utf8);
+SvResult sv_app_skills_edit(SvApp *,uint64_t generation,SvEditKey);
+SvResult sv_app_skills_page_rows(SvApp *,uint64_t generation,int rows);
+SvResult sv_app_skills_scroll(SvApp *,uint64_t generation,int lines);
+SvResult sv_app_skills_prompt(SvApp *,uint64_t generation,SvSkillsPrompt);
+
 /* Configure from the actual sent PLAY contract before any map bytes. The app
  * owns model/effects; borrowed pointers expire at close/open/destroy. */
 SvResult sv_app_configure_map(SvApp *, uint64_t generation, const SvMapDecodeConfig *);
@@ -206,7 +224,7 @@ SvResult sv_app_execute_map(SvApp *,uint64_t generation);
 /* Live host admits implemented GAME commands and C005 prefix continuations.
  * Unsupported completions consume the prefix without raw dispatch. */
 SvResult sv_app_map_entry_physical(SvApp *, uint64_t generation, const unsigned char *, size_t);
-/* Resolved map navigation and ready movement may repeat. */
+/* Resolved map/movement, Skills navigation/raise and Abilities 2/8 may repeat. */
 SvResult sv_app_map_repeat_physical(SvApp *, uint64_t generation, const unsigned char *, size_t);
 /* The active preparation owns these effective macros until app close. */
 SvResult sv_app_set_input_preferences(SvApp *, uint64_t generation, const SvPreferences *);

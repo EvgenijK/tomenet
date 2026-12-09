@@ -63,6 +63,7 @@ SV_CLIENT_OBJECTS += input/item-inscription.o
 SV_CLIENT_OBJECTS += input/item-selector.o input/item-paste.o ui/item-lists.o
 SV_CLIENT_OBJECTS += input/item-action.o input/item-use.o
 SV_CLIENT_OBJECTS += session/document.o input/document.o ui/document.o
+SV_CLIENT_OBJECTS += session/skills.o protocol/skills-update.o input/skills.o ui/skills.o
 # Existing Lua 4 engine, compiled into this SV build directory only.
 SV_LUA_NAMES := lapi lcode ldebug ldo lfunc lgc llex lmem lobject lparser lstate lstring ltable ltm lundump lvm lzio lauxlib lbaselib ldblib lstrlib
 SV_LUA_OBJECTS := $(addprefix $(SV_OUT)/lua-engine/,$(addsuffix .o,$(SV_LUA_NAMES)))

@@ -365,6 +365,7 @@ static Packet startup_stub(unsigned type)
     default:assert(false);
     }
     for(unsigned i=0;i<fixed;++i)byte(&p,0);
+    if(type==154)p.bytes[3]=p.bytes[4]=255; /* Valid metadata root, not self-parent. */
     for(unsigned i=0;i<strings;++i){byte(&p,'x');byte(&p,0);}
     return p;
 }
@@ -2089,8 +2090,186 @@ static void c022_drop_destroy_equip(void)
     assert(ti_output(app,out,sizeof(out))==1 && out[0]==194);
     close_app(app);
 }
+/* C023 data enters the same production app as live startup packets. */
+static void c023_string(Packet *p,const char *s)
+{ do { byte(p,(unsigned char)*s); } while(*s++); }
+static Packet c023_metadata(int id,int father,int order,int mkey,const char *name)
+{
+    Packet p={0};byte(&p,154);wide(&p,(uint16_t)id,2);wide(&p,(uint16_t)father,2);
+    wide(&p,(uint16_t)order,2);wide(&p,(uint16_t)mkey,2);wide(&p,0x80000000u,4);byte(&p,23);
+    c023_string(&p,name);c023_string(&p,"Server description");c023_string(&p,"Cast a spell");return p;
+}
+static Packet c023_state(bool old,int dev,unsigned flags)
+{
+    Packet p={0};byte(&p,65);wide(&p,1,4);wide(&p,1234,4);wide(&p,500,4);wide(&p,(uint32_t)dev,4);
+    if(old){wide(&p,flags&1,4);wide(&p,14,4);wide(&p,flags&4,4);}
+    else{byte(&p,flags);wide(&p,14,4);}return p;
+}
+static void c023_reject(SvApp *a,Packet invalid)
+{
+    byte(&invalid,END);
+    assert(sv_app_receive(a,sv_app_view(a).generation,invalid.bytes,invalid.size)==SV_OK);
+    SvStep step=sv_app_step(a,128);
+    assert(step.result==SV_DECODE_ERROR && !sv_app_view(a).active);
+    /* A rejected record must never advance to the following END sentinel. */
+    assert(step.processed<=1);
+    close_app(a);
+}
+static Packet c023_choice_state(int id,int value,int mkey)
+{
+    Packet p={0};byte(&p,65);wide(&p,id,4);wide(&p,value,4);wide(&p,500,4);
+    wide(&p,0,4);byte(&p,0);wide(&p,mkey,4);return p;
+}
+static Packet c023_choice_metadata(int id,int mkey,const char *name,const char *action)
+{
+    Packet p=c023_metadata(id,-1,id,mkey,name);
+    p.size-=strlen("Cast a spell")+1;c023_string(&p,action);return p;
+}
+static void c023_choice_live_updates(void)
+{
+    SvApp *a=open_map(current,1,0,22);
+    packet(a,c023_metadata(1,-1,1,14,"Combat"));
+    Packet state=c023_state(false,1,0);packet(a,state);
+    ti_key(a,'m');ti_key(a,'a');
+    SvSkillChoice selected=sv_app_view(a).skills.choice;
+    assert(selected.kind==SV_SKILL_CHOICE_SELECTED&&selected.id==1&&selected.mkey==14);
+    Packet points={0};byte(&points,160);wide(&points,5,4);packet(a,points);
+    assert(sv_app_view(a).skills.choice.sequence==selected.sequence&&
+        sv_app_view(a).skills.choice.kind==SV_SKILL_CHOICE_SELECTED);
+    uint64_t model_revision=sv_skills_revision(sv_app_skills(a));
+    uint64_t input_revision=sv_app_view(a).skills.revision;
+    state.bytes[21]=15;packet(a,state);
+    assert(sv_skills_revision(sv_app_skills(a))>model_revision&&
+        sv_skills_get(sv_app_skills(a),1)->mkey==15);
+    const SvSkillsView *view=sv_app_skills_view(a);
+    assert(view->choice.kind==SV_SKILL_CHOICE_NONE&&view->choice.id==-1&&
+        view->choice.mkey==0&&view->chosen_id==-1&&view->choice.sequence==selected.sequence);
+    assert(view->revision>input_revision&&view->surface==SV_SKILLS_ABILITIES);
+    unsigned char output[16];assert(!ti_output(a,output,sizeof(output)));
+
+    ti_key(a,'a');selected=sv_app_view(a).skills.choice;
+    assert(selected.kind==SV_SKILL_CHOICE_SELECTED&&selected.id==1&&selected.mkey==15);
+    packet(a,c023_choice_metadata(1,15,"Renamed","Cast a spell"));
+    packet(a,c023_choice_state(1,1400,15));
+    packet(a,c023_choice_metadata(2,15,"Duplicate","Other learned ability"));
+    packet(a,c023_choice_state(2,1000,15));
+    view=sv_app_skills_view(a);
+    assert(view->choice.kind==selected.kind&&view->choice.id==selected.id&&
+        view->choice.mkey==selected.mkey&&view->choice.sequence==selected.sequence);
+    ti_key(a,'@');assert(sv_app_skills_text(a,sv_app_view(a).generation,"Other learned ability")==SV_OK);
+    ti_key(a,13);selected=sv_app_view(a).skills.choice;
+    assert(selected.kind==SV_SKILL_CHOICE_SELECTED&&selected.id==2&&selected.mkey==15);
+    /* A metadata packet can change the authoritative action identity too. */
+    packet(a,c023_choice_metadata(2,0,"Duplicate","Other learned ability"));
+    view=sv_app_skills_view(a);
+    assert(view->choice.kind==SV_SKILL_CHOICE_NONE&&view->choice.id==-1&&
+        !view->choice.mkey&&view->chosen_id==-1&&view->choice.sequence==selected.sequence);
+    packet(a,c023_choice_state(2,1000,0));
+    assert(sv_app_view(a).skills.choice.kind==SV_SKILL_CHOICE_NONE);
+    /* @ exact action_desc retains the baseline's learned entry with mkey 0. */
+    ti_key(a,'@');assert(sv_app_skills_text(a,sv_app_view(a).generation,"Other learned ability")==SV_OK);
+    ti_key(a,13);selected=sv_app_view(a).skills.choice;
+    assert(selected.kind==SV_SKILL_CHOICE_SELECTED&&selected.id==2&&!selected.mkey);
+    packet(a,c023_choice_metadata(2,0,"Renamed duplicate","Other learned ability"));
+    assert(sv_app_view(a).skills.choice.kind==SV_SKILL_CHOICE_SELECTED&&
+        sv_app_view(a).skills.chosen_id==2);
+    packet(a,c023_choice_state(2,999,0));
+    view=sv_app_skills_view(a);
+    assert(view->choice.kind==SV_SKILL_CHOICE_NONE&&view->choice.id==-1&&
+        view->chosen_id==-1&&view->choice.sequence==selected.sequence);
+    packet(a,c023_choice_state(2,1000,0));
+    assert(sv_app_view(a).skills.choice.kind==SV_SKILL_CHOICE_NONE); /* No resurrection. */
+    ti_key(a,'@');assert(sv_app_skills_text(a,sv_app_view(a).generation,"Other learned ability")==SV_OK);
+    ti_key(a,13);assert(sv_app_view(a).skills.choice.id==2);
+    ti_key(a,27);view=sv_app_skills_view(a);
+    assert(view->choice.kind==SV_SKILL_CHOICE_CANCELLED&&view->choice.id==-1&&view->chosen_id==-1);
+    uint64_t stale=sv_app_view(a).generation;
+    assert(sv_app_close(a)==SV_OK&&sv_app_open(a,current)==SV_OK);
+    assert(sv_app_view(a).skills.choice.kind==SV_SKILL_CHOICE_NONE&&
+        sv_app_view(a).skills.chosen_id==-1&&!sv_skills_revision(sv_app_skills(a)));
+    assert(sv_app_skills_choose(a,stale,2)==SV_STALE);
+    assert(!ti_output(a,output,sizeof(output)));
+    close_app(a);
+    puts("C023 selected ability live identity: PASS");
+}
+static void c023_skills_ingress(void)
+{
+    Packet init=c023_metadata(1,-1,1,11,"Combat");
+    for(size_t split=0;split<init.size;++split) {
+        SvApp *a=open_map(current,1,0,22);
+        assert(!sv_skills_revision(sv_app_skills(a)));
+        feed(a,init.bytes,split,0);
+        assert(!sv_skills_revision(sv_app_skills(a)));
+        Packet tail={0};memcpy(tail.bytes,init.bytes+split,init.size-split);tail.size=init.size-split;
+        byte(&tail,END);feed(a,tail.bytes,tail.size,2);
+        const SvSkill *skill=sv_skills_get(sv_app_skills(a),1);
+        assert(skill&&skill->metadata_available&&skill->father==-1&&skill->order==1&&skill->mkey==11);
+        assert(skill->static_flags==0x80000000u&&!strcmp(skill->name,"Combat")&&!strcmp(skill->desc,"Server description"));
+        close_app(a);
+    }
+    const int old[]={4,4,4,1,0,0};
+    const int compact[]={4,4,4,1,0,1};
+    for(unsigned branch=0;branch<3;++branch) {
+        SvApp *a=open_map(branch==0?old:branch==1?compact:current,1,0,22);
+        feed(a,init.bytes,init.size,1);
+        Packet state=c023_state(branch==0,1,5);feed(a,state.bytes,state.size,1);
+        const SvSkill *skill=sv_skills_get(sv_app_skills(a),1);
+        assert(skill->state_available&&skill->value==1234&&skill->mod==500&&skill->mkey==14&&skill->flags==5&&skill->dev);
+        assert(skill->static_flags==0x80000000u);
+        state=c023_state(branch==0,0,0);feed(a,state.bytes,state.size,1);
+        state=c023_state(branch==0,-1,0);feed(a,state.bytes,state.size,1);
+        assert(sv_skills_get(sv_app_skills(a),1)->dev==(branch<2));
+        Packet points={0};byte(&points,160);wide(&points,7,4);feed(a,points.bytes,points.size,1);
+        assert(sv_skills_points_available(sv_app_skills(a))&&sv_skills_points(sv_app_skills(a))==7);
+        Packet aggregate={0};byte(&aggregate,57);
+        for(unsigned i=0;i<12;++i)wide(&aggregate,i==8?0xa3:i==11?0xc5:i,2);
+        feed(a,aggregate.bytes,aggregate.size,1);
+        SvSkillAggregates stats=sv_skills_aggregates(sv_app_skills(a));
+        assert(stats.available&&stats.blows==3&&stats.extra_blows==5&&stats.raw[11]==0xc5);
+        assert(stats.infra==(branch<2?0xc5:5)&&stats.infra_boosted==(branch==2)&&stats.infra_maxed==(branch==2));
+        uint64_t generation=sv_app_view(a).generation;assert(sv_app_close(a)==SV_OK);
+        assert(sv_app_open(a,current)==SV_OK);
+        assert(!sv_skills_revision(sv_app_skills(a))&&!sv_skills_points_available(sv_app_skills(a)));
+        assert(sv_app_receive(a,generation,points.bytes,points.size)==SV_STALE);
+        close_app(a);
+    }
+    c023_reject(open_map(current,1,0,22),c023_metadata(SV_SKILL_COUNT,-1,1,11,"Invalid ID"));
+    Packet bad_state=c023_state(false,1,0);
+    for(unsigned i=1;i<5;++i)bad_state.bytes[i]=255; /* signed ID -1 */
+    c023_reject(open_map(current,1,0,22),bad_state);
+    SvApp *a=open_map(current,1,0,22);
+    packet(a,c023_metadata(1,-1,1,11,"Parent"));
+    packet(a,c023_metadata(2,1,2,12,"Child"));
+    c023_reject(a,c023_metadata(1,2,1,11,"Cycle"));
+    char name[SV_SKILL_TEXT];memset(name,'x',sizeof(name)-1);name[sizeof(name)-1]=0;
+    a=open_map(current,1,0,22);
+    Packet limit=c023_metadata(1,-1,1,11,name);byte(&limit,END);
+    feed(a,limit.bytes,limit.size,2);
+    assert(strlen(sv_skills_get(sv_app_skills(a),1)->name)==SV_SKILL_TEXT-1);
+    close_app(a);
+    Packet unterminated={0};byte(&unterminated,154);wide(&unterminated,1,2);
+    wide(&unterminated,0xffff,2);wide(&unterminated,1,2);wide(&unterminated,11,2);
+    wide(&unterminated,0,4);byte(&unterminated,23);
+    for(unsigned i=0;i<SV_SKILL_TEXT;++i)byte(&unterminated,'x');
+    c023_reject(open_map(current,1,0,22),unterminated);
+    /* A delayed Store suspends Skills and owns the first Escape. */
+    a=open_map(current,1,0,22);packet(a,init);ti_key(a,'G');
+    assert(sv_app_view(a).skills.surface==SV_SKILLS_TREE);
+    TcPacket store=tc_fixture(52,0);ti_receive(a,store.data,store.size,1);
+    assert(sv_app_view(a).temporary.store_open);
+    ti_key(a,27);
+    assert(!sv_app_view(a).temporary.store_open&&sv_app_view(a).skills.surface==SV_SKILLS_TREE);
+    unsigned char output[16];
+    assert(ti_output(a,output,sizeof(output))==1&&output[0]==108);
+    ti_key(a,27);
+    assert(sv_app_view(a).skills.surface==SV_SKILLS_CLOSED&&!ti_output(a,output,sizeof(output)));
+    close_app(a);
+    puts("C023 production skills ingress: PASS (metadata/versions/atomicity/dev/points/aggregates/reset/bounds/store-priority)");
+}
 int main(void)
 {
+    c023_choice_live_updates();
+    c023_skills_ingress();
     hover_empty_map_cell();
     split_widths();rows_and_retention();ordered_controls();effects_backpressure();failure_and_reset();
     legacy_status_row_cleanup();

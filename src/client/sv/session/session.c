@@ -48,6 +48,7 @@ struct SvSession {
     bool timed_levitation;
     SvInventoryRevision inventory_revision;
     SvItems *items;
+    SvSkills *skills;
     SvTemporaryData temporary_data;
     SvTemporarySurfaces temporary;
     SvDocument document;
@@ -58,7 +59,11 @@ SvSession *sv_session_create(void)
     SvSession *session = calloc(1, sizeof(SvSession));
     if (!session) return NULL;
     session->items = sv_items_create();
-    if (!session->items) { free(session); return NULL; }
+    session->skills = sv_skills_create();
+    if (!session->items || !session->skills) {
+        sv_items_destroy(session->items); sv_skills_destroy(session->skills);
+        free(session); return NULL;
+    }
     for (size_t i = 0; i < 60; ++i) session->ping.samples[i] = -1;
     return session;
 }
@@ -68,6 +73,7 @@ void sv_session_destroy(SvSession *s)
     sv_map_destroy(s->map);sv_map_effects_destroy(s->effects);sv_overview_destroy(s->overview);
     free(s->character_setup);
     sv_items_destroy(s->items);
+    sv_skills_destroy(s->skills);
     free(s);
 }
 SvResult sv_session_configure_map(SvSession *s,uint64_t generation,int rows,const int version[6])
@@ -443,6 +449,10 @@ void sv_session_enable_bags(SvSession *s, bool enabled)
 { if (s) sv_items_enable_bags(s->items, enabled); }
 const SvItems *sv_session_items(const SvSession *s)
 { return s ? s->items : NULL; }
+const SvSkills *sv_session_skills(const SvSession *s)
+{ return s ? s->skills : NULL; }
+SvResult sv_session_set_skill_development(SvSession *s, int id, bool dev)
+{ return s ? sv_skills_set_development(s->skills, id, dev) : SV_INVALID; }
 SvResult sv_session_assign_newest(SvSession *s, int slot)
 { return s ? sv_items_assign_newest(s->items, slot) : SV_INVALID; }
 
@@ -451,6 +461,9 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
     SvStatus status = sv_session_status(s);
     SvSessionChange applied = {.result = SV_OK, .status = {status, status}};
     switch (change->kind) {
+    case SV_CHANGE_SKILL:
+        applied.result = sv_skills_apply(s->skills, &change->skill);
+        break;
     case SV_CHANGE_ITEM: {
         const SvItemUpdate *update = &change->item;
         if (update->kind == SV_ITEM_FLOOR_DESCRIPTION && update->floor.name[0]) {

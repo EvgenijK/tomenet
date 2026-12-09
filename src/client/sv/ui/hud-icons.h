@@ -85,6 +85,8 @@ typedef enum {
     SV_HUD_ICON_ITEM_TRAP,
     SV_HUD_ICON_ITEM_FOOD,
     SV_HUD_ICON_ITEM_BOOK,
+    SV_HUD_ICON_SKILLS,
+    SV_HUD_ICON_ABILITIES,
     SV_HUD_ICON_COUNT
 } SvHudIcon;
 /* Original SVG strokes are rasterized at destination physical size and phase.

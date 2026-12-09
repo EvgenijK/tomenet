@@ -13,6 +13,7 @@
 #include "session/document.h"
 #include "session/target.h"
 #include "session/items.h"
+#include "session/skills.h"
 #define SV_MESSAGE_BYTES 256
 #define SV_MESSAGE_PENDING 64
 #define SV_MESSAGE_LINES 6
@@ -66,7 +67,7 @@ typedef enum { SV_CHANGE_HP, SV_CHANGE_MESSAGE, SV_CHANGE_KEY_REQUEST,
                SV_CHANGE_PING, SV_CHANGE_IDENTITY, SV_CHANGE_HUD, SV_CHANGE_MAP, SV_CHANGE_RENDERING,
                SV_CHANGE_TITLE, SV_CHANGE_STATE, SV_CHANGE_INVENTORY_REV,
                SV_CHANGE_TEMPORARY, SV_CHANGE_OVERVIEW, SV_CHANGE_TARGET,
-               SV_CHANGE_LEVITATION_BONUS, SV_CHANGE_ITEM } SvChangeKind;
+               SV_CHANGE_LEVITATION_BONUS, SV_CHANGE_ITEM, SV_CHANGE_SKILL } SvChangeKind;
 typedef struct { unsigned char column; bool active; } SvLevitationBonus;
 typedef struct { int32_t rtt_ms; unsigned char index; uint32_t id; } SvPingUpdate;
 typedef struct {
@@ -82,7 +83,7 @@ typedef struct {
             SvMapUpdate map; SvRenderingEvent rendering; SvTitleUpdate title;
             SvMovementUpdate movement; int32_t inventory_revision;
             SvTemporaryUpdate temporary; SvOverviewUpdate overview; SvTargetInfo target;
-            SvLevitationBonus levitation_bonus; SvItemUpdate item; };
+            SvLevitationBonus levitation_bonus; SvItemUpdate item; SvSkillUpdate skill; };
 } SvChange;
 typedef struct { uint32_t server_flags[4]; } SvControlState;
 typedef struct {
@@ -136,6 +137,8 @@ bool sv_session_levitating(const SvSession *);
 SvInventoryRevision sv_session_inventory_revision(const SvSession *);
 void sv_session_enable_bags(SvSession *, bool enabled);
 const SvItems *sv_session_items(const SvSession *);
+const SvSkills *sv_session_skills(const SvSession *);
+SvResult sv_session_set_skill_development(SvSession *, int id, bool dev);
 SvResult sv_session_assign_newest(SvSession *, int slot);
 SvTemporaryData sv_session_temporary_data(const SvSession *);
 SvTargetInfo sv_session_target(const SvSession *);

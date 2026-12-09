@@ -746,7 +746,25 @@
       "stroke_width": "1.55",
       "source_svg_sha256": "5255185e8797d0e152e4998b001cc80281b15acb62c6d1691a04a9983f961c3e",
       "snapshot_sha256": "b6a56331bdf07fd9a5a85f345b3a57997e24fb0f0dcc3d8a0608d71d2a412bbc"
+    },
+    {
+      "name": "SKILLS",
+      "file": "skills.svg",
+      "source": "index.html",
+      "selector": "#skillsShortcut svg",
+      "stroke_width": "1.45",
+      "source_svg_sha256": "1d6019bf8135c3365d001738e3016f12d49ec830cfd92004c9d7312a84385c31",
+      "snapshot_sha256": "aebbc6085003016fd8437034c3ddfabc817fc308fa6853d514624f9fc525a32c"
+    },
+    {
+      "name": "ABILITIES",
+      "file": "abilities.svg",
+      "source": "index.html",
+      "selector": "#abilitiesShortcut svg",
+      "stroke_width": "1.45",
+      "source_svg_sha256": "f645ccb32c30d723fa8a73a17437b5313c20ec4b33ac49b5e0fb9c54bc4188e0",
+      "snapshot_sha256": "e188d55de2116f2be1a29930a09c706654b2ea5f4d48bb9965fce14e8b4df453"
     }
   ],
-  "source_generation": "37a421d70709cee6"
+  "source_generation": "8e9549177d8a297e"
 }

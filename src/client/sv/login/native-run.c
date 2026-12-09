@@ -261,6 +261,7 @@ static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
         native->map=sv_native_map_create(p->app,renderer,font,native->map_font,p->graphics,
             flow->options.client_config,&effective_options);
         if(!native->map){SDL_free(native);return false;}
+        sv_native_map_set_library(native->map,flow->options.library);
         sv_native_map_set_widget_settings(native->map,flow->options.widget_visibility,p->root);
         sv_native_map_set_widget_ui(native->map,ui_config);
         uint32_t rain[5];

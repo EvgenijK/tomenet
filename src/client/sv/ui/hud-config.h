@@ -22,7 +22,8 @@ typedef struct {
 
 typedef enum {
     SV_HUD_SHORTCUT_CHARACTER, SV_HUD_SHORTCUT_INVENTORY, SV_HUD_SHORTCUT_EQUIPMENT,
-    SV_HUD_SHORTCUT_MENU, SV_HUD_SHORTCUT_COUNT
+    SV_HUD_SHORTCUT_MENU, SV_HUD_SHORTCUT_SKILLS, SV_HUD_SHORTCUT_ABILITIES,
+    SV_HUD_SHORTCUT_COUNT
 } SvHudShortcut;
 
 typedef struct {
@@ -49,6 +50,7 @@ typedef struct {
 typedef struct {
     SDL_FRect character, inventory, equipment, menu;
     float scale;
+    SDL_FRect skills, abilities;
 } SvHudShortcutLayout;
 
 typedef struct {

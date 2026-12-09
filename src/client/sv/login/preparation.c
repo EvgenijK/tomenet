@@ -1,5 +1,6 @@
 #include "login/flow-internal.h"
 #include "protocol/protocol.h"
+#include "protocol/skills-update.h"
 #include "ui/native-map.h"
 #include "../../../common/pack.h"
 #include "../../../common/defines.h"
@@ -429,9 +430,22 @@ SvResult sv_preparation_poll(SvSessionPreparation *p)
             if(more.result!=SV_OK)return more.result;
             p->input_size+=more.size;continue;
         }
-        SvResult accepted=sv_app_receive(p->app,p->view.app_generation,p->input,1);
+        /* A raise replies with a full skill set. Feed an already-complete
+         * Skills frame at once instead of spending the ingress budget on its
+         * individual bytes. The ordinary decoder still applies every frame;
+         * partial/error cases keep the existing byte-wise collection path. */
+        size_t receive_size=1;
+        if(!p->packet_active&&sv_skill_packet_supported(p->input[0])){
+            SvSkillUpdate preview;size_t complete=0;
+            if(sv_skill_packet_decode(sv_login_version(flow->attempt.login),p->input,
+                p->input_size,&preview,&complete)==SV_OK&&complete>0&&
+               complete<=p->input_size&&complete<=sv_app_receive_capacity(p->app))
+                receive_size=complete;
+        }
+        SvResult accepted=sv_app_receive(p->app,p->view.app_generation,p->input,receive_size);
         if(accepted!=SV_OK)return accepted;
-        memmove(p->input,p->input+1,--p->input_size);p->packet_active=true;
+        p->input_size-=receive_size;
+        memmove(p->input,p->input+receive_size,p->input_size);p->packet_active=true;
     }
     if(p->view.identity_ready&&!p->inscriptions) {
         SvCharacterIdentity identity=p->view.presentation.identity;

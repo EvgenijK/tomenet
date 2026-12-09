@@ -18,6 +18,7 @@
 #include "ui/font-editor-config.h"
 #include "ui/store-config.h"
 #include "ui/gallery-config.h"
+#include "ui/skills-config.h"
 
 #define SV_WIDGET_UI_CONFIG_PATH "xtra/sv/ui/widget-settings.json"
 
@@ -74,6 +75,7 @@ typedef struct SvWidgetSettingsConfig {
     SvCharacterCreationUi character_creation;
     SvKitGalleryUi kit_gallery;
     SvCursorGalleryUi cursor_gallery;
+    SvSkillsUiConfig skills;
 } SvWidgetSettingsConfig;
 
 typedef enum {

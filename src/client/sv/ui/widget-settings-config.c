@@ -1391,7 +1391,7 @@ static float decimal_metric(Diagnostic *d, json_t *object, const char *path, con
 }
 
 static const char *const hud_shortcut_names[SV_HUD_SHORTCUT_COUNT] = {
-    "character", "inventory", "equipment", "menu"
+    "character", "inventory", "equipment", "menu", "skills", "abilities"
 };
 
 static void hud_shortcut_content(Diagnostic *d, json_t *object, SvHudShortcutsUi *ui)
@@ -1413,6 +1413,17 @@ static void hud_shortcut_content(Diagnostic *d, json_t *object, SvHudShortcutsUi
     for (size_t i = 0; d->ok && i < SDL_arraysize(hud_shortcut_names); ++i) {
         const char *name = hud_shortcut_names[i];
         json_t *position = json_object_get(positions,name);
+        /* Existing user files only described the four original shortcuts. */
+        if(!position && i>=SV_HUD_SHORTCUT_SKILLS){
+            SDL_Point cell=ui->positions[i];
+            if(cell.x<0||cell.x>=3||cell.y<0||cell.y>=2||occupied[cell.y][cell.x]){
+                for(int y=0;y<2;++y)for(int x=0;x<3;++x)if(!occupied[y][x]){
+                    cell=(SDL_Point){x,y};goto found_shortcut_cell;
+                }
+            }
+found_shortcut_cell:
+            occupied[cell.y][cell.x]=true;ui->positions[i]=cell;continue;
+        }
         json_t *column = json_array_get(position,0), *row = json_array_get(position,1);
         json_int_t x = json_integer_value(column), y = json_integer_value(row);
         if (json_array_size(position) != 2 || !json_is_integer(column) || !json_is_integer(row) ||
@@ -1441,6 +1452,7 @@ static void hud_shortcut_tooltip(Diagnostic *d, json_t *object, json_t *palette,
     for (size_t i = SV_HUD_SHORTCUT_INVENTORY; d->ok && i < SDL_arraysize(hud_shortcut_names); ++i) {
         const char *name = hud_shortcut_names[i];
         const char *alignment = json_string_value(json_object_get(alignments,name));
+        if(!alignment&&i>=SV_HUD_SHORTCUT_SKILLS)continue;
         if (alignment && !strcmp(alignment,"center")) ui->centered[i] = true;
         else if (alignment && !strcmp(alignment,"start")) ui->centered[i] = false;
         else issue(d,"%s.alignment.%s: expected center or start",path,name);
@@ -2782,6 +2794,131 @@ static void cursor_gallery(Diagnostic *d, json_t *root, SvCursorGalleryUi *ui,
     ui->status = paint_colour(d,palette,object,path,"status");
 }
 
+static void abilities_ui(Diagnostic *d,json_t *root,SvAbilitiesUiConfig *ui,
+    const SvWidgetSettingsConfig *defaults)
+{
+    const char *path="skills.abilities";
+    json_t *object=json_object_get(json_object_get(root,"skills"),"abilities");
+    if(defaults){*ui=defaults->skills.abilities;if(!object)return;}
+    const Metric fields[]={
+        {"headerHeight",&ui->header_height,30,80},{"minimumBodyHeight",&ui->minimum_body_height,80,500},
+        {"listInset",&ui->list_inset,2,30},{"rowInset",&ui->row_inset,2,30},
+        {"rowGap",&ui->row_gap,1,20},{"columnGap",&ui->column_gap,1,20},
+        {"headerInset",&ui->header_inset,4,30},{"footerInset",&ui->footer_inset,4,30},
+        {"nameLineHeight",&ui->name_line_height,10,40},
+        {"promptLabelWidth",&ui->prompt_label_width,80,200},{"promptInset",&ui->prompt_inset,4,20},
+        {"promptFieldHeight",&ui->prompt_field_height,20,50}
+    };
+    metrics(d,object,path,fields,SDL_arraysize(fields));
+    ui->height_ratio=decimal_metric(d,object,path,"heightRatio",.4f,1.f);
+    ui->row_height=decimal_metric(d,object,path,"rowHeight",30.f,100.f);
+    json_t *palette=json_object_get(root,"colors"),*styles=json_object_get(root,"styles");
+    ui->row=style(d,palette,styles,style_reference(d,object,path,"rowStyle",styles));
+    ui->selected=style(d,palette,styles,style_reference(d,object,path,"selectedStyle",styles));
+    ui->close=style(d,palette,styles,style_reference(d,object,path,"closeStyle",styles));
+#define ABILITIES_COLOUR(key,field) ui->field=paint_colour(d,palette,object,path,key)
+    ABILITIES_COLOUR("rowTint",row_tint);ABILITIES_COLOUR("selectedLeft",selected_left);
+    ABILITIES_COLOUR("selectedRight",selected_right);ABILITIES_COLOUR("innerBorder",inner_border);
+    ABILITIES_COLOUR("selectedInner",selected_inner);ABILITIES_COLOUR("count",count);
+    ABILITIES_COLOUR("footerBackground",footer_background);
+#undef ABILITIES_COLOUR
+    if(ui->name_line_height>ui->row_height)
+        issue(d,"skills.abilities: text must fit rowHeight");
+}
+
+static void skills_ui(Diagnostic *d,json_t *root,SvSkillsUiConfig *ui,
+    const SvWidgetSettingsConfig *defaults)
+{
+    const char *path="skills";
+    json_t *object=json_object_get(root,path);
+    if(!object && defaults){*ui=defaults->skills;return;}
+    json_t *font_value=json_object_get(object,"proseFont");
+    const char *font_name=json_string_value(font_value);SvFilePath font_path;
+    if(!font_name||!json_string_length(font_value)||json_string_length(font_value)!=strlen(font_name)||
+       strlen(font_name)>=sizeof(ui->prose_font)||!sv_file_path(&font_path,".",font_name,SV_FILE_BUNDLED))
+        issue(d,"skills.proseFont: expected a bounded relative resource path");
+    else SDL_strlcpy(ui->prose_font,font_name,sizeof(ui->prose_font));
+    if(defaults)SDL_strlcpy(ui->node_font,defaults->skills.node_font,sizeof(ui->node_font));
+    font_value=json_object_get(object,"nodeFont");
+    if(!defaults||font_value){
+        font_name=json_string_value(font_value);
+        if(!font_name||!json_string_length(font_value)||json_string_length(font_value)!=strlen(font_name)||
+           strlen(font_name)>=sizeof(ui->node_font)||!sv_file_path(&font_path,".",font_name,SV_FILE_BUNDLED))
+            issue(d,"skills.nodeFont: expected a bounded relative resource path");
+        else SDL_strlcpy(ui->node_font,font_name,sizeof(ui->node_font));
+    }
+    const Metric fields[]={
+        {"width",&ui->width,400,2000},{"height",&ui->height,300,1400},
+        {"abilitiesWidth",&ui->abilities_width,300,1400},{"abilitiesHeight",&ui->abilities_height,250,1200},
+        {"margin",&ui->margin,4,80},{"headerHeight",&ui->header_height,30,80},
+        {"footerHeight",&ui->footer_height,20,60},{"promptHeight",&ui->prompt_height,35,100},
+        {"pagesHeight",&ui->pages_height,24,64},{"inset",&ui->inset,4,40},{"gap",&ui->gap,1,24},
+        {"abilityRowHeight",&ui->ability_row_height,36,100},
+        {"tableHeaderHeight",&ui->table_header_height,16,40},{"treeTop",&ui->tree_top,0,20},
+        {"nodeSize",&ui->node_size,6,24},{"leafSize",&ui->leaf_size,3,14},
+        {"limitWidth",&ui->limit_width,90,220},{"pointsWidth",&ui->points_width,70,180},
+        {"progressHeight",&ui->progress_height,4,24},{"mechanicsGap",&ui->mechanics_gap,2,30},
+        {"mechanicsPadding",&ui->mechanics_padding,4,24},{"reasonHeight",&ui->reason_height,12,40},
+        {"indent",&ui->indent,8,36},{"keyWidth",&ui->key_width,20,60},
+        {"valueWidth",&ui->value_width,50,160},{"modifierWidth",&ui->modifier_width,60,180},
+        {"closeWidth",&ui->close_width,24,64},{"toggleWidth",&ui->toggle_width,80,240},
+        {"textSize",&ui->text_size,8,28},{"titleSize",&ui->title_size,9,32},
+        {"smallSize",&ui->small_size,7,24},{"detailTitleSize",&ui->detail_title_size,12,36},
+        {"closeSize",&ui->close_size,12,36},
+        {"lineHeight",&ui->line_height,12,52},{"detailInset",&ui->detail_inset,8,40},
+        {"detailHeadingHeight",&ui->detail_heading_height,40,120},{"mechanicsHeight",&ui->mechanics_height,100,280},
+        {"trainWidth",&ui->train_width,80,220},{"trainHeight",&ui->train_height,24,64},
+        {"scrollbarWidth",&ui->scrollbar_width,3,16},{"scrollbarMinimum",&ui->scrollbar_minimum,12,64},
+        {"studyWidth",&ui->study_width,60,200},{"badgeSize",&ui->badge_size,4,20},
+        {"scrollLines",&ui->scroll_lines,1,10}
+    };
+    metrics(d,object,path,fields,SDL_arraysize(fields));
+    if(defaults)ui->node_text_size=defaults->skills.node_text_size;
+    if(!defaults||json_object_get(object,"nodeTextSize")){
+        const Metric node_text[]={ {"nodeTextSize",&ui->node_text_size,6,20} };
+        metrics(d,object,path,node_text,SDL_arraysize(node_text));
+    }
+    if(defaults)ui->node_text_offset_y=defaults->skills.node_text_offset_y;
+    if(!defaults||json_object_get(object,"nodeTextOffsetY")){
+        const Metric node_offset[]={ {"nodeTextOffsetY",&ui->node_text_offset_y,-8,8} };
+        metrics(d,object,path,node_offset,SDL_arraysize(node_offset));
+    }
+    ui->width_ratio=decimal_metric(d,object,path,"widthRatio",.4f,1.f);
+    ui->height_ratio=decimal_metric(d,object,path,"heightRatio",.4f,1.f);
+    ui->tree_ratio=decimal_metric(d,object,path,"treeRatio",.3f,.75f);
+    ui->row_height=decimal_metric(d,object,path,"rowHeight",18.f,60.f);
+    ui->prose_size=decimal_metric(d,object,path,"proseSize",8.f,28.f);
+    ui->leaf_outline=decimal_metric(d,object,path,"leafOutline",0.f,4.f);
+    ui->leaf_halo=decimal_metric(d,object,path,"leafHalo",0.f,6.f);
+    ui->leaf_glow=decimal_metric(d,object,path,"leafGlow",0.f,6.f);
+    ui->unrelated_opacity=decimal_metric(d,object,path,"unrelatedOpacity",0.f,1.f);
+    json_t *palette=json_object_get(root,"colors"),*styles=json_object_get(root,"styles");
+    ui->row=style(d,palette,styles,style_reference(d,object,path,"rowStyle",styles));
+    ui->selected=style(d,palette,styles,style_reference(d,object,path,"selectedStyle",styles));
+    ui->button=style(d,palette,styles,style_reference(d,object,path,"buttonStyle",styles));
+    ui->field=style(d,palette,styles,style_reference(d,object,path,"fieldStyle",styles));
+    ui->train=style(d,palette,styles,style_reference(d,object,path,"trainStyle",styles));
+#define SKILLS_COLOUR(key,field) ui->field=paint_colour(d,palette,object,path,key)
+    SKILLS_COLOUR("backdrop",backdrop);SKILLS_COLOUR("background",background);
+    SKILLS_COLOUR("treeBackground",tree_background);SKILLS_COLOUR("divider",divider);
+    SKILLS_COLOUR("title",title);SKILLS_COLOUR("text",text);SKILLS_COLOUR("muted",muted);
+    SKILLS_COLOUR("green",green);SKILLS_COLOUR("gold",gold);SKILLS_COLOUR("maxed",maxed);
+    SKILLS_COLOUR("unavailable",unavailable);SKILLS_COLOUR("zero",zero);
+    SKILLS_COLOUR("scrollTrack",scroll_track);SKILLS_COLOUR("scrollThumb",scroll_thumb);
+    SKILLS_COLOUR("treeLine",tree_line);SKILLS_COLOUR("treeTrained",tree_trained);
+    SKILLS_COLOUR("treeRoute",tree_route);SKILLS_COLOUR("selectedEnd",selected_end);
+    SKILLS_COLOUR("trainedBackground",trained_background);SKILLS_COLOUR("routeBackground",route_background);
+    SKILLS_COLOUR("progressBackground",progress_background);SKILLS_COLOUR("progressFill",progress_fill);
+    SKILLS_COLOUR("reason",reason);SKILLS_COLOUR("trainBottom",train_bottom);
+    SKILLS_COLOUR("leafBackground",leaf_background);SKILLS_COLOUR("leafTrainedGlow",leaf_trained_glow);
+    SKILLS_COLOUR("leafRouteGlow",leaf_route_glow);
+#undef SKILLS_COLOUR
+    ui->frame=dialog_frame(d,palette,json_object_get(object,"frame"),"skills.frame");
+    abilities_ui(d,root,&ui->abilities,defaults);
+    if(ui->text_size>ui->row_height || ui->line_height<SDL_max(ui->text_size,ui->prose_size))
+        issue(d,"skills: rowHeight and lineHeight must fit textSize");
+}
+
 static bool decode(SvWidgetSettingsConfig *out, const char *bytes, size_t size,
     char *reason, size_t capacity, const SvWidgetSettingsConfig *defaults, SvUiStyleCatalog *catalog)
 {
@@ -2818,6 +2955,8 @@ static bool decode(SvWidgetSettingsConfig *out, const char *bytes, size_t size,
     if (d.ok) character_creation(&d, root, &config.character_creation, defaults);
     if (d.ok) kit_gallery(&d, root, &config.kit_gallery, defaults);
     if (d.ok) cursor_gallery(&d, root, &config.cursor_gallery, defaults);
+    if (d.ok) skills_ui(&d, root, &config.skills, defaults);
+    SDL_memcpy(config.skills.frame.rims,config.item_lists.frame.rims,sizeof(config.skills.frame.rims));
     json_decref(root);
     if (d.ok) *out = config;
     else if (catalog) sv_ui_style_catalog_dispose(catalog);

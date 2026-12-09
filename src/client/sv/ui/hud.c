@@ -478,7 +478,9 @@ static const struct {
     {SV_HUD_ICON_CHARACTER,"C",NULL},
     {SV_HUD_ICON_INVENTORY,"i","Inventory · i"},
     {SV_HUD_ICON_EQUIPMENT,"e","Equipment · e"},
-    {SV_HUD_ICON_GAME_MENU,"Esc","Game Menu · Esc"}
+    {SV_HUD_ICON_GAME_MENU,"Esc","Game Menu · Esc"},
+    {SV_HUD_ICON_SKILLS,"G","Skills · G"},
+    {SV_HUD_ICON_ABILITIES,"m","Abilities · m"}
 };
 
 bool sv_hud_shortcut_draw(SDL_Renderer *r, SvFont *font, SDL_FRect box, float scale,
@@ -548,7 +550,8 @@ static SvHudShortcutLayout shortcut_layout(const SvHudShortcutsUi *ui, float lef
             y+(cell.y-1)*(ui->height+ui->gap)*scale,width*scale,ui->height*scale};
     }
     return (SvHudShortcutLayout){buttons[SV_HUD_SHORTCUT_CHARACTER],buttons[SV_HUD_SHORTCUT_INVENTORY],
-        buttons[SV_HUD_SHORTCUT_EQUIPMENT],buttons[SV_HUD_SHORTCUT_MENU],scale};
+        buttons[SV_HUD_SHORTCUT_EQUIPMENT],buttons[SV_HUD_SHORTCUT_MENU],scale,
+        buttons[SV_HUD_SHORTCUT_SKILLS],buttons[SV_HUD_SHORTCUT_ABILITIES]};
 }
 
 static bool inset_reflection(SDL_Renderer *r, float s, float x, float y, float w, float h)

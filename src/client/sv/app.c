@@ -57,7 +57,9 @@ struct SvApp {
     SvStartupInsRequest startup_ins_requests[SV_STARTUP_INS_REQUESTS];
     size_t startup_ins_at, startup_ins_count;
     SvItemInscriptionBatch item_inscription_batch;
-    unsigned char input_macro[5];
+    unsigned char input_macro[SV_TEXT_CAPACITY + 16];
+    bool skills_macro;
+    SvSkillsInput skills_input;
     size_t input_macro_at, input_macro_size;
     uint64_t input_macro_request;
     SvKeymap keymap;
@@ -110,6 +112,9 @@ struct SvApp {
 static SvResult accepts(const SvApp *app, uint64_t generation);
 static void fail_session(SvApp *, SvResult);
 static SvResult pump_input_macro(SvApp *app);
+static SvResult pump_skills(SvApp *app);
+static SvResult skills_key(SvApp *,uint64_t,unsigned char,bool);
+static SvResult open_message_editor(SvApp *);
 static SvResult pump_document(SvApp *app);
 static SvResult pump_item_selector(SvApp *app,bool allow_reply);
 static SvResult refresh_item_selector(SvApp *app,bool allow_reply);
@@ -267,7 +272,7 @@ static bool direction_input_busy(const SvApp *app)
 {
     const SvTemporarySurfaces *temporary=&app->view.temporary;
     return app->view.paused || app->view.request.pending || app->quantity.active ||
-        app->view.message_input.active ||
+        app->view.message_input.active || app->skills_input.view.surface != SV_SKILLS_CLOSED ||
         app->item_selector.view.phase != SV_ITEM_SELECT_CLOSED ||
         app->quantity.completed || temporary->store_open || temporary->document_open ||
         temporary->sell_pending || app->map_input.view.overview || app->map_input.view.locate ||
@@ -314,6 +319,7 @@ static void map_context(SvApp *app)
     if(app->view.request.pending)return;
     SvInputContext context=app->view.item_selector.phase != SV_ITEM_SELECT_CLOSED?
         SV_CONTEXT_ITEM_SELECTION:
+        app->skills_input.view.surface!=SV_SKILLS_CLOSED?SV_CONTEXT_SKILLS:
         app->view.target_interaction.active?
         (app->view.target_interaction.look?SV_CONTEXT_LOOK:SV_CONTEXT_TARGET):
         app->map_input.view.overview?SV_CONTEXT_OVERVIEW:
@@ -364,7 +370,11 @@ static SvResult pump_gameplay_packets(SvApp *app)
         if (stop != SV_OK) return stop;
     }
     SvResult result = pump_directional_packet(app);
-    return result == SV_OK ? pump_command_clear(app) : result;
+    if(result==SV_OK)result=pump_command_clear(app);
+    if(result!=SV_OK)return result;
+    result=pump_skills(app);
+    /* A retained Skills intent must not prevent incoming authoritative updates. */
+    return result==SV_BACKPRESSURE?SV_OK:result;
 }
 static void finish_route_run(SvApp *app)
 {
@@ -672,6 +682,8 @@ static void release_session(SvApp *app)
     app->startup_ins_at=app->startup_ins_count=0;
     app->item_inscription_batch=(SvItemInscriptionBatch){0};
     app->input_macro_at=app->input_macro_size=0;
+    app->skills_macro=false;
+    sv_skills_input_reset(&app->skills_input);
     app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
     app->target_message_mode=app->suppress_message_topline=false;
     app->target_cancel_pending=false;
@@ -800,6 +812,166 @@ SvResult sv_app_frame(SvApp *app, uint64_t generation, uint64_t now_ms)
 const SvItems *sv_app_items(const SvApp *app)
 { return app ? sv_session_items(app->session) : NULL; }
 
+const SvSkills *sv_app_skills(const SvApp *app)
+{ return app ? sv_session_skills(app->session) : NULL; }
+const SvSkillsView *sv_app_skills_view(const SvApp *app)
+{ return app ? &app->skills_input.view : NULL; }
+static SvResult pump_skills(SvApp *app)
+{
+    SvSkillsInput *input=&app->skills_input;
+    if(!app->session)return SV_OK;
+    /* Local folding is committed once when the intent is accepted; output
+     * retries only enqueue remaining wire commands. dev=-1 then preserves it. */
+    for(int id=1;id<SV_SKILL_COUNT;++id)if(input->dirty[id]) {
+        SvResult r=sv_session_set_skill_development(app->session,id,input->development[id]);
+        if(r!=SV_OK)return r;
+        input->dirty[id]=false;
+    }
+    while(input->command_at<input->command_count) {
+        SvSkillCommand *command=&input->commands[input->command_at];
+        SvResult r=command->raise?sv_protocol_send_skill_mod(app->protocol,command->id):
+            sv_protocol_send_skill_dev(app->protocol,command->id,command->dev);
+        if(r!=SV_OK)return r;
+        ++input->command_at;
+    }
+    input->command_at=input->command_count=0;
+    sv_skills_input_sync(input,sv_app_skills(app),input_option(app,"hide_unusable_skills"));
+    return SV_OK;
+}
+/* A normal owner Escape may precede the next Skills command in a scoped PRF.
+ * Retain only that bounded transition; arbitrary gameplay tails stay in C053. */
+static bool skills_macro_owner_tail(const SvApp *app)
+{
+    if(!app->skills_macro||app->input_macro_at>=app->input_macro_size)return false;
+    size_t at=app->input_macro_at+1;
+    for(unsigned escapes=0;at<app->input_macro_size&&escapes<2&&app->input_macro[at]==27;++escapes)++at;
+    return at<app->input_macro_size&&(app->input_macro[at]=='G'||app->input_macro[at]=='m');
+}
+static SvResult skills_complete(SvApp *app,SvResult result)
+{
+    if(result!=SV_OK&&result!=SV_WAITING)return result;
+    SvSkillsInput *input=&app->skills_input;
+    if(input->flush_macro||input->chosen||
+       (input->view.surface==SV_SKILLS_CLOSED&&!skills_macro_owner_tail(app))) {
+        app->input_macro_at=app->input_macro_size=0;
+        input->flush_macro=false;
+    }
+    if(input->view.hint[0])snprintf(app->view.notice,sizeof(app->view.notice),"%s",input->view.hint);
+    input->chosen=false;
+    SvResult sent=pump_skills(app);
+    map_context(app);publish(app,SV_PRESENT_INPUT,now(app),0,1);
+    /* A pending command belongs to this interaction and is retried by tick. */
+    return sent==SV_BACKPRESSURE?SV_OK:sent;
+}
+static SvResult skills_available(SvApp *app,uint64_t generation)
+{
+    SvResult r=accepts(app,generation);
+    if(r!=SV_OK)return r;
+    if(app->view.paused||app->view.request.pending||app->view.temporary.document_open||
+       app->view.temporary.store_open||app->view.temporary.sell_pending)return SV_BUSY;
+    if(app->skills_input.view.surface==SV_SKILLS_CLOSED)return SV_STALE;
+    sv_skills_input_sync(&app->skills_input,sv_app_skills(app),input_option(app,"hide_unusable_skills"));
+    app->skills_input.safe_macros=input_option(app,"safe_macros");
+    return SV_OK;
+}
+SvResult sv_app_skills_open(SvApp *app,uint64_t generation,bool abilities)
+{
+    SvResult r=accepts(app,generation);
+    if(r!=SV_OK)return r;
+    if(app->view.context!=SV_CONTEXT_GAME||app->view.message_input.active||
+       direction_input_busy(app)||app->direction_blocked||app->command_pending)return SV_BUSY;
+    cancel_route(app);
+    sv_skills_input_open(&app->skills_input,sv_app_skills(app),generation,abilities,
+        input_option(app,"always_show_lists"),input_option(app,"hide_unusable_skills"));
+    /* No active abilities is a safe-macro failure, unlike an owner Escape. */
+    if(app->skills_macro&&app->skills_input.view.surface==SV_SKILLS_CLOSED&&input_option(app,"safe_macros"))
+        app->skills_input.flush_macro=true;
+    return skills_complete(app,SV_OK);
+}
+static SvResult skills_key(SvApp *app,uint64_t generation,unsigned char key,bool macro)
+{
+    SvResult r=skills_available(app,generation);
+    if(r!=SV_OK)return r;
+    if(app->skills_input.view.surface==SV_SKILLS_TREE&&
+       app->skills_input.view.prompt==SV_SKILLS_PROMPT_NONE&&key==':') {
+        /* The shared message editor retains the Skills context as its parent. */
+        return open_message_editor(app);
+    }
+    if(key==20||(key=='?'&&app->skills_input.view.surface==SV_SKILLS_TREE&&
+       app->skills_input.view.prompt==SV_SKILLS_PROMPT_NONE)) {
+        snprintf(app->skills_input.view.hint,sizeof(app->skills_input.view.hint),
+            "%s",key==20?"Capture is not available here yet.":"Guide is not available here yet.");
+        return skills_complete(app,SV_OK);
+    }
+    r=sv_skills_input_key(&app->skills_input,sv_app_skills(app),key,macro);
+    return skills_complete(app,r);
+}
+SvResult sv_app_skills_key(SvApp *app,uint64_t generation,unsigned char key)
+{return skills_key(app,generation,key,false);}
+SvResult sv_app_skills_pick(SvApp *app,uint64_t generation,int id)
+{
+    SvResult r=skills_available(app,generation);
+    return r==SV_OK?skills_complete(app,sv_skills_input_pick(&app->skills_input,sv_app_skills(app),id,false)):r;
+}
+SvResult sv_app_skills_choose(SvApp *app,uint64_t generation,int id)
+{
+    SvResult r=skills_available(app,generation);
+    return r==SV_OK?skills_complete(app,sv_skills_input_pick(&app->skills_input,sv_app_skills(app),id,true)):r;
+}
+SvResult sv_app_skills_raise(SvApp *app,uint64_t generation)
+{return skills_key(app,generation,'6',false);}
+SvResult sv_app_skills_toggle(SvApp *app,uint64_t generation)
+{return skills_key(app,generation,13,false);}
+SvResult sv_app_skills_toggle_unavailable(SvApp *app,uint64_t generation)
+{
+    SvResult r=skills_available(app,generation);
+    if(r!=SV_OK)return r;
+    if(app->skills_input.view.surface!=SV_SKILLS_TREE||
+       app->skills_input.view.prompt!=SV_SKILLS_PROMPT_NONE)return SV_BUSY;
+    if(app->skills_input.command_count)return SV_BACKPRESSURE;
+    sv_skills_input_toggle_unavailable(&app->skills_input,sv_app_skills(app));
+    return skills_complete(app,SV_OK);
+}
+SvResult sv_app_skills_prompt(SvApp *app,uint64_t generation,SvSkillsPrompt prompt)
+{
+    SvResult r=skills_available(app,generation);
+    if(r!=SV_OK)return r;
+    if(prompt<SV_SKILLS_PROMPT_SEARCH||prompt>SV_SKILLS_PROMPT_ABILITY)return SV_INVALID;
+    if((prompt==SV_SKILLS_PROMPT_ABILITY)!=(app->skills_input.view.surface==SV_SKILLS_ABILITIES))return SV_INVALID;
+    sv_skills_input_prompt(&app->skills_input,prompt,false);
+    return skills_complete(app,SV_OK);
+}
+SvResult sv_app_skills_search(SvApp *app,uint64_t generation)
+{return sv_app_skills_prompt(app,generation,SV_SKILLS_PROMPT_SEARCH);}
+SvResult sv_app_skills_text(SvApp *app,uint64_t generation,const char *utf8)
+{
+    SvResult r=skills_available(app,generation);
+    return r==SV_OK?skills_complete(app,sv_skills_input_text(&app->skills_input,utf8)):r;
+}
+SvResult sv_app_skills_edit(SvApp *app,uint64_t generation,SvEditKey key)
+{
+    SvResult r=skills_available(app,generation);
+    return r==SV_OK?skills_complete(app,sv_skills_input_edit(&app->skills_input,sv_app_skills(app),key)):r;
+}
+SvResult sv_app_skills_page_rows(SvApp *app,uint64_t generation,int count)
+{
+    SvResult r=accepts(app,generation);
+    if(r!=SV_OK)return r;
+    sv_skills_input_page_rows(&app->skills_input,count);return SV_OK;
+}
+SvResult sv_app_skills_scroll(SvApp *app,uint64_t generation,int lines)
+{
+    SvResult r=skills_available(app,generation);if(r!=SV_OK)return r;
+    SvSkillsView *view=&app->skills_input.view;
+    int limit=view->row_count-view->visible_rows;
+    if(limit<0)limit=0;
+    if(lines>SV_SKILL_COUNT)lines=SV_SKILL_COUNT;
+    if(lines< -SV_SKILL_COUNT)lines= -SV_SKILL_COUNT;
+    app->skills_input.manual_scroll=true;
+    view->top+=lines;if(view->top<0)view->top=0;if(view->top>limit)view->top=limit;
+    ++view->revision;publish(app,SV_PRESENT_INPUT,now(app),0,1);return SV_OK;
+}
+
 SvAppView sv_app_view(const SvApp *app)
 {
     SvAppView view = app->view;
@@ -811,6 +983,7 @@ SvAppView sv_app_view(const SvApp *app)
     view.quantity_active = app->quantity.active;
     view.quantity_completed = app->quantity.completed;
     view.roguelike=app->keymap.rogue;
+    view.skills=app->skills_input.view;
     view.document=sv_session_document(app->session);
     view.document_input=sv_document_input_view(&app->document_input);
     if(view.document) {
@@ -1622,7 +1795,7 @@ static bool item_request_busy(const SvApp *app,bool chemical)
 {
     const SvTemporarySurfaces *temporary=&app->view.temporary;
     return app->view.paused || app->view.request.pending || app->quantity.active ||
-        app->view.message_input.active ||
+        app->view.message_input.active || app->skills_input.view.surface!=SV_SKILLS_CLOSED ||
         app->quantity.completed || app->view.direction.sequence || app->input.confirmation_waiting ||
         (temporary->store_open && !chemical) || temporary->document_open || temporary->sell_pending ||
         app->map_input.view.overview || app->map_input.view.locate || app->map_input.view.pending ||
@@ -2723,6 +2896,8 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
         result = pump_command_clear(app);
         return result == SV_BACKPRESSURE ? SV_OK : result;
     }
+    if(command.command=='G'||command.command=='m')
+        return sv_app_skills_open(app,generation,command.command=='m');
     if (command.command == 27 || command.command == '-' || command.command == 13)
         return SV_OK;
     SvItemAction item_action=sv_item_action_binding(command.command,0);
@@ -2795,6 +2970,15 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
         return sv_app_key(app, generation, app->view.request.sequence, key);
     }
     if(app->view.temporary.document_open)return document_key(app,generation,key);
+    if(app->skills_input.view.surface!=SV_SKILLS_CLOSED && !app->view.message_input.active &&
+       !app->view.temporary.store_open && !app->view.temporary.sell_pending) {
+        /* Repeat only navigation in Abilities; letters and Enter choose once.
+         * Tree navigation/raise retain their aliases after binding resolution. */
+        if(repeat&&(app->skills_input.view.prompt!=SV_SKILLS_PROMPT_NONE||
+           (key!='2'&&key!='8'&&(app->skills_input.view.surface!=SV_SKILLS_TREE||
+            (key!='j'&&key!='k'&&key!='6'&&key!='l')))))return SV_WAITING;
+        return skills_key(app,generation,key,macro);
+    }
     if(app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED) {
         if(repeat)return SV_WAITING;
         SvItemSelector *selector=&app->item_selector;
@@ -2907,6 +3091,20 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
 }
 static SvResult pump_input_macro(SvApp *app)
 {
+    if(app->skills_macro) {
+        if(app->view.paused||(app->view.request.pending&&
+           app->view.request.sequence!=app->input_macro_request))
+            app->input_macro_at=app->input_macro_size=0;
+        while(app->input_macro_at<app->input_macro_size) {
+            SvResult r=dispatch_physical_key(app,app->view.generation,
+                app->input_macro[app->input_macro_at],true,false,true);
+            if(r==SV_BUSY||r==SV_BACKPRESSURE)return r;
+            if(r!=SV_OK&&r!=SV_WAITING){app->input_macro_at=app->input_macro_size=0;break;}
+            if(!app->input_macro_size)break;
+            ++app->input_macro_at;
+        }
+        app->input_macro_at=app->input_macro_size=0;app->skills_macro=false;return SV_OK;
+    }
     if(app->view.paused||(app->view.request.pending&&
        app->view.request.sequence!=app->input_macro_request))
         app->input_macro_at=app->input_macro_size=0;
@@ -2968,6 +3166,18 @@ static bool stair_macro(const SvPreferenceMacro *macro)
     const unsigned char *action = macro->action;
     return action[0] == 27 && action[1] == 27 && action[2] == ')' && stair_key(action[3]);
 }
+/* Scoped production playback for the Skills consumers. It accepts actual PRF
+ * bytes only while this owner is active, or for a chain opening G/m. WAIT,
+ * XWAIT and arbitrary gameplay chains remain with C053. */
+static bool skills_macro(const SvApp *app,const SvPreferenceMacro *macro)
+{
+    if(!macro||!macro->action_size||macro->action_size>sizeof(app->input_macro))return false;
+    for(size_t i=0;i<macro->action_size;++i)
+        if(!macro->action[i]||macro->action[i]==96||macro->action[i]==30)return false;
+    if(app->skills_input.view.surface!=SV_SKILLS_CLOSED)return true;
+    size_t i=0;while(i<macro->action_size&&i<2&&macro->action[i]==27)++i;
+    return i<macro->action_size&&(macro->action[i]=='G'||macro->action[i]=='m');
+}
 static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned char *bytes,
                                size_t size,bool scoped,bool repeat)
 {
@@ -2996,16 +3206,28 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
     bool map=app->view.context==SV_CONTEXT_OVERVIEW||app->view.context==SV_CONTEXT_LOCATE||target;
     bool direction=app->view.direction.sequence!=0;
     bool message=app->view.message_input.active&&!prompt&&!store;
-    bool game=app->view.context==SV_CONTEXT_GAME&&!prompt&&!store&&!quantity&&!item&&!message;
-    if(repeat&&!game&&(!map||prompt||store||quantity||item))return SV_WAITING;
+    bool skills=app->skills_input.view.surface!=SV_SKILLS_CLOSED;
+    bool skills_repeat=skills&&
+        app->skills_input.view.prompt==SV_SKILLS_PROMPT_NONE&&
+        !prompt&&!store&&!quantity&&!item&&!message;
+    bool game=app->view.context==SV_CONTEXT_GAME&&!prompt&&!store&&!quantity&&!item&&!message&&!skills;
+    if(repeat&&!game&&!skills_repeat&&(!map||prompt||store||quantity||item))return SV_WAITING;
     bool field=(prompt&&sv_server_request_editable(app->view.request.kind))||
         (!prompt&&!store&&quantity)||(target&&app->target_message_mode)||
         message||(!prompt&&item&&app->view.item_selector.phase==SV_ITEM_SELECT_NAME)||
-        (!prompt&&app->view.temporary.document_open&&app->document_input.edit!=SV_DOCUMENT_EDIT_NONE);
+        (!prompt&&app->view.temporary.document_open&&app->document_input.edit!=SV_DOCUMENT_EDIT_NONE)||
+        (skills&&app->skills_input.view.prompt!=SV_SKILLS_PROMPT_NONE);
     const SvPreferenceMacro *macro=input_preference(app,bytes,size,game,field);
     if(macro) {
         if(macro->action_size==1&&macro->action[0]&&macro->action[0]!='`')
             return dispatch_physical_key(app,generation,macro->action[0],scoped,repeat,true);
+        if(skills_macro(app,macro)&&!prompt&&!store&&!quantity&&!message&&!repeat) {
+            memcpy(app->input_macro,macro->action,macro->action_size);
+            app->input_macro_at=0;app->input_macro_size=macro->action_size;
+            app->input_macro_request=0;app->skills_macro=true;
+            result=pump_input_macro(app);
+            return result==SV_BUSY||result==SV_BACKPRESSURE?SV_OK:result;
+        }
         bool stairs = stair_macro(macro);
         if ((!stairs && !directional_macro(macro)) || field ||
             (repeat && (stairs || !game))) return SV_WAITING;
@@ -3017,7 +3239,27 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
         result=pump_input_macro(app);
         return result==SV_BUSY||result==SV_BACKPRESSURE?SV_OK:result;
     }
-    result=physical_key(app,bytes,size,prompt||map||direction||item||message,map||direction||game,field,&key);
+    result=physical_key(app,bytes,size,prompt||map||direction||item||message||skills,map||direction||game,field,&key);
+    if(result==SV_WAITING&&skills&&!field) {
+        /* A blocked command binding must not turn into a held default raise
+         * when the Skills arrow fallback resolves the physical keysym. */
+        if(repeat){
+            SvPhysicalMatch match;unsigned char ignored;
+            (void)sv_input_physical_match(&app->bindings,bytes,size,true,&ignored,&match);
+            if(match==SV_PHYSICAL_BLOCKED)return SV_WAITING;
+        }
+        switch(sv_physical_symbol(bytes,size)) {
+        case 0xff52:case 0xff97:key='8';break;
+        case 0xff54:case 0xff99:key='2';break;
+        case 0xff53:case 0xff98:key='6';break;
+        case 0xff50:case 0xff95:key='g';break;
+        case 0xff57:case 0xff9c:key='G';break;
+        case 0xff55:case 0xff9a:key='9';break;
+        case 0xff56:case 0xff9b:key='3';break;
+        default:return result;
+        }
+        result=SV_OK;
+    }
     return result==SV_OK?dispatch_physical_key(app,generation,key,scoped,repeat,false):result;
 }
 SvResult sv_app_physical(SvApp *app,uint64_t generation,const unsigned char *bytes,size_t size)
@@ -3277,6 +3519,11 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         app->view.inventory_revision = sv_session_inventory_revision(app->session);
         app->view.temporary_data = sv_session_temporary_data(app->session);
         app->view.temporary=sv_session_temporary(app->session);
+        if(decoded.kind==SV_CHANGE_TEMPORARY&&decoded.temporary.kind==SV_TEMP_MACRO_FAILURE&&
+           input_option(app,"safe_macros")&&app->skills_macro) {
+            app->input_macro_at=app->input_macro_size=0;app->skills_macro=false;
+        }
+        sv_skills_input_sync(&app->skills_input,sv_session_skills(app->session),input_option(app,"hide_unusable_skills"));
         if(decoded.kind==SV_CHANGE_MESSAGE)
             sv_map_interaction_message(&app->map_input,decoded.message.bytes,decoded.message.length);
         SvResult map_result=pump_map(app);

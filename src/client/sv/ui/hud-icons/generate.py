@@ -75,6 +75,10 @@ def snapshot():
         match = re.search(r'\b' + name + r":'(<svg.*?</svg>)'", block)
         assert match, name
         add('ITEM_' + name.upper(), match[1], 'js/data/game-data.js', 'INVENTORY_ICONS.' + name, '1.55')
+    for name, selector in (('SKILLS', 'skillsShortcut'), ('ABILITIES', 'abilitiesShortcut')):
+        match = re.search(r'id="' + selector + r'"[^>]*>\s*(<svg.*?</svg>)', html)
+        assert match, selector
+        add(name, match[1], 'index.html', '#' + selector + ' svg', '1.45')
     source_files = ['index.html', 'js/data/game-data.js', 'css/hud.css', 'css/shortcuts.css',
                     'css/right-panel.css']
     manifest = dict(prototype_root=str(PROTOTYPE), source_files_sha256={f: digest((PROTOTYPE / f).read_bytes()) for f in source_files},

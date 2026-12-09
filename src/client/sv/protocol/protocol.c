@@ -24,6 +24,7 @@
 #include "protocol/server-request.h"
 #include "protocol/overview.h"
 #include "protocol/items.h"
+#include "protocol/skills-update.h"
 static int identity_compare(const int version[6], const int threshold[6])
 {
     for (unsigned i = 0; i < 6; ++i)
@@ -183,6 +184,27 @@ static void queue_bytes(SvProtocol *p, const unsigned char *bytes, size_t size)
     memcpy(p->output.buf + p->output.len, bytes, size);
     p->output.len += (int)size;
 }
+SvResult sv_protocol_send_skill_mod(SvProtocol *p, int id)
+{
+    if (!p || id < 0 || id >= SV_SKILL_COUNT) return SV_INVALID;
+    if (sv_protocol_output_capacity(p) < 5) return SV_BACKPRESSURE;
+    uint32_t value = (uint32_t)id;
+    const unsigned char bytes[5] = {PKT_SKILL_MOD, value >> 24, value >> 16, value >> 8, value};
+    queue_bytes(p, bytes, sizeof(bytes));
+    return SV_OK;
+}
+SvResult sv_protocol_send_skill_dev(SvProtocol *p, int id, bool dev)
+{
+    if (!p || id < -1 || id >= SV_SKILL_COUNT) return SV_INVALID;
+    const int minimum[6] = {4,4,8,2,0,0};
+    if (identity_compare(p->report_version, minimum) <= 0) return SV_OK;
+    if (sv_protocol_output_capacity(p) < 6) return SV_BACKPRESSURE;
+    uint32_t value = (uint32_t)id;
+    const unsigned char bytes[6] = {PKT_SKILL_DEV, value >> 24, value >> 16,
+        value >> 8, value, dev ? 1 : 0};
+    queue_bytes(p, bytes, sizeof(bytes));
+    return SV_OK;
+}
 SvResult sv_protocol_request_reply(SvProtocol *p,const SvServerRequestReply *reply)
 {
     if(!p || !reply)return SV_INVALID;
@@ -237,7 +259,6 @@ static bool temporary_receive_stub(unsigned char type)
 {
     switch(type) {
     case PKT_PARTY: case PKT_GUILD: case PKT_GUILD_CFG:
-    case PKT_SKILL_MOD: case PKT_SKILL_INIT: case PKT_SKILL_PTS: case PKT_SKILLS:
     case PKT_TECHNIQUE_INFO: case PKT_POWERS_INFO:
     case PKT_UNIQUE_MONSTER: case PKT_HISTORY:
     case PKT_SFX_VOLUME: case PKT_SFX_AMBIENT: case PKT_MUSIC:
@@ -247,7 +268,8 @@ static bool temporary_receive_stub(unsigned char type)
 }
 bool sv_protocol_supports_packet(unsigned char type)
 {
-    if (sv_status_packet_supported(type) || sv_item_packet_supported(type) || temporary_receive_stub(type) ||
+    if (sv_status_packet_supported(type) || sv_item_packet_supported(type) ||
+        sv_skill_packet_supported(type) || temporary_receive_stub(type) ||
         sv_temporary_passive_supports(type) || sv_temporary_collections_supports(type) ||
         sv_server_request_supports(type)) return true;
     switch (type) {
@@ -583,6 +605,17 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         change->target=(SvTargetInfo){.available=true,.x=source[1],.y=source[2],.length=length};
         memcpy(change->target.bytes,source+3,length+1);
         p->previous_type=type;Sockbuf_advance(in,(int)(length+4));return SV_OK;
+    }
+    if (sv_skill_packet_supported(type)) {
+        size_t consumed = 0;
+        SvResult result = sv_skill_packet_decode(p->report_version, in->ptr, available,
+            &change->skill, &consumed);
+        if (result == SV_WAITING && available == SV_PROTOCOL_CAPACITY) return SV_INPUT_OVERFLOW;
+        if (result != SV_OK) return result;
+        change->kind = SV_CHANGE_SKILL;
+        p->previous_type = type;
+        Sockbuf_advance(in, (int)consumed);
+        return SV_OK;
     }
     if (sv_item_packet_supported(type)) {
         size_t consumed = 0;

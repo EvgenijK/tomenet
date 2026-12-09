@@ -613,7 +613,7 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
             [SV_HUD_SHORTCUT_MENU] = lists->game_menu
         };
         SvHudShortcut hovered = SV_HUD_SHORTCUT_COUNT;
-        for (SvHudShortcut id = SV_HUD_SHORTCUT_INVENTORY; id < SV_HUD_SHORTCUT_COUNT; ++id) {
+        for (SvHudShortcut id = SV_HUD_SHORTCUT_INVENTORY; id <= SV_HUD_SHORTCUT_MENU; ++id) {
             SDL_FRect box = buttons[id];
             bool hover = enabled && hit(box, mouse.x, mouse.y);
             if (enabled) sv_cursor_interactive(renderer, box);

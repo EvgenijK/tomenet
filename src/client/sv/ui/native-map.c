@@ -18,7 +18,8 @@ typedef struct {
 struct SvNativeMap {
     SvApp *app;
     SDL_Renderer *renderer;
-    SvFont *text_font,*map_font;
+    SvFont *text_font,*map_font,*skills_serif,*skills_marks;
+    char skills_library[SV_FILE_PATH];
     SvGraphics *graphics;
     SvMapRenderer *map_renderer;
     SvOverviewUi *overview;
@@ -43,6 +44,7 @@ struct SvNativeMap {
     SvFilePath settings_target;
     unsigned local_widget_visibility, *widget_visibility;
     SvNativeItemSelector item_selector;
+    SvNativeSkills skills;
 };
 static bool flag(const SvSettingsOptions *o,const char *name)
 { int slot=sv_settings_option_slot(name);return o&&slot>=0&&o->values[slot]; }
@@ -88,6 +90,7 @@ SvNativeMap *sv_native_map_create(SvApp *app,SDL_Renderer *r,SvFont *text,SvFont
 void sv_native_map_reset(SvNativeMap *n)
 {
     if (!n) return;
+    sv_ui_circle_reset(n->renderer);
     sv_document_draw_reset(n->renderer);
     sv_map_renderer_reset(n->map_renderer);
     sv_overview_ui_reset(n->overview);
@@ -99,6 +102,7 @@ void sv_native_map_reset(SvNativeMap *n)
     n->movement_layout_valid = false;
     n->items.layout_valid = false;
     n->items.menu.open = false;
+    sv_native_skills_invalidate(&n->skills);
     sv_sidebar_items_invalidate(&n->sidebar_items);
     sv_widget_settings_invalidate_layout(&n->settings);
     memset(&n->item_selector,0,sizeof(n->item_selector));
@@ -112,18 +116,47 @@ void sv_native_map_set_widget_settings(SvNativeMap *n,unsigned *visibility,const
 }
 void sv_native_map_set_widget_ui(SvNativeMap *n, const SvWidgetSettingsConfig *config)
 {
+    bool prose_changed=strcmp(n->widget_ui.skills.prose_font,config->skills.prose_font)!=0;
+    bool marks_changed=strcmp(n->widget_ui.skills.node_font,config->skills.node_font)!=0;
     n->widget_ui = *config;
+    if(prose_changed&&n->skills_library[0]){
+        SvFilePath path;
+        sv_font_close(n->skills_serif);n->skills_serif=NULL;
+        if(sv_file_path(&path,n->skills_library,n->widget_ui.skills.prose_font,SV_FILE_BUNDLED))
+            n->skills_serif=sv_font_open_file(path.path);
+    }
+    if(marks_changed&&n->skills_library[0]){
+        SvFilePath path;
+        sv_font_close(n->skills_marks);n->skills_marks=NULL;
+        if(sv_file_path(&path,n->skills_library,n->widget_ui.skills.node_font,SV_FILE_BUNDLED))
+            n->skills_marks=sv_font_open_file(path.path);
+    }
     n->target.valid = false;
     n->activity.open = false;
     n->hud.widths_selected = false;
     n->items.layout_valid = false;
     n->items.menu.open = false;
     n->sidebar_items.model_valid = false;
+    sv_native_skills_invalidate(&n->skills);
     sv_sidebar_items_invalidate(&n->sidebar_items);
     sv_widget_settings_invalidate_layout(&n->settings);
 }
+void sv_native_map_set_library(SvNativeMap *n,const char *library)
+{
+    if(!n)return;
+    sv_font_close(n->skills_serif);n->skills_serif=NULL;
+    sv_font_close(n->skills_marks);n->skills_marks=NULL;
+    n->skills_library[0]=0;
+    SvFilePath path;
+    if(library&&SDL_strlcpy(n->skills_library,library,sizeof(n->skills_library))<sizeof(n->skills_library)){
+        if(sv_file_path(&path,library,n->widget_ui.skills.prose_font,SV_FILE_BUNDLED))
+            n->skills_serif=sv_font_open_file(path.path);
+        if(sv_file_path(&path,library,n->widget_ui.skills.node_font,SV_FILE_BUNDLED))
+            n->skills_marks=sv_font_open_file(path.path);
+    }
+}
 void sv_native_map_destroy(SvNativeMap *n)
-{if(n){sv_map_renderer_destroy(n->map_renderer);sv_overview_ui_destroy(n->overview);sv_messages_ui_destroy(n->messages);free(n);}}
+{if(n){sv_font_close(n->skills_serif);sv_font_close(n->skills_marks);sv_map_renderer_destroy(n->map_renderer);sv_overview_ui_destroy(n->overview);sv_messages_ui_destroy(n->messages);free(n);}}
 static int visual(void *context,SDL_Renderer *r,const SvMapVisual *v,const SDL_FRect *rect,SDL_Color colour)
 {SvNativeMap *n=context;return sv_graphics_draw(n->graphics,r,v->glyph,rect,colour,(SDL_Color){0,0,0,255});}
 static SDL_Color colour(void *context,unsigned char attribute,int x,int y,bool terrain)
@@ -350,6 +383,10 @@ static bool foreground(void *context,SvAppView view)
             items_available(n,view)&&!settings_open,items_suspended(view),&n->widget_ui.item_lists,&n->widget_ui.hud.shortcuts)&&
         sv_item_selector_draw(&n->item_selector,n->app,view,n->renderer,n->text_font,ui_scale,
             &n->widget_ui.item_lists,&n->widget_ui.dialogs)&&
+        sv_native_skills_draw(&n->skills,n->app,view,n->renderer,n->text_font,n->skills_serif,n->skills_marks,
+            &n->hud.shortcuts,ui_scale,target_suspended(view)||view.message_input.active||
+            view.direction.sequence||view.target_interaction.active||settings_open,
+            &n->widget_ui.skills,&n->widget_ui.hud.shortcuts)&&
         (!settings_open || sv_widget_settings_draw(&n->settings,&n->widget_ui,n->renderer,n->text_font,ui_scale));
 }
 static bool draw_scene(void *context,SvAppView view)
@@ -358,6 +395,11 @@ static bool draw_scene(void *context,SvAppView view)
     /* A new map primary replaces Character; closing it must not resurrect the
      * already-replaced primary. Server requests merely suspend this owner. */
     if(!view.target_interaction.active&&(view.map_interaction.overview||view.map_interaction.locate))n->hud.character_open=false;
+    if(view.skills.surface!=SV_SKILLS_CLOSED){
+        n->hud.character_open=false;
+        if(n->items.page.kind!=SV_ITEM_LIST_CLOSED)sv_item_lists_open(&n->items,SV_ITEM_LIST_CLOSED);
+        n->activity.open=false;
+    }
     if(sv_widget_settings_active(&n->settings)&&n->settings.generation!=view.generation)
         sv_widget_settings_reset(&n->settings);
     if(n->items.page.kind==SV_ITEM_LIST_CLOSED && !sidebar_available(n,view))n->items.menu.open=false;
@@ -365,7 +407,7 @@ static bool draw_scene(void *context,SvAppView view)
         sv_widget_settings_invalidate_layout(&n->settings);
     n->preferences.widget_visibility=sv_widget_settings_visibility(&n->settings,*n->widget_visibility);
     n->preferences.bags_height=sv_sidebar_bags_height(&n->sidebar_items,sv_app_items(n->app),view.generation,&n->widget_ui.item_widgets);
-    n->preferences.controls_blocked=sv_widget_settings_active(&n->settings);
+    n->preferences.controls_blocked=sv_widget_settings_active(&n->settings)||view.skills.surface!=SV_SKILLS_CLOSED;
     float scale=sv_login_display_scale(SDL_GetRenderWindow(n->renderer));
     return sv_hud_draw_scene_layered(&n->hud,n->renderer,n->text_font,view,n->preferences,scale,
         n->font_generation,background,n,foreground,n,&n->widget_ui);
@@ -378,7 +420,8 @@ bool sv_native_map_draw(void *context,SvAppView view)
     n->movement_layout_valid=ok;
     bool input_prompt=view.paused || view.request.pending || view.direction.active || view.quantity_active ||
         view.temporary.store_open || view.temporary.document_open || view.temporary.sell_pending ||
-        view.message_input.active||view.item_selector.phase!=SV_ITEM_SELECT_CLOSED||n->items.page.kind!=SV_ITEM_LIST_CLOSED;
+        view.message_input.active||view.item_selector.phase!=SV_ITEM_SELECT_CLOSED||n->items.page.kind!=SV_ITEM_LIST_CLOSED||
+        view.skills.surface!=SV_SKILLS_CLOSED;
     sv_cursor_wait(n->renderer,!input_prompt && (view.quantity_completed || view.direction.ready ||
         view.map_interaction.pending||view.target_interaction.pending));
     sv_cursor_end(n->renderer);
@@ -686,6 +729,7 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         n->target.valid = false;
         n->items.layout_valid = false;
         n->items.menu.open = false;
+        sv_native_skills_invalidate(&n->skills);
         sv_sidebar_items_invalidate(&n->sidebar_items);
         sv_widget_settings_invalidate_layout(&n->settings);
         sv_overview_ui_invalidate_layout(n->overview);
@@ -704,6 +748,21 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         return pointer;
     }
     if (sv_item_selector_pointer(&n->item_selector,n->app,view,n->renderer,event)) return true;
+    if(sv_native_skills_event(&n->skills,n->app,view,n->renderer,event,
+        !n->focused||target_suspended(view)||view.message_input.active||view.direction.sequence||
+        view.target_interaction.active))return true;
+    if(view.skills.surface!=SV_SKILLS_CLOSED&&!view.request.pending&&!view.paused&&
+       !view.temporary.document_open&&!view.temporary.store_open)return false;
+    if(n->movement_layout_valid&&sidebar_available(n,view)&&
+       event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event->button.button==SDL_BUTTON_LEFT){
+        float density=SDL_GetWindowPixelDensity(SDL_GetRenderWindow(n->renderer));
+        SDL_FPoint point={event->button.x*density,event->button.y*density};
+        const SvUiControl shortcuts[]={
+            {0,n->hud.shortcuts.skills,true},{1,n->hud.shortcuts.abilities,true}};
+        const SvUiControl *hit=sv_ui_control_at(shortcuts,SDL_arraysize(shortcuts),point);
+        if(hit){n->request_result=sv_app_skills_open(n->app,view.generation,hit->id==1);
+            claim_local_input(n,view);return true;}
+    }
     if(widget_settings_event(n,view,event))return true;
     if(n->items.page.kind==SV_ITEM_LIST_CLOSED && n->items.menu.open) {
         if(!sidebar_available(n,view))n->items.menu.open=false;
@@ -833,6 +892,8 @@ SvResult sv_native_map_tick(SvNativeMap *n,uint64_t now)
     }
     SvAppView view=sv_app_view(n->app);
     sv_item_lists_sync(&n->items,n->app,view);
+    if(view.skills.surface==SV_SKILLS_TREE&&n->skills.visible_rows>0)
+        (void)sv_app_skills_page_rows(n->app,view.generation,n->skills.visible_rows);
     sync_direction_blocker(n,view);
     return sv_app_tick_map(n->app,view.generation,now);
 }
@@ -841,6 +902,7 @@ const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *n){retu
 const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *n){return n?&n->hud.request:NULL;}
 const SvTargetLayout *sv_native_map_target_layout(const SvNativeMap *n){return n?&n->target:NULL;}
 const SvItemLists *sv_native_map_item_lists(const SvNativeMap *n){return n?&n->items:NULL;}
+const SvNativeSkills *sv_native_map_skills_layout(const SvNativeMap *n){return n?&n->skills:NULL;}
 
 bool sv_native_map_message_text_input(const SvNativeMap *n)
 {

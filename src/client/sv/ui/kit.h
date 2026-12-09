@@ -24,12 +24,29 @@ const SvUiControl *sv_ui_control_at(const SvUiControl *, size_t count, SDL_FPoin
 bool sv_ui_control_enabled(const SvUiControl *, size_t count, int id);
 int sv_ui_control_step(const SvUiControl *, size_t count, int focus, bool backwards);
 
+/* Pixel scrolling shared by native lists and readable detail panes. */
+int sv_ui_scroll_set(int value, int maximum);
+SDL_FRect sv_ui_scroll_thumb(SDL_FRect track, int offset, int content, int viewport,
+    float minimum);
+int sv_ui_scroll_drag(SDL_FRect track, SDL_FRect thumb, float pointer, float grab,
+    int maximum);
+
 bool sv_ui_fill(SDL_Renderer *, SDL_FRect, SDL_Color);
 bool sv_ui_outline(SDL_Renderer *, SDL_FRect, SDL_Color);
 bool sv_ui_box(SDL_Renderer *, SDL_FRect, SDL_Color background, SDL_Color border);
+bool sv_ui_gradient_horizontal(SDL_Renderer *, SDL_FRect, SDL_Color left, SDL_Color right);
+bool sv_ui_gradient_vertical(SDL_Renderer *, SDL_FRect, SDL_Color top, SDL_Color bottom);
+/* Coverage-AA circle with an outside background halo and optional soft shadow.
+ * body is the logical mark's output bounds, independent of halo/shadow. */
+bool sv_ui_circle_draw(SDL_Renderer *, SDL_FRect body, float outline_pixels,
+    float halo_pixels, float glow_pixels, SDL_Color ink, SDL_Color background,
+    SDL_Color shadow, bool filled);
+void sv_ui_circle_reset(SDL_Renderer *);
 bool sv_ui_label(SDL_Renderer *, SvFont *, SDL_FRect, const char *,
     float points, float scale, SDL_Color, bool centered);
 bool sv_ui_label_top(SDL_Renderer *, SvFont *, SDL_FRect, const char *,
+    float points, float scale, SDL_Color);
+bool sv_ui_label_right(SDL_Renderer *, SvFont *, SDL_FRect, const char *,
     float points, float scale, SDL_Color);
 const SvUiPaint *sv_ui_control_paint(const SvUiStyle *, bool enabled, bool hover, bool keyboard_focus);
 bool sv_ui_control_draw(SDL_Renderer *, SvUiControl, const SvUiStyle *,

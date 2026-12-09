@@ -6,6 +6,7 @@
 #include "ui/overview.h"
 #include "ui/messages.h"
 #include "ui/item-lists.h"
+#include "ui/skills.h"
 #include "ui/widget-settings-config.h"
 typedef struct SvNativeMap SvNativeMap;
 /* Presented target controls use output pixels and the same interaction epoch
@@ -30,6 +31,8 @@ void sv_native_map_reset(SvNativeMap *);
 /* Saved visibility belongs to the client profile across live sessions. */
 void sv_native_map_set_widget_settings(SvNativeMap *,unsigned *visibility,const char *profile_root);
 void sv_native_map_set_widget_ui(SvNativeMap *, const SvWidgetSettingsConfig *);
+/* Bundled prose face; the user's terminal font remains independent. */
+void sv_native_map_set_library(SvNativeMap *, const char *library);
 bool sv_native_map_settings_open(const SvNativeMap *);
 bool sv_native_map_draw(void *,SvAppView);
 bool sv_native_map_event(SvNativeMap *,const SDL_Event *);
@@ -42,4 +45,5 @@ const SvOverviewLayout *sv_native_map_overview_layout(const SvNativeMap *);
 const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *);
 const SvTargetLayout *sv_native_map_target_layout(const SvNativeMap *);
 const SvItemLists *sv_native_map_item_lists(const SvNativeMap *);
+const SvNativeSkills *sv_native_map_skills_layout(const SvNativeMap *);
 #endif

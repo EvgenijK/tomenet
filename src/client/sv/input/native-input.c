@@ -96,6 +96,11 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     bool item_active=!view.request.pending&&!document_active&&
         view.item_selector.phase!=SV_ITEM_SELECT_CLOSED;
     bool item_edit=item_active&&view.item_selector.phase==SV_ITEM_SELECT_NAME;
+    bool skills_active=!view.request.pending&&!document_active&&!item_active&&
+        !view.temporary.store_open&&!view.temporary.sell_pending&&
+        view.skills.surface!=SV_SKILLS_CLOSED&&!view.message_input.active;
+    bool skills_edit=skills_active&&view.skills.prompt!=SV_SKILLS_PROMPT_NONE;
+    bool skills_repeat=skills_active&&!skills_edit;
     bool message_edit=view.message_input.active&&!view.request.pending&&!document_active&&
         !view.temporary.store_open&&!view.temporary.sell_pending;
     input->last_result = SV_WAITING;
@@ -172,6 +177,15 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
             input->last_result=sv_app_item_selector_text(app,view.generation,event->text.text);
             return true;
         }
+        if(skills_edit) {
+            const unsigned char *text=(const unsigned char *)event->text.text;
+            /* A typed normal-macro trigger belongs to the field owner. Bulk
+             * paste and non-ASCII text retain the shared UTF-8 editor route. */
+            if(!repeated&&text&&text[0]>=32&&text[0]<127&&text[0]!='`'&&!text[1])
+                physical_input(input,app,view,text,1,false);
+            else input->last_result=sv_app_skills_text(app,view.generation,event->text.text);
+            return true;
+        }
         if(message_edit) {
             input->last_result=sv_app_message_text(app,view.generation,event->text.text);
             return true;
@@ -200,9 +214,9 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     bool map_active=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||
         view.target_interaction.active;
     bool command_active=(document_active&&!document_edit)||
-        (!document_active&&(map_active||view.direction.active));
+        (!document_active&&(map_active||view.direction.active||(skills_active&&!skills_edit)));
     bool game=view.context==SV_CONTEXT_GAME;
-    if(repeat&&!item_edit&&!item_active&&((!map_active&&!game)||view.request.pending||view.quantity_active||view.quantity_completed||
+    if(repeat&&!skills_edit&&!item_edit&&!item_active&&((!map_active&&!game&&!skills_repeat)||view.request.pending||view.quantity_active||view.quantity_completed||
        view.temporary.store_open||view.temporary.document_open||view.temporary.sell_pending))return true;
     SDL_Scancode scancode = event->key.scancode;
 #ifdef SDL3_STICKY_KEYS
@@ -228,7 +242,7 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     }
     if (!sv_physical_key(&key_event, input->latch, &physical)) return true;
     input->latch = 0;
-    if((view.request.pending&&sv_server_request_editable(view.request.kind))||document_edit||item_edit||message_edit) {
+    if((view.request.pending&&sv_server_request_editable(view.request.kind))||document_edit||item_edit||message_edit||skills_edit) {
         SvEditKey edit;bool control=(physical.modifiers&SDL_KMOD_CTRL)!=0;
         /* askfor_aux uses Ctrl+L for clipboard input; Ctrl+V remains its
          * legacy Home binding. Paste is bulk editor content, so a literal
@@ -237,6 +251,7 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
             char *clipboard=SDL_GetClipboardText();
             input->last_result=!clipboard?SV_INVALID:document_edit?
                 sv_app_document_text(app,view.generation,view.temporary.document_sequence,clipboard,true):
+                skills_edit?sv_app_skills_text(app,view.generation,clipboard):
                 item_edit?sv_app_item_selector_text(app,view.generation,clipboard):
                 message_edit?sv_app_message_text(app,view.generation,clipboard):
                     sv_app_request_paste(app,view.generation,view.request.sequence,clipboard);
@@ -258,6 +273,7 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         }
         input->last_result=document_edit?
             sv_app_document_edit(app,view.generation,view.temporary.document_sequence,edit):
+            skills_edit?sv_app_skills_edit(app,view.generation,edit):
             item_edit?sv_app_item_selector_edit(app,view.generation,edit):
             message_edit?sv_app_message_edit(app,view.generation,edit):
                 sv_app_request_edit(app,view.generation,view.request.sequence,edit);
