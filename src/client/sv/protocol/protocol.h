@@ -5,6 +5,7 @@
 #include "session/session.h"
 #include "protocol/map-update.h"
 #include "session/server-request.h"
+#include "input/spells.h"
 typedef struct SvProtocol SvProtocol;
 typedef struct {
     void *context;
@@ -39,6 +40,7 @@ SvResult sv_protocol_send_message(SvProtocol *, const char *);
 SvResult sv_protocol_send_inscription(SvProtocol *, int slot, const char *tag);
 SvResult sv_protocol_send_skill_mod(SvProtocol *, int id);
 SvResult sv_protocol_send_skill_dev(SvProtocol *, int id, bool dev);
+SvResult sv_protocol_send_spell(SvProtocol *, const SvSpellCommand *);
 SvResult sv_protocol_inscribe(SvProtocol *, int slot, const char *text);
 SvResult sv_protocol_autoinscribe(SvProtocol *, int slot);
 typedef enum {

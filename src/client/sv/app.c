@@ -6,8 +6,12 @@
 #include "input/key-encoding.h"
 #include "input/map-route.h"
 #include "session/message-policy.h"
+#include "lua/gameplay.h"
+#include "files/files.h"
+#include "settings/form-macros.h"
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <ctype.h>
 #include <stdio.h>
 typedef struct SvAppOperation {
@@ -52,6 +56,11 @@ struct SvApp {
     SvInputRouter input;
     SvInputBindings bindings;
     const SvPreferences *input_preferences;
+    SvPreferences *form_preferences;
+    struct SvFormMacroAction *form_actions;
+    char form_body[SV_STATUS_TEXT];
+    size_t form_effect_at, form_keymap_at, form_deferred_actions;
+    bool form_macros_ready;
     const SvStartupIns *startup_ins;
     bool startup_ins_waiting;
     SvStartupInsRequest startup_ins_requests[SV_STARTUP_INS_REQUESTS];
@@ -60,6 +69,11 @@ struct SvApp {
     unsigned char input_macro[SV_TEXT_CAPACITY + 16];
     bool skills_macro;
     SvSkillsInput skills_input;
+    SvSpellsInput spells_input;
+    SvLuaRuntime *spell_lua;
+    char spell_library[SV_FILE_PATH];
+    uint64_t spell_item_sequence, spell_direction_sequence;
+    bool spell_from_abilities;
     size_t input_macro_at, input_macro_size;
     uint64_t input_macro_request;
     SvKeymap keymap;
@@ -114,6 +128,15 @@ static void fail_session(SvApp *, SvResult);
 static SvResult pump_input_macro(SvApp *app);
 static SvResult pump_skills(SvApp *app);
 static SvResult skills_key(SvApp *,uint64_t,unsigned char,bool);
+static SvResult pump_spells(SvApp *,bool);
+static SvResult spells_complete(SvApp *,SvResult);
+static SvSpellContext spell_context(SvApp *);
+static SvResult receive_form_macros(SvApp *,const char *);
+static SvResult pump_form_macros(SvApp *);
+static void clear_form_macro_actions(SvApp *);
+static bool skills_macro(const SvApp *,const SvPreferenceMacro *);
+static bool directional_macro(const SvPreferenceMacro *);
+static bool stair_macro(const SvPreferenceMacro *);
 static SvResult open_message_editor(SvApp *);
 static SvResult pump_document(SvApp *app);
 static SvResult pump_item_selector(SvApp *app,bool allow_reply);
@@ -326,7 +349,8 @@ static void map_context(SvApp *app)
         (app->map_input.view.locate || (app->map_input.view.pending &&
           app->map_input.pending_action==SV_MAP_LOCATE))?SV_CONTEXT_LOCATE:
         (app->quantity.active||app->quantity.completed)?SV_CONTEXT_QUANTITY:
-        direction->sequence?SV_CONTEXT_DIRECTION:SV_CONTEXT_GAME;
+        direction->sequence?SV_CONTEXT_DIRECTION:
+        app->spells_input.view.stage!=SV_SPELL_CLOSED?SV_CONTEXT_SPELLS:SV_CONTEXT_GAME;
     if(context!=SV_CONTEXT_GAME)app->keymap.prefix=0;
     app->input.context=app->view.context=context;
 }
@@ -677,6 +701,10 @@ static void release_session(SvApp *app)
     app->view.message_input = (SvMessageInputView){0};
     app->item_chat_mode = SV_ITEM_CHAT_GLOBAL;
     app->input_preferences=NULL;
+    clear_form_macro_actions(app);
+    sv_preferences_destroy(app->form_preferences);app->form_preferences=NULL;
+    strcpy(app->form_body,"Player");app->form_effect_at=app->form_keymap_at=app->form_deferred_actions=0;
+    app->form_macros_ready=false;
     app->startup_ins=NULL;
     app->startup_ins_waiting=false;
     app->startup_ins_at=app->startup_ins_count=0;
@@ -684,6 +712,9 @@ static void release_session(SvApp *app)
     app->input_macro_at=app->input_macro_size=0;
     app->skills_macro=false;
     sv_skills_input_reset(&app->skills_input);
+    sv_spells_input_reset(&app->spells_input);
+    app->spell_item_sequence=app->spell_direction_sequence=0;
+    app->spell_from_abilities=false;
     app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
     app->target_message_mode=app->suppress_message_topline=false;
     app->target_cancel_pending=false;
@@ -806,6 +837,7 @@ SvResult sv_app_frame(SvApp *app, uint64_t generation, uint64_t now_ms)
 {
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
+    result=pump_form_macros(app);if(result!=SV_OK)return result;
     sv_flush_frame(&app->flush, now_ms);
     return sv_app_message_time(app,generation,time(NULL));
 }
@@ -851,14 +883,27 @@ static SvResult skills_complete(SvApp *app,SvResult result)
 {
     if(result!=SV_OK&&result!=SV_WAITING)return result;
     SvSkillsInput *input=&app->skills_input;
-    if(input->flush_macro||input->chosen||
-       (input->view.surface==SV_SKILLS_CLOSED&&!skills_macro_owner_tail(app))) {
+    bool executing=false;
+    if(input->chosen&&input->view.choice.kind==SV_SKILL_CHOICE_SELECTED) {
+        SvSpellContext context=spell_context(app);
+        SvResult opened=sv_spells_input_open(&app->spells_input,&context,&input->view.choice,app->skills_macro);
+        if(opened!=SV_OK&&opened!=SV_WAITING&&opened!=SV_UNSUPPORTED)return opened;
+        input->view.hint[0]=0;
+        snprintf(app->view.notice,sizeof(app->view.notice),"%.159s",app->spells_input.view.notice);
+        executing=app->spells_input.view.stage!=SV_SPELL_CLOSED;
+        if(executing){app->spell_from_abilities=true;input->view.surface=SV_SKILLS_CLOSED;
+            input->view.hint[0]=0;app->view.notice[0]=0;}
+        else snprintf(input->view.hint,sizeof(input->view.hint),"%.159s",app->spells_input.view.notice);
+    }
+    if(input->flush_macro||(input->chosen&&!executing)||
+       (!executing&&input->view.surface==SV_SKILLS_CLOSED&&!skills_macro_owner_tail(app))) {
         app->input_macro_at=app->input_macro_size=0;
         input->flush_macro=false;
     }
     if(input->view.hint[0])snprintf(app->view.notice,sizeof(app->view.notice),"%s",input->view.hint);
     input->chosen=false;
     SvResult sent=pump_skills(app);
+    if(sent==SV_OK&&executing)sent=pump_spells(app,true);
     map_context(app);publish(app,SV_PRESENT_INPUT,now(app),0,1);
     /* A pending command belongs to this interaction and is retried by tick. */
     return sent==SV_BACKPRESSURE?SV_OK:sent;
@@ -984,6 +1029,7 @@ SvAppView sv_app_view(const SvApp *app)
     view.quantity_completed = app->quantity.completed;
     view.roguelike=app->keymap.rogue;
     view.skills=app->skills_input.view;
+    view.spells=&app->spells_input.view;
     view.document=sv_session_document(app->session);
     view.document_input=sv_document_input_view(&app->document_input);
     if(view.document) {
@@ -1220,11 +1266,27 @@ SvResult sv_app_direction_action(SvApp *app,uint64_t generation,uint64_t sequenc
     complete_direction(app,selected);
     map_context(app);
     result=pump_direction(app,false,false);
+    if(app->spell_direction_sequence==sequence&&
+       (result==SV_OK||result==SV_WAITING||result==SV_BACKPRESSURE))
+        return spells_complete(app,SV_OK);
     publish(app,SV_PRESENT_INPUT,now(app),sequence,0);
     if (app->item_action.direction_sequence==sequence &&
         (result==SV_OK || result==SV_WAITING || result==SV_BACKPRESSURE))
         return refresh_item_selector(app,!app->change_pending && !sv_protocol_pending(app->protocol));
     return result==SV_WAITING||result==SV_BACKPRESSURE?SV_OK:result;
+}
+SvResult sv_app_direction_cell(SvApp *app,uint64_t generation,uint64_t sequence,int x,int y)
+{
+    SvResult result=accepts(app,generation);if(result!=SV_OK)return result;
+    const SvDirectionView *direction=&app->view.direction;
+    if(!sequence||direction->sequence!=sequence||direction->ready)return SV_STALE;
+    if(!direction->active||direction->targeting)return SV_BUSY;
+    const SvMap *map=sv_session_map(app->session);
+    if(x<0||x>=SV_MAP_COLUMNS||y<0||y>=sv_map_rows(map))return SV_INVALID;
+    if(!target_cell_selectable(map,x,y))return SV_WAITING;
+    result=sv_app_direction_action(app,generation,sequence,SV_DIRECTION_TARGET,0);
+    if(result!=SV_OK)return result;
+    return sv_app_target_cell(app,generation,x,y,true);
 }
 SvResult sv_app_set_direction_blocked(SvApp *app,uint64_t generation,bool blocked)
 {
@@ -1562,6 +1624,7 @@ SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
     if(result!=SV_OK)return result;
     result=pump_gameplay_packets(app);
     if(result!=SV_OK&&result!=SV_BACKPRESSURE)return result;
+    if(result==SV_OK){result=pump_form_macros(app);if(result!=SV_OK)return result;}
     /* A first page deferred by output backpressure needs no further ingress. */
     SvResult document=pump_document(app);
     if(document!=SV_OK&&document!=SV_WAITING&&document!=SV_BACKPRESSURE)return document;
@@ -1713,7 +1776,11 @@ SvResult sv_app_set_startup_ins(SvApp *app, uint64_t generation, const SvStartup
 SvResult sv_app_set_input_preferences(SvApp *app,uint64_t generation,const SvPreferences *preferences)
 {
     SvResult result=accepts(app,generation);
-    if(result==SV_OK)app->input_preferences=preferences;
+    if(result==SV_OK){
+        if(preferences!=app->form_preferences){clear_form_macro_actions(app);sv_preferences_destroy(app->form_preferences);app->form_preferences=NULL;
+            app->form_effect_at=app->form_keymap_at=app->form_deferred_actions=0;}
+        app->input_preferences=preferences;
+    }
     return result;
 }
 SvResult sv_app_set_master_commands(SvApp *app, uint64_t generation, bool enabled)
@@ -2046,6 +2113,19 @@ static SvResult pump_item_selector(SvApp *app,bool allow_reply)
         }
         sv_item_selector_check(selector,items);
         if(selector->outcome==SV_ITEM_SELECT_PENDING) break;
+        if(selector->local&&app->spell_item_sequence&&app->spell_item_sequence==selector->view.sequence) {
+            if(!allow_reply||app->view.request.pending||app->view.paused)break;
+            int slot=selector->selected_slot;
+            bool cancelled=selector->outcome!=SV_ITEM_SELECT_CHOSEN;
+            if(selector->outcome==SV_ITEM_SELECT_UNAVAILABLE)item_notice(app,selector->view.hint);
+            sv_item_selector_reset(selector);app->spell_item_sequence=0;sync_item_selector(app);
+            SvSpellContext context=spell_context(app);
+            SvResult result=sv_spells_input_item(&app->spells_input,&context,slot,cancelled);
+            if(result!=SV_OK&&result!=SV_WAITING)return result;
+            result=pump_spells(app,allow_reply);
+            if(result!=SV_OK&&result!=SV_BACKPRESSURE)return result;
+            continue;
+        }
         if(selector->outcome==SV_ITEM_SELECT_CHOSEN) {
             if(!allow_reply || item_request_busy(app,chemical||selector->local)) break;
             if(selector->local && app->item_action.action) item_action_selection(app,selector,items);
@@ -2093,10 +2173,14 @@ static SvResult item_selector_access(SvApp *app,uint64_t generation)
     if(app->view.paused || app->view.request.pending || app->view.temporary.document_open) return SV_BUSY;
     return app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED ? SV_OK : SV_STALE;
 }
+#include "input/spell-application.inc"
+#include "input/form-macro-application.inc"
+
 static SvResult item_input_complete(SvApp *app)
 {
     bool ingress_clear=!app->change_pending && !sv_protocol_pending(app->protocol);
     SvResult result=pump_item_selector(app,ingress_clear);
+    if(result==SV_OK)result=pump_spells(app,ingress_clear);
     if(result==SV_OK) {
         sync_item_selector(app);
         publish(app,SV_PRESENT_INPUT,now(app),app->view.item_selector.sequence,1);
@@ -2898,6 +2982,8 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
     }
     if(command.command=='G'||command.command=='m')
         return sv_app_skills_open(app,generation,command.command=='m');
+    if(command.command=='b')return sv_app_spells_browse(app,generation,-1);
+    if(command.command=='U')return sv_app_spells_ghost(app,generation);
     if (command.command == 27 || command.command == '-' || command.command == 13)
         return SV_OK;
     SvItemAction item_action=sv_item_action_binding(command.command,0);
@@ -2970,6 +3056,16 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
         return sv_app_key(app, generation, app->view.request.sequence, key);
     }
     if(app->view.temporary.document_open)return document_key(app,generation,key);
+    if(sv_app_spells_choosing_book(app)&&app->spell_item_sequence&&
+       app->item_selector.view.phase==SV_ITEM_SELECT_PICK&&(key=='@'||key=='#'))
+        return sv_app_spells_key(app,generation,key);
+    if(app->spells_input.view.stage!=SV_SPELL_CLOSED&&
+       app->spells_input.view.stage!=SV_SPELL_ITEM&&
+       app->spells_input.view.stage!=SV_SPELL_DIRECTION&&!app->view.message_input.active) {
+        if(repeat&&(app->spells_input.view.stage!=SV_SPELL_LIST||
+           (key!='2'&&key!='8'&&key!='4'&&key!='6')))return SV_WAITING;
+        return sv_app_spells_key(app,generation,key);
+    }
     if(app->skills_input.view.surface!=SV_SKILLS_CLOSED && !app->view.message_input.active &&
        !app->view.temporary.store_open && !app->view.temporary.sell_pending) {
         /* Repeat only navigation in Abilities; letters and Enter choose once.
@@ -3092,6 +3188,8 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
 static SvResult pump_input_macro(SvApp *app)
 {
     if(app->skills_macro) {
+        if(app->spells_input.view.stage!=SV_SPELL_CLOSED&&app->view.request.pending)
+            return SV_BUSY; /* A server child suspends the parent's scoped tail. */
         if(app->view.paused||(app->view.request.pending&&
            app->view.request.sequence!=app->input_macro_request))
             app->input_macro_at=app->input_macro_size=0;
@@ -3174,7 +3272,7 @@ static bool skills_macro(const SvApp *app,const SvPreferenceMacro *macro)
     if(!macro||!macro->action_size||macro->action_size>sizeof(app->input_macro))return false;
     for(size_t i=0;i<macro->action_size;++i)
         if(!macro->action[i]||macro->action[i]==96||macro->action[i]==30)return false;
-    if(app->skills_input.view.surface!=SV_SKILLS_CLOSED)return true;
+    if(app->skills_input.view.surface!=SV_SKILLS_CLOSED||app->spells_input.view.stage!=SV_SPELL_CLOSED)return true;
     size_t i=0;while(i<macro->action_size&&i<2&&macro->action[i]==27)++i;
     return i<macro->action_size&&(macro->action[i]=='G'||macro->action[i]=='m');
 }
@@ -3207,16 +3305,19 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
     bool direction=app->view.direction.sequence!=0;
     bool message=app->view.message_input.active&&!prompt&&!store;
     bool skills=app->skills_input.view.surface!=SV_SKILLS_CLOSED;
+    bool spells=app->spells_input.view.stage!=SV_SPELL_CLOSED;
     bool skills_repeat=skills&&
         app->skills_input.view.prompt==SV_SKILLS_PROMPT_NONE&&
         !prompt&&!store&&!quantity&&!item&&!message;
-    bool game=app->view.context==SV_CONTEXT_GAME&&!prompt&&!store&&!quantity&&!item&&!message&&!skills;
-    if(repeat&&!game&&!skills_repeat&&(!map||prompt||store||quantity||item))return SV_WAITING;
+    bool spells_repeat=spells&&app->spells_input.view.stage==SV_SPELL_LIST&&!prompt&&!store&&!item;
+    bool game=app->view.context==SV_CONTEXT_GAME&&!prompt&&!store&&!quantity&&!item&&!message&&!skills&&!spells;
+    if(repeat&&!game&&!skills_repeat&&!spells_repeat&&(!map||prompt||store||quantity||item))return SV_WAITING;
     bool field=(prompt&&sv_server_request_editable(app->view.request.kind))||
         (!prompt&&!store&&quantity)||(target&&app->target_message_mode)||
         message||(!prompt&&item&&app->view.item_selector.phase==SV_ITEM_SELECT_NAME)||
         (!prompt&&app->view.temporary.document_open&&app->document_input.edit!=SV_DOCUMENT_EDIT_NONE)||
-        (skills&&app->skills_input.view.prompt!=SV_SKILLS_PROMPT_NONE);
+        (skills&&app->skills_input.view.prompt!=SV_SKILLS_PROMPT_NONE)||
+        (spells&&app->spells_input.view.stage==SV_SPELL_TEXT);
     const SvPreferenceMacro *macro=input_preference(app,bytes,size,game,field);
     if(macro) {
         if(macro->action_size==1&&macro->action[0]&&macro->action[0]!='`')
@@ -3239,7 +3340,17 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
         result=pump_input_macro(app);
         return result==SV_BUSY||result==SV_BACKPRESSURE?SV_OK:result;
     }
-    result=physical_key(app,bytes,size,prompt||map||direction||item||message||skills,map||direction||game,field,&key);
+    result=physical_key(app,bytes,size,prompt||map||direction||item||message||skills||spells,map||direction||game,field,&key);
+    if(result==SV_WAITING&&spells&&!field) {
+        switch(sv_physical_symbol(bytes,size)) {
+        case 0xff52:case 0xff97:key='8';break;
+        case 0xff54:case 0xff99:key='2';break;
+        case 0xff51:case 0xff96:key='4';break;
+        case 0xff53:case 0xff98:key='6';break;
+        default:return result;
+        }
+        result=SV_OK;
+    }
     if(result==SV_WAITING&&skills&&!field) {
         /* A blocked command binding must not turn into a held default raise
          * when the Skills arrow fallback resolves the physical keysym. */
@@ -3414,6 +3525,10 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         app->change_pending=false;app->pending_change_bytes=0;
         ++step.processed;
         if (step.result != SV_OK) { fail_session(app, step.result); break; }
+        if(decoded.kind==SV_CHANGE_HUD&&decoded.hud.field==SV_HUD_DEMOGRAPHICS) {
+            step.result=receive_form_macros(app,decoded.hud.values.demographics.body);
+            if(step.result!=SV_OK){fail_session(app,step.result);break;}
+        }
         if (change.location_changed) retire_location_context(app);
         /* A full viewport redraw may have shifted the grid under the goal. */
         if (decoded.kind == SV_CHANGE_MAP && decoded.map.row && decoded.map.y == 1) {
@@ -3474,8 +3589,9 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         step.result=sv_message_reactions_apply(&reactions,&decoded,
             decoded.kind==SV_CHANGE_MESSAGE&&!decoded.message.local?&original:NULL,change,page);
         if(step.result!=SV_OK){fail_session(app,step.result);break;}
-        if (decoded.kind == SV_CHANGE_CONFIRM) {
-            step.result = sv_input_confirm(&app->input, decoded.confirmed_command);
+        if (decoded.kind == SV_CHANGE_CONFIRM || (decoded.kind==SV_CHANGE_SPELL&&
+            decoded.spell.kind!=SV_SPELL_METADATA_TECHNIQUES)) {
+            step.result = sv_input_confirm(&app->input, decoded.kind==SV_CHANGE_CONFIRM?decoded.confirmed_command:155);
             if (step.result == SV_EVENT_OVERFLOW) { fail_session(app, step.result); break; }
             step.result = SV_OK; /* Unowned confirms are discarded, as before macro wait. */
         }
@@ -3599,6 +3715,12 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         if(direction==SV_OK)publish(app,SV_PRESENT_REQUEST,now(app),app->view.direction.sequence,0);
         else if(direction!=SV_WAITING&&direction!=SV_BACKPRESSURE) {
             fail_session(app,direction);step.result=direction;
+        }
+    }
+    if((step.result==SV_OK||step.result==SV_WAITING)&&app->view.active) {
+        SvResult spells=pump_spells(app,step.processed<budget||!sv_protocol_pending(app->protocol));
+        if(spells!=SV_OK&&spells!=SV_WAITING&&spells!=SV_BACKPRESSURE) {
+            fail_session(app,spells);step.result=spells;
         }
     }
     step.pending_bytes = app->protocol ? sv_protocol_pending(app->protocol)+app->pending_change_bytes : 0;

@@ -1,4 +1,5 @@
 #include "ui/hud.h"
+#include "input/menu-key.h"
 #include "ui/widget-settings-config.h"
 #include "ui/cursor.h"
 #include "ui/document.h"
@@ -2001,12 +2002,15 @@ bool sv_hud_event(SvHudPresentation *p,SvAppView view,const SDL_Event *event)
     if(!p||!p->valid||p->generation!=view.generation||!view.active)return false;
     if(view.context!=SV_CONTEXT_GAME||view.request.pending||view.paused||view.quantity_active||view.temporary.store_open||view.temporary.document_open)return false;
     if(event->type==SDL_EVENT_MOUSE_MOTION){SDL_Window *window=SDL_GetWindowFromID(event->motion.windowID);float density=window?SDL_GetWindowPixelDensity(window):1;p->pointer_known=true;p->pointer_x=event->motion.x*density;p->pointer_y=event->motion.y*density;return p->character_open;}
-    if(event->type==SDL_EVENT_KEY_DOWN&&!event->key.repeat){
+    if(event->type==SDL_EVENT_KEY_DOWN){
+        SDL_Keycode key=sv_menu_key(event->key.key);
+        if(p->character_open&&(key==SDLK_PAGEDOWN||key==SDLK_PAGEUP||key==SDLK_DOWN||key==SDLK_UP)){
+            int delta=key==SDLK_PAGEDOWN?320:key==SDLK_PAGEUP?-320:key==SDLK_DOWN?24:-24;
+            p->scroll=SDL_clamp(p->scroll+delta,0,p->scroll_max);return true;}
+        if(event->key.repeat)return p->character_open;
         if(event->key.key==SDLK_C&&(event->key.mod&SDL_KMOD_SHIFT)&&!(event->key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT|SDL_KMOD_GUI))){p->character_open=true;return true;}
         if(p->character_open&&event->key.key==SDLK_ESCAPE){p->character_open=false;p->dump_notice=false;return true;}
         if(p->character_open&&event->key.key==SDLK_H&&!(event->key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT|SDL_KMOD_GUI))){character_select(p,(SvHudCharacterPage)((p->character_page+1)%SV_HUD_CHARACTER_COUNT));return true;}
-        if(p->character_open&&(event->key.key==SDLK_PAGEDOWN||event->key.key==SDLK_PAGEUP||event->key.key==SDLK_DOWN||event->key.key==SDLK_UP)){
-            int delta=event->key.key==SDLK_PAGEDOWN?320:event->key.key==SDLK_PAGEUP?-320:event->key.key==SDLK_DOWN?24:-24;p->scroll=SDL_clamp(p->scroll+delta,0,p->scroll_max);return true;}
     }
     if(event->type==SDL_EVENT_MOUSE_WHEEL&&p->character_open){p->scroll=SDL_clamp(p->scroll-(int)(event->wheel.y*48),0,p->scroll_max);return true;}
     if(event->type==SDL_EVENT_MOUSE_WHEEL) {

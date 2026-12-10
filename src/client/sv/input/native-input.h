@@ -20,6 +20,8 @@ void sv_native_input_boundary(SvNativeInput *input);
 /* Retire queued keyboard input at a change originating outside the key event. */
 void sv_native_input_discard(SvNativeInput *input);
 bool sv_native_input_sync_direction(SvNativeInput *input, SvAppView view);
+/* Companion text must be retired before local UI shortcuts can claim it. */
+bool sv_native_input_consume_companion(SvNativeInput *,const SDL_Event *);
 /* The return value classifies the event, not semantic success. The owner reads
  * last_result and retains/retries an event on BACKPRESSURE/BUSY; no hidden retry
  * or second queue is created here. */

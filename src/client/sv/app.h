@@ -14,6 +14,7 @@
 #include "input/document.h"
 #include "input/item-paste.h"
 #include "input/skills.h"
+#include "input/spells.h"
 #include "protocol/protocol.h"
 #include "protocol/visuals.h"
 #include "ui/flush-policy.h"
@@ -61,6 +62,7 @@ typedef struct {
     SvServerRequestDraft request_draft;
     SvItemSelectorView item_selector;
     SvSkillsView skills;
+    const SvSpellView *spells; /* Borrowed until the next owner-thread update. */
     SvTemporarySurfaces temporary;
     const SvDocument *document; /* Borrowed until the next owner-thread update. */
     SvDocumentInputView document_input;
@@ -153,6 +155,28 @@ SvAppView sv_app_view(const SvApp *app);
 const SvItems *sv_app_items(const SvApp *);
 const SvSkills *sv_app_skills(const SvApp *);
 const SvSkillsView *sv_app_skills_view(const SvApp *);
+const SvSpellView *sv_app_spells_view(const SvApp *);
+const SvSpells *sv_app_spells(const SvApp *);
+const SvItem *sv_app_spell_book(const SvApp *,int slot);
+/* Borrowed application Lua owner; close clears pending gameplay state only. */
+SvResult sv_app_set_lua_gameplay(SvApp *, SvLuaRuntime *);
+SvResult sv_app_set_spell_library(SvApp *, const char *library);
+/* Definitions may load during preparation; executable load effects wait for
+ * the actual live handoff. Generation reset discards every pending effect. */
+SvResult sv_app_set_form_macros_ready(SvApp *,uint64_t generation,bool ready);
+SvResult sv_app_spells_key(SvApp *,uint64_t,unsigned char);
+SvResult sv_app_spells_pick(SvApp *,uint64_t,int row,bool describe);
+SvResult sv_app_spells_text(SvApp *,uint64_t,const char *);
+SvResult sv_app_spells_edit(SvApp *,uint64_t,SvEditKey);
+SvResult sv_app_spells_move(SvApp *,uint64_t,int delta);
+SvResult sv_app_spells_scroll(SvApp *,uint64_t,int delta);
+SvResult sv_app_spells_browse(SvApp *,uint64_t,int slot);
+/* Copied stock identity for the later C027 caller; slot is -(stock+1). */
+SvResult sv_app_spells_browse_book(SvApp *,uint64_t,int slot,const SvItem *);
+bool sv_app_spells_choosing_book(const SvApp *);
+SvResult sv_app_spells_book_pick(SvApp *,uint64_t,int slot);
+SvResult sv_app_spells_ghost(SvApp *,uint64_t);
+SvResult sv_app_spells_confirm(SvApp *,uint64_t,bool answer);
 SvResult sv_app_skills_open(SvApp *,uint64_t generation,bool abilities);
 SvResult sv_app_skills_key(SvApp *,uint64_t generation,unsigned char key);
 SvResult sv_app_skills_pick(SvApp *,uint64_t generation,int skill_id);
@@ -201,6 +225,9 @@ SvResult sv_app_begin_direction(SvApp *, uint64_t generation, int preset, uint64
 SvResult sv_app_take_direction(SvApp *, uint64_t generation, uint64_t sequence, SvDirectionResult *);
 SvResult sv_app_direction_action(SvApp *, uint64_t generation, uint64_t sequence,
                                  SvDirectionAction, int direction);
+/* Acquire and confirm a clicked map cell for this exact direction request.
+ * The existing target owner retains the cell until the server confirms it. */
+SvResult sv_app_direction_cell(SvApp *,uint64_t generation,uint64_t sequence,int x,int y);
 /* A native-only input owner may defer activation of new server directions. */
 SvResult sv_app_set_direction_blocked(SvApp *, uint64_t generation, bool blocked);
 bool sv_app_item_eligible(const SvApp *,int slot);

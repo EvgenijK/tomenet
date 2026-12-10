@@ -2149,6 +2149,9 @@ static void c023_choice_live_updates(void)
 
     ti_key(a,'a');selected=sv_app_view(a).skills.choice;
     assert(selected.kind==SV_SKILL_CHOICE_SELECTED&&selected.id==1&&selected.mkey==15);
+    /* C024 now owns the selected ability's required direction. Cancel it
+     * before continuing the independent C023 identity-expiration checks. */
+    ti_key(a,27);assert(sv_app_view(a).skills.surface==SV_SKILLS_ABILITIES);
     packet(a,c023_choice_metadata(1,15,"Renamed","Cast a spell"));
     packet(a,c023_choice_state(1,1400,15));
     packet(a,c023_choice_metadata(2,15,"Duplicate","Other learned ability"));
@@ -2159,6 +2162,7 @@ static void c023_choice_live_updates(void)
     ti_key(a,'@');assert(sv_app_skills_text(a,sv_app_view(a).generation,"Other learned ability")==SV_OK);
     ti_key(a,13);selected=sv_app_view(a).skills.choice;
     assert(selected.kind==SV_SKILL_CHOICE_SELECTED&&selected.id==2&&selected.mkey==15);
+    ti_key(a,27);
     /* A metadata packet can change the authoritative action identity too. */
     packet(a,c023_choice_metadata(2,0,"Duplicate","Other learned ability"));
     view=sv_app_skills_view(a);
@@ -2170,6 +2174,7 @@ static void c023_choice_live_updates(void)
     ti_key(a,'@');assert(sv_app_skills_text(a,sv_app_view(a).generation,"Other learned ability")==SV_OK);
     ti_key(a,13);selected=sv_app_view(a).skills.choice;
     assert(selected.kind==SV_SKILL_CHOICE_SELECTED&&selected.id==2&&!selected.mkey);
+    ti_key(a,27);
     packet(a,c023_choice_metadata(2,0,"Renamed duplicate","Other learned ability"));
     assert(sv_app_view(a).skills.choice.kind==SV_SKILL_CHOICE_SELECTED&&
         sv_app_view(a).skills.chosen_id==2);
@@ -2181,6 +2186,7 @@ static void c023_choice_live_updates(void)
     assert(sv_app_view(a).skills.choice.kind==SV_SKILL_CHOICE_NONE); /* No resurrection. */
     ti_key(a,'@');assert(sv_app_skills_text(a,sv_app_view(a).generation,"Other learned ability")==SV_OK);
     ti_key(a,13);assert(sv_app_view(a).skills.choice.id==2);
+    ti_key(a,27); /* Cancel C024 direction, returning to Abilities. */
     ti_key(a,27);view=sv_app_skills_view(a);
     assert(view->choice.kind==SV_SKILL_CHOICE_CANCELLED&&view->choice.id==-1&&view->chosen_id==-1);
     uint64_t stale=sv_app_view(a).generation;

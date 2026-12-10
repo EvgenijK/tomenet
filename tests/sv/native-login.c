@@ -91,6 +91,23 @@ int main(void)
     event=(SDL_Event){.type=SDL_EVENT_KEY_DOWN};event.key.key=SDLK_RETURN;
     assert(sv_native_character_command(&event,layout,&viewport,8,16,&command));
     assert(command.kind==SV_LOGIN_COMMAND_CANCEL);
+    /* Numpad navigation follows the vertical list with NumLock on or off. */
+    viewport=(SvCharacterViewport){0};
+    event=(SDL_Event){.type=SDL_EVENT_KEY_DOWN};event.key.key=SDLK_KP_2;
+    event.key.scancode=SDL_SCANCODE_KP_2;event.key.mod=SDL_KMOD_NUM;
+    assert(!sv_native_character_command(&event,layout,&viewport,8,16,&command));
+    assert(viewport.selected==1);
+    event.key.repeat=true;
+    for(int i=0;i<10;++i)assert(!sv_native_character_command(&event,layout,&viewport,8,16,&command));
+    assert(viewport.selected==7);
+    event.type=SDL_EVENT_KEY_UP;
+    assert(!sv_native_character_command(&event,layout,&viewport,8,16,&command));
+    event=(SDL_Event){.type=SDL_EVENT_TEXT_INPUT};event.text.text="2";
+    assert(!sv_native_character_command(&event,layout,&viewport,8,16,&command));
+    assert(viewport.selected==7);
+    event=(SDL_Event){.type=SDL_EVENT_KEY_DOWN};event.key.key=SDLK_KP_8;event.key.repeat=true;
+    for(int i=0;i<10;++i)assert(!sv_native_character_command(&event,layout,&viewport,8,16,&command));
+    assert(viewport.selected==0);
     sv_native_login_clear_previous_keys(SV_LOGIN_TRANSITION_OVERVIEW);
     SDL_Quit();
     return 0;

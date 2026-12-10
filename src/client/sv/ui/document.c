@@ -1,4 +1,5 @@
 #include "ui/document.h"
+#include "input/menu-key.h"
 #include "ui/cursor.h"
 #include "ui/frame.h"
 #include "ui/kit.h"
@@ -377,7 +378,7 @@ bool sv_document_draw(SvDocumentViewport *viewport,SDL_Renderer *renderer,SvFont
 static int scroll_key(const SDL_KeyboardEvent *key)
 {
     if(key->mod&(SDL_KMOD_CTRL|SDL_KMOD_SHIFT|SDL_KMOD_ALT|SDL_KMOD_GUI))return 0;
-    switch(key->key) {
+    switch(sv_menu_key(key->key)) {
     case SDLK_K:return key->mod&SDL_KMOD_CAPS?0:-1;
     case SDLK_J:return key->mod&SDL_KMOD_CAPS?0:1;
     case SDLK_UP:case SDLK_BACKSPACE:case SDLK_8:return -1;

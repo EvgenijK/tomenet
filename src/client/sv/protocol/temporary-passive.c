@@ -23,7 +23,7 @@ static SvResult text(const unsigned char *bytes, size_t available, size_t *at,
 bool sv_temporary_passive_supports(unsigned char type)
 {
     switch (type) {
-    case PKT_SPELL_INFO: case PKT_SOUND:
+    case PKT_SOUND:
     case PKT_BEEP: case PKT_PARTY_STATS:
     case PKT_ACCOUNT_INFO: case PKT_WARNING_BEEP:
     case PKT_MUSIC_VOL: case PKT_MACRO_FAILURE:
@@ -46,7 +46,7 @@ SvResult sv_temporary_passive_decode(const int version[6], const void *data,
     SvResult status = SV_OK;
 #define NEED(n) do { if ((n) > available - at) return SV_WAITING; } while (0)
     switch (bytes[0]) {
-    case PKT_SPELL_INFO: case PKT_SOUND: case PKT_MUSIC_VOL: {
+    case PKT_SOUND: case PKT_MUSIC_VOL: {
         /* The same frame reader is used before and after live activation. */
         SvStartupPrefixConfig config = {0};
         memcpy(config.version, version, sizeof(config.version));

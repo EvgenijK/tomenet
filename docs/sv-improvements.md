@@ -2576,6 +2576,33 @@ legacy-декодера `Receive_special_line` используются i16 и `
 достаток и нехватка энергии, точный итог переноса и следующий запрос в
 очереди. C022 сохраняет однократную клиентскую отправку.
 
+## SV-IMP-037 — Собирать проверки ввода имени из актуальных объектов SV
+
+**Проблема.** В [скрипте проверки](../tests/sv_name_editor_submit_checks.py)
+перечень исходников для линковки отстал от зависимостей native-run и сцен.
+Линковщик не находит функции подготовки сессии, курсоров и UI-конфига.
+
+**Предложение.** Использовать список production-объектов из
+[makefile.sv](../src/makefile.sv) для обоих вариантов порядка выбора класса
+и расы. Сохранить проверки времени жизни текста под sanitizer. Статус —
+предложено 2026-12-05. Сценарий `unsupported-creation-ordinary` прошёл
+при прямой линковке с актуальными объектами. Необходимые проверки —
+сборка обеих конфигураций и запуск согласованных сценариев ввода имени
+в невидимом режиме.
+
+## SV-IMP-038 — Читаемость таблицы RESISTS в правом виджете Character
+
+**Проблема.** В правом виджете четыре группы RESISTS стоят в один ряд.
+При узкой правой панели или крупном шрифте знакоместа оказываются уже
+глифа, и соседние символы сливаются. Это видно в кадрах до и после
+переноса в UI-kit. [Компоновка RESISTS](../src/client/sv/ui/hud.c#L841).
+
+**Предложение.** В C030 подобрать перенос групп по фактической ширине
+глифа с учётом шрифта и масштаба. Статус — предложено 2026-12-06.
+Проверить минимальную и обычную ширину правой панели, крупный шрифт,
+прокрутку, сохранение вкладки и различимость соседних отметок.
+[Приёмка Character в C030](tasks/c030/README.md).
+
 ## SV-IMP-039 — Общее управление фокусом и активацией контролов SV
 
 **Проблема.** UI-kit выбирает стиль и курсор по состоянию контрола.
@@ -2616,6 +2643,28 @@ UI-kit. HUD и остальные поверхности используют е
 с прежней сборкой в штатной и изменённой темах. Отдельно проверено
 совпадение отрисовки рамки диалога при 100%, 125%, 150% и смене палитры
 с повторным использованием кэша.
+
+## SV-IMP-041 — Локализовать схему секций UI-конфига SV
+
+**Проблема.** Типы компоновки разнесены по поверхностям, а разбор и
+правила наследования сосредоточены в одном модуле. Межсекционное правило
+рамок применяется после разбора Inventory, Overview и игровых диалогов.
+При отсутствии `hud` загрузчик копирует готовые значения из встроенного
+описания. При наличии секции значения вычисляются по палитре внешнего
+файла. Это часть фактического интерфейса для автора конфигурации.
+[Типизированный снимок](../src/client/sv/ui/widget-settings-config.h#L38) ·
+[Общие рамки](../src/client/sv/ui/widget-settings-config.c#L1149) ·
+[Наследование HUD](../src/client/sv/ui/widget-settings-config.c#L1806) ·
+[Порядок разбора](../src/client/sv/ui/widget-settings-config.c#L2800)
+
+**Предложение.** Описать правила обязательности и наследования секций
+схемы v1. При следующем существенном изменении секции разместить её разбор
+и валидацию рядом с типом компоновки. Оставить общую палитру, межсекционные
+связи и публикацию целого снимка у загрузчика. Статус — предложено
+2026-12-07. Проверить через штатную загрузку полный внешний файл, пропуск
+необязательной секции, ошибку значения в присутствующей секции и
+диагностируемый переход на встроенное описание.
+
 
 ## SV-IMP-042 — Исправить отмену выбора способности по имени в legacy
 
@@ -2698,3 +2747,161 @@ production framing/decoder. Не вводить вторую таблицу дл
 fragmented/coalesced/malformed ingress, FILE/identity/lifecycle boundaries,
 backpressure, версия peer и отзывчивость UI под непрерывным потоком.
 Обобщение и эти проверки не включены автоматически в исправление Skills.
+
+## SV-IMP-046 — Определить расширенный поиск элемента дыхания в legacy
+
+**Статус:** обнаружено при source-анализе C024,2026-12-09; legacy не исправлен.
+
+**Проблема:** get_breath при TRAIT_MULTI инициализирует corresp только0…6,
+но @ substring lookup принимает расширенные имена с индексами7…12 и затем
+читает неинициализированный corresp[i]. Итоговый wire value не определён.
+Manifest упоминает extended-name behavior; воспроизводить UB в SV нельзя.
+
+**Код:** `src/client/c-spell.c:get_breath`, примерно1992–2113;
+[сверка C024](tasks/c024/source-contract.md#breath).
+
+**Предложение:** отдельно определить доступность расширенных имён по lineage,
+явно инициализировать/проверить mapping и согласовать name/letter eligibility.
+По [Q2 C024](tasks/c024/questions.md) пользователь2026-12-09 сохранил
+для SV extended names с явными кодами7…12 при прежнем буквенном списке.
+Эта запись не включает исправление legacy или изменение canonical IDs.
+
+**Проверки:** production legacy TRAIT_MULTI/POWER, basic/extended names,
+source-priority substring collisions, letters и cancel; отсутствие чтения
+неинициализированных данных и точные packets. Это будущие legacy проверки,
+они не добавляются автоматически в набор C024.
+
+## SV-IMP-047 — Уточнить продолжение legacy trap flow при неизвестном kit
+
+**Статус:** source finding2026-12-09; legacy не изменён. Контракт SV уточнён
+пользователем, проверен production core C024.
+
+**Проблема:** default subtype do_trap выводит Unknown trapping kit type и
+flush safe macro, затем продолжает load selector, не задав новый tester.
+Повторная сверка c_get_item показала, что предыдущий selector очищает tester:
+следующий выбор фактически допускает любой предмет из разрешённых источников.
+Этот контракт остаётся неявным и зависит от очистки глобального состояния.
+
+**Код:** `src/client/skills.c:do_trap`, switch примерно921–945 и selector ниже.
+
+**Предложение:** отдельно определить filter/validation и continuation для
+unknown kit. По [Q3 C024](tasks/c024/questions.md) пользователь2026-12-09
+сохранил продолжение без фильтра типа: инвентарь, экипировка и разрешённые
+сумки, затем обычная отправка выбранных слотов с окончательной проверкой
+сервером. В SV эта политика задана явно. Поддержанные6 subtype mappings сохраняются;
+исправление legacy не входит в реализацию C024.
+
+**Проверки:** legacy unknown subtype после разных предыдущих selectors,
+feedback/cleanup/safe_macros, продолжение без фильтра и точные выбранные слоты;
+поддержанные kit/load mappings и encoded bag identities не регрессируют.
+
+## SV-IMP-048 — Очистить terminal state после отмены legacy abilities
+
+**Статус:** source finding2026-12-09, не исправлено; runtime не подтверждён.
+
+**Проблема:** ранний return после @ name cancel techniques обходит сброс
+terminal clipping/topline flags; breath name cancel загружает сохранённый
+экран, затем продолжает selector с прежним redraw, что может нарушать
+save/load balance. Это не gameplay contract корректного parent return.
+
+**Код:** `src/client/c-spell.c:get_melee_technique/get_ranged_technique/get_breath`,
+ветки @ get_string cancel и последующие screen cleanup;
+[источники анализа](../.scratch/sv-c024-analysis/legacy-abilities.md).
+
+**Предложение:** отдельно упорядочить cleanup на всех выходах legacy selectors
+и состояние redraw после nested cancel. Не переносить terminal globals в SV;
+корректный native parent/focus return C024 реализуется независимо.
+
+**Проверки:** legacy отмена @ при показанном/скрытом списке, повторное открытие,
+последующий игровой ввод, redraw и баланс сохранённых экранов. Для C024 —
+его необходимый native ownership минимум, без расширения legacy suite.
+
+## SV-IMP-049 — Ограничить legacy поиск techniques фактическим размером names
+
+**Статус:** обнаружено source-review C024,2026-12-09; не исправлено,
+runtime не запускался.
+
+**Проблема:** technique masks и correspondence обходят32 bits, но
+melee_techniques/ranged_techniques содержат16 entries. @ lookup читает
+names[corresp[i]] для всех доступных bits, включая16…31, без проверки границ.
+
+**Код:** `src/client/externs.h:139–140`,
+`src/client/c-spell.c:1593,1771`, построение32-bit correspondence там же.
+
+**Предложение:** отдельно ограничить names lookup реальным размером таблиц,
+сохраняя raw masks и numeric identity неизвестных техник. Определить labels
+для неизвестных IDs без чтения соседней памяти. В SV bounded lookup и «—»
+по решению Q1 входят в задачу C024008; legacy исправление остаётся отдельным.
+
+**Проверки:** production legacy sparse masks с bit15/16/31, @ known/unknown
+name и letter selection, отсутствие OOB под sanitizer и точный wire index.
+Расширение legacy suite не включается в текущий план C024.
+
+## SV-IMP-050 — Согласовать тип результата def_hack с Lua feature guards
+
+**Статус:** обнаружено при реализации C024,2026-12-09; shared scripts не менялись.
+
+**Проблема:** c-init.def_hack возвращает Lua boolean1/nil, а ветки s_convey и
+m_attunement сравнивают результат с числом0. В текущем shipped load nil не
+равен0, поэтому Telekinesis использует server PKT_ITEM, а клиентская таблица
+get_item из альтернативной ветки не создаётся. Само наличие callback в файле
+не доказывает его активность в production.
+
+**Код:** `lib/scpt/c-init.lua:def_hack`,
+`lib/scpt/s_convey.lua:TELEKINESIS`, `lib/scpt/m_attunement.lua`.
+
+**Предложение:** отдельно определить boolean/numeric feature API и согласовать
+проверки guards, не меняя молча активную gameplay ветку. C024 сохраняет
+фактическую загруженную ветку; альтернативный настоящий shipped tester
+проверен через ресурсный overlay, без отдельной test-only формулы.
+
+**Проверки:** actual shipped scripts и overlay loading, TEMP1 on/off, наличие
+get_item, real item predicate, направление, exact activation и последующий
+server PKT_ITEM/cancel. Эти legacy/script изменения не включены в C024.
+
+## SV-IMP-051 — Сохранить длинные spell descriptions в legacy chat sender
+
+**Статус:** найдено source-review C024,2026-12-09; legacy sender не исправлен.
+
+**Проблема:** print_spell_desc_chat соединяет описание в одну Send_msg строку.
+Shipped Genocide/Obliteration с цветовым префиксом превышают255 payload bytes.
+Legacy `%S` serializer ограничивает копирование256 байтами и может не передать
+NUL. Это повреждённая wire-граница, которую нельзя воспроизводить в SV.
+
+**Код:** `lib/scpt/s_aux.lua:print_spell_desc_chat`, `lib/scpt/s_udun.lua`,
+`src/client/nclient.c:Send_msg`, `src/common/sockbuf.c` `%S` writer.
+
+**Предложение:** отдельно задать безопасный контракт длинных chat строк и
+перенести его в legacy. В C024 SV отправляет полный текст bounded chunks,
+не разрывает цветовую пару FF/code, сохраняет цвет продолжения и порядок;
+подготовка всех chunks атомарна, backpressure не повторяет уже отправленные.
+Это локальная адаптация определённого текста к корректной wire-границе,
+а не исправление shared Lua или legacy serializer.
+
+**Проверки:** реальные длинные shipped descriptions, границы254/255 bytes,
+FF/code на границе, NUL каждого frame, полная сохранность текста и retry после
+backpressure. Legacy проверки остаются отдельной будущей работой.
+
+## SV-IMP-052 — Уточнить ошибку и повтор локальных PRF messages в SV
+
+**Статус:** обнаружено при финальной сверке C024,2026-12-09; отдельное улучшение,
+не входит в текущую реализацию. Обычный retryable backpressure не обнаружен.
+
+**Проблема:** form macro `#:` разбивается на локальные messages, но byte offset
+текущего occurrence не сохраняется после INVALID/EVENT_OVERFLOW. Если внешний
+caller повторит frame после такой ошибки, уже выведенный префикс может
+повториться. Кроме того, existing local_message без attached history оставляет
+session pending messages; множество локальных сообщений может исчерпать очередь.
+Штатный native caller завершает обработку при frame error; это не наблюдавшийся
+повтор в успешном C024 пути.
+
+**Код:** `src/client/sv/input/form-macro-application.inc:pump_form_macros`,
+`src/client/sv/app.c:local_message`, session/history delivery.
+
+**Предложение:** отдельно определить terminal/retry disposition локального
+message effect и очистку session pending без history; при допустимом повторе
+хранить byte cursor принятого префикса.
+
+**Проверки:** длинный `#:` с ошибкой после принятого chunk, повторный frame,
+несколько `#:` без history, штатный history/sink path и отсутствие дублирования
+или потери сообщения. Эти проверки не расширяют текущий минимум C024.

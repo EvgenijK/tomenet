@@ -29,13 +29,27 @@ int main(void)
     key(&b,&v,SDLK_RIGHT);assert(b.highlighted_mode==b.legal_modes[3]);
     key(&b,&v,SDLK_UP);assert(b.highlighted_mode==b.legal_modes[1]);
     key(&b,&v,SDLK_LEFT);assert(b.highlighted_mode==b.legal_modes[0]);
-    key(&b,&v,SDLK_LEFT);assert(b.highlighted_mode==b.legal_modes[1]);
-    key(&b,&v,SDLK_RIGHT);assert(b.highlighted_mode==b.legal_modes[0]);
-    unsigned last=((b.legal_mode_count-1)/2)*2;
-    key(&b,&v,SDLK_UP);assert(b.highlighted_mode==b.legal_modes[last]);
-    key(&b,&v,SDLK_DOWN);assert(b.highlighted_mode==b.legal_modes[0]);
+    key(&b,&v,SDLK_LEFT);assert(b.highlighted_mode==b.legal_modes[0]);
+    key(&b,&v,SDLK_UP);assert(b.highlighted_mode==b.legal_modes[0]);
     key(&b,&v,SDLK_KP_2);assert(b.highlighted_mode==b.legal_modes[2]);
     key(&b,&v,SDLK_KP_6);assert(b.highlighted_mode==b.legal_modes[3]);
+    key(&b,&v,SDLK_KP_6);assert(b.highlighted_mode==b.legal_modes[3]);
+    SDL_Event held={.type=SDL_EVENT_KEY_DOWN};held.key.key=SDLK_KP_2;held.key.repeat=true;
+    held.key.scancode=SDL_SCANCODE_KP_2;held.key.mod=SDL_KMOD_NUM;
+    unsigned last=((b.legal_mode_count-2)/2)*2+1;
+    for(unsigned i=0;i<b.legal_mode_count;++i)
+        assert(sv_native_birth_event(&b,1,0,&v,&held)==SV_BIRTH_INPUT_HANDLED);
+    assert(b.highlighted_mode==b.legal_modes[last]);
+    held.type=SDL_EVENT_KEY_UP;
+    assert(sv_native_birth_event(&b,1,0,&v,&held)==SV_BIRTH_INPUT_IGNORED);
+    assert(sv_native_birth_tick(&b,1,&v,SDL_GetTicks()+1000)==SV_BIRTH_INPUT_IGNORED);
+    held.type=SDL_EVENT_TEXT_INPUT;held.text.text="2";
+    assert(sv_native_birth_event(&b,1,0,&v,&held)==SV_BIRTH_INPUT_IGNORED);
+    assert(b.highlighted_mode==b.legal_modes[last]);
+    held=(SDL_Event){.type=SDL_EVENT_KEY_DOWN};held.key.key=SDLK_KP_8;held.key.repeat=true;
+    for(unsigned i=0;i<b.legal_mode_count;++i)
+        assert(sv_native_birth_event(&b,1,0,&v,&held)==SV_BIRTH_INPUT_HANDLED);
+    assert(b.highlighted_mode==b.legal_modes[1]);
     assert(b.owner==SV_BIRTH_MODE && !b.mode_confirmed);
     const SDL_Keycode letters[]={SDLK_N,SDLK_G,SDLK_S,SDLK_E,SDLK_H,SDLK_P};
     const SvBirthMode modes[]={SV_BIRTH_MODE_NORMAL,SV_BIRTH_MODE_NO_GHOST,
@@ -48,5 +62,5 @@ int main(void)
         assert(selected.owner==SV_BIRTH_READY && selected.mode_confirmed && selected.mode_ready);
         assert(selected.chosen_mode==modes[i]);
     }
-    SDL_Quit();puts("mode four-direction grid navigation, wrap and keypad PASS");
+    SDL_Quit();puts("mode bounded four-direction grid, keypad hold/release and text pairing PASS");
 }

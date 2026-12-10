@@ -15,8 +15,8 @@ typedef enum {
 typedef struct { SvItemListKind kind; int focus, first, top_slot; } SvItemListPage;
 typedef struct { SDL_FRect bounds; int slot; uint64_t revision; } SvItemListRow;
 typedef struct {
-    bool open;
-    int slot, first, visible, count;
+    bool open, keyboard_selected;
+    int slot, first, visible, count, selected;
     uint64_t revision, bag_generation;
     SDL_FPoint anchor;
     SDL_FRect bounds;
@@ -30,7 +30,7 @@ typedef struct {
     bool show_weights, show_newest, layout_valid, scroll_pending, repeated_text;
     SDL_FRect inventory, equipment, game_menu, close, back, panel, body;
     SvItemActionMenu menu;
-    SvItemListRow rows[24], equipment_map[SV_ITEM_TOTAL-SV_ITEM_EQUIPMENT];
+    SvItemListRow rows[SV_ITEM_TOTAL], equipment_map[SV_ITEM_TOTAL-SV_ITEM_EQUIPMENT];
     unsigned row_count;
 } SvItemLists;
 
@@ -41,6 +41,7 @@ typedef struct {
     int bag, first, focus;
     bool valid, quantity;
     SDL_FRect panel, sources[3], close, yes, no, inscription_mode;
+    SDL_FRect spell_level, spell_name;
     SvItemListRow rows[24];
     unsigned row_count;
 } SvNativeItemSelector;

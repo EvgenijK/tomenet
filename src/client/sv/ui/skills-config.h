@@ -15,6 +15,7 @@ typedef struct {
 
 typedef struct {
     SvAbilitiesUiConfig abilities;
+    SvUiHelpStyle ability_help;
     char prose_font[128], node_font[128];
     int width, height, abilities_width, abilities_height, margin;
     int header_height, footer_height, prompt_height, pages_height;

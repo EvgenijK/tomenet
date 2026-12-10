@@ -223,6 +223,18 @@ int main(void)
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));assert(endpoint.selected==2);
     event=key_event(SDLK_UP,0);event.key.scancode=SDL_SCANCODE_UP;event.key.repeat=true;
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));assert(endpoint.selected==1);
+    event=key_event(SDLK_KP_2,SDL_KMOD_NUM);event.key.scancode=SDL_SCANCODE_KP_2;
+    assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));assert(endpoint.selected==2);
+    event.key.repeat=true;
+    assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));assert(endpoint.selected==2);
+    event.type=SDL_EVENT_KEY_UP;
+    assert(!sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));assert(endpoint.selected==2);
+    event=text_event("2");
+    assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));assert(endpoint.selected==2);
+    event=key_event(SDLK_KP_8,0);event.key.scancode=SDL_SCANCODE_KP_8;event.key.repeat=true;
+    for(int i=0;i<4;++i)assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
+    assert(endpoint.selected==0);
+    endpoint.selected=1;
     event=key_event(SDLK_RETURN,0);event.key.repeat=true;
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));assert(endpoint.phase==SV_ENDPOINT_LIST);
     /* Freshly queued keys can carry an older native clock than SDL ticks.

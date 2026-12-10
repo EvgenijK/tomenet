@@ -17,6 +17,25 @@ typedef struct {
     bool enabled;
 } SvUiControl;
 
+/* A single fixed help band. Content comes from the current input context;
+ * key caps are labels, never focus stops or input handlers. */
+typedef struct {
+    int height, inset, padding, key_height, key_padding, key_gap, group_gap;
+    int text_size, key_size, line_height;
+    SDL_Color background_start, background_end, text, key_background, key_border, key_text;
+    SDL_Color rule, notice_background, notice_text, notice_rule;
+} SvUiHelpStyle;
+typedef struct { const char *key, *action; } SvUiHelpBinding;
+typedef struct {
+    const char *instruction, *notice;
+    SvUiHelpBinding bindings[5];
+    size_t count;
+} SvUiHelp;
+bool sv_ui_help_draw(SDL_Renderer *, SvFont *, SDL_FRect, float scale,
+    const SvUiHelpStyle *, const SvUiHelp *);
+bool sv_ui_help_search_label(SDL_Renderer *, SvFont *, SDL_FRect, const char *,
+    float scale, const SvUiHelpStyle *);
+
 /* Controls are in focus order with unique IDs. Hits use half-open output
  * bounds and, like keyboard activation, skip disabled controls. A focus-only
  * stop can have empty bounds. */

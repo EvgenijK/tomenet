@@ -52,6 +52,7 @@ const SvItem *sv_item_policy_candidate(const SvItemSelectPolicy *policy,const Sv
     const SvItem *item = sv_items_find(items,slot);
     if (!item || item->tval == TV_GOLD) return NULL;
     if (policy->filter && !policy->filter(items,item,slot)) return NULL;
+    if (policy->context_filter && !policy->context_filter(policy->filter_context,items,item,slot)) return NULL;
     if (policy->tval && item->tval != policy->tval) return NULL;
     int weight = policy->max_weight ? policy->max_weight : weight_limit(policy->hint);
     if (weight && (int64_t)item->weight * item->count > weight) return NULL;

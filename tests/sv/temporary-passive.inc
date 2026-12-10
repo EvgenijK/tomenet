@@ -17,9 +17,15 @@ static void sv_test_temporary_passive_frame(const int version[6],
         memcpy(tail, frame + split, size - split); tail[size - split] = 11;
         assert(sv_protocol_receive(protocol, tail, size - split + 1) == SV_OK);
         assert(sv_protocol_next(protocol, &change) == SV_OK);
-        assert(change.kind == SV_CHANGE_TEMPORARY && change.temporary.kind == kind);
-        assert(!strcmp(change.temporary.text, expected_text));
-        assert(change.temporary.value == expected_value);
+        if(frame[0]==48) {
+            /* C024 replaced the receive-only disposition with typed metadata. */
+            assert(change.kind==SV_CHANGE_SPELL&&change.spell.kind==SV_SPELL_METADATA_LINE);
+            assert(!strcmp(change.spell.text,expected_text));
+        } else {
+            assert(change.kind == SV_CHANGE_TEMPORARY && change.temporary.kind == kind);
+            assert(!strcmp(change.temporary.text, expected_text));
+            assert(change.temporary.value == expected_value);
+        }
         assert(sv_protocol_pending(protocol) == 1);
         assert(sv_protocol_next(protocol, &change) == SV_OK);
         assert(change.kind == SV_CHANGE_NOOP && !sv_protocol_pending(protocol));

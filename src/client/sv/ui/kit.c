@@ -1,5 +1,71 @@
 #include "ui/kit.h"
 #include "ui/cursor.h"
+#include <string.h>
+
+bool sv_ui_help_search_label(SDL_Renderer *r,SvFont *font,SDL_FRect box,const char *label,
+    float s,const SvUiHelpStyle *ui)
+{
+    int width=0,height=0;
+    if(!sv_font_measure(font,"@",ui->key_size,s,&width,&height,false))return false;
+    SDL_FRect key={box.x,box.y+(box.h-ui->key_height*s)/2,width+2*ui->key_padding*s,ui->key_height*s};
+    float x=key.x+key.w+ui->key_gap*s;
+    return sv_ui_box(r,key,ui->key_background,ui->key_border)&&
+        sv_ui_label(r,font,key,"@",ui->key_size,s,ui->key_text,true)&&
+        sv_ui_label(r,font,(SDL_FRect){x,box.y,SDL_max(0,box.x+box.w-x),box.h},label,ui->key_size,s,ui->text,false);
+}
+
+bool sv_ui_help_draw(SDL_Renderer *r,SvFont *font,SDL_FRect box,float s,
+    const SvUiHelpStyle *ui,const SvUiHelp *help)
+{
+    bool notice=help->notice&&*help->notice;
+    if(!sv_ui_gradient_horizontal(r,box,notice?ui->notice_background:ui->background_start,
+          notice?ui->notice_background:ui->background_end)||
+       !sv_ui_fill(r,(SDL_FRect){box.x,box.y,2*s,box.h},notice?ui->notice_rule:ui->rule)||
+       !sv_ui_fill(r,(SDL_FRect){box.x,box.y+box.h-s,box.w,s},ui->rule))return false;
+    float x=box.x+ui->inset*s,right=box.x+box.w-ui->inset*s;
+    float keys_y=box.y+box.h-(ui->padding+ui->key_height)*s;
+    SDL_FRect message={x,box.y+ui->padding*s,right-x,keys_y-box.y-ui->padding*s};
+    const char *text=notice?help->notice:help->instruction;
+    int width=0,height=0;
+    if(!sv_font_measure(font,text,ui->text_size,s,&width,&height,false))return false;
+    SDL_Color ink=notice?ui->notice_text:ui->text;
+    if(width<=message.w){if(!sv_ui_label(r,font,message,text,ui->text_size,s,ink,false))return false;}
+    else{
+        /* Current notices fit two readable lines even on the narrow pickers.
+         * Split only at word boundaries; never change the authoritative text. */
+        char line[1024];size_t at=0,length=strlen(text);
+        float y=message.y;
+        while(at<length&&y+height<=message.y+message.h+s){
+            size_t end=at,last=at;
+            while(end<length){
+                size_t next=end+1;while(next<length&&((unsigned char)text[next]&0xc0)==0x80)++next;
+                size_t bytes=next-at;if(bytes>=sizeof(line))break;
+                memcpy(line,text+at,bytes);line[bytes]=0;
+                if(!sv_font_measure(font,line,ui->text_size,s,&width,&height,false))return false;
+                if(width>message.w)break;
+                if(text[end]==' ')last=end;end=next;
+            }
+            if(end<length&&last>at)end=last;
+            if(end==at)return false;
+            size_t bytes=SDL_min(end-at,sizeof(line)-1);memcpy(line,text+at,bytes);line[bytes]=0;
+            if(!sv_ui_label_top(r,font,(SDL_FRect){message.x,y,message.w,(float)height},line,ui->text_size,s,ink))return false;
+            at=end;while(text[at]==' ')++at;y+=ui->line_height*s;
+        }
+    }
+    for(size_t i=0;i<help->count&&i<SDL_arraysize(help->bindings);++i){
+        const SvUiHelpBinding *binding=&help->bindings[i];int kw=0,kh=0,aw=0,ah=0;
+        if(!sv_font_measure(font,binding->key,ui->key_size,s,&kw,&kh,false)||
+           !sv_font_measure(font,binding->action,ui->key_size,s,&aw,&ah,false))return false;
+        float key_width=kw+2*ui->key_padding*s;
+        SDL_FRect key={x,keys_y,key_width,ui->key_height*s};
+        if(!sv_ui_box(r,key,ui->key_background,ui->key_border)||
+           !sv_ui_label(r,font,key,binding->key,ui->key_size,s,ui->key_text,true)||
+           !sv_ui_label(r,font,(SDL_FRect){x+key_width+ui->key_gap*s,keys_y,SDL_max(0,right-x-key_width-ui->key_gap*s),key.h},
+                binding->action,ui->key_size,s,ui->text,false))return false;
+        x+=key_width+ui->key_gap*s+aw+ui->group_gap*s;
+    }
+    return true;
+}
 
 int sv_ui_scroll_set(int value, int maximum)
 { return SDL_clamp(value,0,SDL_max(0,maximum)); }

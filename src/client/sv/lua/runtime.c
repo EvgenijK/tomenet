@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "lua/runtime.h"
+#include "lua/gameplay.h"
 #include "files/files.h"
 #include "../../../server/lua/lua.h"
 #include "../../../server/lua/lualib.h"
@@ -16,6 +17,7 @@
 #define DATA_LIMIT 32767
 struct SvLuaRuntime {
     lua_State *state;
+    uint64_t revision;
     char user[4096], bundled[4096], loading[4096];
     SvLuaDiagnostic diagnostic;
     void *context;
@@ -25,6 +27,12 @@ struct SvLuaRuntime {
     SvLuaSpell *spells;
     int *spell_refs;
     int spell_tag;
+    SvLuaGameSnapshot game;
+    bool game_set, game_call, game_pending, game_answered, game_answer;
+    SvLuaGamePrompt *game_prompt;
+    SvLuaGameChat *game_chat;
+    int game_limit, game_cast_slot, game_cast_limit;
+    char game_diagnostic[1024];
     size_t school_count, spell_count;
 };
 void sv_lua_constants(lua_State *);
@@ -69,7 +77,11 @@ static int error_message(lua_State *L)
 {
     SvLuaRuntime *r = owner(L);
     const char *message = lua_tostring(L, 1);
-    failure(r, SV_LUA_INVALID, r->loading, message ? message : "Lua execution failed");
+    if (r->game_call) {
+        if (!r->game_pending)
+            snprintf(r->game_diagnostic, sizeof(r->game_diagnostic), "%s",
+                message ? message : "Lua gameplay call failed");
+    } else failure(r, SV_LUA_INVALID, r->loading, message ? message : "Lua execution failed");
     return 0;
 }
 static SvLuaStatus script(SvLuaRuntime *r, const char *name)
@@ -274,6 +286,7 @@ static int util_xor(lua_State *L)
     uint32_t a = (uint32_t)luaL_check_number(L, 1), b = (uint32_t)luaL_check_number(L, 2);
     lua_pushnumber(L, (long)(a ^ b)); return 1;
 }
+static void game_bind(lua_State *);
 static void bindings(SvLuaRuntime *r)
 {
     lua_State *L = r->state;
@@ -298,6 +311,7 @@ static void bindings(SvLuaRuntime *r)
     lua_register(L, "mod", util_mod); lua_register(L, "bshl", shift_left);
     lua_register(L, "bshr", shift_right);
     lua_pushnumber(L, 1); lua_setglobal(L, "Ind");
+    game_bind(L);
 }
 SvLuaRuntime *sv_lua_create(const char *user, const char *bundled,
                           SvLuaDiagnostic diagnostic, void *context)
@@ -313,6 +327,7 @@ SvLuaRuntime *sv_lua_create(const char *user, const char *bundled,
 void sv_lua_clear(SvLuaRuntime *r)
 {
     if (!r) return;
+    if (r->revision != UINT64_MAX) ++r->revision;
     if (r->state) lua_close(r->state);
     for (size_t i = 0; i < r->school_count; ++i) free((void *)r->schools[i].name);
     for (size_t i = 0; i < r->spell_count; ++i) free((void *)r->spells[i].name);
@@ -320,6 +335,11 @@ void sv_lua_clear(SvLuaRuntime *r)
     r->state = NULL; r->schools = NULL; r->spells = NULL; r->spell_refs = NULL;
     r->school_count = r->spell_count = 0;
     r->initialized = r->opened = false;
+    r->game_set = r->game_call = r->game_pending = false;
+    r->game_limit = r->game_cast_limit = 0; r->game_cast_slot = -1;
+    r->game_prompt = NULL; r->game_chat = NULL;
+    r->game_diagnostic[0] = 0;
+    memset(&r->game, 0, sizeof(r->game));
     r->loading[0] = 0;
     r->result = (SvLuaResult){.status = SV_LUA_NOT_READY};
 }
@@ -362,6 +382,7 @@ SvLuaResult sv_lua_open(SvLuaRuntime *r, SvLuaFeatures features)
 {
     if (!r) return (SvLuaResult){.status = SV_LUA_INVALID};
     if (r->opened) return r->result;
+    if (r->revision != UINT64_MAX) ++r->revision;
     if (r->result.status != SV_LUA_OK && r->state) sv_lua_clear(r);
     if (!r->initialized && sv_lua_init(r).status != SV_LUA_OK) return r->result;
     lua_State *L = r->state;
@@ -411,6 +432,7 @@ SvLuaResult sv_lua_reload(SvLuaRuntime *r, SvLuaFeatures features)
 }
 const SvLuaResult *sv_lua_result(const SvLuaRuntime *r) { return r ? &r->result : NULL; }
 bool sv_lua_ready(const SvLuaRuntime *r) { return r && r->opened && r->result.status == SV_LUA_OK; }
+uint64_t sv_lua_revision(const SvLuaRuntime *r) { return r ? r->revision : 0; }
 /* Raw global lookup avoids c-init's undefined-global tag method: missing typed
  * metadata is an ordinary semantic error, not an unprotected Lua longjmp. */
 static void raw_global(lua_State *L, const char *name)
@@ -463,3 +485,6 @@ const SvLuaSchool *sv_lua_school(const SvLuaRuntime *r, size_t i)
 { return r && i < r->school_count ? &r->schools[i] : NULL; }
 const SvLuaSpell *sv_lua_spell(const SvLuaRuntime *r, size_t i)
 { return r && i < r->spell_count ? &r->spells[i] : NULL; }
+
+/* Gameplay bindings are local to this owner and share its protected state. */
+#include "gameplay.inc"

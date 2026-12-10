@@ -30,6 +30,8 @@ SvLuaResult sv_lua_reload(SvLuaRuntime *, SvLuaFeatures);
 void sv_lua_clear(SvLuaRuntime *);
 const SvLuaResult *sv_lua_result(const SvLuaRuntime *);
 bool sv_lua_ready(const SvLuaRuntime *);
+/* Changes on actual runtime clear/open/reload, never on a player snapshot. */
+uint64_t sv_lua_revision(const SvLuaRuntime *);
 /* Getter names are global/table identities, never source expressions. Strings
  * are copied into caller storage; no Lua pointer escapes a reload. */
 SvLuaStatus sv_lua_number(SvLuaRuntime *, const char *global, long *out);

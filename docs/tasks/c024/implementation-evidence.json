@@ -1,0 +1,2243 @@
+{
+  "schemaVersion": 1,
+  "stage": "C024",
+  "date": "2026-12-09",
+  "status": "accepted-scoped-linux",
+  "userAcceptance": {
+    "status": "accepted",
+    "date": "2026-12-10",
+    "platform": "Linux",
+    "decision": "../../sv-stage-c024-acceptance.md",
+    "nativeBinarySha256": "e55774c95d8a51d3411459fe1ed47e6fdaa13f13cc439398bd52b533bf132db3",
+    "tasks": [
+      "SV-C024-001",
+      "SV-C024-002",
+      "SV-C024-003",
+      "SV-C024-004",
+      "SV-C024-005",
+      "SV-C024-006",
+      "SV-C024-007",
+      "SV-C024-008",
+      "SV-C024-009",
+      "SV-C024-010",
+      "SV-C024-011",
+      "SV-C024-012",
+      "SV-C024-013",
+      "SV-C024-014",
+      "SV-C024-015",
+      "SV-C024-016",
+      "SV-C024-017",
+      "SV-C024-018",
+      "SV-C024-019"
+    ],
+    "evidenceStatusesPreserved": true,
+    "latestRuntime": "abilityHelpFeedback",
+    "note": "Explicit user acceptance after final manual launch on their own server. Historical evidence and canonical statuses are preserved."
+  },
+  "canonicalStatusesChanged": false,
+  "canonicalSha256": {
+    "stages.json": "26a384682eb1256750bb6f4839fb82259530121b7c70cc9773b60fc468b16c00",
+    "manifest.json": "53b7a84a0b2992aeb0a17c22ff7af9bc750b05a1019f5825bb7e767899f6fbd1",
+    "native-coverage.json": "b9439800209dd79848268440c22e86f11dfd13c3fd83a15df4ddeda6e41dc624",
+    "reconciliation.json": "33aeb7b710e17ae4f28d53386a78073dc772e12b0efb3b6b4bd9afa064f9f27a"
+  },
+  "capabilityCount": 34,
+  "obligationCount": 137,
+  "commands": [
+    {
+      "id": "native-r10",
+      "result": "passed",
+      "steps": 104,
+      "evidence": ".scratch/sv-c024/live/r10/command.json",
+      "build": ".scratch/sv-c024/live/r10/build.json",
+      "clientLog": ".scratch/sv-c024/live/r10/client-stderr.log",
+      "renderer": "software",
+      "layout": "wide",
+      "roguelike": false,
+      "productionSha256": "4c88b2a66ff659b8c5569602ae6566498c667356e2ac2ef4ffab28bdf8932548",
+      "observerSha256": "4c876bd56b581ef17f631cf2d3be9a6dddbac055cada4796954ece453bc89e51"
+    },
+    {
+      "id": "native-r11",
+      "result": "passed",
+      "steps": 104,
+      "evidence": ".scratch/sv-c024/live/r11/command.json",
+      "build": ".scratch/sv-c024/live/r11/build.json",
+      "clientLog": ".scratch/sv-c024/live/r11/client-stderr.log",
+      "renderer": "opengl",
+      "layout": "small",
+      "roguelike": true,
+      "productionSha256": "4c88b2a66ff659b8c5569602ae6566498c667356e2ac2ef4ffab28bdf8932548",
+      "observerSha256": "4c876bd56b581ef17f631cf2d3be9a6dddbac055cada4796954ece453bc89e51"
+    },
+    {
+      "id": "core",
+      "result": "passed",
+      "command": "python3 tests/sv_test_display.py --mode headless -- src/.sv-build/linux/595b203c6b2795200717/checks/spells lib",
+      "evidence": ".scratch/sv-c024/final/c024-final-core.log",
+      "sha256": "6d8c5bf62c8ae5c1c675cb0f2887d70fc4be69222dd98ab96119afa809a31993"
+    },
+    {
+      "id": "ingress",
+      "result": "passed",
+      "command": "python3 tests/sv_test_display.py --mode headless -- src/.sv-build/linux/595b203c6b2795200717/checks/map-ingress",
+      "evidence": ".scratch/sv-c024/final/c024-final-ingress.log",
+      "sha256": "cd8c6f974e4080d40a045813b435f5269d9794c6db8827e4356dbf864e9a7db5"
+    },
+    {
+      "id": "interaction",
+      "result": "passed",
+      "command": "python3 tests/sv_test_display.py --mode headless -- src/.sv-build/linux/595b203c6b2795200717/checks/map-interaction",
+      "evidence": ".scratch/sv-c024/final/c024-final-interaction.log",
+      "sha256": "e2179281e0b15af299cf24d2d0dec1b7fa507bc55f3fb46d28b5f6c7e8de2ffa"
+    },
+    {
+      "id": "lua",
+      "result": "passed",
+      "command": "python3 tests/sv_lua_core.py",
+      "evidence": ".scratch/sv-c024/final/c024-final-lua.log",
+      "sha256": "65e8bd99db91bb89d063fb456c83db041ba3441c6e31ea27491cbec44285b0cb"
+    },
+    {
+      "id": "sanitizer",
+      "result": "passed",
+      "command": "ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 python3 tests/sv_test_display.py --mode headless -- src/.sv-build/linux/2e207c9b77c04714f208/checks/spells lib",
+      "evidence": ".scratch/sv-c024/final/c024-final-sanitizer.log",
+      "sha256": "6d8c5bf62c8ae5c1c675cb0f2887d70fc4be69222dd98ab96119afa809a31993"
+    }
+  ],
+  "coverage": [
+    {
+      "capabilityId": "capability.spells.read-metadata",
+      "primaryTicket": "SV-C024-001",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "metadata_cases"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.read-metadata.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.read-metadata.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.read-metadata.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.read-metadata.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.choose-school",
+      "primaryTicket": "SV-C024-004",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "school_and_runes",
+        "app_school_integration",
+        "app_prf_cast"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.choose-school.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.choose-school.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.choose-school.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.browse-book",
+      "primaryTicket": "SV-C024-005",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "school_and_runes",
+        "long_spell_chat",
+        "chat_boundary_resource"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.browse-book.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.browse-book.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.browse-book.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cast-school",
+      "primaryTicket": "SV-C024-004",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "school_and_runes",
+        "app_school_integration",
+        "app_prf_cast"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cast-school.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cast-school.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cast-school.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cast-school.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cast-school.option-regression-rogue-like-commands",
+          "status": "scoped-evidence",
+          "kind": "option-regression-rogue-like-commands",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cast-school.option-regression-safe-macros",
+          "status": "scoped-evidence",
+          "kind": "option-regression-safe-macros",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-cast-school",
+      "primaryTicket": "SV-C024-004",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "school_and_runes",
+        "app_school_integration",
+        "app_prf_cast"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-cast-school.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-cast-school.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-cast-school.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-cast-school.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cast-legacy",
+      "primaryTicket": "SV-C024-006",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cast-legacy.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cast-legacy.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cast-legacy.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cast-legacy.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers.",
+        "Realm spelling uses production core; live current Mage exercises school and Ghost."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-cast-legacy",
+      "primaryTicket": "SV-C024-006",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-cast-legacy.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-cast-legacy.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-cast-legacy.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-cast-legacy.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers.",
+        "Realm spelling uses production core; live current Mage exercises school and Ghost."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.activate-generic",
+      "primaryTicket": "SV-C024-002",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.activate-generic.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.activate-generic.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.activate-generic.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.activate-generic.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-activate-generic",
+      "primaryTicket": "SV-C024-002",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-activate-generic.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-activate-generic.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-activate-generic.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-activate-generic.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.ghost",
+      "primaryTicket": "SV-C024-006",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.ghost.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.ghost.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.ghost.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.ghost.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-ghost",
+      "primaryTicket": "SV-C024-006",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-ghost.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-ghost.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-ghost.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-ghost.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.mimic-power",
+      "primaryTicket": "SV-C024-007",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.mimic-power.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-power.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-power.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-power.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers.",
+        "Native ordinary mimic powers depend on real form availability; direct production core covers masks and behavior."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-mimic-power",
+      "primaryTicket": "SV-C024-007",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-mimic-power.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mimic-power.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mimic-power.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mimic-power.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers.",
+        "Native ordinary mimic powers depend on real form availability; direct production core covers masks and behavior."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.mimic-form",
+      "primaryTicket": "SV-C024-007",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.mimic-form.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-form.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-form.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-form.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-form.option-regression-load-form-macros",
+          "status": "scoped-evidence",
+          "kind": "option-regression-load-form-macros",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-mimic-form",
+      "primaryTicket": "SV-C024-007",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-mimic-form.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mimic-form.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mimic-form.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mimic-form.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.mimic-immunity",
+      "primaryTicket": "SV-C024-007",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.mimic-immunity.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-immunity.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-immunity.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mimic-immunity.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-mimic-immunity",
+      "primaryTicket": "SV-C024-007",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-mimic-immunity.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mimic-immunity.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mimic-immunity.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mimic-immunity.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.stance",
+      "primaryTicket": "SV-C024-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.stance.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.stance.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.stance.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.stance.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-stance",
+      "primaryTicket": "SV-C024-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-stance.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-stance.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-stance.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-stance.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.melee-technique",
+      "primaryTicket": "SV-C024-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.melee-technique.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.melee-technique.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.melee-technique.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.melee-technique.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-melee-technique",
+      "primaryTicket": "SV-C024-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-melee-technique.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-melee-technique.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-melee-technique.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-melee-technique.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.ranged-technique",
+      "primaryTicket": "SV-C024-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.ranged-technique.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.ranged-technique.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.ranged-technique.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.ranged-technique.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-ranged-technique",
+      "primaryTicket": "SV-C024-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "generic_and_techniques",
+        "form_macro_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-ranged-technique.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-ranged-technique.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-ranged-technique.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-ranged-technique.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.runecraft",
+      "primaryTicket": "SV-C024-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "school_and_runes"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.runecraft.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.runecraft.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.runecraft.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.runecraft.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-runecraft",
+      "primaryTicket": "SV-C024-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "school_and_runes"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-runecraft.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-runecraft.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-runecraft.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-runecraft.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "lua",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.breath-preference",
+      "primaryTicket": "SV-C024-010",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.breath-preference.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.breath-preference.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.breath-preference.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.breath-preference.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-breath-preference",
+      "primaryTicket": "SV-C024-010",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-breath-preference.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-breath-preference.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-breath-preference.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-breath-preference.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.breath",
+      "primaryTicket": "SV-C024-010",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.breath.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.breath.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.breath.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.breath.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-breath",
+      "primaryTicket": "SV-C024-010",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "mimic_and_breath"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-breath.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-breath.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-breath.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-breath.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.trap",
+      "primaryTicket": "SV-C024-011",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "trap_and_mycorrhiza"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.trap.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.trap.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.trap.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.trap.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers.",
+        "Unknown subtype Q3 is production-core evidence; live server uses a known bow kit."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-trap",
+      "primaryTicket": "SV-C024-011",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "trap_and_mycorrhiza"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-trap.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-trap.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-trap.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-trap.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers.",
+        "Unknown subtype Q3 is production-core evidence; live server uses a known bow kit."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.mycorrhiza",
+      "primaryTicket": "SV-C024-011",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "trap_and_mycorrhiza"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.mycorrhiza.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mycorrhiza.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mycorrhiza.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.mycorrhiza.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.cancel-mycorrhiza",
+      "primaryTicket": "SV-C024-011",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "trap_and_mycorrhiza"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.cancel-mycorrhiza.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mycorrhiza.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mycorrhiza.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.cancel-mycorrhiza.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    },
+    {
+      "capabilityId": "capability.spells.stop-mycorrhiza",
+      "primaryTicket": "SV-C024-011",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "trap_and_mycorrhiza"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.spells.stop-mycorrhiza.result",
+          "status": "scoped-evidence",
+          "kind": "result",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.stop-mycorrhiza.lifecycle",
+          "status": "scoped-evidence",
+          "kind": "lifecycle",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.stop-mycorrhiza.wire",
+          "status": "scoped-evidence",
+          "kind": "wire",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        },
+        {
+          "id": "obligation.spells.stop-mycorrhiza.input",
+          "status": "scoped-evidence",
+          "kind": "input",
+          "evidenceIds": [
+            "core",
+            "native-r10",
+            "native-r11"
+          ],
+          "limitation": "Evidence is limited to the named production-core cases and actual native journeys; the full inherited obligation text is not claimed complete."
+        }
+      ],
+      "boundaries": [
+        "Full Windows checks deferred by user platform rule.",
+        "No exhaustive historic-peer/build-feature matrix, focus/hold/resize/abort combinations or C025/C027/C053 late callers."
+      ]
+    }
+  ],
+  "report": "docs/sv-c024-evidence.md",
+  "visualReview": "docs/tasks/c024/visual-review.md",
+  "engineReview": ".scratch/sv-c024-analysis/final-engine-review.md",
+  "luaFormReview": ".scratch/sv-c024-analysis/final-lua-form-review.md",
+  "coreArtifactsSha256": {
+    "tests/sv/spells.c": "38769bfde6591fd89e9e9fb775619658eb4b07aa9485f05ae84b7091be22e519",
+    "tests/sv/form-macros.inc": "14bec76f817b39e16b514c4724623ee0011e4fd77402e938defe0e5b200ec571",
+    "tests/sv/lua-core.c": "afe0eb002ccc9259c83d63e463ecb18db3972878d8bedcbfc78ed897af58b3c9",
+    "tests/sv_lua_core.py": "f336f18d196270d7ddee0a1169805b8d04a2597a235e4f324f40eb9f0f143441",
+    "src/.sv-build/linux/595b203c6b2795200717/checks/spells": "b127c3a10f0c315cbf1ac425f986b01aeed265f7d992e13e93e4bf3649c1091a",
+    "src/.sv-build/linux/595b203c6b2795200717/checks/map-ingress": "7925945a9500c096f7f183394cfdda09c9fa7bcefbb403ff6b231ab5cf70aea3",
+    "src/.sv-build/linux/595b203c6b2795200717/checks/map-interaction": "bc3b556dc44019fa43f5780e64a264731519bd75815c76dee495a6885ea6b883",
+    "src/.sv-build/linux/2e207c9b77c04714f208/checks/spells": "b380433edee472ffc3d6707d80d27055e79e811dca03272b68fd5eb4a2cbef49"
+  },
+  "abilityHelpFeedback": {
+    "date": "2026-12-10",
+    "productionBinarySha256": "e55774c95d8a51d3411459fe1ed47e6fdaa13f13cc439398bd52b533bf132db3",
+    "verification": ".scratch/sv-c024/ui-feedback-v6/verification.json",
+    "uiMetadata": ".scratch/sv-c024/ui-feedback-v6/metadata.json",
+    "screenshots": 52,
+    "sourceResourceDrift": 0,
+    "commands": [
+      {
+        "name": "spells",
+        "result": "passed",
+        "log": ".scratch/sv-c024/ui-feedback-v6/spells.log"
+      },
+      {
+        "name": "map-interaction",
+        "result": "passed",
+        "log": ".scratch/sv-c024/ui-feedback-v6/interaction.log"
+      },
+      {
+        "name": "existing-production-ui-probe",
+        "result": "passed",
+        "log": ".scratch/sv-c024/ui-feedback-v6/green.log"
+      }
+    ],
+    "scope": "Linux dummy/software, two viewports, no game server/desktop; previous full journeys are historical."
+  }
+}

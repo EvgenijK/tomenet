@@ -14,7 +14,7 @@ typedef struct {
     float grab, scale, line_step, indent, inset;
     bool valid;
     SDL_FRect panel, tree, detail, guide, list_track, list_thumb, detail_track, detail_thumb;
-    SDL_FRect close, train, editor, skills_shortcut, abilities_shortcut;
+    SDL_FRect close, train, editor, help, skills_shortcut, abilities_shortcut;
     SvUiControl controls[SV_SKILL_COUNT+20];
     size_t control_count;
 } SvNativeSkills;

@@ -186,6 +186,27 @@ Study/C012-DA-05 закрыта в проверенных Linux границах
 Canonical allocation/statuses сохранены. Применение выбранной способности
 остаётся C024, item activation/Use — C025.
 
+C024: [состав этапа и задачи001–019](tasks/c024/README.md),
+[сверка с legacy и точки подключения SV](tasks/c024/source-contract.md),
+[planning snapshot34 возможностей /137 обязательств](tasks/c024/coverage.json).
+2026-12-09 три агента проанализировали school/realm spells и книги,
+special abilities, текущий SV и UX reference. Подготовлены metadata consumer,
+C023 execution dispatch, SV-local Lua gameplay bridge, игровые flows,
+parent/scoped macro lifecycle, native UI и необходимый Linux evidence.
+[Q1 согласован](tasks/c024/questions.md): сохранять недоступные поля с «—»,
+mimic form — имя/номер как в legacy. По Q2 extended breath names сохраняются
+с явными кодами7–12. По Q3 unknown trap kit продолжает
+выбор без фильтра типа, с окончательной server validation. Legacy улучшения — отдельно
+SV-IMP-046–052. Реализация C024 выполнена в SV; Linux core, sanitizers и
+настоящий локальный сервер проверены в [указанном объёме](sv-c024-evidence.md).
+[Реестр реализации34/137](tasks/c024/implementation-evidence.json) сохраняет
+границы evidence. [C024 и задачи001–019 приняты пользователем](sv-stage-c024-acceptance.md)
+2026-12-10 после ручной проверки последней сборки на своём сервере.
+Canonical allocation/statuses и исторические scoped dispositions сохранены.
+Последние изменения: единый help, компактный Mimic/стойки, исправленный ввод,
+поиск и книги/spells, Rune без прокрутки; пустые Damage/State дыхания удалены
+по последнему решению пользователя.
+
 ## Найденные доработки принятых этапов
 
 Решение пользователя2026-11-21: в уже принятые этапы новые работы не добавляются.

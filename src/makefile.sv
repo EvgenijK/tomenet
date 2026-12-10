@@ -64,6 +64,8 @@ SV_CLIENT_OBJECTS += input/item-selector.o input/item-paste.o ui/item-lists.o
 SV_CLIENT_OBJECTS += input/item-action.o input/item-use.o
 SV_CLIENT_OBJECTS += session/document.o input/document.o ui/document.o
 SV_CLIENT_OBJECTS += session/skills.o protocol/skills-update.o input/skills.o ui/skills.o
+SV_CLIENT_OBJECTS += session/spells.o protocol/spells-update.o input/spells.o ui/spells.o
+SV_CLIENT_OBJECTS += settings/form-macros.o
 # Existing Lua 4 engine, compiled into this SV build directory only.
 SV_LUA_NAMES := lapi lcode ldebug ldo lfunc lgc llex lmem lobject lparser lstate lstring ltable ltm lundump lvm lzio lauxlib lbaselib ldblib lstrlib
 SV_LUA_OBJECTS := $(addprefix $(SV_OUT)/lua-engine/,$(addsuffix .o,$(SV_LUA_NAMES)))
@@ -152,6 +154,17 @@ $(SV_OUT)/checks/map-ingress.o: ../tests/sv/map-ingress.c makefile.sv | check-de
 $(SV_OUT)/checks/map-ingress: $(SV_OUT)/checks/map-ingress.o $(filter-out $(SV_OUT)/main.o,$(SV_OBJECTS))
 	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections $^ $(SV_LIBS) -o $@
 -include $(SV_OUT)/checks/map-ingress.d
+
+# C024 focused check reuses the linked production decoder/model/interaction.
+.PHONY: sv-spells-check
+sv-spells-check: $(SV_OUT)/checks/spells
+	@echo "SV_SPELLS_CHECK=$(abspath $<)"
+$(SV_OUT)/checks/spells.o: ../tests/sv/spells.c makefile.sv | check-deps
+	@mkdir -p $(dir $@)
+	$(SV_CC) $(SV_CFLAGS) $(SV_CORE_PLATFORM) -Wno-deprecated-non-prototype -MMD -MP -c $< -o $@
+$(SV_OUT)/checks/spells: $(SV_OUT)/checks/spells.o $(filter-out $(SV_OUT)/main.o,$(SV_OBJECTS))
+	$(SV_CC) $(CFLAGS) $(LDFLAGS) $(SV_LINK) -Wl,--gc-sections $^ $(SV_LIBS) -o $@
+-include $(SV_OUT)/checks/spells.d
 # C015 focused checks share the actual production decoder/model/input closure.
 .PHONY: sv-overview-check sv-map-interaction-check
 sv-overview-check: $(SV_OUT)/checks/overview

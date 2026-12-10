@@ -2,6 +2,7 @@
 #include "login/ui/scale.h"
 #include "login/ui/native-endpoint.h"
 #include "input/key-encoding.h"
+#include "input/menu-key.h"
 #include "login/ui/pregame-events.h"
 #include "login/ui/server-selection-layout.h"
 #include "ui/widget-settings-config.h"
@@ -212,6 +213,7 @@ static bool endpoint_event(SvEndpointInput *input, SvEndpoint *endpoint,
         if(scancode==SDL_SCANCODE_UP)keyboard.key=SDLK_UP;
         else if(scancode==SDL_SCANCODE_DOWN)keyboard.key=SDLK_DOWN;
     }
+    if(endpoint->phase==SV_ENDPOINT_LIST)keyboard.key=sv_menu_key(keyboard.key);
     if (!sv_physical_key(&keyboard,input->latch,&physical)) return true;
     int symbol = sv_physical_symbol(physical.bytes, physical.size);
     SDL_Keymod mods = physical.modifiers;

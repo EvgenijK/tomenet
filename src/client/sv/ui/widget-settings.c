@@ -1,4 +1,5 @@
 #include "ui/widget-settings.h"
+#include "input/menu-key.h"
 #include "ui/frame.h"
 
 void sv_widget_settings_reset(SvWidgetSettingsUi *ui)
@@ -201,14 +202,22 @@ void sv_widget_settings_event(SvWidgetSettingsUi *ui, unsigned *committed,
         return;
     }
     if (event->type != SDL_EVENT_KEY_DOWN) return;
-    SDL_Keycode key = event->key.key;
+    SDL_Keycode key = sv_menu_key(event->key.key);
     SDL_Keymod mod = event->key.mod;
     if (mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) return;
     /* Keyboard input can arrive before the first frame of a new layer. */
     if (!ui->layout_valid) layout_controls(ui, config, (SDL_FRect){0}, 0);
     if (key == SDLK_TAB || key == SDLK_UP || key == SDLK_DOWN || key == SDLK_LEFT || key == SDLK_RIGHT) {
         bool backwards = key == SDLK_UP || key == SDLK_LEFT || (key == SDLK_TAB && (mod & SDL_KMOD_SHIFT));
-        ui->focus = sv_ui_control_step(layout->controls, layout->count, ui->focus, backwards);
+        if(key==SDLK_TAB)ui->focus=sv_ui_control_step(layout->controls,layout->count,ui->focus,backwards);
+        else{
+            int current=-1;
+            for(size_t i=0;i<layout->count;++i)if(layout->controls[i].id==ui->focus)current=(int)i;
+            int delta=backwards?-1:1;
+            if(current<0)current=backwards?(int)layout->count:-1;
+            for(int i=current+delta;i>=0&&i<(int)layout->count;i+=delta)
+                if(layout->controls[i].enabled){ui->focus=layout->controls[i].id;break;}
+        }
     } else if (!event->key.repeat) {
         if (key == SDLK_ESCAPE) activate(ui, committed, target, SV_WIDGET_UI_CLOSE);
         else if ((key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE) &&

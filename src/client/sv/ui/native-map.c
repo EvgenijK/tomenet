@@ -3,6 +3,7 @@
 #include "ui/cursor.h"
 #include "ui/item-lists.h"
 #include "ui/widget-settings.h"
+#include "input/menu-key.h"
 #include "login/ui/scale.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,7 +31,7 @@ struct SvNativeMap {
     SvHudPreferences preferences;
     SvResourceFilter filter;
     uint32_t palette[16];
-    uint64_t font_generation,sound_sequence;
+    uint64_t font_generation,sound_sequence,presented_direction_sequence;
     uint64_t walk_click_generation, walk_click_epoch;
     bool focused,sound_notice,movement_layout_valid;
     SvResult request_result;
@@ -45,6 +46,7 @@ struct SvNativeMap {
     unsigned local_widget_visibility, *widget_visibility;
     SvNativeItemSelector item_selector;
     SvNativeSkills skills;
+    SvNativeSpells spells;
 };
 static bool flag(const SvSettingsOptions *o,const char *name)
 { int slot=sv_settings_option_slot(name);return o&&slot>=0&&o->values[slot]; }
@@ -103,6 +105,7 @@ void sv_native_map_reset(SvNativeMap *n)
     n->items.layout_valid = false;
     n->items.menu.open = false;
     sv_native_skills_invalidate(&n->skills);
+    sv_native_spells_invalidate(&n->spells);
     sv_sidebar_items_invalidate(&n->sidebar_items);
     sv_widget_settings_invalidate_layout(&n->settings);
     memset(&n->item_selector,0,sizeof(n->item_selector));
@@ -138,6 +141,7 @@ void sv_native_map_set_widget_ui(SvNativeMap *n, const SvWidgetSettingsConfig *c
     n->items.menu.open = false;
     n->sidebar_items.model_valid = false;
     sv_native_skills_invalidate(&n->skills);
+    sv_native_spells_invalidate(&n->spells);
     sv_sidebar_items_invalidate(&n->sidebar_items);
     sv_widget_settings_invalidate_layout(&n->settings);
 }
@@ -303,6 +307,7 @@ static bool items_available(const SvNativeMap *n, SvAppView view)
 static bool sidebar_available(const SvNativeMap *n,SvAppView view)
 {
     return items_available(n,view) && !view.message_input.active &&
+        (!view.spells||view.spells->stage==SV_SPELL_CLOSED)&&
         !view.map_interaction.overview && !view.map_interaction.locate &&
         view.item_selector.phase==SV_ITEM_SELECT_CLOSED &&
         n->items.page.kind==SV_ITEM_LIST_CLOSED && !n->activity.open &&
@@ -359,6 +364,11 @@ static bool activity_menu_draw(SvNativeMap *n, SvAppView view)
     }
     return true;
 }
+static bool school_book_primary(SvNativeMap *n,SvAppView view)
+{
+    return sv_app_spells_choosing_book(n->app) &&
+        (view.item_selector.phase==SV_ITEM_SELECT_CLOSED||view.item_selector.phase==SV_ITEM_SELECT_PICK);
+}
 static bool foreground(void *context,SvAppView view)
 {
     SvNativeMap *n=context;
@@ -369,6 +379,8 @@ static bool foreground(void *context,SvAppView view)
      * separate surface above overview, below a server request child. */
     SDL_FRect panel=view.map_interaction.overview&&!view.target_interaction.active?(SDL_FRect){0}:n->hud.messages;
     bool settings_open=settings_owns_input(n,view);
+    bool book_primary=school_book_primary(n,view);
+    bool book_child=sv_app_spells_choosing_book(n->app)&&!book_primary;
     if(!sv_sidebar_items_draw(&n->sidebar_items,n->renderer,n->text_font,n->app,view,
         &n->hud.sidebar,ui_scale,n->sidebar_style,sidebar_available(n,view)&&!settings_open,
         &n->widget_ui.item_widgets,&n->widget_ui.hud.chrome))return false;
@@ -381,12 +393,15 @@ static bool foreground(void *context,SvAppView view)
         target_draw(n,view)&&activity_menu_draw(n,view)&&
         sv_item_lists_draw(&n->items,n->app,view,n->renderer,n->text_font,&n->hud.shortcuts,ui_scale,
             items_available(n,view)&&!settings_open,items_suspended(view),&n->widget_ui.item_lists,&n->widget_ui.hud.shortcuts)&&
-        sv_item_selector_draw(&n->item_selector,n->app,view,n->renderer,n->text_font,ui_scale,
-            &n->widget_ui.item_lists,&n->widget_ui.dialogs)&&
         sv_native_skills_draw(&n->skills,n->app,view,n->renderer,n->text_font,n->skills_serif,n->skills_marks,
             &n->hud.shortcuts,ui_scale,target_suspended(view)||view.message_input.active||
             view.direction.sequence||view.target_interaction.active||settings_open,
             &n->widget_ui.skills,&n->widget_ui.hud.shortcuts)&&
+        sv_native_spells_draw(&n->spells,n->app,view,n->renderer,n->text_font,n->skills_serif,
+            ui_scale,target_suspended(view)||view.message_input.active||
+            view.direction.sequence||view.target_interaction.active||settings_open||book_child,&n->widget_ui.spells)&&
+        (book_primary||sv_item_selector_draw(&n->item_selector,n->app,view,n->renderer,n->text_font,ui_scale,
+            &n->widget_ui.item_lists,&n->widget_ui.dialogs))&&
         (!settings_open || sv_widget_settings_draw(&n->settings,&n->widget_ui,n->renderer,n->text_font,ui_scale));
 }
 static bool draw_scene(void *context,SvAppView view)
@@ -395,9 +410,10 @@ static bool draw_scene(void *context,SvAppView view)
     /* A new map primary replaces Character; closing it must not resurrect the
      * already-replaced primary. Server requests merely suspend this owner. */
     if(!view.target_interaction.active&&(view.map_interaction.overview||view.map_interaction.locate))n->hud.character_open=false;
-    if(view.skills.surface!=SV_SKILLS_CLOSED){
+    if(view.skills.surface!=SV_SKILLS_CLOSED||(view.spells&&view.spells->stage!=SV_SPELL_CLOSED)){
         n->hud.character_open=false;
-        if(n->items.page.kind!=SV_ITEM_LIST_CLOSED)sv_item_lists_open(&n->items,SV_ITEM_LIST_CLOSED);
+        if(n->items.page.kind!=SV_ITEM_LIST_CLOSED&&!(view.spells&&view.spells->browse))
+            sv_item_lists_open(&n->items,SV_ITEM_LIST_CLOSED);
         n->activity.open=false;
     }
     if(sv_widget_settings_active(&n->settings)&&n->settings.generation!=view.generation)
@@ -418,6 +434,7 @@ bool sv_native_map_draw(void *context,SvAppView view)
     sv_cursor_begin(n->renderer);
     bool ok=draw_scene(context,view);
     n->movement_layout_valid=ok;
+    n->presented_direction_sequence=ok?view.direction.sequence:0;
     bool input_prompt=view.paused || view.request.pending || view.direction.active || view.quantity_active ||
         view.temporary.store_open || view.temporary.document_open || view.temporary.sell_pending ||
         view.message_input.active||view.item_selector.phase!=SV_ITEM_SELECT_CLOSED||n->items.page.kind!=SV_ITEM_LIST_CLOSED||
@@ -479,7 +496,7 @@ static bool activity_menu_event(SvNativeMap *n, SvAppView view, const SDL_Event 
     SvActivityMenu *menu = &n->activity;
     if (!menu->open) return false;
     if (event->type == SDL_EVENT_KEY_DOWN) {
-        switch (event->key.key) {
+        switch (sv_menu_key(event->key.key)) {
         case SDLK_ESCAPE: menu->open = false; break;
         case SDLK_TAB:
             menu->pointer_selected = false;
@@ -488,11 +505,11 @@ static bool activity_menu_event(SvNativeMap *n, SvAppView view, const SDL_Event 
             break;
         case SDLK_UP:
             menu->pointer_selected = false;
-            menu->selected = (menu->selected + ACTIVITY_MENU_ROWS - 1) % ACTIVITY_MENU_ROWS;
+            menu->selected = SDL_max(0,menu->selected-1);
             break;
         case SDLK_DOWN:
             menu->pointer_selected = false;
-            menu->selected = (menu->selected + 1) % ACTIVITY_MENU_ROWS;
+            menu->selected = SDL_min(ACTIVITY_MENU_ROWS-1,menu->selected+1);
             break;
         case SDLK_RETURN: case SDLK_KP_ENTER:
             if (!event->key.repeat) activity_menu_select(n, view, menu->selected);
@@ -546,6 +563,11 @@ static bool target_event(SvNativeMap *n,SvAppView v,const SDL_Event *event)
     if(!n->focused||target_suspended(v)||!l->valid||l->suspended||
        l->generation!=v.generation||l->epoch!=v.target_interaction.epoch||
        (event->common.timestamp&&event->common.timestamp<l->entered_ns))return true;
+    if(event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event->button.button==SDL_BUTTON_RIGHT&&
+       v.direction.targeting&&v.spells&&v.spells->stage==SV_SPELL_DIRECTION) {
+        n->request_result=sv_app_target_action(n->app,v.generation,SV_TARGET_CANCEL,0);
+        return true;
+    }
     bool click=event->type==SDL_EVENT_MOUSE_BUTTON_DOWN&&event->button.button==SDL_BUTTON_LEFT;
     if(!click&&event->type!=SDL_EVENT_MOUSE_MOTION)return true;
     SDL_Window *window=SDL_GetRenderWindow(n->renderer);
@@ -704,6 +726,26 @@ static bool movement_click(SvNativeMap *n, SvAppView view, SDL_MouseButtonEvent 
     }
     return false;
 }
+bool sv_native_map_input_event(SvNativeMap *n,SvNativeInput *input,const SDL_Event *event)
+{
+    if(!n||!input||!event)return false;
+    if(sv_native_input_consume_companion(input,event))return true;
+    n->spells.companion_text=0;
+    bool handled=sv_native_map_event(n,event);
+    if(handled&&n->spells.companion_text){
+        input->paired_keypad_text=n->spells.companion_text;
+        input->paired_window=event->key.windowID;
+    }
+    if(handled&&event->type==SDL_EVENT_KEY_DOWN&&sv_menu_keypad_text(event->key.scancode)){
+        SvAppView view=sv_app_view(n->app);
+        bool editing=view.request.pending||view.quantity_active||view.message_input.active||
+            view.document_input.edit!=SV_DOCUMENT_EDIT_NONE||view.item_selector.phase==SV_ITEM_SELECT_NAME||
+            view.skills.prompt!=SV_SKILLS_PROMPT_NONE||
+            (view.spells&&view.spells->stage==SV_SPELL_TEXT)||sv_messages_ui_editing(n->messages);
+        if(!editing){input->paired_keypad_text=sv_menu_keypad_text(event->key.scancode);input->paired_window=event->key.windowID;}
+    }
+    return handled;
+}
 bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
 {
     if(!n||!event)return false;
@@ -730,6 +772,7 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         n->items.layout_valid = false;
         n->items.menu.open = false;
         sv_native_skills_invalidate(&n->skills);
+        sv_native_spells_invalidate(&n->spells);
         sv_sidebar_items_invalidate(&n->sidebar_items);
         sv_widget_settings_invalidate_layout(&n->settings);
         sv_overview_ui_invalidate_layout(n->overview);
@@ -747,7 +790,18 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         n->activity.open=false;
         return pointer;
     }
-    if (sv_item_selector_pointer(&n->item_selector,n->app,view,n->renderer,event)) return true;
+    bool book_primary=school_book_primary(n,view);
+    bool book_child=sv_app_spells_choosing_book(n->app)&&!book_primary;
+    if(book_primary&&sv_native_spells_event(&n->spells,n->app,view,n->renderer,event,
+        !n->focused||target_suspended(view)||view.message_input.active||view.direction.sequence||
+        view.target_interaction.active))return true;
+    if(!book_primary&&sv_item_selector_pointer(&n->item_selector,n->app,view,n->renderer,event))return true;
+    if(!book_primary&&sv_native_spells_event(&n->spells,n->app,view,n->renderer,event,
+        !n->focused||target_suspended(view)||view.message_input.active||view.direction.sequence||
+        view.target_interaction.active||book_child))return true;
+    if(view.spells&&view.spells->stage!=SV_SPELL_CLOSED&&view.spells->stage!=SV_SPELL_DIRECTION&&
+       !view.request.pending&&!view.paused&&
+       !view.temporary.document_open&&!view.temporary.store_open)return false;
     if(sv_native_skills_event(&n->skills,n->app,view,n->renderer,event,
         !n->focused||target_suspended(view)||view.message_input.active||view.direction.sequence||
         view.target_interaction.active))return true;
@@ -818,10 +872,26 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
         }
         return true;
     }
-    if(view.direction.active){
-        /* The topline takes direction keys and keeps map controls suspended. */
+    if(view.direction.active&&!view.direction.targeting){
         if(!pointer)return false;
         if(n->focused)sv_app_map_hover(n->app,view.generation,0,0,false);
+        /* A direction click is a new C018 target acquisition, never blind5
+         * against an older target. The app retains the exact cell through
+         * server cursor replies and output pressure before activating. */
+        if(n->focused&&n->movement_layout_valid&&
+           n->presented_direction_sequence==view.direction.sequence&&
+           view.generation==n->hud.generation&&view.spells&&view.spells->stage==SV_SPELL_DIRECTION&&
+           !target_suspended(view)&&event->type==SDL_EVENT_MOUSE_BUTTON_DOWN) {
+            if(event->button.button==SDL_BUTTON_RIGHT)
+                n->request_result=sv_app_direction_action(n->app,view.generation,view.direction.sequence,SV_DIRECTION_CANCEL,0);
+            else if(event->button.button==SDL_BUTTON_LEFT) {
+                SDL_Window *window=SDL_GetRenderWindow(n->renderer);
+                float density=SDL_GetWindowPixelDensity(window),scale=sv_login_display_scale(window);
+                int x,y;
+                if(map_button_cell(n,event->button.x*density,event->button.y*density,scale,&x,&y))
+                    n->request_result=sv_app_direction_cell(n->app,view.generation,view.direction.sequence,x,y);
+            }
+        }
         return true;
     }
     if(view.direction.ready&&pointer&&!view.request.pending&&!view.temporary.store_open&&
@@ -903,6 +973,7 @@ const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *n){ret
 const SvTargetLayout *sv_native_map_target_layout(const SvNativeMap *n){return n?&n->target:NULL;}
 const SvItemLists *sv_native_map_item_lists(const SvNativeMap *n){return n?&n->items:NULL;}
 const SvNativeSkills *sv_native_map_skills_layout(const SvNativeMap *n){return n?&n->skills:NULL;}
+const SvNativeSpells *sv_native_map_spells_layout(const SvNativeMap *n){return n?&n->spells:NULL;}
 
 bool sv_native_map_message_text_input(const SvNativeMap *n)
 {

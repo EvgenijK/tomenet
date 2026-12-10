@@ -1,5 +1,6 @@
 #include "login/characters/native-login.h"
 #include "login/ui/character-selection-layout.h"
+#include "input/menu-key.h"
 
 bool sv_native_login_command(const SDL_Event *event, SvLoginCommand *command)
 {
@@ -86,9 +87,8 @@ bool sv_native_character_command(const SDL_Event *event,SvCharacterLayout c,
         if(sv_login_contains(c.quit,x,y)) {*command=(SvLoginCommand){SV_LOGIN_COMMAND_CANCEL,0};return true;}
         return false;
     }
-    if(event->type==SDL_EVENT_KEY_DOWN && (!event->key.repeat ||
-        event->key.key==SDLK_UP || event->key.key==SDLK_DOWN)) {
-        SDL_Keycode key=event->key.key;
+    SDL_Keycode key=event->type==SDL_EVENT_KEY_DOWN?sv_menu_key(event->key.key):SDLK_UNKNOWN;
+    if(event->type==SDL_EVENT_KEY_DOWN && (!event->key.repeat || key==SDLK_UP || key==SDLK_DOWN)) {
         if(key==SDLK_TAB) {v->focus=(v->focus+((event->key.mod&SDL_KMOD_SHIFT)?4:1))%5;return false;}
         if(key==SDLK_UP || key==SDLK_DOWN || key==SDLK_HOME || key==SDLK_END) {
             if(key==SDLK_UP && v->selected)--v->selected;
@@ -100,6 +100,7 @@ bool sv_native_character_command(const SDL_Event *event,SvCharacterLayout c,
             if(v->selected>=v->first+c.rows)v->first=v->selected-c.rows+1;
             return false;
         }
+        if(key==SDLK_LEFT || key==SDLK_RIGHT)return false; /* This list is vertical. */
         if(key==SDLK_RETURN || key==SDLK_KP_ENTER) {
             SvLoginCommandKind kinds[]={SV_LOGIN_COMMAND_CHOOSE,SV_LOGIN_COMMAND_CREATE_ORDINARY,
                 SV_LOGIN_COMMAND_CREATE_EXCLUSIVE,SV_LOGIN_COMMAND_CHOOSE,SV_LOGIN_COMMAND_CANCEL};

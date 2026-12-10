@@ -2919,6 +2919,213 @@ static void skills_ui(Diagnostic *d,json_t *root,SvSkillsUiConfig *ui,
         issue(d,"skills: rowHeight and lineHeight must fit textSize");
 }
 
+static void spells_ui(Diagnostic *d,json_t *root,SvSpellsUiConfig *ui,
+    const SvWidgetSettingsConfig *defaults)
+{
+    const char *path="spells";
+    json_t *object=json_object_get(root,path);
+    if(!object&&defaults){*ui=defaults->spells;return;}
+    const Metric fields[]={
+        {"margin",&ui->margin,4,80},{"headerHeight",&ui->header_height,24,80},
+        {"footerHeight",&ui->footer_height,18,80},
+        {"hintHeight",&ui->hint_height,20,60},{"mimicPowerMinWidth",&ui->mimic_power_min_width,220,440},
+        {"mimicActionColumns",&ui->mimic_action_columns,1,2},{"tableHeight",&ui->table_height,18,60},
+        {"inset",&ui->inset,4,40},{"gap",&ui->gap,2,30},
+        {"textSize",&ui->text_size,8,28},{"titleSize",&ui->title_size,9,32},
+        {"proseSize",&ui->prose_size,9,32},{"smallSize",&ui->small_size,7,24},
+        {"lineHeight",&ui->line_height,12,52},{"closeWidth",&ui->close_width,24,64},
+        {"keyWidth",&ui->key_width,20,60},{"buttonWidth",&ui->button_width,70,240},
+        {"buttonHeight",&ui->button_height,24,64},{"promptHeight",&ui->prompt_height,30,100},
+        {"scrollbarWidth",&ui->scrollbar_width,3,16},{"scrollbarMinimum",&ui->scrollbar_minimum,12,64},
+        {"scrollLines",&ui->scroll_lines,1,10},{"compactWidth",&ui->compact_width,400,1400},
+        {"inlineHeight",&ui->inline_height,120,400},
+        {"techniqueDetailHeight",&ui->technique_detail_height,100,300},{"mimicMinRowHeight",&ui->mimic_min_row_height,18,32},{"findWidth",&ui->find_width,50,160},
+        {"runeProgressHeight",&ui->rune_progress_height,40,100},
+        {"runeTitleHeight",&ui->rune_title_height,20,50},{"runeWarningHeight",&ui->rune_warning_height,35,160},
+        {"runeProseSize",&ui->rune_prose_size,9,24},{"runeLineHeight",&ui->rune_line_height,12,36},
+        {"runeMarkSize",&ui->rune_mark_size,4,16},{"runeMarkGlow",&ui->rune_mark_glow,0,12},
+        {"sourceRowHeight",&ui->source_row_height,24,80},{"sourceTextSize",&ui->source_text_size,8,24},
+        {"sourceLineHeight",&ui->source_line_height,10,40},
+        {"sourceIconSize",&ui->source_icon_size,10,28},{"sourceIconGap",&ui->source_icon_gap,3,14},
+        {"schoolTitleSize",&ui->school_title_size,12,28},{"schoolProseSize",&ui->school_prose_size,9,24},
+        {"schoolLineHeight",&ui->school_line_height,12,36},{"schoolInset",&ui->school_inset,8,32},
+        {"schoolSmallSize",&ui->school_small_size,8,18},
+        {"immunityWidth",&ui->immunity_width,300,900},{"immunityHeight",&ui->immunity_height,250,900}
+    };
+    metrics(d,object,path,fields,SDL_arraysize(fields));
+    ui->book_ratio=decimal_metric(d,object,path,"bookRatio",.15f,.4f);
+    ui->school_compact_height_ratio=decimal_metric(d,object,path,"schoolCompactHeightRatio",.7f,.94f);
+    ui->mimic_ratio=decimal_metric(d,object,path,"mimicRatio",.2f,.5f);
+    ui->compact_book_ratio=decimal_metric(d,object,path,"compactBookRatio",.2f,.5f);
+    ui->compact_detail_ratio=decimal_metric(d,object,path,"compactDetailRatio",.3f,.6f);
+    ui->rune_skill_ratio=decimal_metric(d,object,path,"runeSkillRatio",.1f,.3f);
+    ui->rune_mode_name_ratio=decimal_metric(d,object,path,"runeModeNameRatio",.18f,.4f);
+    ui->rune_type_name_ratio=decimal_metric(d,object,path,"runeTypeNameRatio",.18f,.4f);
+    ui->rune_type_info_ratio=decimal_metric(d,object,path,"runeTypeInfoRatio",.25f,.5f);
+    static const char *rune_colors[]={"runeLight","runeDarkness","runeNexus","runeNether","runeChaos","runeMana"};
+    for(size_t i=0;i<SDL_arraysize(rune_colors);++i)ui->rune_colors[i]=paint_colour(d,json_object_get(root,"colors"),object,path,rune_colors[i]);
+    static const char *names[]={"school","mimic","stance","melee","ranged","rune","breath","ghost","trap","mycorrhiza"};
+    json_t *surfaces=json_object_get(object,"surfaces");
+    for(size_t i=0;i<SDL_arraysize(names);++i){
+        SvSpellSurfaceUi *surface=&ui->surfaces[i];
+        char section[80];snprintf(section,sizeof(section),"spells.surfaces.%s",names[i]);
+        json_t *entry=json_object_get(surfaces,names[i]);
+        const Metric dimensions[]={ {"width",&surface->width,300,1800},
+            {"height",&surface->height,200,1200},{"rowHeight",&surface->row_height,20,80} };
+        metrics(d,entry,section,dimensions,SDL_arraysize(dimensions));
+        surface->height_ratio=decimal_metric(d,entry,section,"heightRatio",.4f,.95f);
+        surface->detail_ratio=decimal_metric(d,entry,section,"detailRatio",.2f,.6f);
+        if(surface->row_height<ui->text_size)issue(d,"%s: rowHeight must fit textSize",section);
+    }
+    json_t *palette=json_object_get(root,"colors"),*styles=json_object_get(root,"styles");
+    ui->row=style(d,palette,styles,style_reference(d,object,path,"rowStyle",styles));
+    ui->selected=style(d,palette,styles,style_reference(d,object,path,"selectedStyle",styles));
+    ui->button=style(d,palette,styles,style_reference(d,object,path,"buttonStyle",styles));
+    ui->field=style(d,palette,styles,style_reference(d,object,path,"fieldStyle",styles));
+#define SPELL_COLOUR(key,field) ui->field=paint_colour(d,palette,object,path,key)
+    SPELL_COLOUR("backdrop",backdrop);SPELL_COLOUR("background",background);
+    SPELL_COLOUR("pane",pane);SPELL_COLOUR("divider",divider);SPELL_COLOUR("title",title);
+    SPELL_COLOUR("text",text);SPELL_COLOUR("muted",muted);SPELL_COLOUR("green",green);
+    SPELL_COLOUR("gold",gold);SPELL_COLOUR("scrollTrack",scroll_track);SPELL_COLOUR("scrollThumb",scroll_thumb);
+    SPELL_COLOUR("activeStart",active_start);SPELL_COLOUR("activeEnd",active_end);
+    SPELL_COLOUR("selectedStart",selected_start);SPELL_COLOUR("selectedEnd",selected_end);
+    SPELL_COLOUR("bookStart",book_start);SPELL_COLOUR("bookEnd",book_end);
+    SPELL_COLOUR("detailStart",detail_start);SPELL_COLOUR("detailEnd",detail_end);
+    SPELL_COLOUR("buttonTop",button_top);SPELL_COLOUR("buttonBottom",button_bottom);
+#undef SPELL_COLOUR
+    ui->frame=dialog_frame(d,palette,json_object_get(object,"frame"),"spells.frame");
+    json_t *mimic=json_object_get(object,"mimicLayout");
+    if(!mimic&&defaults)ui->mimic_layout=defaults->spells.mimic_layout;
+    else{
+        SvMimicLayoutUi *m=&ui->mimic_layout;
+        const Metric dimensions[]={
+            {"textSize",&m->text_size,10,28},{"compactTextSize",&m->compact_text_size,10,24},
+            {"smallSize",&m->small_size,9,20},{"compactSmallSize",&m->compact_small_size,9,18},
+            {"titleSize",&m->title_size,12,32},{"compactTitleSize",&m->compact_title_size,12,28},
+            {"compactRowHeight",&m->compact_row_height,20,40},
+            {"actionRowHeight",&m->action_row_height,24,60},{"compactActionRowHeight",&m->compact_action_row_height,22,44},
+            {"actionGap",&m->action_gap,0,8},
+            {"compactHeight",&m->compact_height,400,900},{"singleWidth",&m->single_width,400,1000},
+            {"singleRows",&m->single_rows,1,16},{"groupGap",&m->group_gap,4,30},
+            {"compactHeaderHeight",&m->compact_header_height,28,64},{"compactHintHeight",&m->compact_hint_height,20,40},
+            {"compactPromptHeight",&m->compact_prompt_height,30,60},{"compactInset",&m->compact_inset,4,24},
+            {"compactTableHeight",&m->compact_table_height,18,40},{"compactGroupGap",&m->compact_group_gap,4,24}
+        };
+        metrics(d,mimic,"spells.mimicLayout",dimensions,SDL_arraysize(dimensions));
+        m->mana=paint_colour(d,palette,mimic,"spells.mimicLayout","mana");
+        if(m->text_size>ui->surfaces[SV_SPELL_UI_MIMIC].row_height||
+           m->compact_text_size>m->compact_row_height||m->text_size>m->action_row_height-m->action_gap||
+           m->compact_text_size>m->compact_action_row_height-m->action_gap)
+            issue(d,"spells.mimicLayout: row heights must fit text sizes");
+    }
+    json_t *rune=json_object_get(object,"runeLayout");
+    if(!rune&&defaults)ui->rune_layout=defaults->spells.rune_layout;
+    else{
+        SvRuneLayoutUi *m=&ui->rune_layout;
+        const Metric dimensions[]={
+            {"progressInset",&m->progress_inset,1,200},
+            {"progressTop",&m->progress_top,1,200},
+            {"progressBottom",&m->progress_bottom,1,200},
+            {"progressGap",&m->progress_gap,1,200},
+            {"chipInset",&m->chip_inset,1,200},
+            {"badgeSize",&m->badge_size,1,200},
+            {"badgeGap",&m->badge_gap,1,200},
+            {"previewGap",&m->preview_gap,1,200},
+            {"labelSize",&m->label_size,6,24},
+            {"valueSize",&m->value_size,6,24},
+            {"paneInset",&m->pane_inset,1,200},
+            {"skillWidth",&m->skill_width,1,200},
+            {"markGap",&m->mark_gap,1,200},
+            {"keyGap",&m->key_gap,1,200},
+            {"tableTextSize",&m->table_text_size,6,24},
+            {"compactWidth",&m->compact_width,400,1400},
+            {"warningInset",&m->warning_inset,1,200},
+            {"warningMinHeight",&m->warning_min_height,1,200},
+            {"typeNameWeight",&m->type_name_weight,1,200},
+            {"typeInfoWeight",&m->type_info_weight,1,200},
+            {"compactTypeNameWeight",&m->compact_type_name_weight,1,200},
+            {"compactTypeInfoWeight",&m->compact_type_info_weight,1,200}
+        };
+        metrics(d,rune,"spells.runeLayout",dimensions,SDL_arraysize(dimensions));
+        struct {const char *name;int *values;size_t count;} columns[]={
+            {"modeWidths",m->mode_widths,7},
+            {"compactModeWidths",m->compact_mode_widths,4},
+            {"typeWidths",m->type_widths,3},
+            {"compactTypeWidths",m->compact_type_widths,3}
+        };
+        for(size_t i=0;i<SDL_arraysize(columns);++i){
+            json_t *values=json_object_get(rune,columns[i].name);
+            if(json_array_size(values)!=columns[i].count){issue(d,"spells.runeLayout.%s: wrong column count",columns[i].name);continue;}
+            for(size_t j=0;j<columns[i].count;++j){
+                json_t *value=json_array_get(values,j);json_int_t width=json_integer_value(value);
+                if(!json_is_integer(value)||width<20||width>180)issue(d,"spells.runeLayout.%s: column width must be20..180",columns[i].name);
+                else columns[i].values[j]=(int)width;
+            }
+        }
+        m->progress_background=paint_colour(d,palette,rune,"spells.runeLayout","progressBackground");
+        m->chip_border=paint_colour(d,palette,rune,"spells.runeLayout","chipBorder");
+        m->chip_text=paint_colour(d,palette,rune,"spells.runeLayout","chipText");
+        m->chip_value=paint_colour(d,palette,rune,"spells.runeLayout","chipValue");
+        m->badge_border=paint_colour(d,palette,rune,"spells.runeLayout","badgeBorder");
+        m->badge_text=paint_colour(d,palette,rune,"spells.runeLayout","badgeText");
+        m->complete_border=paint_colour(d,palette,rune,"spells.runeLayout","completeBorder");
+        m->complete_text=paint_colour(d,palette,rune,"spells.runeLayout","completeText");
+        m->complete_value=paint_colour(d,palette,rune,"spells.runeLayout","completeValue");
+        m->complete_badge=paint_colour(d,palette,rune,"spells.runeLayout","completeBadge");
+        m->active_border=paint_colour(d,palette,rune,"spells.runeLayout","activeBorder");
+        m->active_badge=paint_colour(d,palette,rune,"spells.runeLayout","activeBadge");
+        m->header_background=paint_colour(d,palette,rune,"spells.runeLayout","headerBackground");
+        m->header_text=paint_colour(d,palette,rune,"spells.runeLayout","headerText");
+        m->active_header_background=paint_colour(d,palette,rune,"spells.runeLayout","activeHeaderBackground");
+        m->active_header_text=paint_colour(d,palette,rune,"spells.runeLayout","activeHeaderText");
+        m->low_text=json_object_get(rune,"lowText")?paint_colour(d,palette,rune,"spells.runeLayout","lowText"):
+            defaults?defaults->spells.rune_layout.low_text:(SDL_Color){105,109,103,255};
+        m->low_skill=json_object_get(rune,"lowSkill")?paint_colour(d,palette,rune,"spells.runeLayout","lowSkill"):
+            defaults?defaults->spells.rune_layout.low_skill:(SDL_Color){173,113,56,255};
+        m->list_start=paint_colour(d,palette,rune,"spells.runeLayout","listStart");
+        m->list_end=paint_colour(d,palette,rune,"spells.runeLayout","listEnd");
+        m->active_start=paint_colour(d,palette,rune,"spells.runeLayout","activeStart");
+        m->active_end=paint_colour(d,palette,rune,"spells.runeLayout","activeEnd");
+        m->selected_start=paint_colour(d,palette,rune,"spells.runeLayout","selectedStart");
+        m->selected_end=paint_colour(d,palette,rune,"spells.runeLayout","selectedEnd");
+        m->rule=paint_colour(d,palette,rune,"spells.runeLayout","rule");
+        if(ui->rune_progress_height<=m->progress_top+m->progress_bottom+m->badge_size)
+            issue(d,"spells.runeLayout: progress height must fit numbered chips");
+    }
+    if(ui->line_height<SDL_max(ui->text_size,ui->prose_size))issue(d,"spells.lineHeight must fit text");
+    if(ui->source_line_height<ui->source_text_size||ui->source_row_height<2*ui->source_line_height)
+        issue(d,"spells source rows must fit two text lines");
+}
+
+static void ability_help_ui(Diagnostic *d,json_t *root,SvWidgetSettingsConfig *config,
+    const SvWidgetSettingsConfig *defaults)
+{
+    SvUiHelpStyle *ui=&config->skills.ability_help;
+    json_t *object=json_object_get(root,"abilityHelp");
+    if(!object&&defaults)*ui=defaults->skills.ability_help;
+    else{
+        const Metric fields[]={
+            {"height",&ui->height,48,100},{"inset",&ui->inset,4,30},{"padding",&ui->padding,0,10},
+            {"keyHeight",&ui->key_height,16,30},{"keyPadding",&ui->key_padding,2,12},
+            {"keyGap",&ui->key_gap,2,12},{"groupGap",&ui->group_gap,4,24},
+            {"textSize",&ui->text_size,12,20},{"keySize",&ui->key_size,11,18},
+            {"lineHeight",&ui->line_height,14,24}
+        };
+        metrics(d,object,"abilityHelp",fields,SDL_arraysize(fields));
+        json_t *palette=json_object_get(root,"colors");
+#define HELP_COLOUR(key,field) ui->field=paint_colour(d,palette,object,"abilityHelp",key)
+        HELP_COLOUR("backgroundStart",background_start);HELP_COLOUR("backgroundEnd",background_end);
+        HELP_COLOUR("text",text);HELP_COLOUR("keyBackground",key_background);
+        HELP_COLOUR("keyBorder",key_border);HELP_COLOUR("keyText",key_text);HELP_COLOUR("rule",rule);
+        HELP_COLOUR("noticeBackground",notice_background);HELP_COLOUR("noticeText",notice_text);
+        HELP_COLOUR("noticeRule",notice_rule);
+#undef HELP_COLOUR
+        if(ui->height<2*ui->padding+2*ui->line_height+ui->key_height||ui->line_height<ui->text_size)
+            issue(d,"abilityHelp: height must fit two message lines and the key row");
+    }
+    config->spells.ability_help=*ui;
+}
+
 static bool decode(SvWidgetSettingsConfig *out, const char *bytes, size_t size,
     char *reason, size_t capacity, const SvWidgetSettingsConfig *defaults, SvUiStyleCatalog *catalog)
 {
@@ -2956,7 +3163,10 @@ static bool decode(SvWidgetSettingsConfig *out, const char *bytes, size_t size,
     if (d.ok) kit_gallery(&d, root, &config.kit_gallery, defaults);
     if (d.ok) cursor_gallery(&d, root, &config.cursor_gallery, defaults);
     if (d.ok) skills_ui(&d, root, &config.skills, defaults);
+    if (d.ok) spells_ui(&d, root, &config.spells, defaults);
+    if (d.ok) ability_help_ui(&d, root, &config, defaults);
     SDL_memcpy(config.skills.frame.rims,config.item_lists.frame.rims,sizeof(config.skills.frame.rims));
+    SDL_memcpy(config.spells.frame.rims,config.item_lists.frame.rims,sizeof(config.spells.frame.rims));
     json_decref(root);
     if (d.ok) *out = config;
     else if (catalog) sv_ui_style_catalog_dispose(catalog);

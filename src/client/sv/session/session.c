@@ -49,6 +49,7 @@ struct SvSession {
     SvInventoryRevision inventory_revision;
     SvItems *items;
     SvSkills *skills;
+    SvSpells *spells;
     SvTemporaryData temporary_data;
     SvTemporarySurfaces temporary;
     SvDocument document;
@@ -60,8 +61,10 @@ SvSession *sv_session_create(void)
     if (!session) return NULL;
     session->items = sv_items_create();
     session->skills = sv_skills_create();
-    if (!session->items || !session->skills) {
+    session->spells = sv_spells_create();
+    if (!session->items || !session->skills || !session->spells) {
         sv_items_destroy(session->items); sv_skills_destroy(session->skills);
+        sv_spells_destroy(session->spells);
         free(session); return NULL;
     }
     for (size_t i = 0; i < 60; ++i) session->ping.samples[i] = -1;
@@ -74,6 +77,7 @@ void sv_session_destroy(SvSession *s)
     free(s->character_setup);
     sv_items_destroy(s->items);
     sv_skills_destroy(s->skills);
+    sv_spells_destroy(s->spells);
     free(s);
 }
 SvResult sv_session_configure_map(SvSession *s,uint64_t generation,int rows,const int version[6])
@@ -451,6 +455,8 @@ const SvItems *sv_session_items(const SvSession *s)
 { return s ? s->items : NULL; }
 const SvSkills *sv_session_skills(const SvSession *s)
 { return s ? s->skills : NULL; }
+const SvSpells *sv_session_spells(const SvSession *s)
+{ return s ? s->spells : NULL; }
 SvResult sv_session_set_skill_development(SvSession *s, int id, bool dev)
 { return s ? sv_skills_set_development(s->skills, id, dev) : SV_INVALID; }
 SvResult sv_session_assign_newest(SvSession *s, int slot)
@@ -461,6 +467,9 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
     SvStatus status = sv_session_status(s);
     SvSessionChange applied = {.result = SV_OK, .status = {status, status}};
     switch (change->kind) {
+    case SV_CHANGE_SPELL:
+        applied.result = sv_spells_apply(s->spells, &change->spell);
+        break;
     case SV_CHANGE_SKILL:
         applied.result = sv_skills_apply(s->skills, &change->skill);
         break;

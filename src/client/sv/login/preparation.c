@@ -27,6 +27,8 @@ SvSessionPreparation *sv_preparation_create(SvLoginFlow *flow)
         (flow->options.preferences && !p->application) ||
         sv_app_open(p->app,sv_login_version(flow->attempt.login))!=SV_OK) goto fail;
     uint64_t app_generation=sv_app_view(p->app).generation;
+    if (sv_app_set_lua_gameplay(p->app,p->lua?sv_lua_reload_gameplay(p->lua):NULL)!=SV_OK ||
+        sv_app_set_spell_library(p->app,p->library)!=SV_OK) goto fail;
     if(sv_app_expect_startup_ins(p->app,app_generation)!=SV_OK)goto fail;
     /* SERVERDETAILS sends the feature words in the reverse of live SFLAGS. */
     const uint32_t *login_flags=sv_login_flags(flow->attempt.login);

@@ -35,6 +35,9 @@ typedef struct {
 } SvItemUpdate;
 typedef struct SvItems SvItems;
 
+/* Standard object-kind ASCII, independent of graphics preferences. The wire
+ * item attr is the matching display colour; packets carry no glyph. */
+char sv_item_ascii_symbol(const SvItem *);
 SvItems *sv_items_create(void);
 void sv_items_destroy(SvItems *);
 void sv_items_enable_bags(SvItems *, bool enabled);

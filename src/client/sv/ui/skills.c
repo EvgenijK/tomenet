@@ -1,4 +1,5 @@
 #include "ui/skills.h"
+#include "input/menu-key.h"
 #include "ui/frame.h"
 #include "ui/cursor.h"
 #include "ui/hud.h"
@@ -6,10 +7,18 @@
 #include <string.h>
 
 enum { CLOSE=1,SEARCH,TRAIN,GOTO,COLLAPSE,EXPAND,FIELD,APPLY,CANCEL,PREVIOUS,NEXT,
-       TREE,DETAIL,TOGGLE_UNAVAILABLE,ROW=1000 };
+       TREE,DETAIL,TOGGLE_UNAVAILABLE,USE,ROW=1000 };
 
 static SDL_FRect inset(SDL_FRect b,float n)
 { return (SDL_FRect){b.x+n,b.y+n,SDL_max(0,b.w-2*n),SDL_max(0,b.h-2*n)}; }
+static bool field_text_box(SvFont *font,SDL_FRect field,float size,float scale,float gap,SDL_FRect *out)
+{
+    int width=0,height=0;
+    if(!sv_font_measure(font,"Mg",size,scale,&width,&height,false))return false;
+    float line=SDL_min((float)height,SDL_max(1,field.h-2*scale));
+    *out=(SDL_FRect){field.x+gap,field.y+(field.h-line)/2,SDL_max(0,field.w-2*gap),line};
+    return true;
+}
 static SDL_FPoint pointer(SDL_Renderer *r)
 {
     SDL_FPoint p={-1,-1};SDL_Window *w=SDL_GetRenderWindow(r);
@@ -237,6 +246,22 @@ static bool shortcuts(SvAppView view,SDL_Renderer *r,SvFont *f,
 void sv_native_skills_invalidate(SvNativeSkills *n)
 { if(n){n->valid=false;n->drag=0;} }
 
+static bool abilities_help_draw(SvNativeSkills *n,const SvSkillsView *v,SDL_Renderer *r,SvFont *font,
+    SDL_FRect box,const SvSkillsUiConfig *ui)
+{
+    char notice[2*sizeof(v->hint)+1];visual(v->hint,notice,sizeof(notice));
+    SvUiHelp help={.instruction="Choose an ability. Click a row or press its letter.",.notice=notice,
+        .bindings={{"↑↓ / Num 8·2","Move"},{"Enter","Use"},{"Esc","Close"}},.count=3};
+    if(v->prompt){
+        help.instruction="Type an ability name or number.";
+        help.bindings[0]=(SvUiHelpBinding){"Enter","Select"};help.bindings[1]=(SvUiHelpBinding){"Esc","Back"};help.count=2;
+    }else if(!v->list_visible){
+        help.instruction="List hidden. Press Space to show it.";
+        help.bindings[0]=(SvUiHelpBinding){"Space","Show list"};help.bindings[1]=(SvUiHelpBinding){"Esc","Close"};help.count=2;
+    }else if(v->ability_count>20)help.bindings[help.count++]=(SvUiHelpBinding){"−/+","Page"};
+    n->help=box;return sv_ui_help_draw(r,font,box,n->scale,&ui->ability_help,&help);
+}
+
 bool sv_native_skills_draw(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Renderer *r,SvFont *f,SvFont *serif,SvFont *marks,
     const SvHudShortcutLayout *tray,float scale,bool suspended,const SvSkillsUiConfig *ui,
     const SvHudShortcutsUi *buttons)
@@ -264,7 +289,9 @@ bool sv_native_skills_draw(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Rende
     n->indent=ui->indent*scale;n->inset=ui->inset*scale;n->scroll_lines=ui->scroll_lines;
     int width,height;if(!SDL_GetCurrentRenderOutputSize(r,&width,&height))return false;
     float margin=ui->margin*scale,header=(tree?ui->header_height:ability->header_height+1)*scale,footer=ui->footer_height*scale;
-    float prompt=v->prompt?ui->prompt_height*scale:0;
+    float prompt=tree?(v->prompt?ui->prompt_height*scale:0):(2*ability->prompt_inset+ability->prompt_field_height)*scale;
+    float top_hint=tree?0:ui->ability_help.height*scale;
+    if(!tree)footer=SDL_max(footer,prompt);
     float pages=!tree&&v->ability_count>20?ui->pages_height*scale:0;
     int ability_count=SDL_clamp(v->ability_count-v->page,0,20);
     float ability_content=(2*ability->list_inset+ability_count*ability->row_height+
@@ -273,11 +300,11 @@ bool sv_native_skills_draw(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Rende
         SDL_min(width-2*margin,tree?width*ui->width_ratio:(float)width));
     float h=SDL_min((tree?ui->height:ui->abilities_height)*scale,
         SDL_min(height-2*margin,height*(tree?ui->height_ratio:ability->height_ratio)));
-    if(!tree)h=SDL_min(h,header+footer+scale+prompt+pages+
+    if(!tree)h=SDL_min(h,header+footer+scale+prompt+top_hint+pages+
         SDL_max(ability->minimum_body_height*scale,ability_content));
     if(w<=0||h<=header+footer)return true;
     n->panel=(SDL_FRect){(width-w)/2,(height-h)/2,w,h};
-    SDL_FRect body={n->panel.x+scale,n->panel.y+header,w-2*scale,h-header-footer-prompt-pages-(tree?0:scale)};
+    SDL_FRect body={n->panel.x+scale,n->panel.y+header+top_hint+(tree?0:prompt),w-2*scale,h-header-footer-prompt-pages-top_hint-(tree?0:scale)};
     if(body.h<=0)return true;
     if(!sv_ui_fill(r,(SDL_FRect){0,0,width,height},ui->backdrop)||
        !sv_ui_dialog_frame(r,n->panel,scale,header,&ui->frame))return false;
@@ -335,17 +362,12 @@ bool sv_native_skills_draw(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Rende
         snprintf(summary,sizeof(summary),"ABILITIES");
     }
     if(!surface_label(n,r,f,title,summary,ui->title_size,scale,ui->title,0))return false;
-    SDL_FRect footer_box={body.x,n->panel.y+h-footer-(tree?0:scale),body.w,footer};
-    const char *hint=v->hint[0]?v->hint:tree?"2/8 move  6 train  Enter fold  # line  / search  c/o fold all  Esc close":
-        "click/a-t select · 2/8 move · Enter select · +/- page · @ find · */?/Space list · Esc close";
-    SDL_FRect help=inset(footer_box,ui->gap*scale);
-    if(!tree){
-        if(!sv_ui_fill(r,footer_box,ability->footer_background)||
-           !sv_ui_fill(r,(SDL_FRect){footer_box.x,footer_box.y,footer_box.w,scale},ui->divider))return false;
-        help=(SDL_FRect){footer_box.x+ability->footer_inset*scale,footer_box.y,
-            SDL_max(0,footer_box.w-2*ability->footer_inset*scale),footer_box.h};
-    }
-    if(!surface_label(n,r,f,help,hint,ui->small_size,scale,
+    SDL_FRect footer_box=tree?(SDL_FRect){body.x,n->panel.y+h-footer,body.w,footer}:
+        (SDL_FRect){body.x,n->panel.y+header,body.w,top_hint};
+    n->help=(SDL_FRect){0};
+    if(!tree){if(!abilities_help_draw(n,v,r,f,footer_box,ui))return false;}
+    else if(!surface_label(n,r,f,inset(footer_box,ui->gap*scale),v->hint[0]?v->hint:
+        "2/8 move  6 train  Enter fold  # line  / search  c/o fold all  Esc close",ui->small_size,scale,
         v->hint[0]?ui->gold:ui->muted,0))return false;
     SDL_FPoint mouse=pointer(r);const SvSkills *skills=sv_app_skills(app);
     n->tree=(SDL_FRect){0};n->guide=(SDL_FRect){0};n->detail=(SDL_FRect){0};
@@ -502,7 +524,7 @@ bool sv_native_skills_draw(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Rende
                 control(n,ROW+id,hit,!suspended&&!v->prompt);SDL_Color ink;
                 bool selected=v->selected==id,hover=SDL_PointInRectFloat(&mouse,&hit);
                 const SvUiStyle *style=selected?&ability->selected:&ability->row;
-                if(!sv_ui_control_draw(r,(SvUiControl){ROW+id,row,!suspended&&!v->prompt},style,
+                if(!sv_ui_control_draw(r,(SvUiControl){ROW+id,row,!suspended},style,
                     hover,n->focus==ROW+id,&ink))return false;
                 SDL_FRect fill=inset(row,scale);
                 if(!sv_ui_gradient_horizontal(r,fill,selected?ability->selected_left:ability->row_tint,
@@ -531,24 +553,39 @@ bool sv_native_skills_draw(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Rende
                !surface_label(n,r,f,(SDL_FRect){prev.x+prev.w,band.y,band.w-2*pages,pages},page,ui->small_size,scale,ui->muted,1))return false;
         }
     }
+    if(!tree){
+        float pad=ability->prompt_inset*scale,bw=ui->study_width*scale,bh=ability->prompt_field_height*scale;
+        SDL_FRect bar={body.x,n->panel.y+h-footer-scale,body.w,footer};
+        SDL_FRect use={bar.x+bar.w-pad-bw,bar.y+pad,bw,bh};
+        if(!sv_ui_box(r,bar,ability->footer_background,ui->divider)||
+           (!v->prompt&&!button(n,r,f,USE,use,"USE / Enter",!suspended&&v->ability_count>0,ui,ui->small_size)))return false;
+        if(!v->prompt){
+            SDL_FRect band={body.x,n->panel.y+header+top_hint,body.w,prompt};
+            n->editor=(SDL_FRect){band.x+pad,band.y+pad,band.w-2*pad,bh};SDL_Color ink;
+            control(n,SEARCH,n->editor,!suspended);if(!suspended)sv_cursor_text(r,n->editor);
+            SDL_FPoint mouse=pointer(r);SDL_FRect text_box;
+            if(!field_text_box(f,n->editor,ui->text_size,scale,ui->gap*scale,&text_box))return false;
+            if(!sv_ui_control_draw(r,(SvUiControl){SEARCH,n->editor,!suspended},&ui->field,
+                SDL_PointInRectFloat(&mouse,&n->editor),n->focus==SEARCH,&ink)||
+               !sv_ui_help_search_label(r,f,text_box,"Find an ability by name or number…",scale,&ui->ability_help))return false;
+        }
+    }
     if(v->prompt){
-        SDL_FRect band={body.x,body.y+body.h+pages,body.w,prompt};float pad=ui->inset*scale;
+        SDL_FRect band=tree?(SDL_FRect){body.x,body.y+body.h+pages,body.w,prompt}:
+            (SDL_FRect){body.x,n->panel.y+header+top_hint,body.w,prompt};float pad=ui->inset*scale;
         float bw=ui->study_width*scale;
         SDL_FRect cancel={band.x+band.w-pad-bw,band.y+pad,bw,band.h-2*pad};
         SDL_FRect apply={cancel.x-ui->gap*scale-bw,cancel.y,bw,cancel.h};
         SDL_FRect field={band.x+pad,cancel.y,SDL_max(1,apply.x-band.x-2*pad),cancel.h};
         if(!tree){
-            pad=ability->prompt_inset*scale;
-            cancel=(SDL_FRect){band.x+band.w-pad-bw,band.y+pad,bw,ability->prompt_field_height*scale};
-            apply=(SDL_FRect){cancel.x-ui->gap*scale-bw,cancel.y,bw,cancel.h};
-            float label_w=band.w>ui->abilities_width*scale/2?ability->prompt_label_width*scale:0;
-            field=(SDL_FRect){band.x+pad+label_w,cancel.y,SDL_max(1,apply.x-band.x-2*pad-label_w),cancel.h};
-            if(!sv_ui_fill(r,band,ability->footer_background)||
-               !sv_ui_fill(r,(SDL_FRect){band.x,band.y,band.w,scale},ui->divider)||
-               (label_w>0&&!surface_label(n,r,f,(SDL_FRect){band.x+pad,field.y,label_w,field.h},
-                    "ABILITY NAME / MKEY",ui->small_size,scale,ui->gold,0)))return false;
+            pad=ability->prompt_inset*scale;float bh=ability->prompt_field_height*scale;
+            float y=n->panel.y+h-footer-scale+pad;
+            apply=(SDL_FRect){band.x+band.w-pad-bw,y,bw,bh};
+            cancel=(SDL_FRect){apply.x-bw-ui->gap*scale,y,bw,bh};
+            field=(SDL_FRect){band.x+pad,band.y+pad,band.w-2*pad,bh};
         }
-        n->editor=field;
+        n->editor=field;SDL_FRect text_box;
+        if(!field_text_box(f,field,ui->text_size,scale,ui->gap*scale,&text_box))return false;
         SDL_Color ink;control(n,FIELD,field,!suspended);
         if(!sv_ui_control_draw(r,(SvUiControl){FIELD,field,!suspended},&ui->field,false,n->focus==FIELD,&ink))return false;
         size_t cursor=SDL_min(v->cursor,strlen(v->text));
@@ -559,16 +596,16 @@ bool sv_native_skills_draw(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Rende
             visual(raw,prefix,sizeof(prefix));
             if(!*prefix)cw=0;
             else if(!sv_font_measure(f,prefix,ui->text_size,scale,&cw,&ch,false))return false;
-            if(cw<field.w-2*ui->gap*scale||n->editor_first==cursor)break;
+            if(cw<text_box.w-SDL_max(1,scale)||n->editor_first==cursor)break;
             ++n->editor_first;
         }
         char text[164];visual(v->text+n->editor_first,text,sizeof(text));
-        if(!surface_label(n,r,f,inset(field,ui->gap*scale),text,ui->text_size,scale,ink,0)||
-           !button(n,r,f,APPLY,apply,!tree?"SELECT":v->prompt==SV_SKILLS_PROMPT_LINE?"GO":"APPLY",!suspended,ui,ui->small_size)||
+        if(!surface_label(n,r,f,text_box,text,ui->text_size,scale,ink,0)||
+           !button(n,r,f,tree?APPLY:USE,apply,!tree?"SELECT / Enter":v->prompt==SV_SKILLS_PROMPT_LINE?"GO":"APPLY",!suspended,ui,ui->small_size)||
            !button(n,r,f,CANCEL,cancel,"CANCEL",!suspended,ui,ui->small_size))return false;
         if(!suspended){sv_cursor_text(r,field);if(n->focus==FIELD){
-            float x=SDL_min(field.x+field.w-ui->gap*scale,field.x+ui->gap*scale+cw);
-            if(!sv_ui_fill(r,(SDL_FRect){x,field.y+ui->gap*scale,SDL_max(1,scale),field.h-2*ui->gap*scale},ui->gold))return false;
+            float caret_w=SDL_max(1,scale),x=SDL_min(text_box.x+text_box.w-caret_w,text_box.x+cw);
+            if(!sv_ui_fill(r,(SDL_FRect){x,text_box.y,caret_w,text_box.h},ui->gold))return false;
         }}
     }
     n->valid=!suspended;return true;
@@ -583,7 +620,11 @@ static SvResult activate(SvNativeSkills *n,SvApp *app,SvAppView view,int id)
     }
     switch(id){
     case CLOSE:return sv_app_skills_key(app,view.generation,27);
-    case SEARCH:return sv_app_skills_prompt(app,view.generation,n->surface==SV_SKILLS_TREE?SV_SKILLS_PROMPT_SEARCH:SV_SKILLS_PROMPT_ABILITY);
+    case SEARCH:
+        if(view.skills.prompt!=SV_SKILLS_PROMPT_NONE){n->focus=FIELD;return SV_OK;}
+        return sv_app_skills_prompt(app,view.generation,n->surface==SV_SKILLS_TREE?SV_SKILLS_PROMPT_SEARCH:SV_SKILLS_PROMPT_ABILITY);
+    case USE:return view.skills.prompt!=SV_SKILLS_PROMPT_NONE?
+        sv_app_skills_edit(app,view.generation,SV_EDIT_ACCEPT):sv_app_skills_choose(app,view.generation,view.skills.selected);
     case TOGGLE_UNAVAILABLE:return sv_app_skills_toggle_unavailable(app,view.generation);
     case TRAIN:return sv_app_skills_raise(app,view.generation);
     case PREVIOUS:return sv_app_skills_key(app,view.generation,'-');
@@ -618,7 +659,7 @@ bool sv_native_skills_event(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Rend
     }
     if(event->type==SDL_EVENT_KEY_DOWN&&n->focus==DETAIL){
         int delta=0;
-        switch(event->key.key){case SDLK_DOWN:delta=(int)n->line_step;break;case SDLK_UP:delta=-(int)n->line_step;break;
+        switch(sv_menu_key(event->key.key)){case SDLK_DOWN:delta=(int)n->line_step;break;case SDLK_UP:delta=-(int)n->line_step;break;
         case SDLK_PAGEDOWN:delta=(int)n->guide.h;break;case SDLK_PAGEUP:delta=-(int)n->guide.h;break;
         case SDLK_HOME:n->detail_scroll=0;return true;case SDLK_END:n->detail_scroll=n->detail_max;return true;default:break;}
         if(delta){n->detail_scroll=sv_ui_scroll_set(n->detail_scroll+delta,n->detail_max);return true;}

@@ -1,12 +1,14 @@
 #ifndef SV_NATIVE_MAP_H
 #define SV_NATIVE_MAP_H
 #include "ui/hud.h"
+#include "input/native-input.h"
 #include "ui/map-renderer.h"
 #include "settings/graphics.h"
 #include "ui/overview.h"
 #include "ui/messages.h"
 #include "ui/item-lists.h"
 #include "ui/skills.h"
+#include "ui/spells.h"
 #include "ui/widget-settings-config.h"
 typedef struct SvNativeMap SvNativeMap;
 /* Presented target controls use output pixels and the same interaction epoch
@@ -36,6 +38,8 @@ void sv_native_map_set_library(SvNativeMap *, const char *library);
 bool sv_native_map_settings_open(const SvNativeMap *);
 bool sv_native_map_draw(void *,SvAppView);
 bool sv_native_map_event(SvNativeMap *,const SDL_Event *);
+/* Live dispatcher: resolves paired physical/text ownership before local UI. */
+bool sv_native_map_input_event(SvNativeMap *,SvNativeInput *,const SDL_Event *);
 SvResult sv_native_map_tick(SvNativeMap *,uint64_t now_ms);
 bool sv_native_map_message_text_input(const SvNativeMap *);
 const SvMessagesLayout *sv_native_map_messages_layout(const SvNativeMap *);
@@ -46,4 +50,5 @@ const SvHudRequestLayout *sv_native_map_request_layout(const SvNativeMap *);
 const SvTargetLayout *sv_native_map_target_layout(const SvNativeMap *);
 const SvItemLists *sv_native_map_item_lists(const SvNativeMap *);
 const SvNativeSkills *sv_native_map_skills_layout(const SvNativeMap *);
+const SvNativeSpells *sv_native_map_spells_layout(const SvNativeMap *);
 #endif

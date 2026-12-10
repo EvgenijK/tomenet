@@ -39,5 +39,6 @@ bool sv_lua_reload_guide_valid(const SvLuaReload *);
 bool sv_lua_reload_guide_required(const SvLuaReload *);
 size_t sv_lua_reload_guide_count(const SvLuaReload *, SvLuaGuideKind);
 const char *sv_lua_reload_guide_entry(const SvLuaReload *, SvLuaGuideKind, size_t);
+SvLuaRuntime *sv_lua_reload_gameplay(SvLuaReload *);
 const SvLuaRuntime *sv_lua_reload_runtime(const SvLuaReload *);
 #endif

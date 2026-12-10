@@ -25,6 +25,8 @@
 #include "protocol/overview.h"
 #include "protocol/items.h"
 #include "protocol/skills-update.h"
+#include "protocol/spells-update.h"
+#include "input/spells.h"
 static int identity_compare(const int version[6], const int threshold[6])
 {
     for (unsigned i = 0; i < 6; ++i)
@@ -228,6 +230,16 @@ SvResult sv_protocol_send_document_page(SvProtocol *p,int32_t first,bool regexp,
     queue_bytes(p,bytes,size);
     return SV_OK;
 }
+SvResult sv_protocol_send_spell(SvProtocol *p,const SvSpellCommand *command)
+{
+    if (!p || !command) return SV_INVALID;
+    unsigned char bytes[11];
+    SvOutput encoded = sv_spell_command_encode(command,bytes,sizeof(bytes));
+    if (encoded.result != SV_OK) return encoded.result;
+    if (encoded.size > sv_protocol_output_capacity(p)) return SV_BACKPRESSURE;
+    queue_bytes(p,bytes,encoded.size);
+    return SV_OK;
+}
 bool sv_protocol_document_search(const SvProtocol *p)
 {
     const int minimum[6]={4,7,4,5,0,0};
@@ -259,7 +271,6 @@ static bool temporary_receive_stub(unsigned char type)
 {
     switch(type) {
     case PKT_PARTY: case PKT_GUILD: case PKT_GUILD_CFG:
-    case PKT_TECHNIQUE_INFO: case PKT_POWERS_INFO:
     case PKT_UNIQUE_MONSTER: case PKT_HISTORY:
     case PKT_SFX_VOLUME: case PKT_SFX_AMBIENT: case PKT_MUSIC:
         return true;
@@ -269,7 +280,7 @@ static bool temporary_receive_stub(unsigned char type)
 bool sv_protocol_supports_packet(unsigned char type)
 {
     if (sv_status_packet_supported(type) || sv_item_packet_supported(type) ||
-        sv_skill_packet_supported(type) || temporary_receive_stub(type) ||
+        sv_skill_packet_supported(type) || sv_spell_packet_supported(type) || temporary_receive_stub(type) ||
         sv_temporary_passive_supports(type) || sv_temporary_collections_supports(type) ||
         sv_server_request_supports(type)) return true;
     switch (type) {
@@ -605,6 +616,16 @@ SvResult sv_protocol_next(SvProtocol *p, SvChange *change)
         change->target=(SvTargetInfo){.available=true,.x=source[1],.y=source[2],.length=length};
         memcpy(change->target.bytes,source+3,length+1);
         p->previous_type=type;Sockbuf_advance(in,(int)(length+4));return SV_OK;
+    }
+    if (sv_spell_packet_supported(type)) {
+        size_t consumed = 0;
+        SvResult result = sv_spell_packet_decode(in->ptr, available, &change->spell, &consumed);
+        if (result == SV_WAITING && available == SV_PROTOCOL_CAPACITY) return SV_INPUT_OVERFLOW;
+        if (result != SV_OK) return result;
+        change->kind = SV_CHANGE_SPELL;
+        p->previous_type = type;
+        Sockbuf_advance(in, (int)consumed);
+        return SV_OK;
     }
     if (sv_skill_packet_supported(type)) {
         size_t consumed = 0;

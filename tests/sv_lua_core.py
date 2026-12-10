@@ -49,7 +49,8 @@ with tempfile.TemporaryDirectory(prefix='sv-lua-core-') as temporary:
         Path(destination).write_text(json.dumps({
             'commands': commands, 'sourcesSha256': {
                 source: hashlib.sha256((ROOT / source).read_bytes()).hexdigest()
-                for source in sources
+                for source in [*sources, "src/client/sv/lua/gameplay.inc",
+                               "src/client/sv/lua/gameplay.h", "src/client/sv/lua/runtime.h"]
             }, 'ASAN_OPTIONS': environment.get('ASAN_OPTIONS'),
             'UBSAN_OPTIONS': environment.get('UBSAN_OPTIONS'),
             'compiler': subprocess.check_output([compiler, '--version'], text=True).splitlines()[0],

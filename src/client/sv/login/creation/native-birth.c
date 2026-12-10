@@ -3,6 +3,7 @@
 #include "login/ui/pregame-events.h"
 #include "login/ui/character-creation-layout.h"
 #include "ui/widget-settings-config.h"
+#include "input/menu-key.h"
 
 static bool letter_key(SDL_Keycode key)
 {
@@ -359,7 +360,11 @@ SvBirthInputResult sv_native_birth_event(SvBirth *birth, uint64_t generation,
     }
     if (event->type != SDL_EVENT_KEY_DOWN)return SV_BIRTH_INPUT_IGNORED;
     SDL_Keycode key = layout_key(&event->key);
-    if(event->key.repeat && !(birth->owner==SV_BIRTH_STATS && birth->stats_point_buy &&
+    /* Statistics retain their explicit keypad +/- and priority semantics. */
+    if(birth->owner!=SV_BIRTH_STATS)key=sv_menu_key(key);
+    bool list_navigation=birth->owner!=SV_BIRTH_STATS && choice_count(birth) &&
+        (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_LEFT || key==SDLK_RIGHT);
+    if(event->key.repeat && !list_navigation && !(birth->owner==SV_BIRTH_STATS && birth->stats_point_buy &&
        !birth->stats_confirmation_pending && letter_modifiers(&event->key) &&
        (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_LEFT || key==SDLK_RIGHT ||
         key==SDLK_KP_2 || key==SDLK_KP_4 || key==SDLK_KP_6 || key==SDLK_KP_8 ||
@@ -401,16 +406,11 @@ SvBirthInputResult sv_native_birth_event(SvBirth *birth, uint64_t generation,
         int next=position;
         bool horizontal=key==SDLK_LEFT || key==SDLK_RIGHT || key==SDLK_KP_4 || key==SDLK_KP_6;
         int direction=key==SDLK_UP || key==SDLK_LEFT || key==SDLK_KP_8 || key==SDLK_KP_4?-1:1;
-        int rows=(count+columns-1)/columns;
         for(int attempt=0;attempt<count;++attempt) {
-            if(horizontal) {
-                int start=next/columns*columns,end=SDL_min(start+columns,count)-1;
-                next=direction<0?(next>start?next-1:end):(next<end?next+1:start);
-            } else {
-                int column=next%columns,row=next/columns;
-                do { row=(row+direction+rows)%rows; } while(row*columns+column>=count);
-                next=row*columns+column;
-            }
+            int candidate=next+direction*(horizontal?1:columns);
+            if(candidate<0 || candidate>=count ||
+               (horizontal && candidate/columns!=next/columns))break;
+            next=candidate;
             if(selectable_position(birth,(unsigned)next))
                 return apply(birth,generation,viewport,select_position(birth,(unsigned)next),true,false);
         }
@@ -434,6 +434,14 @@ SvBirthInputResult sv_native_birth_event(SvBirth *birth, uint64_t generation,
             if(selectable_position(birth,(unsigned)next))
                 return apply(birth,generation,viewport,select_position(birth,(unsigned)next),true,false);
         return SV_BIRTH_INPUT_HANDLED;
+    }
+    if((birth->owner==SV_BIRTH_SEX || birth->owner==SV_BIRTH_BODY) && list_navigation) {
+        int position=highlighted_position(birth),count=(int)choice_count(birth);
+        int direction=key==SDLK_UP || key==SDLK_LEFT?-1:1;
+        int next=position+direction;
+        if(position<0)return SV_BIRTH_INPUT_IGNORED;
+        if(next<0 || next>=count)return SV_BIRTH_INPUT_HANDLED;
+        return apply(birth,generation,viewport,select_position(birth,(unsigned)next),true,false);
     }
     SvBirthCommand command;
     if (event->key.key == SDLK_Q && ((event->key.mod & SDL_KMOD_CTRL) ||

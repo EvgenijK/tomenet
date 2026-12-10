@@ -39,6 +39,8 @@ typedef struct {
     bool check_multi;
     const char *prompt, *empty;
     bool (*filter)(const SvItems *,const SvItem *,int);
+    bool (*context_filter)(void *,const SvItems *,const SvItem *,int);
+    void *filter_context;
 } SvItemSelectPolicy;
 typedef struct {
     SvItemSelectorView view;

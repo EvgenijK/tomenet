@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "lua/runtime.h"
+#include "lua/gameplay.h"
 #include "lua/reload.h"
 #include <assert.h>
 #include <stdio.h>
@@ -184,6 +185,114 @@ static void completion_cases(Evidence *evidence)
     puts("completion: last END/replay/stale, INIT-disconnect sticky flags, failed close and warning order PASS");
 }
 
+static void enable_shipped_item_callback(void)
+{
+    char source[4096],destination[4096];
+    path(source,library,"s_convey.lua");path(destination,user_root,"s_convey.lua");
+    FILE *input=fopen(source,"rb"),*output=fopen(destination,"wb");assert(input && output);
+    char line[2048];bool changed=false;
+    while(fgets(line,sizeof(line),input)) {
+        if(strstr(line,"if (def_hack(\"TEMP1\", nil) == 0) then")) {
+            assert(fputs("if 1 then -- exercise actual alternate shipped callback form\n",output)>=0);changed=true;
+        } else assert(fputs(line,output)>=0);
+    }
+    assert(changed && !ferror(input) && !fclose(input) && !fclose(output));
+}
+static bool gameplay_item(void *context,int slot,SvLuaGameItem *out)
+{
+    SvLuaGameItem *items=context;
+    if(slot<0 || slot>=38 || items[slot].number<=0)return false;
+    *out=items[slot];return true;
+}
+static void gameplay_cases(SvLuaRuntime *runtime)
+{
+    expect_ready(runtime,sv_lua_open(runtime,(SvLuaFeatures){0}));
+    SvLuaGameItem items[38]={{0}};
+    items[0]=(SvLuaGameItem){.tval=111,.sval=100,.number=1,.xtra={1}};
+    items[1]=(SvLuaGameItem){.tval=80,.weight=1,.number=1};
+    items[2]=(SvLuaGameItem){.tval=80,.weight=30000,.number=99};
+    items[24]=items[0];
+    SvLuaGameSnapshot snapshot={.generation=1,.revision=1,.player_available=true,
+        .stats_available=true,.mana_available=true,.hp_available=true,
+        .hp=50,.maximum_hp=100,.mana=500,.read_item=gameplay_item,.item_context=items};
+    for(int i=0;i<128;++i){snapshot.skills[i]=50000;snapshot.skill_available[i]=true;}
+    for(int i=0;i<6;++i){snapshot.stat_index[i]=37;snapshot.stat_use[i]=238;}
+    assert(sv_lua_game_set(runtime,&snapshot)==SV_LUA_OK);
+    int ids[16];size_t count;
+    assert(sv_lua_game_book(runtime,0,100,0,ids,16,&count)==SV_LUA_OK && count==1 && ids[0]==0);
+    SvLuaGameSpell spell,wield,limited;
+    assert(sv_lua_game_spell(runtime,0,0,0,&spell)==SV_LUA_OK);
+    assert(spell.name[0] && spell.description[0] && spell.usable && spell.eligibility_available);
+    assert(spell.numbers_available && spell.info_available && spell.needs_direction);
+    /* Every shipped school record must support actual eligibility/cost/fail;
+     * optional info can remain unavailable only when its input is absent. */
+    size_t missing_info=0;
+    for(size_t id=0;id<sv_lua_spell_count(runtime);++id) {
+        SvLuaGameSpell row;
+        SvLuaStatus status=sv_lua_game_spell(runtime,(int)id,0,0,&row);
+        if(status!=SV_LUA_OK)fprintf(stderr,"spell %zu: %s\n",id,sv_lua_game_diagnostic(runtime));
+        assert(status==SV_LUA_OK && row.eligibility_available && row.numbers_available);
+        if(!row.info_available)++missing_info;
+    }
+    printf("gameplay records: spells=%zu unavailable-info=%zu\n",sv_lua_spell_count(runtime),missing_info);
+    assert(sv_lua_game_spell(runtime,0,24,0,&wield)==SV_LUA_OK);
+    assert(wield.level==spell.level+1 && wield.cost<=spell.cost && wield.fail<=spell.fail);
+    assert(sv_lua_game_spell(runtime,0,0,5,&limited)==SV_LUA_OK && limited.eligibility_available);
+    int identify=(int)number(runtime,"STARIDENTIFY"),telekinesis=(int)number(runtime,"TELEKINESIS");
+    SvLuaGamePrompt prompt;
+    assert(sv_lua_game_extra(runtime,identify,false,false,&prompt)==SV_LUA_OK);
+    assert(prompt.needed && !prompt.default_yes && strstr(prompt.prompt,"yourself"));
+    assert(sv_lua_ready(runtime));
+    assert(sv_lua_game_extra(runtime,identify,true,false,&prompt)==SV_LUA_OK && prompt.value==0);
+    assert(sv_lua_game_extra(runtime,identify,true,true,&prompt)==SV_LUA_OK && prompt.value==1);
+    /* def_hack returns nil for TEMP1=0, so current shipped numeric ==0
+     * gate selects server-item mode. A supported overlay selects the real
+     * alternate callback body without reimplementing its predicate in tests. */
+    assert(sv_lua_game_item(runtime,telekinesis,&prompt)==SV_LUA_OK && !prompt.needed);
+    enable_shipped_item_callback();
+    expect_ready(runtime,sv_lua_reload(runtime,(SvLuaFeatures){0}));
+    assert(sv_lua_game_set(runtime,&snapshot)==SV_LUA_OK);
+    assert(sv_lua_game_item(runtime,telekinesis,&prompt)==SV_LUA_OK && prompt.needed && prompt.inventory);
+    bool allowed;
+    assert(sv_lua_game_item_ok(runtime,telekinesis,1,&allowed)==SV_LUA_OK && allowed);
+    assert(sv_lua_game_item_ok(runtime,telekinesis,2,&allowed)==SV_LUA_OK && !allowed);
+    SvLuaGameRune rune;uint32_t u=0,previous[4];
+    for(int i=0;i<4;++i){
+        assert(sv_lua_game_rune(runtime,u,&rune)==SV_LUA_OK && !rune.done && rune.count>0 && rune.rows[0].name[0]);
+        assert(rune.code==u && rune.runes[0][0].skill_available && rune.runes[0][0].skill==50000);
+        assert(rune.runes[0][0].bit==1 && rune.runes[1][0].bit==256);
+        assert(rune.runes[0][5].name[0] && rune.runes[1][5].name[0]);
+        if(i==0)assert(rune.selected_runes[0]==-1 && rune.selected_mode==-1);
+        if(i==1)assert(rune.selected_runes[0]==0 && rune.selected_rune_names[0][0] &&
+            !strcmp(rune.runes[1][1].element,"confusion"));
+        if(i==2)assert(rune.selected_runes[1]==0 && rune.rows[0].modifiers_available &&
+            rune.rows[0].cost_percent==60 && rune.rows[0].fail_adjustment==-20 &&
+            rune.rows[0].damage_percent==60 && rune.rows[0].radius_adjustment==-1 &&
+            rune.rows[0].duration_percent==80 && rune.rows[0].energy_percent==100);
+        if(i==3)assert(rune.selected_mode==0 && rune.selected_mode_name[0] &&
+            rune.rows[0].numbers_available && rune.rows[0].required_level==5 &&
+            rune.rows[0].dice>0 && rune.rows[0].sides>0 && rune.rows[0].radius>=1 &&
+            rune.rows[0].duration>=3 && rune.rows[0].info[0]);
+        previous[i]=u;u|=rune.rows[0].bit;
+    }
+    assert(sv_lua_game_rune(runtime,u,&rune)==SV_LUA_OK && rune.done && rune.needs_direction);
+    assert(rune.selected_type==0 && !strcmp(rune.selected_type_name,"bolt") && rune.element[0]);
+    assert(previous[3]!=u && (u>>16)!=0 && (u&65535)!=0);
+    SvLuaGameSpell mimic;
+    assert(sv_lua_game_mimic(runtime,0,&mimic)==SV_LUA_OK && mimic.name[0] && mimic.numbers_available);
+    SvLuaGameChat chat;
+    assert(sv_lua_game_chat(runtime,0,0,&chat)==SV_LUA_OK && chat.count>=2 && chat.lines[0][0]);
+    int found,book;
+    assert(sv_lua_game_find(runtime,spell.name,0,&found,&book)==SV_LUA_OK && found==0 && book>=0);
+    snapshot.skill_available[number(runtime,"SKILL_MANA")]=false;
+    assert(sv_lua_game_set(runtime,&snapshot)==SV_LUA_OK);
+    assert(sv_lua_game_spell(runtime,0,0,0,&spell)==SV_LUA_INVALID && sv_lua_ready(runtime));
+    remove_script("s_convey.lua");
+    sv_lua_clear(runtime);
+    assert(sv_lua_game_book(runtime,0,100,0,ids,16,&count)==SV_LUA_NOT_READY);
+    puts("gameplay: real book/rules/wield/limit/callbacks/runes/mimic/chat/lifetime PASS");
+}
+
 int main(int argc,char **argv)
 {
     assert(argc==3); user_root=argv[1]; library=argv[2];
@@ -191,6 +300,7 @@ int main(int argc,char **argv)
     SvLuaRuntime *runtime=sv_lua_create(user_root,library,diagnostic,&evidence);
     assert(runtime);
     runtime_cases(runtime,&evidence);
+    gameplay_cases(runtime);
     sv_lua_destroy(runtime);
     completion_cases(&evidence);
     puts("PASS: production Lua startup/reload core");

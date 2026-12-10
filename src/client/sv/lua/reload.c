@@ -173,3 +173,6 @@ const char *sv_lua_reload_guide_entry(const SvLuaReload *owner, SvLuaGuideKind k
 
 const SvLuaRuntime *sv_lua_reload_runtime(const SvLuaReload *owner)
 { return owner ? owner->runtime : NULL; }
+
+SvLuaRuntime *sv_lua_reload_gameplay(SvLuaReload *owner)
+{ return owner ? owner->runtime : NULL; }

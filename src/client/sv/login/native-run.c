@@ -388,6 +388,7 @@ static bool live_request_owns_control(SvAppView view, const SvNativeMap *map)
 {
     const SvItemLists *items=sv_native_map_item_lists(map);
     return sv_native_map_settings_open(map)||
+        (view.spells&&view.spells->stage!=SV_SPELL_CLOSED)||
         view.temporary.document_open||view.item_selector.phase!=SV_ITEM_SELECT_CLOSED||
         view.message_input.active||
         (items&&(items->page.kind!=SV_ITEM_LIST_CLOSED||items->menu.open))||
@@ -444,6 +445,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
         if(step.processed!=1||step.result!=SV_OK){SDL_SetError("Cannot apply deferred live frame");return 1;}
     }
     p->live_active=true;
+    if(sv_app_set_form_macros_ready(p->app,generation,true)!=SV_OK)return 1;
     /* Mouse events queued for a previous surface cannot own this map. Keep
      * window/quit events serviceable; do not change the global pregame helper. */
     SDL_FlushEvents(SDL_EVENT_MOUSE_MOTION,SDL_EVENT_MOUSE_WHEEL);
@@ -514,7 +516,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
             SvRecallQuery query=message_owner?message_owner->query:SV_RECALL_QUERY_NONE;
             bool settings_open=sv_native_map_settings_open(native->map);
             bool document_press=sv_native_document_press(view,&event);
-            if(!document_press&&sv_native_map_event(native->map,&event)){
+            if(!document_press&&sv_native_map_input_event(native->map,&p->native_input,&event)){
                 message_owner=sv_native_map_recall(native->map);
                 bool message_boundary=message_owner&&(history_open!=message_owner->open||query!=message_owner->query);
                 live_input_boundary(p,view,event.type!=SDL_EVENT_KEY_DOWN&&event.type!=SDL_EVENT_TEXT_INPUT);

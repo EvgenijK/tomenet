@@ -596,3 +596,16 @@ void sv_lua_constants(lua_State *L)
     lua_pushnumber(L, (long)(GF_SHOW_LIGHTNING)); lua_setglobal(L, "GF_SHOW_LIGHTNING");
     lua_pushnumber(L, (long)(GF_THUNDER_VISUAL)); lua_setglobal(L, "GF_THUNDER_VISUAL");
 }
+
+/* The gameplay adapter retains the selected production formula branches. */
+unsigned sv_lua_game_level_flags(void)
+{
+    unsigned flags = 0;
+#ifdef FIX_LUA_GET_LEVEL
+    flags |= 1u;
+#endif
+#ifdef LIMIT_SPELLS
+    flags |= 2u;
+#endif
+    return flags;
+}

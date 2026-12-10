@@ -2,6 +2,8 @@
 #include "app.h"
 #include "input/native-input.h"
 #include "input/key-encoding.h"
+#include "lua/runtime.h"
+#include "ui/native-map.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -395,11 +397,14 @@ static void c023_skills_interactions(void)
     key(app,'@');assert(sv_app_skills_text(app,generation(app),"Other learned ability")==SV_OK);key(app,13);
     assert(sv_app_view(app).skills.selected==3);empty(app); /* Full model, not dedup list. */
     key(app,'@');key(app,27);assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);empty(app);key(app,'m');
-    key(app,'A');assert(sv_app_view(app).skills.selected==1&&sv_app_view(app).skills.hint[0]);empty(app);
+    key(app,'A');assert(sv_app_view(app).skills.selected==1&&sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
+    unsigned char activation[16];assert(output(app,activation,sizeof(activation))==11&&activation[0]==155&&activation[1]==14);
     key(app,27);assert(sv_app_view(app).context==SV_CONTEXT_GAME);empty(app);
     for(int id=4;id<=25;++id)c023_seed(app,id,-1,id+20,"Active","Unique");
     key(app,'m');key(app,'+');assert(sv_app_view(app).skills.page==20);key(app,'a');
-    assert(sv_app_view(app).skills.selected==22);empty(app);
+    assert(sv_app_view(app).skills.selected==22&&sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
+    assert(output(app,activation,sizeof(activation))==11&&activation[0]==155&&activation[1]==42);
+    key(app,'m');assert(sv_app_skills_pick(app,generation(app),22)==SV_OK);
     key(app,'8');assert(sv_app_view(app).skills.selected==21&&sv_app_view(app).skills.page==0);empty(app);
     key(app,'2');assert(sv_app_view(app).skills.selected==22&&sv_app_view(app).skills.page==20);empty(app);
     key(app,'+');assert(sv_app_view(app).skills.page==20);key(app,'-');assert(!sv_app_view(app).skills.page);
@@ -526,11 +531,13 @@ static void c023_native_skill_repeat(void)
     assert(sv_app_view(app).skills.selected==2);
     (void)sv_native_input(&input,app,&navigation_up);empty(app);
     (void)native_key(&input,app,SDLK_RETURN,SDL_SCANCODE_RETURN,false);
-    assert(sv_app_view(app).skills.choice.id==2&&sv_app_view(app).skills.hint[0]);empty(app);
+    assert(sv_app_view(app).skills.choice.id==2&&sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
+    unsigned char activation[16];assert(output(app,activation,sizeof(activation))==11);
+    assert(activation[0]==155&&activation[1]==15); /* C024 executes once. */
     uint64_t choice=sv_app_view(app).skills.choice.sequence;
     (void)native_key(&input,app,SDLK_A,SDL_SCANCODE_A,true);
     (void)native_text(&input,app,"a");empty(app);
-    assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES&&sv_app_view(app).skills.choice.sequence==choice);
+    assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED&&sv_app_view(app).skills.choice.sequence==choice);
     assert(sv_skills_points(sv_app_skills(app))==3&&sv_skills_get(sv_app_skills(app),1)->value==1000);
     assert(sv_app_destroy(app)==SV_OK);SDL_Quit();
     puts("C023 native Skills/Abilities hold: PASS (tree navigation/raise; abilities UP/DOWN/2/8/KP2/KP8 and Enter once; bindings, paired text, release, authoritative)");
@@ -600,16 +607,18 @@ static void c023_skills_macros(void)
         assert(sv_preferences_load(prefs,SV_OPTION_SHARED,"skills.prf",SV_PREF_EXPLICIT,&ctx).status==SV_PREF_CLEAN);
         SvApp *app=create();c023_seed(app,1,-1,14,"Combat","Check parry/block chance");
         assert(sv_app_set_input_preferences(app,generation(app),prefs)==SV_OK);
-        /* Owner Escapes in a scoped PRF must reach the next Skills owner;
-         * successful unsupported execution still consumes its Esc/G/6 tail. */
+        /* Owner Escapes reach the next Skills owner; C024 executes a
+         * successful generic selection once and consumes arbitrary tails. */
         for(int abilities=0;abilities<=1;++abilities) {
             key(app,abilities?'m':'G');key(app,'U');
             assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES);
             assert(sv_app_view(app).skills.choice.kind==SV_SKILL_CHOICE_NONE);empty(app);
             key(app,27);key(app,abilities?'m':'G');key(app,'W');
-            assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES);
+            assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
             assert(sv_app_view(app).skills.choice.kind==SV_SKILL_CHOICE_SELECTED&&
-                sv_app_view(app).skills.chosen_id==1);empty(app);
+                sv_app_view(app).skills.chosen_id==1);
+            unsigned char activated[16];assert(output(app,activated,sizeof(activated))==11);
+            assert(activated[0]==155&&activated[1]==14);
             key(app,27);
         }
         key(app,'G');key(app,'Z');
@@ -619,7 +628,8 @@ static void c023_skills_macros(void)
         if(!safe)key(app,27);
         key(app,'Q');assert(sv_app_view(app).skills.surface==(safe?SV_SKILLS_CLOSED:SV_SKILLS_ABILITIES));empty(app);
         if(!safe)key(app,27);
-        key(app,'V');assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES&&sv_app_view(app).skills.chosen_id==1);empty(app);
+        key(app,'V');assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED&&sv_app_view(app).skills.chosen_id==1);
+        unsigned char activated[16];assert(output(app,activated,sizeof(activated))==11&&activated[0]==155&&activated[1]==14);
         key(app,27);key(app,'G');key(app,'s');key(app,'x');
         assert(!strcmp(sv_app_view(app).skills.text,"x"));empty(app); /* Hybrid is suppressed inside search. */
         key(app,27);key(app,27);
@@ -632,8 +642,456 @@ static void c023_skills_macros(void)
     assert(!unlink(file)&&!rmdir(user)&&!rmdir(root));
     puts("C023 production skills PRF caller: PASS (safe on/off, named result, hybrid suppression)");
 }
+/* One physical ability occurrence can have a queued SDL companion text.
+ * Instant execution closes the owner before that text reaches the adapter. */
+static void c024_ability_paired_text(void)
+{
+    assert(SDL_Init(SDL_INIT_VIDEO));
+    SDL_Window *window=SDL_CreateWindow("C024 input test",1280,900,SDL_WINDOW_HIDDEN);assert(window);
+    SDL_Renderer *renderer=SDL_CreateRenderer(window,"software");assert(renderer);
+    SvFont *font=sv_font_open_file("lib/xtra/font/16x24x.pcf");assert(font);
+    const SDL_Keycode keys[]={SDLK_B,SDLK_E};
+    const SDL_Scancode scans[]={SDL_SCANCODE_B,SDL_SCANCODE_E};
+    const char *text[]={"b","e"};
+    bool closed=true;
+    for(int test=0;test<2;++test) {
+        SvApp *app=create();
+        for(int id=1;id<=5;++id)c023_seed(app,id,-1,id+20,"Active","Unique");
+        SvSettingsConfig config;sv_settings_config_defaults(&config);
+        SvSettingsOptions options;sv_settings_options_defaults(&options);
+        assert(sv_native_map_configure_effects(app,&config,&options,0)==SV_OK);
+        SvNativeMap *map=sv_native_map_create(app,renderer,font,font,NULL,&config,&options);assert(map);
+        SvNativeInput input;sv_native_input_begin(&input,app);
+        assert(native_text(&input,app,"m")==SV_OK);
+        assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES);
+        SDL_Event down={.type=SDL_EVENT_KEY_DOWN};down.key.key=keys[test];down.key.scancode=scans[test];
+        if(!sv_native_map_input_event(map,&input,&down))assert(sv_native_input(&input,app,&down));
+        assert(input.last_result==SV_OK);
+        unsigned char bytes[32];assert(output(app,bytes,sizeof(bytes))==11&&bytes[0]==155&&bytes[1]==(test?25:22));
+        assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
+        SvAppView selected=sv_app_view(app);
+        assert(sv_native_map_item_lists(map)->page.kind==SV_ITEM_LIST_CLOSED);
+        SDL_Event text_event={.type=SDL_EVENT_TEXT_INPUT};text_event.text.text=text[test];
+        if(!sv_native_map_input_event(map,&input,&text_event))assert(sv_native_input(&input,app,&text_event));
+        if(sv_native_map_item_lists(map)->page.kind!=SV_ITEM_LIST_CLOSED)closed=false;
+        SvAppView companion=sv_app_view(app);
+        assert(companion.context==SV_CONTEXT_GAME && companion.spells->stage==SV_SPELL_CLOSED &&
+            !companion.item_selector.phase &&
+            !strcmp(companion.notice,selected.notice));
+        empty(app);
+        /* Only the companion is consumed; a fresh gameplay b/e keeps its
+         * normal local Browse/equipment binding. */
+        if(!sv_native_map_input_event(map,&input,&down))assert(sv_native_input(&input,app,&down));
+        assert(sv_native_map_input_event(map,&input,&text_event));
+        assert(sv_native_map_item_lists(map)->page.kind==(test?SV_ITEM_LIST_EQUIPMENT:SV_ITEM_LIST_BROWSE));
+        sv_native_map_destroy(map);sv_settings_config_dispose(&config);assert(sv_app_destroy(app)==SV_OK);
+    }
+    sv_font_close(font);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);
+    SDL_Quit();assert(closed);puts("C024 Abilities SDL paired text b/e: PASS");
+}
+static void c024_direction_mouse(void)
+{
+    assert(SDL_Init(SDL_INIT_VIDEO));
+    SDL_Window *window=SDL_CreateWindow("C024 direction test",1280,900,SDL_WINDOW_HIDDEN);assert(window);
+    SDL_Renderer *renderer=SDL_CreateRenderer(window,"software");assert(renderer);
+    SvFont *font=sv_font_open_file("lib/xtra/font/16x24x.pcf");assert(font);
+    SvApp *app=create();
+    c023_seed(app,1,-1,18,"Dragon breath","Breathe");
+    unsigned char metadata[128]={154};c023_u16(metadata+1,1);c023_u16(metadata+3,-1);
+    c023_u16(metadata+5,1);c023_u16(metadata+7,18);c023_u32(metadata+9,0x08000000U);
+    const char strings[]="Dragon breath\0\0Breathe\0";memcpy(metadata+14,strings,sizeof(strings)-1);
+    feed(app,metadata,14+sizeof(strings)-1);
+    const unsigned char known_row[]={41,0,6,'.',255,1,80};feed(app,known_row,sizeof(known_row));
+    const unsigned char player[]={47,18,6,12,'@'};feed(app,player,sizeof(player));
+    SvSettingsConfig config;sv_settings_config_defaults(&config);
+    SvSettingsOptions options;sv_settings_options_defaults(&options);
+    assert(sv_native_map_configure_effects(app,&config,&options,0)==SV_OK);
+    SvNativeMap *map=sv_native_map_create(app,renderer,font,font,NULL,&config,&options);assert(map);
+    SvNativeInput input;sv_native_input_begin(&input,app);
+    key(app,'m');key(app,'a');assert(sv_app_view(app).direction.active);
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    const SvMapGeometry *geometry=sv_native_map_geometry_view(map);
+    SDL_FRect goal=sv_map_cell_rect(geometry,6,5);
+    float density=SDL_GetWindowPixelDensity(window);
+    SDL_Event click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};click.button.button=SDL_BUTTON_LEFT;
+    click.button.x=(goal.x+goal.w/2)/density;click.button.y=(goal.y+goal.h/2)/density;
+    int hit_x=-1,hit_y=-1;
+    assert(sv_map_hit(geometry,click.button.x,click.button.y,&hit_x,&hit_y)&&hit_x==6&&hit_y==5);
+    SDL_Event outside=click;outside.button.x=-10;outside.button.y=-10;
+    assert(sv_native_map_input_event(map,&input,&outside));
+    assert(sv_app_view(app).direction.active&&!sv_app_view(app).target_interaction.active);empty(app);
+    /* Preserve the exact clicked cell while target init waits for output.
+     * Raw transport fill is admitted only by the gameplay owner. */
+    key(app,27);key(app,27);
+    for(int i=0;i<512;++i)assert(sv_app_raw_key(app,generation(app),'z')==SV_OK);
+    key(app,'m');key(app,'a');assert(sv_native_map_draw(map,sv_app_view(app)));
+    assert(sv_native_map_input_event(map,&input,&click));
+    SvAppView clicked=sv_app_view(app);
+    assert(clicked.direction.targeting&&clicked.target_interaction.active&&clicked.target_interaction.pending);
+    assert(clicked.target_interaction.pointer_x==6&&clicked.target_interaction.pointer_y==5);
+    unsigned char bytes[2048];assert(output(app,bytes,sizeof(bytes))==1024);
+    SvStep resumed=sv_app_step(app,8);assert(resumed.result==SV_OK||resumed.result==SV_WAITING);
+    SvResult tick=sv_native_map_tick(map,1);assert(tick==SV_OK||tick==SV_WAITING||tick==SV_BACKPRESSURE);
+    size_t size=output(app,bytes,sizeof(bytes));
+    const unsigned char acquire[]={90,0,0,90,0,128};
+    assert(size==sizeof(acquire)&&!memcmp(bytes,acquire,sizeof(acquire)));
+    assert(sv_app_view(app).direction.targeting);empty(app);
+    /* Only the fresh server manual-cursor reply can confirm the clicked cell. */
+    const unsigned char target[]={53,19,6,'[','<','d','i','r','>',']',0};
+    feed(app,target,sizeof(target));
+    tick=sv_native_map_tick(map,2);assert(tick==SV_OK||tick==SV_WAITING||tick==SV_BACKPRESSURE);
+    resumed=sv_app_step(app,8);assert(resumed.result==SV_OK||resumed.result==SV_WAITING);
+    size=output(app,bytes,sizeof(bytes));
+    const unsigned char chosen[]={90,0,133,155,18,0,0,0,0,5,0,0,0,0};
+    assert(size==sizeof(chosen)&&!memcmp(bytes,chosen,sizeof(chosen)));
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_CLOSED&&!sv_app_view(app).target_interaction.active);
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    click.type=SDL_EVENT_MOUSE_BUTTON_UP;(void)sv_native_map_input_event(map,&input,&click);
+    resumed=sv_app_step(app,8);assert(resumed.result==SV_OK||resumed.result==SV_WAITING);empty(app);
+    /* Existing keyboard direction continues to send its own typed value. */
+    key(app,'m');key(app,'a');
+    SDL_Event direction={.type=SDL_EVENT_KEY_DOWN};direction.key.key=SDLK_6;direction.key.scancode=SDL_SCANCODE_6;
+    if(!sv_native_map_input_event(map,&input,&direction))assert(sv_native_input(&input,app,&direction));
+    assert(input.last_result==SV_OK);size=output(app,bytes,sizeof(bytes));
+    const unsigned char keyboard[]={155,18,0,0,0,0,6,0,0,0,0};
+    assert(size==sizeof(keyboard)&&!memcmp(bytes,keyboard,sizeof(keyboard)));
+    SDL_Event companion={.type=SDL_EVENT_TEXT_INPUT};companion.text.text="6";
+    assert(sv_native_map_input_event(map,&input,&companion));empty(app);
+    /* Keyboard '*' enters the same target owner; its later map click must
+     * reach C018 even if a cached direction.active flag still says true. */
+    key(app,'m');key(app,'a');
+    SDL_Event star={.type=SDL_EVENT_KEY_DOWN};star.key.key=SDLK_ASTERISK;
+    star.key.scancode=SDL_SCANCODE_8;star.key.mod=SDL_KMOD_SHIFT;
+    if(!sv_native_map_input_event(map,&input,&star))assert(sv_native_input(&input,app,&star));
+    assert(input.last_result==SV_OK&&sv_app_view(app).direction.targeting);
+    const unsigned char init[]={90,0,0};size=output(app,bytes,sizeof(bytes));
+    assert(size==sizeof(init)&&!memcmp(bytes,init,sizeof(init)));
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    click.type=SDL_EVENT_MOUSE_BUTTON_DOWN;click.button.button=SDL_BUTTON_LEFT;
+    assert(sv_native_map_input_event(map,&input,&click));
+    const unsigned char manual[]={90,0,128};size=output(app,bytes,sizeof(bytes));
+    assert(size==sizeof(manual)&&!memcmp(bytes,manual,sizeof(manual)));
+    feed(app,target,sizeof(target));
+    tick=sv_native_map_tick(map,3);assert(tick==SV_OK||tick==SV_WAITING||tick==SV_BACKPRESSURE);
+    resumed=sv_app_step(app,8);assert(resumed.result==SV_OK||resumed.result==SV_WAITING);
+    size=output(app,bytes,sizeof(bytes));
+    assert(size==sizeof(chosen)&&!memcmp(bytes,chosen,sizeof(chosen)));empty(app);
+    /* A fresh visible direction prompt also permits explicit right cancel. */
+    key(app,'m');key(app,'a');assert(sv_native_map_draw(map,sv_app_view(app)));
+    click.type=SDL_EVENT_MOUSE_BUTTON_DOWN;click.button.button=SDL_BUTTON_RIGHT;
+    assert(sv_native_map_input_event(map,&input,&click));
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_CLOSED&&!sv_app_view(app).direction.sequence);empty(app);
+    sv_native_map_destroy(map);sv_settings_config_dispose(&config);assert(sv_app_destroy(app)==SV_OK);
+    sv_font_close(font);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();
+    puts("C024 direction map mouse/keyboard: PASS");
+}
+static void c024_school_input_feedback(void)
+{
+    assert(SDL_Init(SDL_INIT_VIDEO));
+    SDL_Window *window=SDL_CreateWindow("C024 school input",1280,900,SDL_WINDOW_HIDDEN);assert(window);
+    SDL_Renderer *renderer=SDL_CreateRenderer(window,"software");assert(renderer);
+    SvFont *font=sv_font_open_file("lib/xtra/font/16x24x.pcf");assert(font);
+    SvLuaRuntime *lua=sv_lua_create("/tmp","lib",NULL,NULL);assert(lua);
+    assert(sv_lua_open(lua,(SvLuaFeatures){0}).status==SV_LUA_OK);
+    SvApp *app=create();assert(sv_app_set_lua_gameplay(app,lua)==SV_OK);
+    SvContactSetup setup={.race_count=1,.class_count=1,.trait_count=1};
+    assert(sv_app_set_character_setup(app,generation(app),&setup)==SV_OK);
+    const unsigned char identity[]={26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 'T', 0};feed(app,identity,sizeof(identity));
+    const unsigned char experience[]={22, 0, 50, 0, 50, 0, 50, 0, 0, 0, 0, 0,
+                                        0,  0, 0,  0, 0,  0, 0,  0, 0, 0, 0};feed(app,experience,sizeof(experience));
+    const unsigned char mana[]={25,3,232,3,232},hp[]={24,0,100,0,50,0};feed(app,mana,sizeof(mana));feed(app,hp,sizeof(hp));
+    for(int i=0;i<6;++i){unsigned char stats[]={28,(unsigned char)i,0,238,0,238,0,37,0,238,0,0};feed(app,stats,sizeof(stats));}
+    c023_seed(app,10,-1,11,"School casting","Cast a spell");
+    for(int id=0;id<128;++id){unsigned char state[22]={65};c023_u32(state+1,(unsigned)id);c023_u32(state+5,50000);c023_u32(state+18,id==10?11:0);feed(app,state,sizeof(state));}
+    const int book_slots[]={0,5,SV_ITEM_EQUIPMENT};
+    for(size_t source=0;source<SDL_arraysize(book_slots);++source){
+        int slot=book_slots[source];bool equip=slot>=SV_ITEM_EQUIPMENT;
+        unsigned char book[128]={(unsigned char)(equip?209:175),(unsigned char)('a'+(equip?slot-SV_ITEM_EQUIPMENT:slot)),1};unsigned char *at=book+3;
+        c023_u16(at,10);at+=2;c023_u16(at,1);at+=2;*at++=111;*at++=100;
+        c023_u16(at,0);at+=2;c023_u16(at,0);at+=2;
+        if(equip)*at++=0;
+        else for(int i=0;i<9;++i){c023_u16(at,i<3?(unsigned)i+1:0);at+=2;}
+        memcpy(at,"C024 tome",10);at+=10;
+        if(equip){for(int i=0;i<9;++i){c023_u16(at,i<3?(unsigned)i+1:0);at+=2;}}
+        else *at++=0;
+        feed(app,book,(size_t)(at-book));
+    }
+    SvSettingsConfig config;sv_settings_config_defaults(&config);
+    SvSettingsOptions options;sv_settings_options_defaults(&options);
+    assert(sv_native_map_configure_effects(app,&config,&options,0)==SV_OK);
+    SvNativeMap *map=sv_native_map_create(app,renderer,font,font,NULL,&config,&options);assert(map);
+    SvNativeInput input;sv_native_input_begin(&input,app);
+    key(app,'m');key(app,'a');assert(sv_app_spells_choosing_book(app));
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    SDL_Event letter={.type=SDL_EVENT_KEY_DOWN};letter.key.key=SDLK_A;letter.key.scancode=SDL_SCANCODE_A;
+    if(!sv_native_map_input_event(map,&input,&letter))assert(sv_native_input(&input,app,&letter));
+    SDL_Event letter_text={.type=SDL_EVENT_TEXT_INPUT};letter_text.text.text="a";
+    if(!sv_native_map_input_event(map,&input,&letter_text))assert(sv_native_input(&input,app,&letter_text));
+    /* Initial pane letters preserve the C021 keyboard selection. */
+    bool letter_selected=sv_app_spells_view(app)->stage==SV_SPELL_LIST&&sv_app_spells_view(app)->book_slot==0;
+    assert(letter_selected);empty(app); /* Companion a must not cast spell a. */
+    assert(sv_native_map_spells_layout(map)->focus==1); /* LIST, before the next frame. */
+    if(!sv_native_map_input_event(map,&input,&letter))assert(sv_native_input(&input,app,&letter));
+    if(!sv_native_map_input_event(map,&input,&letter_text))assert(sv_native_input(&input,app,&letter_text));
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_DIRECTION);empty(app);
+    key(app,27);key(app,'m');key(app,'a');
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    /* Mouse source choice has the same immediate spell-hotkey handoff. */
+    const SvNativeSpells *source_layout=sv_native_map_spells_layout(map);SDL_FRect source_row={0};
+    for(size_t i=0;i<source_layout->control_count;++i)
+        if(source_layout->controls[i].id==301&&source_layout->controls[i].enabled)source_row=source_layout->controls[i].bounds;
+    assert(source_row.w>0);float density=SDL_GetWindowPixelDensity(window);
+    SDL_Event book_click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};book_click.button.button=SDL_BUTTON_LEFT;
+    book_click.button.x=(source_row.x+source_row.w/2)/density;book_click.button.y=(source_row.y+source_row.h/2)/density;
+    assert(sv_native_map_input_event(map,&input,&book_click));
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_LIST&&sv_app_spells_view(app)->book_slot==5);
+    assert(sv_native_map_spells_layout(map)->focus==1); /* Mouse handoff needs no redraw. */
+    if(!sv_native_map_input_event(map,&input,&letter))assert(sv_native_input(&input,app,&letter));
+    if(!sv_native_map_input_event(map,&input,&letter_text))assert(sv_native_input(&input,app,&letter_text));
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_DIRECTION);empty(app);
+    key(app,27);key(app,'m');key(app,'a');key(app,'f');
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    SDL_Event right={.type=SDL_EVENT_KEY_DOWN};right.key.key=SDLK_RIGHT;right.key.scancode=SDL_SCANCODE_RIGHT;
+    assert(sv_native_map_input_event(map,&input,&right));
+    int before=sv_app_spells_view(app)->selected;
+    SDL_Event down=right;down.key.key=SDLK_DOWN;down.key.scancode=SDL_SCANCODE_DOWN;
+    assert(sv_native_map_input_event(map,&input,&down));
+    bool right_keeps_list=sv_app_spells_view(app)->selected==before+1;
+    /* Fresh lists must also accept keypad arrows without a redraw in between. */
+    SDL_Event pad=down;pad.key.key=SDLK_KP_2;pad.key.scancode=SDL_SCANCODE_KP_2;pad.key.repeat=true;
+    if(!sv_native_map_input_event(map,&input,&pad))assert(sv_native_input(&input,app,&pad));
+    bool pad_moved=sv_app_spells_view(app)->selected==before+2;
+    assert(right_keeps_list&&pad_moved);
+    SDL_Event companion={.type=SDL_EVENT_TEXT_INPUT};companion.text.text="2";
+    assert(sv_native_map_input_event(map,&input,&companion));
+    assert(sv_app_spells_view(app)->selected==2);
+    /* Hold reaches both edges without wrap; release and a frame do not
+     * synthesize another step. NumLock companion digits never select rows. */
+    for(int i=0;i<5;++i)assert(sv_native_map_input_event(map,&input,&pad));
+    assert(sv_app_spells_view(app)->selected==2);
+    SDL_Event release=pad;release.type=SDL_EVENT_KEY_UP;
+    (void)sv_native_map_input_event(map,&input,&release);
+    (void)sv_native_map_tick(map,10);assert(sv_app_spells_view(app)->selected==2);
+    pad.key.key=SDLK_KP_8;pad.key.scancode=SDL_SCANCODE_KP_8;
+    for(int i=0;i<5;++i)assert(sv_native_map_input_event(map,&input,&pad));
+    assert(sv_app_spells_view(app)->selected==0);
+    companion.text.text="8";assert(sv_native_map_input_event(map,&input,&companion));
+    pad.key.key=SDLK_KP_4;pad.key.scancode=SDL_SCANCODE_KP_4;
+    assert(sv_native_map_input_event(map,&input,&pad));
+    companion.text.text="4";assert(sv_native_map_input_event(map,&input,&companion));
+    assert(sv_native_map_spells_layout(map)->focus==12); /* BOOKS */
+    /* Source letters address real slots, including a non-consecutive pack
+     * slot and C021's '/' equipment source prefix. They never cast spells. */
+    const SDL_Keycode book_keys[]={SDLK_A,SDLK_SLASH,SDLK_A,SDLK_SLASH,SDLK_F};
+    const SDL_Scancode book_scans[]={SDL_SCANCODE_A,SDL_SCANCODE_SLASH,SDL_SCANCODE_A,SDL_SCANCODE_SLASH,SDL_SCANCODE_F};
+    const char *book_text[]={"a","/","a","/","f"};
+    const int expected_books[]={0,0,SV_ITEM_EQUIPMENT,SV_ITEM_EQUIPMENT,5};
+    for(size_t i=0;i<SDL_arraysize(book_keys);++i){
+        letter.key.key=book_keys[i];letter.key.scancode=book_scans[i];
+        assert(sv_native_map_input_event(map,&input,&letter));
+        letter_text.text.text=book_text[i];assert(sv_native_map_input_event(map,&input,&letter_text));
+        assert(sv_app_spells_view(app)->stage==SV_SPELL_LIST&&sv_app_spells_view(app)->book_slot==expected_books[i]);empty(app);
+        if(i==0||i==2||i==4){
+            assert(sv_native_map_spells_layout(map)->focus==1);
+            if(i+1<SDL_arraysize(book_keys)){
+                assert(sv_native_map_input_event(map,&input,&pad));
+                companion.text.text="4";assert(sv_native_map_input_event(map,&input,&companion));
+                assert(sv_native_map_spells_layout(map)->focus==12);
+            }
+        }
+    }
+    pad.key.key=SDLK_KP_6;pad.key.scancode=SDL_SCANCODE_KP_6;
+    assert(sv_native_map_input_event(map,&input,&pad));
+    assert(sv_native_map_input_event(map,&input,&pad)); /* Right edge remains LIST. */
+    companion.text.text="6";assert(sv_native_map_input_event(map,&input,&companion));
+    assert(sv_native_map_spells_layout(map)->focus==1); /* LIST */
+    pad.key.key=SDLK_KP_2;pad.key.scancode=SDL_SCANCODE_KP_2;
+    assert(sv_native_map_input_event(map,&input,&pad));
+    assert(sv_native_map_input_event(map,&input,&pad));
+    companion.text.text="2";assert(sv_native_map_input_event(map,&input,&companion));
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    const SvNativeSpells *layout=sv_native_map_spells_layout(map);SDL_FRect cast={0};
+    for(size_t i=0;i<layout->control_count;++i)if(layout->controls[i].id==4&&layout->controls[i].enabled)cast=layout->controls[i].bounds;
+    assert(cast.w>0);
+    SDL_Event click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};click.button.button=SDL_BUTTON_LEFT;
+    click.button.x=(cast.x+cast.w/2)/density;click.button.y=(cast.y+cast.h/2)/density;
+    /* A new interaction with identical rows still rejects an old frame. */
+    uint64_t presented_sequence=layout->sequence;
+    key(app,27);key(app,'m');key(app,'a');key(app,'f');
+    assert(sv_app_spells_move(app,generation(app),2)==SV_OK);
+    assert(sv_app_spells_view(app)->sequence!=presented_sequence);
+    assert(sv_native_map_input_event(map,&input,&click));
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_LIST);empty(app);
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    /* A player update between presentation and a button gesture does not
+     * change the selected spell or geometry. CAST still submits that choice. */
+    const unsigned char stun[]={45,0,1};feed(app,stun,sizeof(stun));
+    assert(sv_native_map_input_event(map,&input,&click));
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_DIRECTION);empty(app);
+    SDL_Event direction={.type=SDL_EVENT_KEY_DOWN};direction.key.key=SDLK_6;direction.key.scancode=SDL_SCANCODE_6;
+    if(!sv_native_map_input_event(map,&input,&direction))assert(sv_native_input(&input,app,&direction));
+    unsigned char bytes[64],expected[]={155,11,0,5,0,2,6,255,255,0,0};
+    assert(output(app,bytes,sizeof(bytes))==sizeof(expected)&&!memcmp(bytes,expected,sizeof(expected)));
+    companion.text.text="6";assert(sv_native_map_input_event(map,&input,&companion));
+    click.type=SDL_EVENT_MOUSE_BUTTON_UP;(void)sv_native_map_input_event(map,&input,&click);
+    assert(sv_native_map_draw(map,sv_app_view(app)));(void)sv_native_map_tick(map,11);empty(app);
+    /* A real gameplay keypad gesture still uses its movement binding. */
+    pad.key.key=SDLK_KP_6;pad.key.scancode=SDL_SCANCODE_KP_6;pad.key.repeat=false;
+    if(!sv_native_map_input_event(map,&input,&pad))assert(sv_native_input(&input,app,&pad));
+    expect(app,70,6);
+    companion.text.text="6";assert(sv_native_map_input_event(map,&input,&companion));empty(app);
+    /* Inventory's contextual action list shares the same menu arrows, keeps
+     * both boundaries, and Enter uses the current validated action. */
+    SDL_Event inventory={.type=SDL_EVENT_TEXT_INPUT};inventory.text.text="i";
+    assert(sv_native_map_input_event(map,&input,&inventory));
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    const SvItemLists *lists=sv_native_map_item_lists(map);
+    assert(lists->row_count>0);
+    SDL_FRect item_row=lists->rows[0].bounds;
+    click.type=SDL_EVENT_MOUSE_BUTTON_DOWN;click.button.clicks=1;
+    click.button.x=(item_row.x+item_row.w/2)/density;click.button.y=(item_row.y+item_row.h/2)/density;
+    assert(sv_native_map_input_event(map,&input,&click));
+    assert(sv_native_map_draw(map,sv_app_view(app)));assert(lists->menu.open&&lists->menu.count>1);
+    pad.key.mod=SDL_KMOD_NUM;pad.key.key=SDLK_KP_2;pad.key.scancode=SDL_SCANCODE_KP_2;
+    assert(sv_native_map_input_event(map,&input,&pad));assert(lists->menu.selected==1);
+    companion.text.text="2";assert(sv_native_map_input_event(map,&input,&companion));
+    assert(lists->menu.open&&lists->menu.selected==1);empty(app);
+    pad.key.repeat=true;
+    for(int i=0;i<32;++i)assert(sv_native_map_input_event(map,&input,&pad));
+    assert(lists->menu.selected==lists->menu.count-1);
+    pad.key.key=SDLK_KP_8;pad.key.scancode=SDL_SCANCODE_KP_8;
+    for(int i=0;i<32;++i)assert(sv_native_map_input_event(map,&input,&pad));
+    assert(lists->menu.selected==0);
+    SDL_Event enter={.type=SDL_EVENT_KEY_DOWN};enter.key.key=SDLK_RETURN;enter.key.scancode=SDL_SCANCODE_RETURN;
+    assert(sv_native_map_input_event(map,&input,&enter));
+    assert(!lists->menu.open&&sv_app_spells_view(app)->flow==SV_SPELL_FLOW_BROWSE&&
+        sv_app_spells_view(app)->stage==SV_SPELL_LIST);empty(app);
+    key(app,27);
+    SDL_Event escape={.type=SDL_EVENT_KEY_DOWN};escape.key.key=SDLK_ESCAPE;escape.key.scancode=SDL_SCANCODE_ESCAPE;
+    assert(sv_native_map_input_event(map,&input,&escape));
+    key(app,'m');key(app,'a');key(app,'a');
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    layout=sv_native_map_spells_layout(map);SDL_FRect search={0};
+    SDL_FRect search_panel=layout->panel,search_list=layout->list,search_books=layout->books;
+    for(size_t i=0;i<layout->control_count;++i){
+        /* NAME is the reserved top strip, never a bottom FIND button. */
+        if(layout->controls[i].id==10&&layout->controls[i].enabled)search=layout->controls[i].bounds;
+        assert(layout->controls[i].id!=5); /* No school Describe button. */
+    }
+    assert(search.w>0&&search.x==layout->editor.x&&search.y==layout->editor.y&&
+        search.w==layout->editor.w&&search.h==layout->editor.h&&search.y+search.h<=layout->list.y&&
+        search.y+search.h<=layout->action_bar.y);
+    click.type=SDL_EVENT_MOUSE_BUTTON_DOWN;click.button.clicks=1;
+    click.button.x=(search.x+search.w/2)/density;click.button.y=(search.y+search.h/2)/density;
+    assert(sv_native_map_input_event(map,&input,&click));
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_TEXT&&sv_app_spells_view(app)->searching_name);
+    assert(sv_native_map_draw(map,sv_app_view(app)));layout=sv_native_map_spells_layout(map);
+    assert(!memcmp(&search_panel,&layout->panel,sizeof(search_panel))&&
+        !memcmp(&search_list,&layout->list,sizeof(search_list))&&!memcmp(&search_books,&layout->books,sizeof(search_books)));
+    pad.key.key=SDLK_KP_2;pad.key.scancode=SDL_SCANCODE_KP_2;pad.key.repeat=false;
+    if(!sv_native_map_input_event(map,&input,&pad))assert(sv_native_input(&input,app,&pad));
+    companion.text.text="2";
+    if(!sv_native_map_input_event(map,&input,&companion))assert(sv_native_input(&input,app,&companion));
+    assert(!strcmp(sv_app_spells_view(app)->text,"2"));empty(app);
+    key(app,27);key(app,'m');key(app,'a');key(app,'@');
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_TEXT&&sv_app_spells_view(app)->searching_name);empty(app);
+    key(app,27);
+    /* Finish the current School owner and its restored Abilities parent
+     * before opening a different interaction through the public app API. */
+    if(sv_app_spells_view(app)->stage!=SV_SPELL_CLOSED)
+        assert(sv_app_spells_key(app,generation(app),27)==SV_OK);
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_CLOSED);
+    if(sv_app_skills_view(app)->surface!=SV_SKILLS_CLOSED)
+        assert(sv_app_skills_key(app,generation(app),27)==SV_OK);
+    assert(sv_app_view(app).context==SV_CONTEXT_GAME);empty(app);
+    /* The actual Great-wyrm player powers remain two stable columns. The
+     * native menu adapter clamps each edge, and release stops navigation. */
+    c023_seed(app,10,-1,3,"Mimicry","Mimic powers");
+    unsigned char mimic_metadata[128]={154};c023_u16(mimic_metadata+1,10);c023_u16(mimic_metadata+3,-1);
+    c023_u16(mimic_metadata+5,10);c023_u16(mimic_metadata+7,3);c023_u32(mimic_metadata+9,0x08000000U);
+    const char mimic_strings[]="Mimicry\0\0Mimic powers\0";memcpy(mimic_metadata+14,mimic_strings,sizeof(mimic_strings)-1);
+    feed(app,mimic_metadata,14+sizeof(mimic_strings)-1);
+    const unsigned char powers[]={139,0x3f,0xff,0xff,0,0,0,0,0,0,0,0,0,0,0,0,0};feed(app,powers,sizeof(powers));
+    assert(sv_app_skills_open(app,generation(app),true)==SV_OK&&sv_app_skills_choose(app,generation(app),10)==SV_OK);
+    assert(sv_app_spells_view(app)->row_count==26);
+    assert(sv_app_spells_move(app,generation(app),4)==SV_OK);
+    assert(sv_native_map_draw(map,sv_app_view(app)));layout=sv_native_map_spells_layout(map);
+    assert(layout->power_columns==2&&layout->power_rows==11);
+    pad.key.key=SDLK_KP_6;pad.key.scancode=SDL_SCANCODE_KP_6;pad.key.repeat=false;
+    assert(sv_native_map_input_event(map,&input,&pad));assert(sv_app_spells_view(app)->selected==15);
+    pad.key.repeat=true;for(int i=0;i<5;++i)assert(sv_native_map_input_event(map,&input,&pad));
+    assert(sv_app_spells_view(app)->selected==15);
+    companion.text.text="6";assert(sv_native_map_input_event(map,&input,&companion));
+    pad.key.key=SDLK_KP_2;pad.key.scancode=SDL_SCANCODE_KP_2;
+    for(int i=0;i<20;++i)assert(sv_native_map_input_event(map,&input,&pad));
+    assert(sv_app_spells_view(app)->selected==25);
+    companion.text.text="2";assert(sv_native_map_input_event(map,&input,&companion));
+    release=pad;release.type=SDL_EVENT_KEY_UP;(void)sv_native_map_input_event(map,&input,&release);
+    (void)sv_native_map_tick(map,12);assert(sv_app_spells_view(app)->selected==25);empty(app);
+    pad.key.key=SDLK_KP_4;pad.key.scancode=SDL_SCANCODE_KP_4;
+    for(int i=0;i<5;++i)assert(sv_native_map_input_event(map,&input,&pad));
+    assert(sv_app_spells_view(app)->selected==14);
+    companion.text.text="4";assert(sv_native_map_input_event(map,&input,&companion));
+    assert(sv_app_spells_move(app,generation(app),-14)==SV_OK&&sv_native_map_draw(map,sv_app_view(app)));
+    pad.key.key=SDLK_KP_8;pad.key.scancode=SDL_SCANCODE_KP_8;
+    for(int i=0;i<5;++i)assert(sv_native_map_input_event(map,&input,&pad));
+    assert(sv_app_spells_view(app)->selected==0);
+    companion.text.text="8";assert(sv_native_map_input_event(map,&input,&companion));empty(app);
+    /* Three powers use one column. Down from the right form action must
+     * enter its first power, rather than its last one. */
+    const unsigned char few_powers[]={139,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0};feed(app,few_powers,sizeof(few_powers));
+    assert(sv_app_spells_view(app)->row_count==7);
+    assert(sv_app_spells_move(app,generation(app),3-sv_app_spells_view(app)->selected)==SV_OK);
+    assert(sv_native_map_draw(map,sv_app_view(app))&&sv_native_map_spells_layout(map)->power_columns==1);
+    pad.key.key=SDLK_KP_2;pad.key.scancode=SDL_SCANCODE_KP_2;pad.key.repeat=false;
+    assert(sv_native_map_input_event(map,&input,&pad));assert(sv_app_spells_view(app)->selected==4);
+    companion.text.text="2";assert(sv_native_map_input_event(map,&input,&companion));empty(app);
+    /* Right commits only the first rune. Repeats and its NumLock text cannot
+     * select the second rune or emit a command; Left returns to rune one. */
+    assert(sv_app_spells_key(app,generation(app),27)==SV_OK);
+    if(sv_app_skills_view(app)->surface!=SV_SKILLS_CLOSED)
+        assert(sv_app_skills_key(app,generation(app),27)==SV_OK);
+    c023_seed(app,10,-1,12,"Runecraft","Draw a rune");
+    unsigned char rune_metadata[128]={154};c023_u16(rune_metadata+1,10);c023_u16(rune_metadata+3,-1);
+    c023_u16(rune_metadata+5,10);c023_u16(rune_metadata+7,12);c023_u32(rune_metadata+9,0x08000000U);
+    const char rune_strings[]="Runecraft\0\0Draw a rune\0";memcpy(rune_metadata+14,rune_strings,sizeof(rune_strings)-1);
+    feed(app,rune_metadata,14+sizeof(rune_strings)-1);
+    assert(sv_app_skills_open(app,generation(app),true)==SV_OK&&sv_app_skills_choose(app,generation(app),10)==SV_OK);
+    assert(sv_app_spells_view(app)->flow==SV_SPELL_FLOW_RUNE&&sv_app_spells_view(app)->step==0);
+    assert(sv_app_spells_move(app,generation(app),3)==SV_OK);
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    SDL_Event rune_right={.type=SDL_EVENT_KEY_DOWN};rune_right.key.key=SDLK_RIGHT;rune_right.key.scancode=SDL_SCANCODE_RIGHT;
+    rune_right.key.repeat=true;assert(sv_native_map_input_event(map,&input,&rune_right));
+    assert(sv_app_spells_view(app)->step==0);empty(app);
+    rune_right.key.repeat=false;
+    assert(sv_native_map_input_event(map,&input,&rune_right));
+    assert(sv_app_spells_view(app)->step==1&&sv_app_spells_view(app)->rune.selected_runes[0]==3);empty(app);
+    rune_right.key.repeat=true;
+    for(int i=0;i<5;++i)assert(sv_native_map_input_event(map,&input,&rune_right));
+    assert(sv_app_spells_view(app)->step==1);empty(app);
+    SDL_Event rune_left=rune_right;rune_left.key.repeat=false;rune_left.key.key=SDLK_KP_4;rune_left.key.scancode=SDL_SCANCODE_KP_4;
+    assert(sv_native_map_input_event(map,&input,&rune_left));
+    assert(sv_app_spells_view(app)->step==0);
+    companion.text.text="4";assert(sv_native_map_input_event(map,&input,&companion));
+    assert(sv_app_spells_move(app,generation(app),3)==SV_OK);
+    rune_right.key.repeat=false;rune_right.key.key=SDLK_KP_6;rune_right.key.scancode=SDL_SCANCODE_KP_6;
+    assert(sv_native_map_input_event(map,&input,&rune_right));
+    assert(sv_app_spells_view(app)->step==1&&sv_app_spells_view(app)->rune.selected_runes[0]==3);
+    companion.text.text="6";assert(sv_native_map_input_event(map,&input,&companion));
+    rune_right.key.repeat=true;
+    for(int i=0;i<5;++i)assert(sv_native_map_input_event(map,&input,&rune_right));
+    rune_right.type=SDL_EVENT_KEY_UP;(void)sv_native_map_input_event(map,&input,&rune_right);
+    (void)sv_native_map_tick(map,30);
+    assert(sv_app_spells_view(app)->step==1);empty(app);
+    sv_native_map_destroy(map);sv_settings_config_dispose(&config);assert(sv_app_destroy(app)==SV_OK);sv_lua_destroy(lua);
+    sv_font_close(font);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();
+    puts("C024 school CAST/navigation input: PASS");
+}
 int main(void)
 {
+    c024_school_input_feedback();
+    c024_ability_paired_text();
+    c024_direction_mouse();
     c023_native_skill_repeat();
     c023_skill_wire_edges();
     c023_unavailable_filter();

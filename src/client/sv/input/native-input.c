@@ -1,5 +1,6 @@
 #include "input/native-input.h"
 #include "input/key-encoding.h"
+#include "input/menu-key.h"
 static bool modifier(SDL_Scancode code)
 {
     return code == SDL_SCANCODE_LCTRL || code == SDL_SCANCODE_RCTRL ||
@@ -88,6 +89,16 @@ bool sv_native_document_press(SvAppView view, const SDL_Event *event)
         event->type == SDL_EVENT_MOUSE_BUTTON_DOWN) && !view.paused && !view.request.pending &&
         sv_document_dismiss_on_press(view.document);
 }
+bool sv_native_input_consume_companion(SvNativeInput *input,const SDL_Event *event)
+{
+    if(!input||!event||event->type!=SDL_EVENT_TEXT_INPUT)return false;
+    unsigned char paired=input->paired_keypad_text;
+    input->paired_keypad_text=0;
+    if(!paired||event->text.windowID!=input->paired_window||!event->text.text||
+       (unsigned char)event->text.text[0]!=paired||event->text.text[1])return false;
+    input->repeated_text=false;input->last_result=SV_WAITING;
+    return true;
+}
 bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
 {
     SvAppView view = sv_app_view(app);
@@ -101,6 +112,11 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         view.skills.surface!=SV_SKILLS_CLOSED&&!view.message_input.active;
     bool skills_edit=skills_active&&view.skills.prompt!=SV_SKILLS_PROMPT_NONE;
     bool skills_repeat=skills_active&&!skills_edit;
+    bool spells_active=view.spells&&view.spells->stage!=SV_SPELL_CLOSED&&
+        !view.request.pending&&!document_active&&!item_active&&!view.direction.sequence&&
+        !view.temporary.store_open&&!view.temporary.sell_pending;
+    bool spells_edit=spells_active&&view.spells->stage==SV_SPELL_TEXT;
+    bool spells_repeat=spells_active&&view.spells->stage==SV_SPELL_LIST;
     bool message_edit=view.message_input.active&&!view.request.pending&&!document_active&&
         !view.temporary.store_open&&!view.temporary.sell_pending;
     input->last_result = SV_WAITING;
@@ -158,11 +174,9 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         return true;
     }
     if (event->type == SDL_EVENT_TEXT_INPUT) {
-        unsigned char paired=input->paired_keypad_text;
         bool repeated=input->repeated_text;
-        input->paired_keypad_text=0;input->repeated_text=false;
-        if(paired&&event->text.windowID==input->paired_window&&event->text.text&&
-           (unsigned char)event->text.text[0]==paired&&!event->text.text[1])return true;
+        if(sv_native_input_consume_companion(input,event))return true;
+        input->repeated_text=false;
         if(repeated&&view.direction.active)return true;
         if(view.request.pending&&sv_server_request_editable(view.request.kind)) {
             input->last_result=sv_app_request_text(app,view.generation,view.request.sequence,event->text.text);
@@ -184,6 +198,13 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
             if(!repeated&&text&&text[0]>=32&&text[0]<127&&text[0]!='`'&&!text[1])
                 physical_input(input,app,view,text,1,false);
             else input->last_result=sv_app_skills_text(app,view.generation,event->text.text);
+            return true;
+        }
+        if(spells_edit) {
+            const unsigned char *text=(const unsigned char *)event->text.text;
+            if(!repeated&&text&&text[0]>=32&&text[0]<127&&text[0]!='`'&&!text[1])
+                physical_input(input,app,view,text,1,false);
+            else input->last_result=sv_app_spells_text(app,view.generation,event->text.text);
             return true;
         }
         if(message_edit) {
@@ -214,9 +235,10 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     bool map_active=view.context==SV_CONTEXT_OVERVIEW||view.context==SV_CONTEXT_LOCATE||
         view.target_interaction.active;
     bool command_active=(document_active&&!document_edit)||
-        (!document_active&&(map_active||view.direction.active||(skills_active&&!skills_edit)));
+        (!document_active&&(map_active||view.direction.active||(skills_active&&!skills_edit)||
+          (spells_active&&!spells_edit)));
     bool game=view.context==SV_CONTEXT_GAME;
-    if(repeat&&!skills_edit&&!item_edit&&!item_active&&((!map_active&&!game&&!skills_repeat)||view.request.pending||view.quantity_active||view.quantity_completed||
+    if(repeat&&!skills_edit&&!spells_edit&&!item_edit&&!item_active&&((!map_active&&!game&&!skills_repeat&&!spells_repeat)||view.request.pending||view.quantity_active||view.quantity_completed||
        view.temporary.store_open||view.temporary.document_open||view.temporary.sell_pending))return true;
     SDL_Scancode scancode = event->key.scancode;
 #ifdef SDL3_STICKY_KEYS
@@ -232,6 +254,9 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     SvPhysicalKey physical;
     /* The shared encoder continues rejecting repeat for all other callers. */
     SDL_KeyboardEvent key_event=event->key;key_event.repeat=false;
+    bool menu_navigation=(item_active&&view.item_selector.phase==SV_ITEM_SELECT_PICK)||
+        skills_repeat||(spells_active&&(view.spells->stage==SV_SPELL_LIST||view.spells->stage==SV_SPELL_CONFIRM));
+    if(menu_navigation)key_event.key=sv_menu_key(key_event.key);
     /* Map and direction commands use key events without the system editor.
      * SDL keycodes are unshifted; preserve the layout's Shift/Caps result. */
     if(command_active && key_event.key>=32 && key_event.key<=255 &&
@@ -242,7 +267,11 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     }
     if (!sv_physical_key(&key_event, input->latch, &physical)) return true;
     input->latch = 0;
-    if((view.request.pending&&sv_server_request_editable(view.request.kind))||document_edit||item_edit||message_edit||skills_edit) {
+    if(menu_navigation&&sv_menu_keypad_text(scancode)){
+        input->paired_keypad_text=sv_menu_keypad_text(scancode);
+        input->paired_window=event->key.windowID;
+    }
+    if((view.request.pending&&sv_server_request_editable(view.request.kind))||document_edit||item_edit||message_edit||skills_edit||spells_edit) {
         SvEditKey edit;bool control=(physical.modifiers&SDL_KMOD_CTRL)!=0;
         /* askfor_aux uses Ctrl+L for clipboard input; Ctrl+V remains its
          * legacy Home binding. Paste is bulk editor content, so a literal
@@ -252,6 +281,7 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
             input->last_result=!clipboard?SV_INVALID:document_edit?
                 sv_app_document_text(app,view.generation,view.temporary.document_sequence,clipboard,true):
                 skills_edit?sv_app_skills_text(app,view.generation,clipboard):
+                spells_edit?sv_app_spells_text(app,view.generation,clipboard):
                 item_edit?sv_app_item_selector_text(app,view.generation,clipboard):
                 message_edit?sv_app_message_text(app,view.generation,clipboard):
                     sv_app_request_paste(app,view.generation,view.request.sequence,clipboard);
@@ -274,6 +304,7 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         input->last_result=document_edit?
             sv_app_document_edit(app,view.generation,view.temporary.document_sequence,edit):
             skills_edit?sv_app_skills_edit(app,view.generation,edit):
+            spells_edit?sv_app_spells_edit(app,view.generation,edit):
             item_edit?sv_app_item_selector_edit(app,view.generation,edit):
             message_edit?sv_app_message_edit(app,view.generation,edit):
                 sv_app_request_edit(app,view.generation,view.request.sequence,edit);

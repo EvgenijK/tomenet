@@ -4,6 +4,56 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Defaults from the object kinds. Inventory packets identify the type
+ * and subtype, but carry no map glyph or graphics preference. */
+char sv_item_ascii_symbol(const SvItem *item)
+{
+    if (!item || !item->available || !item->tval) return ' ';
+    switch (item->tval) {
+    case TV_POTION: case TV_POTION2: case TV_FLASK: case TV_BOTTLE: return '!';
+    case TV_SCROLL: case TV_PARCHMENT: return '?';
+    case TV_BOOK: return item->sval >= 19 && item->sval <= 21 ? '*' : '?';
+    case TV_WAND: case TV_ROD: case TV_ROD_MAIN: return '-';
+    case TV_STAFF: return '_';
+    case TV_SHOT: case TV_ARROW: case TV_BOLT: case TV_BOOMERANG: return '{';
+    case TV_BOW: return '}';
+    case TV_SWORD: return '|';
+    case TV_AXE: case TV_POLEARM: return '/';
+    case TV_BLUNT: case TV_DIGGING: case TV_MSTAFF: return '\\';
+    case TV_RING: return '=';
+    case TV_AMULET: return '"';
+    case TV_CLOAK: case TV_SOFT_ARMOR: return '(';
+    case TV_HARD_ARMOR: case TV_DRAG_ARMOR: return '[';
+    case TV_SHIELD: return ')';
+    case TV_HELM: case TV_CROWN: case TV_GLOVES: case TV_BOOTS: return ']';
+    case TV_TOOL:
+#ifdef ENABLE_DEMOLITIONIST
+        if (item->sval == SV_TOOL_GRINDER) return '~';
+#endif
+        return item->sval == SV_TOOL_FLINT ? '~' : '`';
+    case TV_TRAPKIT: case TV_KEY: return '`';
+    case TV_FOOD: return item->sval == SV_FOOD_EAR_OF_CORN ? '`' : ',';
+    case TV_GOLD: return '$';
+    case TV_RUNE: return '&';
+    case TV_JUNK: return item->sval == SV_ENERGY_CELL || item->sval == SV_GLASS_SHARD ? '*' : '~';
+    case TV_SKELETON: return item->sval == SV_BROKEN_SKULL ? '\'' :
+        item->sval == 3 ? '%' : item->sval == 4 ? '-' : '~';
+    case TV_GOLEM: return item->sval >= SV_GOLEM_ATTACK ? '?' : '*';
+    case TV_SPECIAL: return item->sval >= 10 ? '&' : '*';
+#ifdef ENABLE_DEMOLITIONIST
+    case TV_CHARGE: return '%';
+    case TV_CHEMICAL: return item->sval == SV_WOOD_CHIPS ? '~' : item->sval == SV_MIXTURE ? '&' : '*';
+#endif
+    case TV_GAME: {
+        static const char glyphs[] = "****-+*#?|-+*#?|*&&";
+        return item->sval <= SV_BLACK_DAME ? glyphs[item->sval] : '*';
+    }
+    case TV_PSEUDO_OBJ: return '*';
+    default: return '~';
+    }
+}
+
+
 typedef struct {
     int slot;
     uint64_t revision;
