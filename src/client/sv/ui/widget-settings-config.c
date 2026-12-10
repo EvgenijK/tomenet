@@ -478,69 +478,9 @@ static float item_percent(Diagnostic *d, json_t *object, const char *section,
     return (float)(percent / 100);
 }
 
-static SDL_FRect item_slot_part(Diagnostic *d, json_t *object, const char *section, const char *key)
-{
-    SDL_FRect rect = bounds(d, object, section, key);
-    if (rect.x + rect.w > 100 || rect.y + rect.h > 100)
-        issue(d, "%s.%s: rectangle must fit within 100 percent", section, key);
-    return (SDL_FRect){rect.x/100, rect.y/100, rect.w/100, rect.h/100};
-}
-
-static void equipment_figure_config(Diagnostic *d, json_t *figure, json_t *palette,
-    json_t *styles, SvEquipmentFigureUi *out)
-{
-    const char *section = "itemSurfaces.list.equipmentFigure";
-    const char *positions_path = "itemSurfaces.list.equipmentFigure.slotPositions";
-    static const char *const slots[] = {
-        "weapon", "offHand", "shooter", "leftRing", "rightRing", "amulet", "light",
-        "body", "cloak", "head", "gloves", "boots", "quiver", "tool"
-    };
-    _Static_assert(SDL_arraysize(slots) == SV_ITEM_TOTAL - SV_ITEM_EQUIPMENT, "equipment slot count");
-    const Metric dimensions[] = {
-        {"silhouetteScaleLimit", &out->silhouette_scale_limit, 1, 128},
-        {"slotSizeLimit", &out->slot_size_limit, 1, 128},
-        {"shortcutSize", &out->shortcut_size, 1, 64}
-    };
-    metrics(d, figure, section, dimensions, SDL_arraysize(dimensions));
-    out->silhouette_center = item_percent(d, figure, section, "silhouetteCenterPercent", 0, 100);
-    out->width_ratio = item_percent(d, figure, section, "slotWidthPercent", 1, 100);
-    out->icon = item_slot_part(d, figure, section, "iconPercent");
-    out->shortcut = item_slot_part(d, figure, section, "shortcutPercent");
-    json_t *positions = json_object_get(figure, "slotPositions");
-    if (json_object_size(positions) != SDL_arraysize(slots))
-        issue(d, "%s: expected all equipment slot IDs", positions_path);
-    for (size_t i = 0; d->ok && i < SDL_arraysize(slots); ++i) {
-        json_t *point = json_object_get(positions, slots[i]);
-        json_t *x = json_array_get(point, 0), *y = json_array_get(point, 1);
-        json_int_t cx = json_integer_value(x), cy = json_integer_value(y);
-        if (json_array_size(point) != 2 || !json_is_integer(x) || !json_is_integer(y) ||
-            cx <= 0 || cx >= 100 || cy <= 0 || cy >= 100) {
-            issue(d, "%s.%s: expected [x, y] in 1..99 percent", positions_path, slots[i]);
-            break;
-        }
-        for (size_t other = 0; other < i; ++other)
-            if (out->positions[other].x == cx && out->positions[other].y == cy)
-                issue(d, "%s.%s: slots cannot share a center", positions_path, slots[i]);
-        out->positions[i] = (SDL_FPoint){(float)cx, (float)cy};
-    }
-    if (!d->ok) return;
-    json_t *item_color = json_object_get(figure, "useItemColor");
-    if (!json_is_boolean(item_color)) issue(d, "%s.useItemColor: expected a boolean", section);
-    out->use_item_color = json_is_true(item_color);
-    out->panel = paint(d, palette, styles, style_reference(d, figure, section, "panelStyle", styles));
-    out->slot = style(d, palette, styles, style_reference(d, figure, section, "slotStyle", styles));
-    out->torso = paint_colour(d, palette, figure, section, "torso");
-    out->head = paint_colour(d, palette, figure, section, "head");
-}
-
 static void item_list_details(Diagnostic *d, json_t *list, json_t *palette,
-    json_t *styles, SvItemListUi *out, const SvItemListUi *defaults)
+    SvItemListUi *out, const SvItemListUi *defaults)
 {
-    json_t *figure = json_object_get(list, "equipmentFigure");
-    if (!figure && defaults) out->figure = defaults->figure;
-    else equipment_figure_config(d, figure, palette, styles, &out->figure);
-    if (!d->ok) return;
-
     json_t *inventory = json_object_get(list, "inventoryCount");
     if (!inventory && defaults) {
         out->inventory_count = defaults->inventory_count;
@@ -601,9 +541,7 @@ static void item_lists(Diagnostic *d, json_t *list, json_t *palette, json_t *sty
         {"extraValueColumn",&out->extra_value_column,1,160}, {"nameInset",&out->name_inset,0,64},
         {"iconSize",&out->icon_size,1,64}, {"keySize",&out->key_size,1,64}, {"nameSize",&out->name_size,1,64},
         {"valueSize",&out->value_size,1,64}, {"detailSize",&out->detail_size,1,64},
-        {"headerButtonSize",&out->header_button_size,1,64}, {"figureWidth",&out->figure_width,32,512},
-        {"figureGap",&out->figure_gap,0,128}, {"figureMinWidth",&out->figure_min_width,150,UI_METRIC_LIMIT},
-        {"figureMinHeight",&out->figure_min_height,24,UI_METRIC_LIMIT}, {"menuWidth",&out->menu_width,64,512},
+        {"headerButtonSize",&out->header_button_size,1,64}, {"menuWidth",&out->menu_width,64,512},
         {"menuRowHeight",&out->menu_row_height,8,128}, {"menuInset",&out->menu_inset,0,32},
         {"menuMargin",&out->menu_margin,0,64}, {"menuOffset",&out->menu_offset,0,64}
     };
@@ -615,7 +553,6 @@ static void item_lists(Diagnostic *d, json_t *list, json_t *palette, json_t *sty
     if (smallest < out->minimum_width || smallest <= 2*out->margin + columns ||
         smallest <= out->margin + 2*out->compact.header_height + out->title_gap ||
         out->standard.width <= out->margin + out->standard.header_height + out->title_gap ||
-        out->figure_min_width <= 2*out->margin + out->figure_width + out->figure_gap + columns ||
         out->menu_width <= 2*out->menu_inset + 14 || out->icon_size > out->icon_column) {
         issue(d, "%s: controls exceed the available area", section);
         return;
@@ -633,7 +570,7 @@ static void item_lists(Diagnostic *d, json_t *list, json_t *palette, json_t *sty
     out->body = style(d,palette,styles,style_reference(d,list,section,"bodyStyle",styles));
     out->footer = paint(d,palette,styles,style_reference(d,list,section,"footerStyle",styles));
     out->summary = paint(d,palette,styles,style_reference(d,list,section,"summaryStyle",styles));
-    if (d->ok) item_list_details(d, list, palette, styles, out, defaults);
+    if (d->ok) item_list_details(d, list, palette, out, defaults);
 }
 
 static void item_widget_counts(Diagnostic *d, json_t *counts, SvSidebarItemsUi *out,
@@ -1564,6 +1501,28 @@ static void hud_experience_meter(Diagnostic *d, json_t *object, json_t *palette,
     ui->normal = hud_enamel(d,object,palette,path,"normal");
     ui->near_level = hud_enamel(d,object,palette,path,"nearLevel");
     ui->drained = hud_enamel(d,object,palette,path,"drained");
+    json_t *hover=json_object_get(object,"hover");
+    const char *hover_path="hud.meters.experience.hover";
+    const Metric duration[]={{"duration",&ui->hover.duration,0,1000}};
+    metrics(d,hover,hover_path,duration,SDL_arraysize(duration));
+    ui->hover.scale=decimal_metric(d,hover,hover_path,"scale",1,1.25f);
+    ui->hover.glow_radius=decimal_metric(d,hover,hover_path,"glowRadius",0,24);
+    ui->hover.text_glow_radius=decimal_metric(d,hover,hover_path,"textGlowRadius",0,16);
+    ui->hover.inner_glow_radius=decimal_metric(d,hover,hover_path,"innerGlowRadius",0,16);
+    ui->hover.midpoint=decimal_metric(d,hover,hover_path,"backgroundMidpoint",0.01f,0.55f);
+    json_t *easing=json_object_get(hover,"easing");
+    if(json_array_size(easing)!=4)issue(d,"%s.easing: expected four bezier coordinates",hover_path);
+    for(size_t i=0;d->ok&&i<4;++i){json_t *v=json_array_get(easing,i);double number=json_number_value(v);
+        if(!json_is_number(v)||number<0||number>1)issue(d,"%s.easing: coordinates must be between 0 and 1",hover_path);
+        else ui->hover.easing[i]=(float)number;}
+    const struct {const char *key;SDL_Color *out;} hover_colours[]={
+        {"edge",&ui->hover.edge},{"inner",&ui->hover.inner},{"detail",&ui->hover.detail},
+        {"light",&ui->hover.light},{"middle",&ui->hover.middle},{"dark",&ui->hover.dark},
+        {"text",&ui->hover.text},{"glow",&ui->hover.glow},{"textGlow",&ui->hover.text_glow},
+        {"innerGlow",&ui->hover.inner_glow}
+    };
+    for(size_t i=0;d->ok&&i<SDL_arraysize(hover_colours);++i)
+        *hover_colours[i].out=paint_colour(d,palette,hover,hover_path,hover_colours[i].key);
 }
 
 static void hud_resource_meters(Diagnostic *d, json_t *object, json_t *palette, SvHudResourcesUi *ui,
@@ -1784,13 +1743,11 @@ static void hud_details(Diagnostic *d, json_t *object, json_t *palette, json_t *
     const SvHudGroupsUi *groups = &hud->groups;
     const Metric fields[] = {
         {"armourTop",&ui->armour_top,1,96}, {"armourOnlyTop",&ui->armour_only_top,0,96},
-        {"armourOnlyFrameInset",&ui->armour_only_frame_inset,0,64}, {"blowsReserve",&ui->blows_reserve,0,256}
+        {"armourOnlyFrameInset",&ui->armour_only_frame_inset,0,64}
     };
     metrics(d, object, path, fields, SDL_arraysize(fields));
     int width = hud->minimum_left_content - 2 * (SDL_max(hud->compact.inset,hud->regular.inset) +
         groups->content_inset);
-    if (ui->blows_reserve >= width)
-        issue(d, "%s.blowsReserve: must leave room for the value", path);
     int armour_height = SDL_min(groups->sanity-ui->armour_top,
         groups->armor_only-ui->armour_only_top-ui->armour_only_frame_inset);
     const struct { const char *key; SvHudDetailRowUi *row; int height; } rows[] = {
@@ -1804,6 +1761,18 @@ static void hud_details(Diagnostic *d, json_t *object, json_t *palette, json_t *
         hud_detail_row(d, json_object_get(object, rows[i].key), row_path, rows[i].row, rows[i].height, width);
     }
     ui->gold_text = paint_colour(d, palette, object, path, "goldText");
+    SvHudCombatBadgesUi *badges=&ui->combat_badges;
+    json_t *badge_object=json_object_get(object,"combatBadges");
+    const Metric badge_fields[]={
+        {"width",&badges->width,16,64}, {"height",&badges->height,12,48},
+        {"gap",&badges->gap,0,24}, {"valueGap",&badges->value_gap,0,48},
+        {"size",&badges->size,6,24}, {"labelSize",&badges->label_size,6,24}
+    };
+    metrics(d,badge_object,"hud.details.combatBadges",badge_fields,SDL_arraysize(badge_fields));
+    badges->style=style(d,palette,styles,style_reference(d,badge_object,"hud.details.combatBadges","style",styles));
+    if(badges->height>groups->blows||badges->size>badges->height||
+        2*badges->width+badges->gap+badges->value_gap>=width-ui->action.label_left)
+        issue(d,"hud.details.combatBadges: must fit inside the blows group");
     const Metric location[] = {
         {"size",&ui->location.size,1,48}, {"gap",&ui->location.gap,0,48}, {"markerGap",&ui->location.marker_gap,0,48}
     };

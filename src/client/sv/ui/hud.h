@@ -9,6 +9,7 @@
 #include "ui/sidebar-items.h"
 #include "ui/gameplay-dialogs-config.h"
 #include "ui/hud-config.h"
+#include "ui/message-text.h"
 #define SV_HUD_ROWS 96
 #define SV_HUD_ROW_TEXT 256
 typedef struct {
@@ -33,6 +34,12 @@ typedef struct {
     bool formatted;
     unsigned char colours[SV_HUD_ROW_TEXT];
 } SvHudRow;
+typedef struct {
+    char stance[3], hand[3];
+    SDL_Color stance_colour, hand_colour;
+    SvMessageText remaining;
+} SvHudCombatStatus;
+SvHudCombatStatus sv_hud_combat_status(const SvHud *);
 typedef enum {
     SV_HUD_CONDITION_FOOD, SV_HUD_CONDITION_VISION, SV_HUD_CONDITION_CONFUSION,
     SV_HUD_CONDITION_FEAR, SV_HUD_CONDITION_POISON, SV_HUD_CONDITION_ACTIVITY,
@@ -86,6 +93,11 @@ typedef struct {
     SDL_FRect widget, messages;
     SvHudCharacterLayout character_primary, character_widget;
     SvHudShortcutLayout shortcuts;
+    SDL_FRect combat_badges[2]; /* Stance and hand mode, in output pixels. */
+    SDL_FRect level_badge; /* Output-pixel bounds of the experience level icon. */
+    float level_hover, level_hover_from;
+    bool level_hover_target;
+    uint64_t level_hover_started;
     SvSidebarLayout sidebar;
     SvHudRequestLayout request;
     SDL_FRect store;
@@ -120,6 +132,7 @@ bool sv_hud_shortcut_tooltip(SDL_Renderer *, SvFont *, SDL_FRect anchor, float s
     const SvHudShortcutTooltipUi *);
 /* Caller routes events here only in ordinary game input. Pending requests retain ownership. */
 bool sv_hud_event(SvHudPresentation *, SvAppView, const SDL_Event *);
+bool sv_hud_action_event(SvHudPresentation *,SvApp *,SDL_Renderer *,const SDL_Event *,SvResult *);
 /* Pointer actions use the same production interaction as native keyboard
  * input. BACKPRESSURE retains the core result; the app tick retries it. */
 const char *sv_hud_direction_topline(SvDirectionView);

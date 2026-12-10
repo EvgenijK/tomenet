@@ -787,6 +787,19 @@
       "border": "#77633B",
       "text": "#EEE9DC"
     },
+    "hudCombatModeBadge": {
+      "background": "#131510",
+      "border": "#574724",
+      "text": "#9D9D9D",
+      "states": {
+        "hover": "hudCombatModeBadgeHover"
+      }
+    },
+    "hudCombatModeBadgeHover": {
+      "background": "#303228",
+      "border": "#BEA363",
+      "text": "#EEE9DC"
+    },
     "hudExpandedMeterBadge": {
       "background": "#020403D1",
       "border": "#BEA3637A",
@@ -858,30 +871,6 @@
       "background": "#050805",
       "border": "#4F4221",
       "text": "itemsQuiet"
-    },
-    "equipmentFigurePanel": {
-      "background": "#050806",
-      "border": "#524323",
-      "text": "#262F28"
-    },
-    "equipmentFigureSlot": {
-      "background": "#080B08",
-      "border": "gameFrameBorder",
-      "text": "itemsQuiet",
-      "states": {
-        "hover": "equipmentFigureSlotHover",
-        "disabled": "equipmentFigureSlotEmpty"
-      }
-    },
-    "equipmentFigureSlotHover": {
-      "background": "#252013",
-      "border": "itemsWarm",
-      "text": "itemsQuiet"
-    },
-    "equipmentFigureSlotEmpty": {
-      "background": "#080B08",
-      "border": "#343A32",
-      "text": "#343A32"
     },
     "itemWidgetHeader": {
       "background": "#070906",
@@ -2253,10 +2242,6 @@
       "valueSize": 11,
       "detailSize": 10,
       "headerButtonSize": 20,
-      "figureWidth": 232,
-      "figureGap": 10,
-      "figureMinWidth": 625,
-      "figureMinHeight": 190,
       "menuWidth": 214,
       "menuRowHeight": 27,
       "menuInset": 4,
@@ -2274,88 +2259,6 @@
       "headerButtonStyle": "itemHeaderButton",
       "menuRowStyle": "itemAction",
       "dangerRowStyle": "itemDangerAction",
-      "equipmentFigure": {
-        "silhouetteCenterPercent": 48,
-        "silhouetteScaleLimit": 17,
-        "slotWidthPercent": 10.8,
-        "slotSizeLimit": 35,
-        "shortcutSize": 8,
-        "slotPositions": {
-          "weapon": [
-            38,
-            28
-          ],
-          "offHand": [
-            62,
-            28
-          ],
-          "shooter": [
-            79,
-            28
-          ],
-          "leftRing": [
-            38,
-            47
-          ],
-          "rightRing": [
-            38,
-            66
-          ],
-          "amulet": [
-            50,
-            28
-          ],
-          "light": [
-            79,
-            66
-          ],
-          "body": [
-            50,
-            47
-          ],
-          "cloak": [
-            62,
-            47
-          ],
-          "head": [
-            50,
-            10
-          ],
-          "gloves": [
-            62,
-            66
-          ],
-          "boots": [
-            50,
-            84
-          ],
-          "quiver": [
-            79,
-            47
-          ],
-          "tool": [
-            79,
-            84
-          ]
-        },
-        "iconPercent": [
-          22,
-          19,
-          56,
-          56
-        ],
-        "shortcutPercent": [
-          65,
-          57,
-          32,
-          40
-        ],
-        "panelStyle": "equipmentFigurePanel",
-        "slotStyle": "equipmentFigureSlot",
-        "torso": "#0D110E",
-        "head": "#111612",
-        "useItemColor": true
-      },
       "inventoryCount": {
         "width": 74,
         "gap": 4,
@@ -2852,7 +2755,15 @@
       "armourTop": 24,
       "armourOnlyTop": 9,
       "armourOnlyFrameInset": 7,
-      "blowsReserve": 135,
+      "combatBadges": {
+        "style": "hudCombatModeBadge",
+        "width": 25,
+        "height": 21,
+        "gap": 4,
+        "valueGap": 12,
+        "size": 10,
+        "labelSize": 12
+      },
       "goldText": "#4CE83D",
       "encumbrance": {
         "style": "hudEncumbranceStrip",
@@ -2948,10 +2859,29 @@
         "badgeEdge": "#B69851",
         "badgeOuter": "#080906",
         "badgeInner": "#4D4229",
-        "badgeDetail": "#3D351E",
+        "badgeDetail": "#C9A75357",
         "badgeLight": "#29251A",
         "badgeMiddle": "#12130E",
         "badgeDark": "#050605",
+        "hover": {
+          "duration": 140,
+          "scale": 1.08,
+          "glowRadius": 11,
+          "textGlowRadius": 6,
+          "innerGlowRadius": 5,
+          "backgroundMidpoint": 0.52,
+          "easing": [0.25, 0.1, 0.25, 1],
+          "edge": "#F0C95F",
+          "inner": "#8E7132",
+          "detail": "#FFE17ECC",
+          "light": "#4A3B1D",
+          "middle": "#201B0E",
+          "dark": "#070805",
+          "text": "#FFF3A6",
+          "glow": "#F0C95F9E",
+          "textGlow": "#FFDC63D9",
+          "innerGlow": "#F4C7543D"
+        },
         "normal": {
           "start": "#FFFFFF",
           "middle": "#DCE3E7",

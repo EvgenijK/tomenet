@@ -930,7 +930,8 @@ bool sv_native_map_event(SvNativeMap *n,const SDL_Event *event)
     if(sidebar_pointer&&sidebar_item_event(n,view,event))return true;
     if (map_actions && event->type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
         event->button.button == SDL_BUTTON_RIGHT && activity_menu_open(n, view, event->button)) return true;
-    if(sv_hud_event(&n->hud,view,event)){
+    if(sv_hud_action_event(&n->hud,n->app,n->renderer,event,&n->request_result)||
+       sv_hud_event(&n->hud,view,event)){
         sync_direction_blocker(n,view);
         sv_app_map_hover(n->app,view.generation,0,0,false);return true;
     }

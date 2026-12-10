@@ -10,17 +10,6 @@ typedef struct {
 } SvItemListDensity;
 
 typedef struct {
-    float width_ratio, silhouette_center;
-    int silhouette_scale_limit, slot_size_limit, shortcut_size;
-    SDL_FPoint positions[SV_ITEM_TOTAL - SV_ITEM_EQUIPMENT];
-    SDL_FRect icon, shortcut;
-    SvUiPaint panel;
-    SvUiStyle slot;
-    SDL_Color torso, head;
-    bool use_item_color;
-} SvEquipmentFigureUi;
-
-typedef struct {
     int width, gap, text_size;
     SDL_Color text;
 } SvInventoryCountUi;
@@ -36,13 +25,11 @@ typedef struct {
     int margin, minimum_width, footer_height, summary_height, title_gap;
     int icon_column, key_column, value_column, extra_value_column, name_inset;
     int icon_size, key_size, name_size, value_size, detail_size, header_button_size;
-    int figure_width, figure_gap, figure_min_width, figure_min_height;
     int menu_width, menu_row_height, menu_inset, menu_margin, menu_offset;
     SDL_Color title, backdrop, grid, divider, accent, newest_border, warm;
     SDL_Color scroll_thumb;
     SvUiStyle row, header_button, menu_row, danger_row, body;
     SvUiPaint footer, summary;
-    SvEquipmentFigureUi figure;
     SvInventoryCountUi inventory_count;
     SvBagSummaryUi bag_summary;
 } SvItemListUi;

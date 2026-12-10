@@ -30,7 +30,7 @@ typedef struct {
     bool show_weights, show_newest, layout_valid, scroll_pending, repeated_text;
     SDL_FRect inventory, equipment, game_menu, close, back, panel, body;
     SvItemActionMenu menu;
-    SvItemListRow rows[SV_ITEM_TOTAL], equipment_map[SV_ITEM_TOTAL-SV_ITEM_EQUIPMENT];
+    SvItemListRow rows[SV_ITEM_TOTAL];
     unsigned row_count;
 } SvItemLists;
 

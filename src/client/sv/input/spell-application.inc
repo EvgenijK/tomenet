@@ -296,6 +296,23 @@ SvResult sv_app_spells_ghost(SvApp *app,uint64_t generation)
     SvSpellContext context=spell_context(app);
     return spells_complete(app,sv_spells_input_ghost(&app->spells_input,&context,false));
 }
+SvResult sv_app_use_ability(SvApp *app,uint64_t generation,int32_t mkey)
+{
+    SvResult result=spell_open_access(app,generation);if(result!=SV_OK)return result;
+    if(app->view.context!=SV_CONTEXT_GAME||app->view.message_input.active||
+       app->view.temporary.store_open||app->direction_blocked||app->command_pending)return SV_BUSY;
+    if(mkey<=0)return SV_INVALID;
+    for(int id=1;id<SV_SKILL_COUNT;++id){
+        const SvSkill *skill=sv_skills_get(sv_app_skills(app),id);
+        if(!skill||!skill->metadata_available||!skill->state_available||
+           skill->value<SV_SKILL_STEP||skill->mkey!=mkey)continue;
+        SvSkillChoice choice={.kind=SV_SKILL_CHOICE_SELECTED,.generation=generation,.id=id,.mkey=mkey};
+        SvSpellContext context=spell_context(app);context.show_lists=true;
+        cancel_route(app);app->spell_from_abilities=false;
+        return spells_complete(app,sv_spells_input_open(&app->spells_input,&context,&choice,false));
+    }
+    return SV_STALE;
+}
 SvResult sv_app_spells_confirm(SvApp *app,uint64_t generation,bool answer)
 {
     SvResult result=spells_access(app,generation);if(result!=SV_OK)return result;

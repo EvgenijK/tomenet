@@ -415,8 +415,103 @@ static void effects_reset_and_errors(void)
     assert(sv_app_step(a,1).result==SV_DECODE_ERROR && !sv_app_view(a).hud.available);
     finish(a);
 }
+static void combat_status_badges(void)
+{
+    SvApp *a=open_version(sv_status_fixture_version);
+    const char *stances[]={"\377sBl ","\377uDf ","\377oOf ","   "};
+    const char *hands[]={"\377sDH ","\377DMH ","   "};
+    const char *labels[]={"Bl","Df","Of",""};
+    for(size_t i=0;i<4;++i)for(size_t j=0;j<3;++j){
+        char status[64];snprintf(status,sizeof(status),"%s%s\377rFK \377gPj ",stances[i],hands[j]);
+        Packet extra={{174},1};text(&extra,status);packet(a,extra);
+        SvHud hud=sv_app_view(a).hud;SvHudCombatStatus combat=sv_hud_combat_status(&hud);
+        assert(!strcmp(combat.stance,labels[i]));
+        assert(!strcmp(combat.hand,j==0?"DH":j==1?"MH":""));
+        assert(strstr(combat.remaining.text,"FK Pj"));
+        size_t fk=(size_t)(strstr(combat.remaining.text,"FK")-combat.remaining.text);
+        assert(combat.remaining.colors[fk]==4 && combat.remaining.colors[fk+3]==5);
+        if(i<3)assert(combat.stance_colour.a==255);
+        if(j==1)assert(combat.hand_colour.r==92);
+    }
+    Packet only={{174},1};text(&only,"\377uDf \377sDH       ");packet(a,only);
+    SvHud hud=sv_app_view(a).hud;SvHudCombatStatus combat=sv_hud_combat_status(&hud);
+    assert(!combat.remaining.length);
+    Packet unknown={{174},1};text(&unknown,"Something DH unknown");packet(a,unknown);
+    hud=sv_app_view(a).hud;combat=sv_hud_combat_status(&hud);
+    assert(!combat.stance[0]&&!combat.hand[0]&&!strcmp(combat.remaining.text,"Something DH unknown"));
+    Packet clear={{174,0},2};packet(a,clear);hud=sv_app_view(a).hud;combat=sv_hud_combat_status(&hud);
+    assert(!combat.stance[0]&&!combat.hand[0]&&!combat.remaining.length);
+    finish(a);
+}
+static void combat_badge_clicks(void)
+{
+    SvApp *a=open_version(sv_status_fixture_version);uint64_t gen=sv_app_view(a).generation;
+    for(int id=1;id<=2;++id){
+        int mkey=id==1?13:1;
+        Packet metadata={{154},1};word(&metadata,id);word(&metadata,-1);word(&metadata,id);word(&metadata,mkey);
+        number(&metadata,id==1?0x08000000:0);byte(&metadata,0);
+        text(&metadata,id==1?"Stance":"Dual-wield");text(&metadata,"");text(&metadata,"Use");packet(a,metadata);
+        unsigned char state[22]={65};state[4]=(unsigned char)id;state[7]=3;state[8]=232;state[21]=(unsigned char)mkey;
+        feed(a,state,sizeof(state),1);
+    }
+    Packet status={{174},1};text(&status,"\377sBl \377sDH       ");packet(a,status);
+    SvHudPresentation p={0};SvHudPreferences prefs={.ui_scale_percent=100};
+    assert(sv_hud_prepare(&p,sv_app_view(a),prefs,1280,900,1,1));
+    p.combat_badges[0]=(SDL_FRect){100,100,25,21};p.combat_badges[1]=(SDL_FRect){129,100,25,21};
+    SDL_Event click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};click.button.button=SDL_BUTTON_LEFT;
+    click.button.x=110;click.button.y=110;SvResult result=SV_INVALID;
+    assert(sv_hud_action_event(&p,a,NULL,&click,&result)&&result==SV_OK);
+    assert(sv_app_spells_view(a)->flow==SV_SPELL_FLOW_STANCE&&sv_app_spells_view(a)->stage==SV_SPELL_LIST);
+    unsigned char bytes[64];assert(!sv_app_take_output(a,gen,bytes,sizeof(bytes)).size);
+    assert(sv_app_spells_key(a,gen,'b')==SV_OK);
+    const unsigned char stance[]={155,13,0,1,0,0,0,0,0,0,0};
+    SvOutput out=sv_app_take_output(a,gen,bytes,sizeof(bytes));assert(out.size==sizeof(stance)&&!memcmp(bytes,stance,sizeof(stance)));
+    click.button.x=140;
+    assert(sv_hud_action_event(&p,a,NULL,&click,&result)&&result==SV_OK);
+    const unsigned char dual[]={155,1,255,255,0,0,0,0,0,0,0};
+    out=sv_app_take_output(a,gen,bytes,sizeof(bytes));assert(out.size==sizeof(dual)&&!memcmp(bytes,dual,sizeof(dual)));
+    assert(!sv_app_take_output(a,gen,bytes,sizeof(bytes)).size);
+    SvAppView unchanged=sv_app_view(a);
+    assert(unchanged.context==SV_CONTEXT_GAME&&!strcmp(sv_hud_combat_status(&unchanged.hud).hand,"DH"));
+    Packet reply={{174},1};text(&reply,"\377uDf \377DMH       ");packet(a,reply);
+    assert(!sv_hud_action_event(&p,a,NULL,&click,&result)); /* Wait for the updated HUD frame. */
+    assert(sv_hud_prepare(&p,sv_app_view(a),prefs,1280,900,1,1));
+    assert(sv_hud_action_event(&p,a,NULL,&click,&result)&&result==SV_OK);
+    out=sv_app_take_output(a,gen,bytes,sizeof(bytes));assert(out.size==sizeof(dual)&&!memcmp(bytes,dual,sizeof(dual)));
+    click.type=SDL_EVENT_MOUSE_BUTTON_UP;assert(!sv_hud_action_event(&p,a,NULL,&click,&result));
+    click.type=SDL_EVENT_MOUSE_BUTTON_DOWN;p.character_open=true;
+    assert(!sv_hud_action_event(&p,a,NULL,&click,&result));p.character_open=false;
+    p.preferences.controls_blocked=true;assert(!sv_hud_action_event(&p,a,NULL,&click,&result));p.preferences.controls_blocked=false;
+    ++p.generation;assert(!sv_hud_action_event(&p,a,NULL,&click,&result));--p.generation;
+    --p.revision;assert(!sv_hud_action_event(&p,a,NULL,&click,&result));++p.revision;
+    assert(sv_app_begin_quantity(a,gen,1,99,false)==SV_OK);
+    assert(!sv_hud_action_event(&p,a,NULL,&click,&result));assert(sv_app_quantity_edit(a,gen,SV_EDIT_CANCEL)==SV_OK);
+    int32_t quantity;assert(sv_app_take_quantity(a,gen,&quantity)==SV_OK);
+    click.button.x=110;assert(sv_hud_action_event(&p,a,NULL,&click,&result)&&result==SV_OK);
+    assert(sv_app_spells_key(a,gen,27)==SV_OK&&sv_app_view(a).context==SV_CONTEXT_GAME);
+    assert(!sv_app_take_output(a,gen,bytes,sizeof(bytes)).size);finish(a);
+}
+static void level_badge_click(void)
+{
+    SvApp *a=open_version(sv_status_fixture_version);uint64_t gen=sv_app_view(a).generation;
+    SvHudPresentation p={0};SvHudPreferences prefs={.ui_scale_percent=100};
+    assert(sv_hud_prepare(&p,sv_app_view(a),prefs,1280,900,1,1));
+    p.level_badge=(SDL_FRect){10,10,44,44};
+    SDL_Event click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};click.button.button=SDL_BUTTON_LEFT;
+    click.button.x=32;click.button.y=32;SvResult result=SV_INVALID;
+    click.button.button=SDL_BUTTON_RIGHT;assert(!sv_hud_action_event(&p,a,NULL,&click,&result));
+    click.button.button=SDL_BUTTON_LEFT;p.character_open=true;
+    assert(!sv_hud_action_event(&p,a,NULL,&click,&result));p.character_open=false;
+    assert(sv_hud_action_event(&p,a,NULL,&click,&result)&&result==SV_OK);
+    assert(sv_app_view(a).context==SV_CONTEXT_SKILLS&&sv_app_skills_view(a)->surface==SV_SKILLS_TREE);
+    unsigned char bytes[64];assert(!sv_app_take_output(a,gen,bytes,sizeof(bytes)).size);
+    click.type=SDL_EVENT_MOUSE_BUTTON_UP;assert(!sv_hud_action_event(&p,a,NULL,&click,&result));
+    assert(sv_app_skills_key(a,gen,27)==SV_OK&&sv_app_view(a).context==SV_CONTEXT_GAME);
+    click.type=SDL_EVENT_MOUSE_BUTTON_DOWN;click.button.x=54;
+    assert(!sv_hud_action_event(&p,a,NULL,&click,&result));finish(a);
+}
 int main(void)
 {
-    latest_all_fields();split_and_adjacent();version_defaults();depth_speed_and_semantics();stat_colour_boundaries();status_slot_formats();baseline_presentation_boundaries();hp_occurrences_and_projection();effects_reset_and_errors();
+    latest_all_fields();split_and_adjacent();version_defaults();depth_speed_and_semantics();stat_colour_boundaries();status_slot_formats();baseline_presentation_boundaries();hp_occurrences_and_projection();effects_reset_and_errors();combat_status_badges();combat_badge_clicks();level_badge_click();
     puts("SV-C012 production status checks passed: 27 outcomes, wire/default/semantic branches, split+adjacent, HP occurrences, body/idle retention, generation/reset");return 0;
 }

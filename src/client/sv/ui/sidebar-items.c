@@ -178,13 +178,9 @@ static bool draw_row(SDL_Renderer *renderer, SvFont *font, SvApp *app, const SvI
         row.w - icon_width - key_width - weight_width - 8 * scale, row.h};
     SDL_FRect weight_box = {row.x + row.w - weight_width + 3 * scale, row.y,
         weight_width - 7 * scale, row.h};
-    if (item->tval && !bag_item) {
+    if (item->tval) {
         char symbol[] = {sv_item_ascii_symbol(item), 0};
         if (!label(renderer, font, symbol, icon_box, 12, scale, ink, .5f)) return false;
-    } else if (bag_item) {
-        float size = SDL_min(row.h, SDL_min(icon_width, 11 * scale));
-        SDL_FRect icon = {icon_box.x + (icon_box.w - size) / 2, row.y + (row.h - size) / 2, size, size};
-        if (!sv_hud_icon_draw(renderer, sv_item_list_icon(item), icon, ink)) return false;
     }
     if (!label(renderer, font, key, key_box, ui->row_key_size, scale, key_colour, .5f) ||
         !draw_name(renderer, font, app, item, name_box, ui->row_name_size, scale, ink, subdued)) return false;
@@ -354,16 +350,15 @@ static bool draw_bag_group(SDL_Renderer *renderer, SvFont *font, SvApp *app,
     float slot_width = SDL_min(SDL_max(1, ui->key_column - 1) * scale, row.w * .20f);
     const SvSidebarItemCountsUi *counts = &ui->counts;
     float count_width = SDL_min(counts->bag_width * scale, row.w * counts->bag_ratio);
-    float icon_size = SDL_min(row.h, SDL_min(counts->bag_icon_size * scale, icon_width));
+    char symbol[] = {sv_item_ascii_symbol(item), 0};
     char slot[] = {'[', (char)('a' + group.slot), ']', '\0'};
     char count[24];
     snprintf(count, sizeof(count), "%u / %u", group.used, group.capacity);
-    SDL_FRect icon = {row.x + (icon_width - icon_size) / 2,
-        row.y + (row.h - icon_size) / 2, icon_size, icon_size};
+    SDL_FRect icon = {row.x, row.y, icon_width, row.h};
     SDL_FRect key = {row.x + icon_width, row.y, slot_width, row.h};
     SDL_FRect name = {key.x + slot_width, row.y, row.w - icon_width - slot_width - count_width, row.h};
     SDL_FRect amount = {row.x + row.w - count_width, row.y, count_width - counts->bag_inset * scale, row.h};
-    return sv_hud_icon_draw(renderer, SV_HUD_ICON_ITEM_BAG, icon, accent) &&
+    return label(renderer, font, symbol, icon, counts->bag_icon_size, scale, ink, .5f) &&
         label(renderer, font, slot, key, ui->count_size, scale, muted, 0) &&
         draw_name(renderer, font, app, item, name, ui->row_name_size, scale, ink, item->unavailable) &&
         label(renderer, font, count, amount, counts->bag_size, scale, muted, 1);

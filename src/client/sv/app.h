@@ -176,6 +176,8 @@ SvResult sv_app_spells_browse_book(SvApp *,uint64_t,int slot,const SvItem *);
 bool sv_app_spells_choosing_book(const SvApp *);
 SvResult sv_app_spells_book_pick(SvApp *,uint64_t,int slot);
 SvResult sv_app_spells_ghost(SvApp *,uint64_t);
+/* Direct learned ability activation without an Abilities parent surface. */
+SvResult sv_app_use_ability(SvApp *,uint64_t generation,int32_t mkey);
 SvResult sv_app_spells_confirm(SvApp *,uint64_t,bool answer);
 SvResult sv_app_skills_open(SvApp *,uint64_t generation,bool abilities);
 SvResult sv_app_skills_key(SvApp *,uint64_t generation,unsigned char key);

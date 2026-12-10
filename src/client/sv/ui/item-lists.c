@@ -523,84 +523,6 @@ static bool draw_action_menu(SvItemActionMenu *menu, SvApp *app, SDL_Renderer *r
     return true;
 }
 
-static bool draw_equipment_silhouette(SDL_Renderer *renderer, SDL_FRect figure,
-    float unit, const SvEquipmentFigureUi *ui)
-{
-    float cx = figure.x + figure.w/2, cy = figure.y + figure.h*ui->silhouette_center;
-    const SDL_FPoint silhouette[] = {
-        {-1.7f,-3.3f},{-3.1f,-2.5f},{-2.7f,-1.4f},{-1.6f,-1.8f},
-        {-1.55f,.6f},{-1.25f,4.2f},{-.36f,4.2f},{0,1.8f},{.36f,4.2f},
-        {1.25f,4.2f},{1.55f,.6f},{1.6f,-1.8f},{2.7f,-1.4f},{3.1f,-2.5f},
-        {1.7f,-3.3f},{-1.7f,-3.3f}
-    };
-    SDL_FPoint body[SDL_arraysize(silhouette)];
-    for (size_t i=0; i<SDL_arraysize(body); ++i)
-        body[i]=(SDL_FPoint){cx+silhouette[i].x*unit,cy+silhouette[i].y*unit};
-    SDL_FRect torso={cx-1.5f*unit,cy-3*unit,3*unit,3.8f*unit};
-    SDL_FRect head={cx-.7f*unit,cy-5.3f*unit,1.4f*unit,1.7f*unit};
-    SDL_Color line = ui->panel.text;
-    return sv_ui_box(renderer, figure, ui->panel.background, ui->panel.border) &&
-        sv_ui_fill(renderer, torso, ui->torso) &&
-        sv_ui_box(renderer, head, ui->head, line) &&
-        SDL_SetRenderDrawColor(renderer, line.r, line.g, line.b, line.a) &&
-        SDL_RenderLines(renderer, body, SDL_arraysize(body));
-}
-
-static float equipment_slot_size(SDL_FRect figure, float size, const SvEquipmentFigureUi *ui)
-{
-    for (size_t i = 0; i < SDL_arraysize(ui->positions); ++i) {
-        SDL_FPoint a = ui->positions[i];
-        size = SDL_min(size, 2 * SDL_min(figure.w * SDL_min(a.x, 100-a.x),
-            figure.h * SDL_min(a.y, 100-a.y)) / 100);
-        for (size_t j = 0; j < i; ++j) {
-            SDL_FPoint b = ui->positions[j];
-            float dx = figure.w * SDL_fabsf(a.x-b.x) / 100;
-            float dy = figure.h * SDL_fabsf(a.y-b.y) / 100;
-            /* Squares stay distinct for the pointer when custom positions move closer. */
-            size = SDL_min(size, SDL_max(dx, dy));
-        }
-    }
-    return size;
-}
-
-static bool equipment_figure(SvItemLists *lists, const SvItems *items, SvApp *app,
-    SDL_Renderer *renderer, SvFont *font, SDL_FRect figure, float scale, bool interactive,
-    SDL_FPoint mouse, const SvEquipmentFigureUi *ui)
-{
-    float unit = SDL_min(figure.h/14, ui->silhouette_scale_limit*scale);
-    float art_unit = SDL_min(unit, SDL_min(figure.w/6.2f,
-        figure.h * SDL_min(ui->silhouette_center/5.3f, (1-ui->silhouette_center)/4.2f)));
-    if (!draw_equipment_silhouette(renderer, figure, art_unit, ui)) return false;
-    float size = equipment_slot_size(figure, SDL_min(unit*2,
-        SDL_min(figure.w*ui->width_ratio, ui->slot_size_limit*scale)), ui);
-    for (size_t i = 0; i < SDL_arraysize(ui->positions); ++i) {
-        int slot = SV_ITEM_EQUIPMENT + (int)i;
-        const SvItem *item = sv_items_slot(items, slot);
-        bool worn = item && item->tval && !item->unavailable;
-        SDL_FPoint position = ui->positions[i];
-        SDL_FRect box = {figure.x+figure.w*position.x/100-size/2,
-            figure.y+figure.h*position.y/100-size/2, size, size};
-        SDL_FRect icon = {box.x+size*ui->icon.x, box.y+size*ui->icon.y,
-            size*ui->icon.w, size*ui->icon.h};
-        SDL_FRect key = {box.x+size*ui->shortcut.x, box.y+size*ui->shortcut.y,
-            size*ui->shortcut.w, size*ui->shortcut.h};
-        char letter[] = {(char)('a'+i), 0};
-        if (worn && interactive) {
-            sv_cursor_interactive(renderer, box);
-            lists->equipment_map[i] = (SvItemListRow){box, slot, item->revision};
-        }
-        bool hover = worn && interactive && hit(box, mouse.x, mouse.y);
-        const SvUiPaint *paint = sv_ui_control_paint(&ui->slot, worn, hover, false);
-        bool use_item_color = ui->use_item_color && worn;
-        SDL_Color ink = use_item_color ? item_ink(app, item) : paint->text;
-        SDL_Color border = use_item_color && !hover ? ink : paint->border;
-        if (!sv_ui_box(renderer, box, paint->background, border) ||
-            !sv_hud_icon_draw(renderer, sv_equipment_slot_icon((int)i, item), icon, ink) ||
-            !text(renderer, font, letter, -1, key, ui->shortcut_size, scale, ink)) return false;
-    }
-    return true;
-}
-
 bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Renderer *renderer,
                         SvFont *font, const SvHudShortcutLayout *shortcuts, float scale,
                         bool allow_open, bool suspended, const SvItemListUi *ui, const SvHudShortcutsUi *controls)
@@ -608,7 +530,6 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
     sv_item_lists_sync(lists, app, view);
     lists->row_count = 0;
     lists->close = lists->back = lists->panel = (SDL_FRect){0};
-    memset(lists->equipment_map, 0, sizeof(lists->equipment_map));
     lists->layout_valid = true;
     lists->inventory = shortcuts->inventory;
     lists->equipment = shortcuts->equipment;
@@ -740,14 +661,6 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
             !sv_hud_icon_draw(renderer,SV_HUD_ICON_ITEM_BAG,symbol,ink) ||
             !text(renderer,font,bag_name.text,label.x,label,summary_ui->name_size,scale,ink) ||
             !text(renderer,font,occupancy,-1,value,summary_ui->value_size,scale,ui->summary.text)) return false;
-    }
-    if (lists->page.kind == SV_ITEM_LIST_EQUIPMENT && w >= ui->figure_min_width*scale &&
-        lists->body.h >= ui->figure_min_height*scale) {
-        SDL_FRect figure = lists->body;
-        figure.w = ui->figure_width*scale;
-        if (!equipment_figure(lists,items,app,renderer,font,figure,scale,allow_open,mouse,&ui->figure)) return false;
-        lists->body.x += figure.w + ui->figure_gap*scale;
-        lists->body.w -= figure.w + ui->figure_gap*scale;
     }
     const SvUiPaint *body = count ? &ui->body.normal : &ui->body.disabled;
     SDL_FRect footer_band = {panel.x+scale,hint.y,panel.w-2*scale,hint.h-scale};
@@ -1078,8 +991,6 @@ bool sv_item_lists_event(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Ren
                 SDL_FPoint point = {x,y};
                 for (unsigned i=0; i<lists->row_count; ++i)
                     if (click_item_row(lists,app,view,&event->button,lists->rows[i],point)) return true;
-                for (size_t i=0; i<SDL_arraysize(lists->equipment_map); ++i)
-                    if (click_item_row(lists,app,view,&event->button,lists->equipment_map[i],point)) return true;
             }
         }
     } else if (event->type == SDL_EVENT_MOUSE_WHEEL && open) {

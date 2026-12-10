@@ -86,12 +86,19 @@ typedef struct {
 } SvHudEnamelFrameUi;
 
 typedef struct {
+    int duration;
+    float scale, glow_radius, text_glow_radius, inner_glow_radius, midpoint, easing[4];
+    SDL_Color edge, inner, detail, light, middle, dark, text, glow, text_glow, inner_glow;
+} SvHudLevelHoverUi;
+
+typedef struct {
     float bar_inset, bar_top, badge_radius;
     int height, value_right, value_top, value_size, value_shadow;
     int level_size, cap_left, cap_top, cap_reserve, cap_size;
     SDL_Color border, near_level_border, value_text, cap_text, badge_edge, badge_outer, badge_inner, badge_detail;
     SDL_Color badge_light, badge_middle, badge_dark;
     SvHudEnamelUi normal, near_level, drained;
+    SvHudLevelHoverUi hover;
 } SvHudExperienceUi;
 
 typedef struct {
@@ -160,14 +167,20 @@ typedef struct {
 } SvHudLocationTextUi;
 
 typedef struct {
+    int width, height, gap, value_gap, size, label_size;
+    SvUiStyle style;
+} SvHudCombatBadgesUi;
+
+typedef struct {
     SvHudDetailRowUi gold, attribute, sanity, armour, action;
-    int armour_top, armour_only_top, armour_only_frame_inset, blows_reserve;
+    int armour_top, armour_only_top, armour_only_frame_inset;
     SDL_Color gold_text;
     SvHudEncumbranceStripUi encumbrance;
     SvHudEffectsContentUi effects;
     SvHudSanityMeterUi sanity_meter;
     SvHudEnemyMeterUi enemy_meter;
     SvHudLocationTextUi location;
+    SvHudCombatBadgesUi combat_badges;
 } SvHudDetailsUi;
 
 typedef struct {
