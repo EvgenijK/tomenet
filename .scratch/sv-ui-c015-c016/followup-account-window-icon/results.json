@@ -1,0 +1,25 @@
+{
+  "platform": "Linux",
+  "build": "PASS",
+  "shellSmoke": "PASS",
+  "nativeAutoFormEnterCount": 1,
+  "geometry": "PASS",
+  "iconOriginalEmbeddedInstalled": "identical",
+  "desktopId": "org.tomenet.sv",
+  "binarySha256": "419d0b2cbe6c309539dd2d2c7ed1686158a10dd73efd4736b3a2866f62845dd5",
+  "sourcesSha256": {
+    "src/client/sv/login/account/credentials.c": "6fb64fff8a77c82a3d97ce3a8148ac3c51445db742910d1649943737112aa306",
+    "src/client/sv/login/account/credentials.h": "072b3cfe5a285b2dd5d6724d1bf5497faa97dc08d5e6cbf9c8a5bb7f55e1a259",
+    "src/client/sv/login/flow.c": "6865ef66581ad40ff57eac20af530664daaae5fad3d02646af834363dc1700cc",
+    "src/client/sv/login/native-run.c": "ccc958c54fffde756c6d3f22e1e0d324b9ee8bf24bde291cd1ff2696167bd347",
+    "src/client/sv/settings/config-save.c": "ff4023bc9d7fe0a5f45e8a0e93b1d81f8044d8071603596758d83380728998c1",
+    "src/client/sv/settings/config.h": "117c4bcfbe551128a13ff20b9797ed58bff7f5a5f6905601cf2b00e991694715",
+    "src/client/sv/ui/hud.c": "04952dc957c67ee63c914640309cb58c61c565877c8166bb478f45d307b1efc5",
+    "src/client/sv/ui/cursor-gallery.c": "0f7f7d9b5246acb3c464812d05d37af955d99b7d800b33320558d2a757b5dd80",
+    "src/client/sv/ui/window-icon.h": "f6a698bcfd4c6e154f488e9c706fc75a334ee3003de7ae079fd524b14f5950f3",
+    "src/client/sv/ui/window-icon-data.h": "5f1038d0f5e62f9e66c119aed038a414325ea326a2e100b7bddecc35e1ff8c2e",
+    "tools/install_sv_desktop.py": "4ef7b29a0d825d1556dea614f5284c034a0db397069b981b8e179470b9da1642",
+    "tests/sv/credentials.c": "a98abd1371ac5cf9ec0b4a74f8c9687ecb25a0929973b3e17c374d997740119d"
+  },
+  "graphUpdate": "PASS"
+}
