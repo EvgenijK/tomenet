@@ -69,6 +69,17 @@ void sv_item_use_policy(SvItemAction action, const SvItems *items, SvItemSelectP
     const unsigned all = pack_and_bags | SV_ITEM_SOURCE_EQUIPMENT;
 
     switch (action) {
+    case SV_ITEM_ACTION_ACTIVATE:
+    case SV_ITEM_ACTION_USE_SELECTED:
+        policy->sources = all;
+        policy->tval = 0;
+        policy->filter = NULL;
+        policy->unprefer_bag = true;
+        policy->check_charged = action == SV_ITEM_ACTION_USE_SELECTED;
+        policy->command = action == SV_ITEM_ACTION_ACTIVATE ? 'A' : '/';
+        policy->prompt = action == SV_ITEM_ACTION_ACTIVATE ? "Activate what?" : "Use which item?";
+        policy->empty = "You don't have any items.";
+        break;
     case SV_ITEM_ACTION_QUAFF:
         policy->sources = pack_and_bags;
         policy->unprefer_bag = false;
@@ -165,6 +176,70 @@ static SvItemActionStep direction(SvItemPacket packet, int slot)
     return (SvItemActionStep){.kind = SV_ITEM_STEP_DIRECTION, .packet = packet, .slot = slot};
 }
 
+static SvItemActionStep activate(const SvItem *item, int slot)
+{
+    return item->uses_dir ? direction(SV_ITEM_PACKET_ACTIVATE_DIR, slot) :
+        send(SV_ITEM_PACKET_ACTIVATE, slot, 0);
+}
+
+SvItemActionStep sv_item_use_dispatch(const SvItems *items, const SvItem *item,
+    int slot, const int version[6], bool has_matching_skill)
+{
+    (void)version;
+    bool bag = slot >= SV_ITEM_BAG_MULTIPLIER;
+    if (!bag && slot >= SV_ITEM_EQUIPMENT) {
+#ifdef WIELD_BOOKS
+        if (item->tval == TV_BOOK && has_matching_skill)
+            return (SvItemActionStep){.kind=SV_ITEM_STEP_SKILL,.slot=slot};
+#endif
+#ifdef WIELD_DEVICES
+        switch (item->tval) {
+        case TV_WAND: return direction(SV_ITEM_PACKET_AIM, slot);
+        case TV_STAFF: return send(SV_ITEM_PACKET_USE, slot, 0);
+        case TV_ROD: return item->uses_dir ? direction(SV_ITEM_PACKET_ZAP_DIR, slot) :
+            send(SV_ITEM_PACKET_ZAP, slot, 0);
+        }
+#endif
+        return activate(item, slot);
+    }
+    switch (item->tval) {
+    case TV_POTION: case TV_POTION2: return send(SV_ITEM_PACKET_QUAFF, slot, 0);
+    case TV_SCROLL: case TV_PARCHMENT: return send(SV_ITEM_PACKET_READ, slot, 0);
+    case TV_WAND: return direction(SV_ITEM_PACKET_AIM, slot);
+    case TV_STAFF: return send(SV_ITEM_PACKET_USE, slot, 0);
+    case TV_ROD:
+        return !bag && item->uses_dir ? direction(SV_ITEM_PACKET_ZAP_DIR, slot) :
+            send(SV_ITEM_PACKET_ZAP, slot, 0);
+    case TV_LITE: {
+        const SvItem *light=sv_items_find(items,INVEN_LITE);
+        return send(light && light->tval ? SV_ITEM_PACKET_FILL : SV_ITEM_PACKET_WIELD,slot,0);
+    }
+    case TV_FLASK:
+        if (!bag && item->sval==SV_FLASK_OIL) return send(SV_ITEM_PACKET_FILL,slot,0);
+        return (SvItemActionStep){.kind=SV_ITEM_STEP_FINISH,.slot=slot};
+    case TV_FOOD: case TV_FIRESTONE: return send(SV_ITEM_PACKET_EAT,slot,0);
+    case TV_SHOT: case TV_ARROW: case TV_BOLT:
+    case TV_BOW: case TV_BOOMERANG: case TV_DIGGING: case TV_BLUNT:
+    case TV_POLEARM: case TV_SWORD: case TV_AXE: case TV_MSTAFF:
+    case TV_BOOTS: case TV_GLOVES: case TV_HELM: case TV_CROWN:
+    case TV_SHIELD: case TV_CLOAK: case TV_SOFT_ARMOR: case TV_HARD_ARMOR:
+    case TV_DRAG_ARMOR: case TV_AMULET: case TV_RING: case TV_TOOL: case TV_INSTRUMENT:
+        return send(SV_ITEM_PACKET_WIELD,slot,0);
+    case TV_SPIKE: return direction(SV_ITEM_PACKET_SPIKE,slot);
+    case TV_TRAPKIT: return (SvItemActionStep){.kind=SV_ITEM_STEP_TRAP,.slot=slot};
+    case TV_RUNE: case TV_CHEMICAL: case TV_BOTTLE:
+        return send(SV_ITEM_PACKET_ACTIVATE,slot,0);
+#ifdef ENABLE_SUBINVEN
+    case TV_SUBINVEN: return (SvItemActionStep){.kind=SV_ITEM_STEP_BROWSE,.slot=slot};
+#endif
+    case TV_SPECIAL: return (SvItemActionStep){.kind=SV_ITEM_STEP_FINISH,.slot=slot};
+    default:
+        if (bag) return (SvItemActionStep){.kind=SV_ITEM_STEP_FINISH,.slot=slot};
+        if (has_matching_skill) return (SvItemActionStep){.kind=SV_ITEM_STEP_SKILL,.slot=slot};
+        return activate(item,slot);
+    }
+}
+
 static int32_t guarded_default(const SvItem *item, int32_t fallback)
 {
     int keep = sv_item_action_guard_count(item);
@@ -201,6 +276,8 @@ SvItemActionStep sv_item_use_selected(SvItemAction action, const SvItems *items,
 {
     (void)version;
     switch (action) {
+    case SV_ITEM_ACTION_ACTIVATE: return activate(item,slot);
+    case SV_ITEM_ACTION_USE_SELECTED: return sv_item_use_dispatch(items,item,slot,version,false);
     case SV_ITEM_ACTION_QUAFF: return send(SV_ITEM_PACKET_QUAFF, slot, 0);
     case SV_ITEM_ACTION_READ: return send(SV_ITEM_PACKET_READ, slot, 0);
     case SV_ITEM_ACTION_REFILL:

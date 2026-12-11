@@ -3,6 +3,8 @@
 #include "app.h"
 #include "lua/gameplay.h"
 #include "protocol/spells-update.h"
+#include "protocol/server-request.h"
+#include "session/session.h"
 #include "settings/preferences.h"
 #include <assert.h>
 #include <stdio.h>
@@ -104,10 +106,44 @@ static void metadata_cases(void)
     assert(sv_spell_command_encode(&wire, bytes, sizeof(bytes)).size == 3 && bytes[0] == 113 &&
            bytes[2] == 65);
 }
+static void server_spell_wire(void)
+{
+    const int version[6] = {4,9,4,0,0,0};
+    const unsigned char bytes[] = {79,255,255,255,255,173};
+    SvServerRequest request = {.item=1234}; size_t consumed;
+    for(size_t split=0;split<5;++split) {
+        SvServerRequest before=request;
+        assert(sv_server_request_decode(version,bytes,split,&request,&consumed)==SV_WAITING);
+        assert(!consumed&&!memcmp(&before,&request,sizeof(request)));
+    }
+    assert(sv_server_request_decode(version,bytes,sizeof(bytes),&request,&consumed)==SV_OK&&consumed==5);
+    assert(request.kind==SV_REQUEST_SPELL&&request.item==-1);
+    SvSession *session=sv_session_create();assert(session);
+    SvChange change={.kind=SV_CHANGE_KEY_REQUEST,.request=request};
+    assert(sv_session_apply(session,&change).result==SV_OK);
+    uint64_t first=sv_session_spell_request(session).sequence;
+    change.request.item=6;
+    assert(sv_session_apply(session,&change).result==SV_OK&&!sv_session_request(session).pending);
+    assert(sv_session_spell_request(session).item==-1);
+    assert(sv_session_complete_spell_request(session,first+1)==SV_STALE);
+    assert(sv_session_complete_spell_request(session,first)==SV_OK);
+    assert(sv_session_spell_request(session).item==6);
+    assert(sv_session_complete_spell_request(session,sv_session_spell_request(session).sequence)==SV_OK);
+    assert(!sv_session_spell_request(session).pending);
+    sv_session_destroy(session);
+    SvSpellCommand reply={.server_reply=true,.book=6,.spell=-1};
+    unsigned char out[5];
+    assert(sv_spell_command_encode(&reply,out,4).result==SV_OUTPUT_TOO_SMALL);
+    assert(sv_spell_command_encode(&reply,out,sizeof(out)).size==5);
+    const unsigned char expected[]={79,0,6,255,255};
+    assert(!memcmp(out,expected,sizeof(expected)));
+}
 static void generic_and_techniques(void)
 {
     skill(1, 8, 0xc0000000U, 80);
     item(1, 80, 0, false);
+    assert(sv_spells_input_use(&input,&context,1,1,false)==SV_OK&&input.view.stage==SV_SPELL_DIRECTION);
+    assert(sv_spells_input_direction(&input,&context,5,false)==SV_OK&&command()->book==1);
     open_ability(1);
     assert(input.view.stage == SV_SPELL_ITEM && input.item_policy.bag == -1);
     SvItemSelector selector = {0};
@@ -136,6 +172,11 @@ static void generic_and_techniques(void)
     assert(input.view.stage == SV_SPELL_CLOSED && !sv_spells_input_command(&input));
     open_ability(1);
     assert(sv_spells_input_item(&input, &context, -1, true) == SV_OK && !sv_spells_input_command(&input));
+    skill(12, 8, 0x80000000U, 80);
+    assert(sv_spells_input_use(&input,&context,12,1,false)==SV_OK&&input.view.stage==SV_SPELL_DIRECTION);
+    assert(sv_spells_input_direction(&input,&context,6,false)==SV_OK&&command()->book==1);
+    assert(sv_spells_input_use(&input,&context,127,1,false)==SV_OK&&input.view.stage==SV_SPELL_CLOSED&&
+           strstr(input.view.notice,"no longer available")&&!sv_spells_input_command(&input));
     skill(2, 5, 0x08000000U, 0);
     open_ability(2);
     assert(input.view.row_count == 2 && input.view.rows[1].id == 31);
@@ -225,6 +266,9 @@ static void trap_and_mycorrhiza(void)
     skill(7, 10, 0x08000000U, 0);
     item(2, 46, 99, false);
     item(3, 35, 0, false);
+    assert(sv_spells_input_use_trap(&input,&context,2,false)==SV_OK&&
+           input.view.stage==SV_SPELL_ITEM&&input.view.book_slot==2);
+    assert(sv_spells_input_item(&input,&context,3,false)==SV_OK&&command()->mkey==10&&command()->book==2);
     open_ability(7);
     assert(sv_spells_input_item(&input, &context, 2, false) == SV_OK && input.view.stage == SV_SPELL_ITEM);
     assert(!input.item_policy.tval && !input.item_policy.filter && strstr(input.view.notice, "Unknown"));
@@ -473,6 +517,31 @@ static void school_and_runes(const char *lib)
         /* Current shipped TEMP1 guard chooses the server-owned PKT_ITEM path. */
         assert(input.view.stage == SV_SPELL_READY && command()->item == -1);
     }
+    /* Server choose-only shares real Lua eligibility but never invokes cast
+     * direction/extra/item callbacks, even for those spell families. */
+    book_spell(0);
+    assert(sv_spells_input_choose(&input,&context,0,false)==SV_OK&&input.view.choose_only&&
+           input.view.fixed_book&&input.view.stage==SV_SPELL_LIST);
+    assert(sv_spells_input_book_pick(&input,&context,6)==SV_INVALID&&input.view.book_slot==0);
+    unsigned chats=chat_accepted;
+    assert(sv_spells_input_pick(&input,&context,0,true)==SV_OK&&!sv_spells_input_command(&input)&&chat_accepted==chats);
+    assert(sv_spells_input_key(&input,&context,'@')==SV_OK);
+    char selected_name[SV_SPELL_NAME];snprintf(selected_name,sizeof(selected_name),"%s",input.view.rows[0].name);
+    sv_spells_input_text(&input,selected_name);
+    assert(sv_spells_input_edit(&input,&context,SV_EDIT_ACCEPT)==SV_OK&&command()->server_reply&&
+           command()->book==0&&command()->spell==0&&input.view.stage==SV_SPELL_READY);
+    unsigned char choice_wire[5];
+    assert(sv_spell_command_encode(command(),choice_wire,sizeof(choice_wire)).size==5&&choice_wire[0]==79);
+    assert(sv_spells_input_choose(&input,&context,-1,false)==SV_OK&&sv_spells_input_choosing_book(&input));
+    assert(sv_spells_input_item(&input,&context,0,false)==SV_OK);
+    input.limit=99;
+    assert(sv_spells_input_pick(&input,&context,0,false)==SV_OK&&
+           (uint16_t)command()->spell==(uint16_t)99000U);
+    assert(sv_spells_input_choose(&input,&context,0,false)==SV_OK);
+    assert(sv_spells_input_cancel(&input,&context)==SV_OK&&input.view.cancelled&&!sv_spells_input_command(&input));
+    assert(sv_spells_input_choose(&input,&context,INT32_MAX,false)==SV_OK&&input.view.stage==SV_SPELL_CLOSED);
+    assert(sv_spells_input_use(&input,&context,10,0,false)==SV_OK&&input.view.stage==SV_SPELL_LIST&&input.view.book_slot==0);
+    assert(sv_spells_input_pick(&input,&context,0,false)==SV_OK&&input.view.stage==SV_SPELL_DIRECTION);
     skill(11, 12, 0x08000000U, 0);
     open_ability(11);
     assert(input.view.stage == SV_SPELL_LIST);
@@ -921,6 +990,25 @@ static void app_school_integration(const char *lib)
                !memcmp(output, expected, sizeof(expected)));
         assert(!sv_app_take_output(app, generation, output, sizeof(output)).size);
     }
+    app_tome(app,0);
+    app_key(app,'m');app_key(app,'a');
+    const unsigned char server_choice[]={79,0,0,0,0};
+    app_feed(app,server_choice,sizeof(server_choice));
+    assert(!sv_app_spells_view(app)->choose_only); /* Busy owner defers request. */
+    app_key(app,27);app_key(app,27);
+    SvStep resumed=sv_app_step(app,256);
+    assert(resumed.result==SV_OK||resumed.result==SV_WAITING);
+    assert(sv_app_spells_view(app)->choose_only&&sv_app_spells_view(app)->fixed_book);
+    app_key(app,'A');
+    assert(!sv_app_take_output(app,generation,output,sizeof(output)).size);
+    app_key(app,'a');
+    SvOutput selected=sv_app_take_output(app,generation,output,sizeof(output));
+    const unsigned char reply[]={79,0,0,0,0};
+    assert(selected.result==SV_OK&&selected.size==sizeof(reply)&&!memcmp(output,reply,sizeof(reply)));
+    app_feed(app,server_choice,sizeof(server_choice));
+    app_key(app,27);
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_CLOSED&&
+           !sv_app_take_output(app,generation,output,sizeof(output)).size);
     assert(sv_app_destroy(app) == SV_OK);
     sv_lua_destroy(lua);
     char overlay[4096];
@@ -943,6 +1031,7 @@ int main(int argc, char **argv)
                                .version = {4, 9, 4, 0, 0, 0},
                                .show_lists = true};
     metadata_cases();
+    server_spell_wire();
     generic_and_techniques();
     mimic_and_breath();
     trap_and_mycorrhiza();

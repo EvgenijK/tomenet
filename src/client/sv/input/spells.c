@@ -425,22 +425,18 @@ static SvResult legacy_rows(SvSpellsInput *s, const SvSpellContext *c)
     selection_detail(s);
     return SV_OK;
 }
-SvResult sv_spells_input_open(SvSpellsInput *s, const SvSpellContext *c, const SvSkillChoice *choice,
-                              bool macro)
+static SvResult open_skill(SvSpellsInput *s, const SvSpellContext *c, int skill_id, bool macro)
 {
-    if (!s || !c || !choice || choice->kind != SV_SKILL_CHOICE_SELECTED ||
-        choice->generation != c->generation)
+    if (!s || !c)
         return SV_INVALID;
-    const SvSkill *skill = sv_skills_get(c->skills, choice->id);
-    if (!skill || !skill->metadata_available || !skill->state_available || !skill->value ||
-        skill->mkey != choice->mkey)
+    const SvSkill *skill = sv_skills_get(c->skills, skill_id);
+    if (!skill || !skill->metadata_available || !skill->state_available || !skill->value)
         return SV_STALE;
     begin(s, c, SV_SPELL_FLOW_GENERIC, macro);
-    s->skill_id = choice->id;
+    s->skill_id = skill_id;
     s->skill_mkey = skill->mkey;
     s->skill_tval = skill->tval;
     s->skill_flags = skill->static_flags;
-    s->choice_sequence = choice->sequence;
     s->skill_revision = skill->revision;
     s->command.mkey = (unsigned char)skill->mkey;
     s->command.book = -1;
@@ -513,6 +509,81 @@ SvResult sv_spells_input_open(SvSpellsInput *s, const SvSpellContext *c, const S
         return direction(s, "In which direction?");
     return ready(s, c);
 }
+SvResult sv_spells_input_open(SvSpellsInput *s, const SvSpellContext *c,
+                              const SvSkillChoice *choice, bool macro)
+{
+    if (!s || !c || !choice || choice->kind != SV_SKILL_CHOICE_SELECTED ||
+        choice->generation != c->generation)
+        return SV_INVALID;
+    const SvSkill *skill = sv_skills_get(c->skills, choice->id);
+    if (!skill || skill->mkey != choice->mkey)
+        return SV_STALE;
+    SvResult result = open_skill(s, c, choice->id, macro);
+    s->choice_sequence = choice->sequence;
+    return result;
+}
+SvResult sv_spells_input_use(SvSpellsInput *s, const SvSpellContext *c, int skill_id,
+                            int slot, bool macro)
+{
+    SvResult result = open_skill(s, c, skill_id, macro);
+    if (result == SV_STALE) {
+        begin(s, c, SV_SPELL_FLOW_GENERIC, macro);
+        note(s, "The item's ability is no longer available.");
+        return close_flow(s, c, true);
+    }
+    if (result != SV_OK)
+        return result;
+    if (s->view.flow == SV_SPELL_FLOW_GENERIC && s->view.stage != SV_SPELL_ITEM) {
+        /* Legacy passes its supplied item even when USE_ITEM is absent. */
+        if (!retain_item(s, c, slot)) {
+            note(s, "The selected item is no longer available.");
+            return close_flow(s, c, true);
+        }
+        s->command.book = (int16_t)slot;
+        return SV_OK;
+    }
+    if (s->view.stage != SV_SPELL_ITEM)
+        return result;
+    /* Only these initial steps consume the supplied item. Hardcoded
+     * mycorrhiza ignores it in legacy and retains its own mushroom prompt. */
+    if (s->item_phase == ITEM_GENERIC || s->item_phase == ITEM_LEGACY_BOOK ||
+        s->item_phase == ITEM_SCHOOL_BOOK || s->item_phase == ITEM_TRAP_KIT)
+        return sv_spells_input_item(s, c, slot, false);
+    return result;
+}
+SvResult sv_spells_input_use_trap(SvSpellsInput *s, const SvSpellContext *c, int slot, bool macro)
+{
+    if (!s || !c)
+        return SV_INVALID;
+    /* do_trap(item) is callable directly from Use without a skill selection. */
+    begin(s, c, SV_SPELL_FLOW_TRAP, macro);
+    s->command.mkey = 10;
+    item_begin(s, ITEM_TRAP_KIT, 46, 1 | 2 | 4, "Use which trapping kit?",
+               "You have no trapping kits.");
+    return sv_spells_input_item(s, c, slot, false);
+}
+SvResult sv_spells_input_choose(SvSpellsInput *s, const SvSpellContext *c, int slot, bool macro)
+{
+    if (!s || !c)
+        return SV_INVALID;
+    begin(s, c, SV_SPELL_FLOW_SCHOOL, macro);
+    s->view.choose_only = true;
+    s->view.fixed_book = slot >= 0;
+    s->command.server_reply = true;
+    if (slot < 0)
+        return item_begin(s, ITEM_SCHOOL_BOOK, 111, 1 | 2, "Choose from which book?",
+                          "You have no books that you can choose from.");
+    /* The request uses i32 while the reply uses i16. Validate before lookup;
+     * this school path never supports encoded bag slots. */
+    SvItemSelectPolicy policy = {.bag = -1, .tval = 111, .sources = 1 | 2};
+    if (!sv_item_policy_candidate(&policy, c->items, slot, policy.sources) ||
+        !retain_item(s, c, slot)) {
+        note(s, "The requested book is unavailable.");
+        return close_flow(s, c, true);
+    }
+    s->view.book_slot = slot;
+    return school_rows(s, c);
+}
 SvResult sv_spells_input_ghost(SvSpellsInput *s, const SvSpellContext *c, bool macro)
 {
     if (!s || !c)
@@ -540,6 +611,8 @@ SvResult sv_spells_input_book_pick(SvSpellsInput *s, const SvSpellContext *c, in
         note(s, "The spell interaction is no longer available.");
         return close_flow(s, c, true);
     }
+    if (s->view.fixed_book && slot != s->view.book_slot)
+        return SV_INVALID;
     if (s->chat_count)
         return SV_BUSY;
     SvItemSelectPolicy policy = {
@@ -557,7 +630,8 @@ SvResult sv_spells_input_book_pick(SvSpellsInput *s, const SvSpellContext *c, in
     s->selected_id = -1;
     s->extra_kind = 0;
     s->view.notice[0] = 0;
-    s->command = (SvSpellCommand){.mkey = 11, .book = -1, .dir = -1, .item = -1};
+    s->command = (SvSpellCommand){.server_reply = s->view.choose_only,
+        .mkey = 11, .book = -1, .dir = -1, .item = -1};
     item_begin(s, s->view.browse ? ITEM_BROWSE_BOOK : ITEM_SCHOOL_BOOK, 111,
                SV_ITEM_SOURCE_INVENTORY | SV_ITEM_SOURCE_EQUIPMENT, "Choose a book",
                "You have no books that you can read.");
@@ -589,7 +663,7 @@ static SvResult school_rows(SvSpellsInput *s, const SvSpellContext *c)
         close_flow(s, c, true);
         return unavailable(s, c);
     }
-    list(s, s->view.browse ? "Spellbook" : "Cast a spell",
+    list(s, s->view.browse ? "Spellbook" : s->view.choose_only ? "Choose a spell" : "Cast a spell",
          s->view.browse ? "Lowercase describe; uppercase share description; Escape return"
                         : "Choose spell; @ name; # level; * list; Escape cancel");
     s->item_revision = book->revision;
@@ -681,6 +755,14 @@ static SvResult school_cast(SvSpellsInput *s, const SvSpellContext *c, int spell
     if (!spell.eligibility_available || !spell.usable) {
         note(s, "You cannot use this spell.");
         return SV_RECOVERED;
+    }
+    if (s->view.choose_only) {
+        /* Preserve Send_spell's lower16 wire bits without signed overflow. */
+        uint16_t bits = (uint16_t)((uint32_t)spell_id + 1000U * (unsigned)s->limit);
+        s->command.book = (int16_t)s->view.book_slot;
+        s->command.spell = bits <= INT16_MAX ? (int16_t)bits : (int16_t)((int)bits - 65536);
+        s->command.server_reply = true;
+        return ready(s, c);
     }
     s->pending_spell = spell_id;
     s->command.mkey = 11;
@@ -1222,7 +1304,12 @@ static SvResult accept_text(SvSpellsInput *s, const SvSpellContext *c, bool canc
     if (kind == TEXT_NAME) {
         if (s->view.flow == SV_SPELL_FLOW_SCHOOL) {
             int id = -1, book = -1;
-            if (!c->lua || sv_lua_game_find(c->lua, text, s->limit, &id, &book) != SV_LUA_OK)
+            if (!c->lua)
+                return unavailable(s, c);
+            SvLuaStatus found = s->view.fixed_book ?
+                sv_lua_game_find_book(c->lua, text, s->limit, s->view.book_slot, &id, &book) :
+                sv_lua_game_find(c->lua, text, s->limit, &id, &book);
+            if (found != SV_LUA_OK)
                 return unavailable(s, c);
             if (id < 0 || book < 0) {
                 if (s->view.book_slot >= 0)
@@ -1349,7 +1436,7 @@ SvResult sv_spells_input_key(SvSpellsInput *s, const SvSpellContext *c, unsigned
             edit_begin(s, TEXT_NAME, "Spell name?", "", 79);
             return SV_OK;
         }
-        if (key == '#' && c->limit_spells) {
+        if (key == '#' && c->limit_spells && !s->view.fixed_book) {
             edit_begin(s, TEXT_LIMIT, "Limit spell level (0-99)?", "0", 2);
             return SV_OK;
         }
@@ -1476,13 +1563,17 @@ SvOutput sv_spell_command_encode(const SvSpellCommand *command, void *output, si
 {
     if (!command)
         return (SvOutput){SV_INVALID, 0};
-    size_t length = command->ghost ? 3 : 11;
+    size_t length = command->server_reply ? 5 : command->ghost ? 3 : 11;
     if (capacity < length)
         return (SvOutput){SV_OUTPUT_TOO_SMALL, length};
     if (!output)
         return (SvOutput){SV_INVALID, 0};
     unsigned char *b = output;
-    if (command->ghost) {
+    if (command->server_reply) {
+        b[0] = 79;
+        put16(b + 1, command->book);
+        put16(b + 3, command->spell);
+    } else if (command->ghost) {
         b[0] = 113;
         put16(b + 1, command->spell);
     } else {

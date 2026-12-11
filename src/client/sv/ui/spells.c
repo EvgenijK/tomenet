@@ -344,14 +344,14 @@ static bool book_draw(SvNativeSpells *n,SvApp *app,const SvSpellView *v,SDL_Rend
        !sv_ui_label(r,font,(SDL_FRect){box.x+pad,box.y,box.w-2*pad,head},"BOOKS / SOURCES",ui->small_size,s,ui->gold,false))return false;
     const SvItems *items=sv_app_items(app);n->book_count=0;n->book_revision=sv_items_revision(items);
     bool stock=v->book_slot<0&&v->book_name[0];
-    if(stock)n->book_slots[n->book_count++]=v->book_slot;
+    if(stock||v->fixed_book)n->book_slots[n->book_count++]=v->book_slot;
     else for(int slot=0;slot<SV_ITEM_TOTAL;++slot){
         if(slot>=SV_ITEM_PACK&&slot<SV_ITEM_EQUIPMENT)continue;
         const SvItem *book=sv_items_find(items,slot);
         if(book&&book->available&&book->tval==TV_BOOK)n->book_slots[n->book_count++]=slot;
     }
     n->books=(SDL_FRect){box.x,box.y+head,box.w,SDL_max(1,box.h-head)};
-    control(n,BOOKS,(SDL_FRect){0},enabled&&!stock);
+    control(n,BOOKS,(SDL_FRect){0},enabled&&!stock&&!v->fixed_book);
     int visible=SDL_max(1,(int)(n->books.h/rh)),selected=-1;
     for(int i=0;i<n->book_count;++i)if(n->book_slots[i]==v->book_slot)selected=i;
     if(sv_app_spells_choosing_book(app)){
@@ -370,8 +370,8 @@ static bool book_draw(SvNativeSpells *n,SvApp *app,const SvSpellView *v,SDL_Rend
         if(row.y>=n->books.y+n->books.h)break;
         bool active=i==selected;SDL_Color ink;
         SDL_FRect hit=row;hit.h=SDL_min(hit.h,n->books.y+n->books.h-hit.y);
-        control(n,BOOK_ROW+i,hit,enabled&&!stock);
-        if(!sv_ui_control_draw(r,(SvUiControl){BOOK_ROW+i,row,enabled&&!stock},active?&ui->selected:&ui->row,
+        control(n,BOOK_ROW+i,hit,enabled&&!stock&&!v->fixed_book);
+        if(!sv_ui_control_draw(r,(SvUiControl){BOOK_ROW+i,row,enabled&&!stock&&!v->fixed_book},active?&ui->selected:&ui->row,
             SDL_PointInRectFloat(&mouse,&hit),n->focus==BOOKS&&active,&ink)){SDL_SetRenderClipRect(r,NULL);return false;}
         if(active&&!sv_ui_gradient_horizontal(r,row,ui->book_start,ui->book_end)){SDL_SetRenderClipRect(r,NULL);return false;}
         SvSpellsUiConfig small=*ui;small.prose_size=ui->source_text_size;small.line_height=ui->source_line_height;
@@ -651,9 +651,11 @@ static SvUiHelp spells_help(const SvSpellView *v,bool choosing_book,bool books)
     switch(v->flow){
     case SV_SPELL_FLOW_SCHOOL:case SV_SPELL_FLOW_BROWSE:
         h.instruction=v->browse?"Choose a spell. Click a row or press its letter to describe.":
+            v->choose_only?"Choose a spell. Click a row or press its letter to select.":
             "Choose a spell. Click a row or press its letter to cast.";
         h.bindings[1]=(SvUiHelpBinding){"← / Num 4","Books"};
-        h.bindings[2]=(SvUiHelpBinding){"Enter",v->browse?"Describe":"Cast"};
+        h.bindings[2]=(SvUiHelpBinding){"Enter",v->browse?"Describe":v->choose_only?"Select":"Cast"};
+        if(v->fixed_book){h.bindings[1]=h.bindings[2];h.count=2;}
         h.bindings[h.count++]=(SvUiHelpBinding){"Esc","Cancel"};break;
     case SV_SPELL_FLOW_MIMIC:
         h.instruction=v->step==1?"Choose an immunity. Click a row or press its letter.":
@@ -692,7 +694,7 @@ bool sv_native_spells_draw(SvNativeSpells *n,SvApp *app,SvAppView view,SDL_Rende
         (view.item_selector.phase==SV_ITEM_SELECT_PICK||view.item_selector.phase==SV_ITEM_SELECT_CLOSED);
     bool child=(v->stage==SV_SPELL_ITEM&&!choosing_book)||v->stage==SV_SPELL_READY;
     bool enabled=!suspended&&!child;
-    if(n->generation!=v->generation||n->flow!=v->flow||n->step!=v->step)
+    if(n->generation!=v->generation||n->sequence!=v->sequence||n->flow!=v->flow||n->step!=v->step)
         *n=(SvNativeSpells){.generation=v->generation,.flow=v->flow,.step=v->step,.selected=-1,.focus=choosing_book?BOOKS:LIST};
     if(n->selected!=v->selected||n->book_slot!=v->book_slot)n->detail_scroll=0;
     n->choosing_book=sv_app_spells_choosing_book(app);
@@ -815,7 +817,7 @@ bool sv_native_spells_draw(SvNativeSpells *n,SvApp *app,SvAppView view,SDL_Rende
     SDL_FRect use={body.x+body.w-ui->inset*scale-bw,n->action_bar.y+ui->inset*scale,bw,bh};
     SDL_FRect find={use.x-bw-gap,use.y,bw,bh};
     bool text=v->stage==SV_SPELL_TEXT,confirm=v->stage==SV_SPELL_CONFIRM;
-    const char *action=text?"SELECT / Enter":v->browse?"DESCRIBE / Enter":school?"CAST / Enter":
+    const char *action=text||v->choose_only?"SELECT / Enter":v->browse?"DESCRIBE / Enter":school?"CAST / Enter":
         v->flow==SV_SPELL_FLOW_STANCE?"APPLY / Enter":immunity?"SET IMMUNITY":v->flow==SV_SPELL_FLOW_BREATH_PREFERENCE?"SET ELEMENT":"USE / Enter";
     if(confirm){
         if(!button(n,r,font,YES,find,"YES",enabled,ui)||!button(n,r,font,NO,use,"NO",enabled,ui))return false;
@@ -953,7 +955,7 @@ bool sv_native_spells_event(SvNativeSpells *n,SvApp *app,SvAppView view,SDL_Rend
         if(key==SDLK_TAB||key==SDLK_LEFT||key==SDLK_RIGHT){
             if(school&&(key==SDLK_LEFT||key==SDLK_RIGHT)){
                 if(choosing_book){n->focus=BOOKS;return true;}
-                if(key==SDLK_LEFT){n->focus=BOOKS;n->book_equipment=v->book_slot>=SV_ITEM_EQUIPMENT;}
+                if(key==SDLK_LEFT&&!v->fixed_book){n->focus=BOOKS;n->book_equipment=v->book_slot>=SV_ITEM_EQUIPMENT;}
                 else if(!choosing_book)n->focus=LIST;
             }else if(v->flow==SV_SPELL_FLOW_RUNE&&(key==SDLK_LEFT||key==SDLK_RIGHT)){
                 if(key==SDLK_LEFT&&v->step==1)(void)sv_app_spells_key(app,view.generation,8);

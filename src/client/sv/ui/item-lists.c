@@ -212,6 +212,11 @@ void sv_item_lists_sync(SvItemLists *items, SvApp *app, SvAppView view)
     }
     if (items->page.kind == SV_ITEM_LIST_BAG &&
         items->bag_generation != sv_items_bag_generation(sv_app_items(app), items->bag)) close_page(items);
+    if (view.item_browse_sequence && items->browse_sequence != view.item_browse_sequence) {
+        items->browse_sequence = view.item_browse_sequence;
+        if (sv_items_bag_capacity(sv_app_items(app),view.item_browse_bag))
+            open_bag(items,sv_app_items(app),view.item_browse_bag);
+    }
 }
 
 static int slots(const SvItemLists *lists, const SvItems *items, int *base)
@@ -429,6 +434,8 @@ static const struct {
 } item_choices[] = {
     {.label="Open contents", .kind=MENU_OPEN_BAG},
     {.label="Browse book", .kind=MENU_BROWSE_BOOK},
+    {"Use", SV_ITEM_ACTION_USE_SELECTED, false, MENU_ACTION},
+    {"Activate", SV_ITEM_ACTION_ACTIVATE, false, MENU_ACTION},
     {"Take off", SV_ITEM_ACTION_TAKE_OFF, false, MENU_ACTION},
     {"Wear / wield", SV_ITEM_ACTION_WIELD, false, MENU_ACTION},
     {"Wear / wield secondary", SV_ITEM_ACTION_WIELD_SECONDARY, false, MENU_ACTION},
@@ -486,7 +493,8 @@ static bool draw_action_menu(SvItemActionMenu *menu, SvApp *app, SDL_Renderer *r
             item_choices[i].kind == MENU_PASTE || sv_app_item_action_available(app, action, menu->slot,
                 item_choices[i].alternate);
         if (action == SV_ITEM_ACTION_UNINSCRIBE && !item->inscription_length) available = false;
-        if (available) menu->choices[menu->count++] = i;
+        if (available && menu->count < (int)SDL_arraysize(menu->choices))
+            menu->choices[menu->count++] = i;
     }
     float edge = ui->menu_margin*scale, offset = ui->menu_offset*scale, pad = ui->menu_inset*scale;
     float row = ui->menu_row_height*scale, w = SDL_min(width - 2*edge, ui->menu_width*scale);
@@ -528,6 +536,9 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
                         bool allow_open, bool suspended, const SvItemListUi *ui, const SvHudShortcutsUi *controls)
 {
     sv_item_lists_sync(lists, app, view);
+    suspended = suspended || view.item_action_pending ||
+        view.item_selector.phase != SV_ITEM_SELECT_CLOSED ||
+        (view.spells && view.spells->stage != SV_SPELL_CLOSED);
     lists->row_count = 0;
     lists->close = lists->back = lists->panel = (SDL_FRect){0};
     lists->layout_valid = true;
@@ -681,6 +692,8 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
         lists->page.kind == SV_ITEM_LIST_EQUIPMENT ? "x Inspect   t Take off   Shift + letter: paste" :
         lists->page.kind == SV_ITEM_LIST_BROWSE ? "a-w Inventory / A-N Equipment / Enter Browse / Esc Back" :
         "x Inspect   s Unstow   Shift + letter: paste   Esc Close";
+    if (bag_item && bag_item->sval==SV_SI_SATCHEL)
+        hint_text="a Activate   x Inspect   s Unstow   Shift + letter: paste";
     if (view.notice[0]) hint_text=view.notice;
     if (!text(renderer, font, hint_text, hint.x, hint, ui->value_size, scale, ui->footer.text)) return false;
     if (!view.notice[0] && lists->show_weights && total && lists->page.kind != SV_ITEM_LIST_BROWSE) {
@@ -830,6 +843,11 @@ bool sv_item_lists_sidebar_menu_event(SvItemLists *lists, SvApp *app, SvAppView 
                                      SDL_Renderer *renderer, const SDL_Event *event)
 {
     SvItemActionMenu *menu = &lists->menu;
+    if (view.item_action_pending || view.item_selector.phase != SV_ITEM_SELECT_CLOSED ||
+        (view.spells && view.spells->stage != SV_SPELL_CLOSED)) {
+        menu->open = false;
+        return false;
+    }
     if (!menu->open || lists->page.kind != SV_ITEM_LIST_CLOSED) return false;
     if (event->type == SDL_EVENT_KEY_DOWN) {
         (void)menu_key(lists,app,view,&event->key);
@@ -880,6 +898,10 @@ static void list_key(SvItemLists *lists, SvApp *app, SvAppView view, unsigned ch
         kind==SV_ITEM_LIST_EQUIPMENT ? SV_ITEM_SOURCE_EQUIPMENT :
         kind==SV_ITEM_LIST_BAG ? SV_ITEM_SOURCE_BAG : 0;
     SvItemAction action=source ? sv_item_action_binding(key,source) : SV_ITEM_ACTION_NONE;
+    if (action == SV_ITEM_ACTION_ACTIVATE && source == SV_ITEM_SOURCE_BAG) {
+        const SvItem *bag=sv_items_find(items,lists->bag);
+        if (!bag || bag->sval != SV_SI_SATCHEL) action=SV_ITEM_ACTION_NONE;
+    }
     if (key == 27) close_page(lists);
     else if (kind == SV_ITEM_LIST_BROWSE) {
         int slot = key == '+' ? sv_items_newest(items) : key == 13 ? lists->page.focus :
@@ -895,6 +917,14 @@ static void list_key(SvItemLists *lists, SvApp *app, SvAppView view, unsigned ch
         choose(lists,app,view,lists->page.focus,false);
     else if (key == 13 && kind == SV_ITEM_LIST_INVENTORY && sv_items_bag_capacity(items, lists->page.focus))
         choose(lists, app, view, lists->page.focus, false);
+    else if (key == 13) {
+        for (unsigned i=0;i<lists->row_count;++i) if (lists->rows[i].slot==lists->page.focus) {
+            SDL_FRect bounds=lists->rows[i].bounds;
+            (void)sv_item_lists_open_action(lists,app,view,lists->rows[i],
+                (SDL_FPoint){bounds.x+bounds.w/2,bounds.y+bounds.h/2});
+            break;
+        }
+    }
     else if (kind != SV_ITEM_LIST_BAG) close_page(lists);
 }
 
@@ -907,7 +937,8 @@ static bool click_item_row(SvItemLists *lists, SvApp *app, SvAppView view,
     bool paste = (button_event->clicks >= 2 || (SDL_GetModState() & SDL_KMOD_SHIFT)) &&
         lists->page.kind != SV_ITEM_LIST_BROWSE;
     if (!paste && current->tval && (lists->page.kind == SV_ITEM_LIST_INVENTORY ||
-                                    lists->page.kind == SV_ITEM_LIST_EQUIPMENT))
+                                    lists->page.kind == SV_ITEM_LIST_EQUIPMENT ||
+                                    lists->page.kind == SV_ITEM_LIST_BAG))
         (void)sv_item_lists_open_action(lists, app, view, row, point);
     else choose(lists, app, view, row.slot, paste);
     return true;
@@ -917,6 +948,9 @@ bool sv_item_lists_event(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Ren
                          const SDL_Event *event, bool allow_open, bool suspended)
 {
     sv_item_lists_sync(lists, app, view);
+    suspended = suspended || view.item_action_pending ||
+        view.item_selector.phase != SV_ITEM_SELECT_CLOSED ||
+        (view.spells && view.spells->stage != SV_SPELL_CLOSED);
     bool open = lists->page.kind != SV_ITEM_LIST_CLOSED;
     if (suspended || event->type == SDL_EVENT_WINDOW_MOUSE_LEAVE) lists->menu.open = false;
     if (suspended || (!open && !allow_open)) return false;

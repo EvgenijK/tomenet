@@ -37,7 +37,6 @@ static TiFrame ti_request(unsigned type)
     switch(type) {
     case 60:break;
     case 61:ti_byte(&f,2);break;
-    case 79:ti_int(&f,42);break;
     case 185:ti_int(&f,101);ti_text(&f,"Amount?");ti_int(&f,99);break;
     case 218:ti_int(&f,102);ti_text(&f,"Number?");ti_int(&f,-3);ti_int(&f,-9);ti_int(&f,9);break;
     case 186:ti_int(&f,103);ti_text(&f,"Name?");ti_text(&f,"old");break;
@@ -48,7 +47,9 @@ static TiFrame ti_request(unsigned type)
 }
 static void ti_reply_and_cancel(void)
 {
-    const unsigned types[]={61,79,185,218,186,187};unsigned char out[2048];
+    /* C025 SPELL now has a real school owner; its reply/cancel and framing
+     * are exercised with production Lua/book state in tests/sv/spells.c. */
+    const unsigned types[]={61,185,218,186,187};unsigned char out[2048];
     for(size_t t=0;t<sizeof(types)/sizeof(types[0]);t++) {
         TiFrame f=ti_request(types[t]);
         for(size_t split=0;split<f.size;split++) {

@@ -40,7 +40,7 @@ SvResult sv_server_request_decode(const int version[6],const void *data,size_t a
         break;
     case PKT_SPELL:
         out.kind=SV_REQUEST_SPELL;NEED(4);out.item=integer(p+at);at+=4;
-        strcpy((char *)out.prompt,"Spell selection is not available yet.");break;
+        break;
     case PKT_REQUEST_AMT:case PKT_REQUEST_NUM:case PKT_REQUEST_STR:case PKT_REQUEST_CFR:
         NEED(4);out.id=integer(p+at);at+=4;
         r=string(p,available,&at,(char *)out.prompt);if(r!=SV_OK)return r;

@@ -8,5 +8,8 @@ SvItemActionStep sv_item_use_selected(SvItemAction, const SvItems *, const SvIte
     int slot, bool alternate, bool verified, bool whole_stack, const int version[6]);
 SvItemActionStep sv_item_use_amount(SvItemAction, int slot, int32_t amount,
     const int version[6]);
+/* Preserve the selected item's identity; skill lookup belongs to the app. */
+SvItemActionStep sv_item_use_dispatch(const SvItems *, const SvItem *, int slot,
+    const int version[6], bool has_matching_skill);
 
 #endif

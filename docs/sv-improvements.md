@@ -2905,3 +2905,57 @@ message effect и очистку session pending без history; при допу
 **Проверки:** длинный `#:` с ошибкой после принятого chunk, повторный frame,
 несколько `#:` без history, штатный history/sink path и отсутствие дублирования
 или потери сообщения. Эти проверки не расширяют текущий минимум C024.
+
+## SV-IMP-053 — Определить полный серверный контракт выбора заклинания
+
+**Статус:** отложено по решению пользователя 2026-12-10: PKT_SPELL
+самостоятельно не доделываем, SV должен соответствовать старому клиенту.
+Запись сохраняет обнаруженную недоопределённость, серверная реализация
+не планируется в C025 и не блокирует приёмку клиентской совместимости.
+
+**Проблема:** клиентский PKT_SPELL choose-only путь существует, но штатный
+сервер не вызывает Send_spell_request и не завершает обработку ответа.
+get_school_spell возвращает spell+1000*level, а Send_spell передаёт лишь16 бит;
+без рабочего consumer нельзя объявлять полный игровой/level контракт.
+
+**Код:** [TODO запроса](../src/server/spells2.c#L10037),
+[Send_spell_request](../src/server/nserver.c#L8320),
+[Receive_spell](../src/server/nserver.c#L13997),
+[encoded result](../src/client/c-spell.c#L1253),
+[Send_spell](../src/client/nclient.c#L7855),
+`src/common/defines-features.h:DSS_EXPANDED_SCROLLS`.
+
+**Предложение:** отдельно определить и реализовать server continuation
+tome_creation/применимые mstaff операции, допустимые book/spell identities и
+смысл level limit в совместимом протоколе. C025 пока сохраняет клиентский
+choose-only wire/cancel и явно описывает отсутствие штатного business result;
+это не разрешение менять server feature ради PASS.
+
+**Проверки:** реальный запрос→выбор→ответ→авторитетное изменение книги,
+cancel без ответа, invalid/stale slot, queue/replay, обычные и граничные
+spell/level значения, совместимость существующих клиентов и feature off/on.
+Фикстурный request не заменяет этот игровой roundtrip.
+
+## SV-IMP-054 — Сверить дочерний выбор химиката при общем Use из сумки
+
+**Статус:** предложено после source-review C025, 2026-12-10; исследование,
+различие само по себе ещё не объявляется дефектом.
+
+**Проблема:** explicit ненаправленная Activation из bag ставит
+using_subinven_item, чтобы последующий PKT_ITEM сохранял chemical context.
+Generic Use для CHEMICAL напрямую вызывает Send_activate без этой метки.
+Нельзя обещать одинаковый дочерний выбор из двух входов без сверки.
+
+**Код:** [Use chemical](../src/client/c-cmd.c#L230),
+[Activation marker](../src/client/c-cmd.c#L2018),
+[Receive_item](../src/client/nclient.c#L3841),
+`src/client/sv/app.c:sv_app_item_chemical_bag`.
+
+**Предложение:** отдельно воспроизвести оба gameplay входа с одинаковыми
+материалами и определить, требуется ли согласованное изменение legacy/контракта.
+Текущий C025 сохраняет caller distinction и явное SV владение context;
+автоматического объединения или legacy refactor запись не требует.
+
+**Проверки:** gameplay Use с выбором bag item и satchel contextual activation,
+успешный server child, cancel, неподходящий второй материал, закрытие bag,
+disconnect/stale container и отсутствие переноса метки в следующее действие.

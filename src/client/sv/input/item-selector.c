@@ -578,11 +578,9 @@ void sv_item_selector_move(SvItemSelector *selector,const SvItems *items,int ste
         return;
     int first,end;
     range(selector,items,&first,&end);
-    int span = end - first;
     int slot = selector->view.focus_slot;
-    if (slot < first || slot >= end) slot = step > 0 ? end - 1 : first;
-    for (int count = 0; count < span; ++count) {
-        slot = first + (slot - first + step + span) % span;
+    if (slot < first || slot >= end) slot = step > 0 ? first - 1 : end;
+    for (slot += step; slot >= first && slot < end; slot += step) {
         if (sv_item_selector_eligible(selector,items,slot)) {
             const SvItem *item = sv_items_find(items,slot);
             selector->focus_moved = true;

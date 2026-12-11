@@ -51,7 +51,8 @@ typedef enum {
     SV_ITEM_PACKET_EAT, SV_ITEM_PACKET_AIM, SV_ITEM_PACKET_USE,
     SV_ITEM_PACKET_ZAP, SV_ITEM_PACKET_ZAP_DIR, SV_ITEM_PACKET_FORCE_STACK,
     SV_ITEM_PACKET_SPLIT_STACK, SV_ITEM_PACKET_SI_MOVE, SV_ITEM_PACKET_SI_REMOVE,
-    SV_ITEM_PACKET_OBSERVE
+    SV_ITEM_PACKET_OBSERVE, SV_ITEM_PACKET_ACTIVATE, SV_ITEM_PACKET_ACTIVATE_DIR,
+    SV_ITEM_PACKET_SPIKE
 } SvItemPacket;
 SvResult sv_protocol_send_item_action(SvProtocol *, SvItemPacket, int slot, int32_t amount);
 bool sv_protocol_item_paste_metadata(uint32_t server_flags);

@@ -964,7 +964,9 @@ SvResult sv_protocol_send_item_action(SvProtocol *p, SvItemPacket action, int sl
         [SV_ITEM_PACKET_ZAP]=PKT_ZAP, [SV_ITEM_PACKET_ZAP_DIR]=PKT_ZAP_DIR,
         [SV_ITEM_PACKET_FORCE_STACK]=PKT_FORCE_STACK, [SV_ITEM_PACKET_SPLIT_STACK]=PKT_SPLIT_STACK,
         [SV_ITEM_PACKET_SI_MOVE]=PKT_SI_MOVE, [SV_ITEM_PACKET_SI_REMOVE]=PKT_SI_REMOVE,
-        [SV_ITEM_PACKET_OBSERVE]=PKT_OBSERVE
+        [SV_ITEM_PACKET_OBSERVE]=PKT_OBSERVE,
+        [SV_ITEM_PACKET_ACTIVATE]=PKT_ACTIVATE, [SV_ITEM_PACKET_ACTIVATE_DIR]=PKT_ACTIVATE_DIR,
+        [SV_ITEM_PACKET_SPIKE]=PKT_SPIKE
     };
     if (!p || (unsigned)action >= sizeof(types)) return SV_INVALID;
     unsigned char packet[7] = {types[action]};
@@ -976,6 +978,9 @@ SvResult sv_protocol_send_item_action(SvProtocol *p, SvItemPacket action, int sl
         packet[size++] = (unsigned char)(gold >> 16);
         packet[size++] = (unsigned char)(gold >> 8);
         packet[size++] = (unsigned char)gold;
+    } else if (action == SV_ITEM_PACKET_SPIKE) {
+        if (amount < 1 || amount > 11) return SV_INVALID;
+        packet[size++] = (unsigned char)amount;
     } else if (action != SV_ITEM_PACKET_WIELD3) {
         if (slot < 0 || slot > INT16_MAX) return SV_INVALID;
         bool transfer = action == SV_ITEM_PACKET_SI_MOVE || action == SV_ITEM_PACKET_SI_REMOVE;
@@ -990,7 +995,8 @@ SvResult sv_protocol_send_item_action(SvProtocol *p, SvItemPacket action, int sl
         }
         packet[size++] = (unsigned char)(slot >> 8);
         packet[size++] = (unsigned char)slot;
-        if (action == SV_ITEM_PACKET_AIM || action == SV_ITEM_PACKET_ZAP_DIR) {
+        if (action == SV_ITEM_PACKET_AIM || action == SV_ITEM_PACKET_ZAP_DIR ||
+            action == SV_ITEM_PACKET_ACTIVATE_DIR) {
             if (amount < 1 || amount > 11) return SV_INVALID;
             packet[size++] = (unsigned char)amount;
         } else if (action == SV_ITEM_PACKET_DROP || action == SV_ITEM_PACKET_DESTROY ||

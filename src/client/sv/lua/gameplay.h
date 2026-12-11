@@ -81,4 +81,7 @@ SvLuaStatus sv_lua_game_chat(SvLuaRuntime *, int spell, int book_slot,
  * and equipped slot order. Success with no match sets spell and book to -1. */
 SvLuaStatus sv_lua_game_find(SvLuaRuntime *, const char *name, int limit,
                             int *spell, int *book);
+/* Same production name/tier rules, restricted to a server-supplied book. */
+SvLuaStatus sv_lua_game_find_book(SvLuaRuntime *, const char *name, int limit, int book_slot,
+                                 int *spell, int *book);
 #endif

@@ -125,9 +125,66 @@ static bool spell_item_filter(void *owner,const SvItems *items,const SvItem *ite
     (void)items;(void)item;SvApp *app=owner;SvSpellContext context=spell_context(app);
     return sv_spells_input_item_eligible(&app->spells_input,&context,slot);
 }
+/* Server spell requests wait for the real current owner, as legacy qbuf does.
+ * Their dedicated session queue does not occupy the generic prompt slot. */
+static SvResult pump_server_spell(SvApp *app,bool allow_send)
+{
+    (void)allow_send;
+    if(!app->session||app->server_spell_sequence||
+       app->spells_input.view.stage!=SV_SPELL_CLOSED||app->spells_input.chat_count)return SV_OK;
+    SvServerRequest request=sv_session_spell_request(app->session);
+    if(!request.pending)return SV_OK;
+    SvServerRequest item=sv_session_item_request(app->session);
+    if((item.pending&&item.sequence<request.sequence)||app->item_action.action||
+       app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED||app->spell_item_sequence||
+       app->view.direction.sequence||app->view.target_interaction.active||
+       app->view.target_interaction.pending||app->skills_input.view.surface!=SV_SKILLS_CLOSED||
+       app->view.paused||app->view.request.pending||app->quantity.active||app->quantity.completed||
+       app->view.message_input.active||app->input.confirmation_waiting||
+       app->view.temporary.document_open||app->view.temporary.sell_pending||
+       app->view.temporary.store_open||(app->direction_blocked&&!app->item_c025_parent)||
+       app->map_input.view.overview||
+       app->map_input.view.locate||app->map_input.view.pending)return SV_OK;
+    SvSpellContext context=spell_context(app);
+    app->server_spell_sequence=request.sequence;
+    app->spell_from_abilities=false;
+    app->spell_from_item=false;
+    SvResult result=sv_spells_input_choose(&app->spells_input,&context,request.item,app->skills_macro);
+    if(result!=SV_OK){
+        app->server_spell_sequence=0;
+        return result;
+    }
+    if(app->spells_input.view.stage==SV_SPELL_CLOSED){
+        result=sv_session_complete_spell_request(app->session,request.sequence);
+        app->server_spell_sequence=0;
+    }
+    map_context(app);
+    return result;
+}
+static SvResult start_item_spell(SvApp *app,int skill_id,int slot,bool trap,bool macro)
+{
+    if(app->spells_input.view.stage!=SV_SPELL_CLOSED||app->spells_input.chat_count||
+       app->view.paused||app->view.request.pending||app->view.direction.sequence||
+       app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED)return SV_BUSY;
+    SvSpellContext context=spell_context(app);
+    app->spell_from_abilities=false;
+    app->spell_from_item=true;
+    SvResult result=trap?sv_spells_input_use_trap(&app->spells_input,&context,slot,macro):
+        sv_spells_input_use(&app->spells_input,&context,skill_id,slot,macro);
+    if(result!=SV_OK&&result!=SV_RECOVERED&&result!=SV_UNSUPPORTED){
+        app->spell_from_item=false;
+        return result;
+    }
+    return spells_complete(app,result);
+}
 static void spell_finish_owner(SvApp *app)
 {
     SvSpellsInput *input=&app->spells_input;
+    if(app->server_spell_sequence) {
+        (void)sv_session_complete_spell_request(app->session,app->server_spell_sequence);
+        app->server_spell_sequence=0;
+    }
+    app->spell_from_item=false;
     if(input->view.notice[0]){
         snprintf(app->view.notice,sizeof(app->view.notice),"%.159s",input->view.notice);
         input->view.notice[0]=0;
@@ -157,7 +214,10 @@ static SvResult pump_spells(SvApp *app,bool allow_send)
 {
     SvSpellsInput *input=&app->spells_input;
     if(input->view.stage==SV_SPELL_CLOSED&&!input->chat_count) {
-        spell_finish_owner(app);map_context(app);return SV_OK;
+        spell_finish_owner(app);
+        SvResult next=pump_server_spell(app,allow_send);
+        if(next!=SV_OK)return next;
+        if(input->view.stage==SV_SPELL_CLOSED){map_context(app);return SV_OK;}
     }
     SvSpellContext context=spell_context(app);
     SvResult chat=sv_spells_input_flush_chat(input,&context);
@@ -169,7 +229,9 @@ static SvResult pump_spells(SvApp *app,bool allow_send)
     if(app->view.paused||app->view.request.pending||app->view.temporary.document_open)return SV_OK;
     if(input->view.stage==SV_SPELL_ITEM&&!app->spell_item_sequence&&
        app->item_selector.view.phase==SV_ITEM_SELECT_CLOSED&&
-       !sv_session_item_request(app->session).pending) {
+       (!sv_session_item_request(app->session).pending||
+        (app->server_spell_sequence&&app->server_spell_sequence<
+         sv_session_item_request(app->session).sequence))) {
         if(app->item_action_sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
         SvItemSelectPolicy policy=input->item_policy;
         policy.show_list=context.show_lists;policy.show_weights=input_option(app,"show_weights");
@@ -200,12 +262,23 @@ static SvResult pump_spells(SvApp *app,bool allow_send)
     }
     const SvSpellCommand *command=sv_spells_input_command(input);
     if(command&&allow_send) {
+        bool item_parent=app->spell_from_item,server_reply=command->server_reply;
         SvResult sent=sv_protocol_send_spell(app->protocol,command);
         if(sent!=SV_OK)return sent;
+        if(command->server_reply) {
+            SvResult completed=sv_session_complete_spell_request(app->session,app->server_spell_sequence);
+            if(completed!=SV_OK)return completed;
+            app->server_spell_sequence=0;
+        }
         sv_spells_input_sent(input);
-        /* This scoped caller owns one activation. General gameplay chains
-         * after it remain with C053; child/name/direction bytes ran above. */
-        if(app->skills_macro)app->input_macro_at=app->input_macro_size=0;
+        /* Use -> C024 keeps its bounded remainder for one server child, just
+         * like direct activation. Ordinary C024 callers retain their policy. */
+        if(app->skills_macro) {
+            if(item_parent&&!server_reply) {
+                app->item_macro_waiting_child=true;
+                app->item_macro_child_sequence=0;
+            } else clear_item_macro(app);
+        }
     }
     if(input->view.stage==SV_SPELL_CLOSED)spell_finish_owner(app);
     map_context(app);return SV_OK;
@@ -271,14 +344,18 @@ SvResult sv_app_spells_browse(SvApp *app,uint64_t generation,int slot)
 {
     SvResult result=spell_open_access(app,generation);if(result!=SV_OK)return result;
     SvSpellContext context=spell_context(app);
-    return spells_complete(app,sv_spells_input_browse(&app->spells_input,&context,slot));
+    SvResult opened=sv_spells_input_browse(&app->spells_input,&context,slot);
+    if(opened==SV_OK)replace_waiting_item_macro(app);
+    return spells_complete(app,opened);
 }
 SvResult sv_app_spells_browse_book(SvApp *app,uint64_t generation,int slot,const SvItem *book)
 {
     SvResult result=spell_open_access(app,generation);if(result!=SV_OK)return result;
     if(!book||slot>=0)return SV_INVALID;
     SvSpellContext context=spell_context(app);
-    return spells_complete(app,sv_spells_input_browse_book(&app->spells_input,&context,slot,book));
+    SvResult opened=sv_spells_input_browse_book(&app->spells_input,&context,slot,book);
+    if(opened==SV_OK)replace_waiting_item_macro(app);
+    return spells_complete(app,opened);
 }
 bool sv_app_spells_choosing_book(const SvApp *app)
 {
@@ -294,7 +371,9 @@ SvResult sv_app_spells_ghost(SvApp *app,uint64_t generation)
 {
     SvResult result=spell_open_access(app,generation);if(result!=SV_OK)return result;
     SvSpellContext context=spell_context(app);
-    return spells_complete(app,sv_spells_input_ghost(&app->spells_input,&context,false));
+    SvResult opened=sv_spells_input_ghost(&app->spells_input,&context,false);
+    if(opened==SV_OK)replace_waiting_item_macro(app);
+    return spells_complete(app,opened);
 }
 SvResult sv_app_use_ability(SvApp *app,uint64_t generation,int32_t mkey)
 {
@@ -308,6 +387,7 @@ SvResult sv_app_use_ability(SvApp *app,uint64_t generation,int32_t mkey)
            skill->value<SV_SKILL_STEP||skill->mkey!=mkey)continue;
         SvSkillChoice choice={.kind=SV_SKILL_CHOICE_SELECTED,.generation=generation,.id=id,.mkey=mkey};
         SvSpellContext context=spell_context(app);context.show_lists=true;
+        replace_waiting_item_macro(app);
         cancel_route(app);app->spell_from_abilities=false;
         return spells_complete(app,sv_spells_input_open(&app->spells_input,&context,&choice,false));
     }

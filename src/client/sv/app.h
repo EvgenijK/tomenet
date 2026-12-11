@@ -61,6 +61,10 @@ typedef struct {
     SvKeyRequest request;
     SvServerRequestDraft request_draft;
     SvItemSelectorView item_selector;
+    bool item_parent_active; /* C025 retained native list owns later children. */
+    bool item_action_pending; /* Retained item intent suspends its native list parent. */
+    uint64_t item_browse_sequence;
+    int item_browse_bag;
     SvSkillsView skills;
     const SvSpellView *spells; /* Borrowed until the next owner-thread update. */
     SvTemporarySurfaces temporary;

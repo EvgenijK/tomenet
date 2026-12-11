@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 1,
+  "stage": "C025",
+  "status": "planned",
+  "snapshotKind": "local-planning-only",
+  "snapshotDate": "2026-12-10",
+  "canonicalSha256": {
+    "stages.json": "26a384682eb1256750bb6f4839fb82259530121b7c70cc9773b60fc468b16c00",
+    "manifest.json": "53b7a84a0b2992aeb0a17c22ff7af9bc750b05a1019f5825bb7e767899f6fbd1",
+    "native-coverage.json": "b9439800209dd79848268440c22e86f11dfd13c3fd83a15df4ddeda6e41dc624",
+    "reconciliation.json": "33aeb7b710e17ae4f28d53386a78073dc772e12b0efb3b6b4bd9afa064f9f27a"
+  },
+  "reviewedCapabilityCount": 6,
+  "reviewedObligationCount": 24,
+  "ownedCapabilityIds": [
+    "capability.items.activate",
+    "capability.items.cancel-activate",
+    "capability.items.server-spell-answer",
+    "capability.items.server-spell-cancel",
+    "capability.items.use-selected",
+    "capability.items.cancel-use-selected"
+  ],
+  "ticketOwnership": {
+    "capability.items.activate": "SV-C025-001",
+    "capability.items.cancel-activate": "SV-C025-001",
+    "capability.items.server-spell-answer": "SV-C025-003",
+    "capability.items.server-spell-cancel": "SV-C025-003",
+    "capability.items.use-selected": "SV-C025-002",
+    "capability.items.cancel-use-selected": "SV-C025-002"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.items.activate",
+      "acceptanceStage": "C025",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.items.select-slot",
+        "capability.items.server-item-answer",
+        "capability.items.server-item-cancel",
+        "capability.items.server-spell-answer",
+        "capability.items.server-spell-cancel"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-activate",
+          "source.protocol.items-send-activate-dir",
+          "source.acceptance.items-allocation",
+          "source.protocol.items-send-activate"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Select activatable item, including custom books/runes/chemicals and equipped items; uses_dir=0 sends Send_activate, otherwise direction then Send_activate_dir. Bag chemical selection preserves using_subinven_item for the server child. Cancel direction sends nothing."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.activate.result",
+          "description": "Select activatable item, including custom books/runes/chemicals and equipped items; uses_dir=0 sends Send_activate, otherwise direction then Send_activate_dir. Bag chemical selection preserves using_subinven_item for the server child. Cancel direction sends nothing.",
+          "sources": [
+            "source.behavior.items-cmd-activate",
+            "source.protocol.items-send-activate-dir",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.activate.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-activate",
+            "source.protocol.items-send-activate-dir",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.activate.wire",
+          "description": "Capture the exact Send_activate_dir bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-activate",
+            "source.protocol.items-send-activate-dir",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.activate.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-activate",
+            "source.protocol.items-send-activate-dir",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.items.cancel-activate",
+      "acceptanceStage": "C025",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.items.select-slot"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-activate",
+          "source.protocol.items-send-activate-dir",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Cancel activate at each available step and restore its exact caller. Select activatable item, including custom books/runes/chemicals and equipped items; uses_dir=0 sends Send_activate, otherwise direction then Send_activate_dir. Bag chemical selection preserves using_subinven_item for the server child. Cancel direction sends nothing."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.cancel-activate.result",
+          "description": "Cancel activate at each available step and restore its exact caller. Select activatable item, including custom books/runes/chemicals and equipped items; uses_dir=0 sends Send_activate, otherwise direction then Send_activate_dir. Bag chemical selection preserves using_subinven_item for the server child. Cancel direction sends nothing.",
+          "sources": [
+            "source.behavior.items-cmd-activate",
+            "source.protocol.items-send-activate-dir",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.cancel-activate.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-activate",
+            "source.protocol.items-send-activate-dir",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.cancel-activate.wire",
+          "description": "Capture the exact Send_activate_dir bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-activate",
+            "source.protocol.items-send-activate-dir",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.cancel-activate.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-activate",
+            "source.protocol.items-send-activate-dir",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.items.server-spell-answer",
+      "acceptanceStage": "C025",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.spells.choose-school"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-receive-spell-request",
+          "source.protocol.items-send-spell",
+          "source.acceptance.items-allocation",
+          "source.protocol.items-receive-spell-request"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md.",
+          "Receive_spell_request: always"
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Complete the owner selection and emit the typed reply once. Receive PKT_SPELL i32 book/item; school selection returns item and spell/level semantics to Send_spell (two i16 fields). Busy surface queues the request intact."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.server-spell-answer.result",
+          "description": "Complete the owner selection and emit the typed reply once. Receive PKT_SPELL i32 book/item; school selection returns item and spell/level semantics to Send_spell (two i16 fields). Busy surface queues the request intact.",
+          "sources": [
+            "source.behavior.items-receive-spell-request",
+            "source.protocol.items-send-spell",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.server-spell-answer.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-receive-spell-request",
+            "source.protocol.items-send-spell",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.server-spell-answer.wire",
+          "description": "Capture the exact Send_spell bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-receive-spell-request",
+            "source.protocol.items-send-spell",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.server-spell-answer.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-receive-spell-request",
+            "source.protocol.items-send-spell",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.items.server-spell-cancel",
+      "acceptanceStage": "C025",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.spells.choose-school"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-receive-spell-request",
+          "source.protocol.items-send-spell",
+          "source.acceptance.items-allocation",
+          "source.protocol.items-receive-spell-request"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md.",
+          "Receive_spell_request: always"
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Escape/canceled selector returns consumed (1) without any reply; do not send key-zero or a generic request sentinel. Receive PKT_SPELL i32 book/item; school selection returns item and spell/level semantics to Send_spell (two i16 fields). Busy surface queues the request intact."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.server-spell-cancel.result",
+          "description": "Escape/canceled selector returns consumed (1) without any reply; do not send key-zero or a generic request sentinel. Receive PKT_SPELL i32 book/item; school selection returns item and spell/level semantics to Send_spell (two i16 fields). Busy surface queues the request intact.",
+          "sources": [
+            "source.behavior.items-receive-spell-request",
+            "source.protocol.items-send-spell",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.server-spell-cancel.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-receive-spell-request",
+            "source.protocol.items-send-spell",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.server-spell-cancel.wire",
+          "description": "Capture the exact Send_spell bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-receive-spell-request",
+            "source.protocol.items-send-spell",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.server-spell-cancel.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-receive-spell-request",
+            "source.protocol.items-send-spell",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.items.use-selected",
+      "acceptanceStage": "C025",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.items.activate",
+        "capability.items.select-slot",
+        "capability.spells.activate-generic",
+        "capability.spells.browse-book",
+        "capability.spells.cast-legacy",
+        "capability.spells.cast-school",
+        "capability.spells.trap"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-all-in-one",
+          "source.protocol.items-send-activate",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Use / all-in-one: choose charged/eligible item then dispatch by tval, equipped position and WIELD_BOOKS/WIELD_DEVICES. Cover quaff/read/aim/use/zap, light fill-or-wield, oil, food/firestone, ammo/equipment wield, spike direction (no item in packet), trap load, rune/chemical/bottle activation, bag browse and book skill/default activation. Bag rod uses Send_zap directly; bag flask/default may return, TV_SPECIAL is a no-op. Cancel any required selection/direction restores parent without final intent."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.use-selected.result",
+          "description": "Use / all-in-one: choose charged/eligible item then dispatch by tval, equipped position and WIELD_BOOKS/WIELD_DEVICES. Cover quaff/read/aim/use/zap, light fill-or-wield, oil, food/firestone, ammo/equipment wield, spike direction (no item in packet), trap load, rune/chemical/bottle activation, bag browse and book skill/default activation. Bag rod uses Send_zap directly; bag flask/default may return, TV_SPECIAL is a no-op. Cancel any required selection/direction restores parent without final intent.",
+          "sources": [
+            "source.behavior.items-cmd-all-in-one",
+            "source.protocol.items-send-activate",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.use-selected.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-all-in-one",
+            "source.protocol.items-send-activate",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.use-selected.wire",
+          "description": "Capture the exact Send_activate bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-all-in-one",
+            "source.protocol.items-send-activate",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.use-selected.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-all-in-one",
+            "source.protocol.items-send-activate",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.items.cancel-use-selected",
+      "acceptanceStage": "C025",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.items.select-slot",
+        "capability.spells.cancel-cast-school",
+        "capability.spells.cancel-trap"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-all-in-one",
+          "source.protocol.items-send-activate-skill",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Cancel the initial all-in-one selector, nested trap/book/skill or required direction using that exact child contract. No direct command is emitted after canceled initial selection; retain school Lua item-cancel still-send semantics after a selected book."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.cancel-use-selected.result",
+          "description": "Cancel the initial all-in-one selector, nested trap/book/skill or required direction using that exact child contract. No direct command is emitted after canceled initial selection; retain school Lua item-cancel still-send semantics after a selected book.",
+          "sources": [
+            "source.behavior.items-cmd-all-in-one",
+            "source.protocol.items-send-activate-skill",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.cancel-use-selected.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-all-in-one",
+            "source.protocol.items-send-activate-skill",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.cancel-use-selected.wire",
+          "description": "Capture the exact Send_activate_skill bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-all-in-one",
+            "source.protocol.items-send-activate-skill",
+            "source.acceptance.items-allocation",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        },
+        {
+          "id": "obligation.items.cancel-use-selected.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-all-in-one",
+            "source.protocol.items-send-activate-skill",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros",
+            "source.behavior.items-c-inven-callbacks"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    }
+  ]
+}

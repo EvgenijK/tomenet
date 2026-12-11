@@ -412,7 +412,8 @@ static bool draw_scene(void *context,SvAppView view)
     if(!view.target_interaction.active&&(view.map_interaction.overview||view.map_interaction.locate))n->hud.character_open=false;
     if(view.skills.surface!=SV_SKILLS_CLOSED||(view.spells&&view.spells->stage!=SV_SPELL_CLOSED)){
         n->hud.character_open=false;
-        if(n->items.page.kind!=SV_ITEM_LIST_CLOSED&&!(view.spells&&view.spells->browse))
+        if(n->items.page.kind!=SV_ITEM_LIST_CLOSED&&!view.item_parent_active&&
+           !(view.spells&&view.spells->browse))
             sv_item_lists_open(&n->items,SV_ITEM_LIST_CLOSED);
         n->activity.open=false;
     }

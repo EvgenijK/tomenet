@@ -671,7 +671,8 @@ static int game_priority_operation(lua_State *L)
     *(int *)q->output=(int)game_number_call(L,"is_ok_spell2",args,2);
     return 0;
 }
-SvLuaStatus sv_lua_game_find(SvLuaRuntime *r, const char *name, int limit, int *spell, int *book)
+static SvLuaStatus game_find(SvLuaRuntime *r, const char *name, int limit, int only_book,
+                             int *spell, int *book)
 {
     if (!name || strlen(name)>79 || !spell || !book || !sv_lua_ready(r) || !r->game_set)
         return SV_LUA_INVALID;
@@ -680,6 +681,7 @@ SvLuaStatus sv_lua_game_find(SvLuaRuntime *r, const char *name, int limit, int *
     int highest=0, maximum_level=0;
     /* DISCRETE_SPELL_SYSTEM + ALLOW_DUPLICATE_NAMES baseline order. */
     for (int slot=0;slot<38;++slot) {
+        if (only_book >= 0 && slot != only_book) continue;
         SvLuaGameItem item;
         if (!game_read_item(r,slot,&item) || item.tval!=111 || item.number<=0) continue;
         int ids[64];size_t count;
@@ -708,6 +710,15 @@ SvLuaStatus sv_lua_game_find(SvLuaRuntime *r, const char *name, int limit, int *
         }
     }
     return SV_LUA_OK;
+}
+
+SvLuaStatus sv_lua_game_find(SvLuaRuntime *r, const char *name, int limit, int *spell, int *book)
+{return game_find(r,name,limit,-1,spell,book);}
+SvLuaStatus sv_lua_game_find_book(SvLuaRuntime *r, const char *name, int limit, int only_book,
+                                int *spell, int *book)
+{
+    if (only_book < 0 || only_book >= 38) return SV_LUA_INVALID;
+    return game_find(r,name,limit,only_book,spell,book);
 }
 
 static int game_cast_context_operation(lua_State *L)

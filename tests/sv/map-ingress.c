@@ -1,6 +1,7 @@
 #define _XOPEN_SOURCE 700
 #include "app.h"
 #include "protocol/protocol.h"
+#include "input/item-use.h"
 #include "ui/hud.h"
 #include <assert.h>
 #include <stdio.h>
@@ -2272,8 +2273,187 @@ static void c023_skills_ingress(void)
     close_app(a);
     puts("C023 production skills ingress: PASS (metadata/versions/atomicity/dev/points/aggregates/reset/bounds/store-priority)");
 }
+/* C025 expectations exercise production dispatch and app-owned item actions. */
+static void c025_dispatch(void)
+{
+    SvItems *items=sv_items_create();assert(items);
+    SvItem ring={.tval=45,.count=1},rod={.tval=66,.count=1,.uses_dir=true};
+    SvItem book={.tval=111,.count=1},special={.tval=127,.count=1};
+    SvItemActionStep step=sv_item_use_dispatch(items,&ring,0,current,false);
+    assert(step.kind==SV_ITEM_STEP_SEND&&step.packet==SV_ITEM_PACKET_WIELD);
+    step=sv_item_use_dispatch(items,&ring,27,current,false);
+    assert(step.kind==SV_ITEM_STEP_SEND&&step.packet==SV_ITEM_PACKET_ACTIVATE);
+    step=sv_item_use_dispatch(items,&rod,1,current,false);
+    assert(step.kind==SV_ITEM_STEP_DIRECTION&&step.packet==SV_ITEM_PACKET_ZAP_DIR);
+    step=sv_item_use_dispatch(items,&rod,300,current,false);
+    assert(step.kind==SV_ITEM_STEP_SEND&&step.packet==SV_ITEM_PACKET_ZAP);
+    step=sv_item_use_dispatch(items,&book,1,current,true);
+    assert(step.kind==SV_ITEM_STEP_SKILL&&step.slot==1);
+    step=sv_item_use_dispatch(items,&book,1,current,false);
+    assert(step.kind==SV_ITEM_STEP_SEND&&step.packet==SV_ITEM_PACKET_ACTIVATE);
+    step=sv_item_use_dispatch(items,&book,300,current,true);
+    assert(step.kind==SV_ITEM_STEP_FINISH);
+    step=sv_item_use_dispatch(items,&special,0,current,true);
+    assert(step.kind==SV_ITEM_STEP_FINISH);
+    sv_items_destroy(items);
+
+    SvProtocol *wire=sv_protocol_create(current);assert(wire);
+    assert(sv_protocol_send_item_action(wire,SV_ITEM_PACKET_ACTIVATE,301,0)==SV_OK);
+    assert(sv_protocol_send_item_action(wire,SV_ITEM_PACKET_ACTIVATE_DIR,24,11)==SV_OK);
+    /* A spike sends only direction; its selected slot never appears on wire. */
+    assert(sv_protocol_send_item_action(wire,SV_ITEM_PACKET_SPIKE,301,6)==SV_OK);
+    const unsigned char expected[]={93,1,45,127,0,24,11,152,6};
+    unsigned char bytes[16];SvOutput out=sv_protocol_output(wire,bytes,sizeof(bytes));
+    assert(out.result==SV_OK&&out.size==sizeof(expected)&&!memcmp(bytes,expected,sizeof(expected)));
+    sv_protocol_destroy(wire);
+}
+static void c025_item(SvApp *app,unsigned type,unsigned slot,unsigned tval,unsigned flags,const char *name)
+{
+    TiFrame frame={0};ti_byte(&frame,type);ti_byte(&frame,slot);
+    ti_byte(&frame,1);ti_byte(&frame,0);ti_byte(&frame,20);
+    ti_byte(&frame,0);ti_byte(&frame,1);ti_byte(&frame,tval);ti_byte(&frame,0);
+    ti_byte(&frame,0);ti_byte(&frame,0);ti_byte(&frame,0);ti_byte(&frame,0);ti_byte(&frame,flags);
+    ti_text(&frame,name);ti_receive(app,frame.bytes,frame.size,1);
+}
+static void c025_item_actions(void)
+{
+    for(unsigned rogue=0;rogue<2;++rogue) {
+        char root[]="/tmp/sv-c025-core-XXXXXX";assert(mkdtemp(root));
+        SvApp *app=ti_app();uint64_t generation=sv_app_view(app).generation;
+        SvSettingsOptions options;sv_settings_options_defaults(&options);
+        assert(sv_settings_option_set(&options,"rogue_like_commands",rogue));
+        SvPreferences *prefs=sv_preferences_create(root,NULL,&options);assert(prefs);
+        size_t cursor=0;assert(sv_app_keymap_preferences(app,prefs,&cursor,false)==SV_OK);
+        assert(sv_app_set_input_preferences(app,generation,prefs)==SV_OK);
+        unsigned char bytes[64];
+        c025_item(app,30,'a',45,0,"Ring");
+        c025_item(app,30,'b',45,1,"Directed ring");
+        c025_item(app,31,'d',45,0,"Equipped ring");
+        c025_item(app,30,'d',127,0,"Special");
+        c025_item(app,30,'e',5,0,"Spike");
+
+        c018_key(app,'A');
+        assert(sv_app_item_selector_move(app,generation,1)==SV_OK);
+        assert(sv_app_view(app).item_selector.focus_slot==0);
+        assert(sv_app_item_selector_move(app,generation,-1)==SV_OK);
+        assert(sv_app_view(app).item_selector.focus_slot==0);
+        for(unsigned i=0;i<8;++i)assert(sv_app_item_selector_move(app,generation,1)==SV_OK);
+        assert(sv_app_view(app).item_selector.focus_slot==4);
+        assert(sv_app_item_selector_move(app,generation,1)==SV_OK);
+        assert(sv_app_view(app).item_selector.focus_slot==4);
+        c018_key(app,27);
+        c018_key(app,'A');c018_key(app,27);
+        assert(!ti_output(app,bytes,sizeof(bytes)));
+        c018_key(app,'A');c018_key(app,'a');
+        const unsigned char activate[]={93,0,0};
+        assert(ti_output(app,bytes,sizeof(bytes))==sizeof(activate)&&!memcmp(bytes,activate,sizeof(activate)));
+        c018_key(app,'A');c018_key(app,'b');
+        assert(sv_app_view(app).direction.active);c018_key(app,27);
+        assert(!sv_app_view(app).direction.sequence&&!ti_output(app,bytes,sizeof(bytes)));
+        c018_key(app,'A');c018_key(app,'b');c018_key(app,'6');
+        const unsigned char directed[]={127,0,1,6};
+        assert(ti_output(app,bytes,sizeof(bytes))==sizeof(directed)&&!memcmp(bytes,directed,sizeof(directed)));
+        c018_key(app,'A');c018_key(app,'b');
+        uint64_t stale=sv_items_find(sv_app_items(app),1)->revision;
+        c025_item(app,30,'b',45,1,"Changed ring");
+        assert(!sv_app_view(app).direction.sequence&&!ti_output(app,bytes,sizeof(bytes)));
+        assert(sv_app_item_action_at(app,generation,SV_ITEM_ACTION_ACTIVATE,1,stale,false)==SV_STALE);
+
+        c018_key(app,'/');c018_key(app,'a');
+        const unsigned char wield[]={88,0,0};
+        assert(ti_output(app,bytes,sizeof(bytes))==sizeof(wield)&&!memcmp(bytes,wield,sizeof(wield)));
+        uint64_t revision=sv_items_find(sv_app_items(app),27)->revision;
+        assert(sv_app_item_action_at(app,generation,SV_ITEM_ACTION_USE_SELECTED,27,revision,false)==SV_OK);
+        const unsigned char equipped[]={93,0,27};
+        assert(ti_output(app,bytes,sizeof(bytes))==sizeof(equipped)&&!memcmp(bytes,equipped,sizeof(equipped)));
+        c018_key(app,'/');c018_key(app,'d');
+        assert(!ti_output(app,bytes,sizeof(bytes)));
+        c018_key(app,'/');c018_key(app,'e');c018_key(app,'6');
+        const unsigned char spike[]={152,6};
+        assert(ti_output(app,bytes,sizeof(bytes))==sizeof(spike)&&!memcmp(bytes,spike,sizeof(spike)));
+        assert(sv_app_tick_map(app,generation,20)==SV_OK&&!ti_output(app,bytes,sizeof(bytes)));
+        close_app(app);sv_preferences_destroy(prefs);assert(!rmdir(root));
+    }
+    puts("C025 production items: PASS (keysets/activation/cancel/stale/Use priority/no-op/spike wire)");
+}
+static void c025_async_item_macro(void)
+{
+    char root[]="/tmp/sv-c025-macro-XXXXXX",user[256],file[288];assert(mkdtemp(root));
+    snprintf(user,sizeof(user),"%s/user",root);assert(!mkdir(user,0700));
+    snprintf(file,sizeof(file),"%s/item.prf",user);
+    FILE *fixture=fopen(file,"w");
+    /* b belongs to the delayed ITEM request; 6 must never become gameplay. */
+    assert(fixture&&fputs("A:Aab6\nP:!\nA:/a6b6\nP:?\n",fixture)>=0);assert(!fclose(fixture));
+    SvPreferences *prefs=sv_preferences_create(root,NULL,NULL);assert(prefs);
+    SvPreferenceContext context=sv_preferences_default_context();
+    assert(sv_preferences_load(prefs,SV_OPTION_SHARED,"item.prf",SV_PREF_EXPLICIT,&context).status==SV_PREF_CLEAN);
+    SvApp *app=ti_app();uint64_t generation=sv_app_view(app).generation;
+    assert(sv_app_set_input_preferences(app,generation,prefs)==SV_OK);
+    c025_item(app,30,'a',45,0,"Ring");c025_item(app,30,'b',80,0,"Food");
+    unsigned char bytes[32];const unsigned char activate[]={93,0,0},child[]={61,0,1};
+    c018_key(app,'!');
+    assert(ti_output(app,bytes,sizeof(bytes))==sizeof(activate)&&!memcmp(bytes,activate,sizeof(activate)));
+    assert(sv_app_tick_map(app,generation,10)==SV_OK&&!ti_output(app,bytes,sizeof(bytes)));
+    const unsigned char request[]={61,0};ti_receive(app,request,sizeof(request),1);
+    assert(sv_app_view(app).item_selector.phase==SV_ITEM_SELECT_PICK);
+    assert(sv_app_tick_map(app,generation,20)==SV_OK);
+    assert(ti_output(app,bytes,sizeof(bytes))==sizeof(child)&&!memcmp(bytes,child,sizeof(child)));
+    assert(sv_app_tick_map(app,generation,30)==SV_OK&&!ti_output(app,bytes,sizeof(bytes)));
+    /* A fresh physical gesture replaces a no-child remainder without loss. */
+    c018_key(app,'!');assert(ti_output(app,bytes,sizeof(bytes))==sizeof(activate));
+    c018_key(app,'6');
+    assert(ti_output(app,bytes,sizeof(bytes))==2&&bytes[0]==70&&bytes[1]==6);
+    c018_key(app,'!');assert(ti_output(app,bytes,sizeof(bytes))==sizeof(activate));
+    uint64_t revision=sv_items_find(sv_app_items(app),1)->revision;
+    assert(sv_app_item_action_at(app,generation,SV_ITEM_ACTION_ACTIVATE,1,revision,false)==SV_OK);
+    const unsigned char selected[]={93,0,1};
+    assert(ti_output(app,bytes,sizeof(bytes))==sizeof(selected)&&!memcmp(bytes,selected,sizeof(selected)));
+    ti_receive(app,request,sizeof(request),1);
+    assert(sv_app_tick_map(app,generation,35)==SV_OK&&!ti_output(app,bytes,sizeof(bytes)));
+    c018_key(app,27);
+    c018_key(app,'!');assert(ti_output(app,bytes,sizeof(bytes))==sizeof(activate));
+    const unsigned char abort=188;ti_receive(app,&abort,1,1);
+    assert(sv_app_tick_map(app,generation,40)==SV_OK&&!ti_output(app,bytes,sizeof(bytes)));
+    ti_receive(app,request,sizeof(request),1);
+    assert(sv_app_tick_map(app,generation,50)==SV_OK&&!ti_output(app,bytes,sizeof(bytes)));
+    c018_key(app,27);
+    /* A semantic mouse ability entry replaces the no-child remainder too.
+     * Cancel its own local direction through the semantic API, then a later
+     * server ITEM must wait for new user input rather than consume old b. */
+    packet(app,c023_choice_metadata(1,14,"Mouse ability","Use mouse ability"));
+    packet(app,c023_choice_state(1,1000,14));
+    c018_key(app,'!');assert(ti_output(app,bytes,sizeof(bytes))==sizeof(activate));
+    assert(sv_app_use_ability(app,generation,14)==SV_OK&&
+           sv_app_spells_view(app)->stage==SV_SPELL_DIRECTION);
+    uint64_t local_direction=sv_app_view(app).direction.sequence;
+    assert(local_direction&&sv_app_direction_action(app,generation,local_direction,SV_DIRECTION_CANCEL,0)==SV_OK);
+    assert(sv_app_spells_view(app)->stage==SV_SPELL_CLOSED);
+    ti_receive(app,request,sizeof(request),1);
+    assert(sv_app_tick_map(app,generation,60)==SV_OK&&!ti_output(app,bytes,sizeof(bytes))&&
+           sv_app_view(app).item_selector.phase==SV_ITEM_SELECT_PICK);
+    c018_key(app,27);
+    /* Use -> generic C024 activation retains the same single async child. */
+    Packet use_skill=c023_choice_metadata(1,14,"Book ability","Use book");
+    use_skill.bytes[13]=111;packet(app,use_skill);
+    packet(app,c023_choice_state(1,1000,14));
+    c025_item(app,30,'a',111,0,"Ability book");
+    c018_key(app,'?');
+    const unsigned char skill_use[]={155,14,0,0,0,0,6,0,0,0,0};
+    assert(ti_output(app,bytes,sizeof(bytes))==sizeof(skill_use)&&!memcmp(bytes,skill_use,sizeof(skill_use)));
+    assert(sv_app_tick_map(app,generation,70)==SV_OK&&!ti_output(app,bytes,sizeof(bytes)));
+    ti_receive(app,request,sizeof(request),1);
+    assert(sv_app_tick_map(app,generation,80)==SV_OK);
+    assert(ti_output(app,bytes,sizeof(bytes))==sizeof(child)&&!memcmp(bytes,child,sizeof(child)));
+    assert(sv_app_tick_map(app,generation,90)==SV_OK&&!ti_output(app,bytes,sizeof(bytes)));
+    close_app(app);sv_preferences_destroy(prefs);
+    assert(!unlink(file)&&!rmdir(user)&&!rmdir(root));
+    puts("C025 item macro: PASS (delayed child/once-only reply/no gameplay tail/new physical/abort)");
+}
 int main(void)
 {
+    c025_dispatch();
+    c025_item_actions();
+    c025_async_item_macro();
     c023_choice_live_updates();
     c023_skills_ingress();
     hover_empty_map_cell();

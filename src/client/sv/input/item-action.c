@@ -108,6 +108,7 @@ SvItemAction sv_item_action_binding(unsigned char key, SvItemSource source)
         case 11: return source == SV_ITEM_SOURCE_INVENTORY ? SV_ITEM_ACTION_STACK : SV_ITEM_ACTION_NONE;
         case 'K': return source == SV_ITEM_SOURCE_BAG ? SV_ITEM_ACTION_STACK : SV_ITEM_ACTION_NONE;
         case 'H': return source == SV_ITEM_SOURCE_BAG ? SV_ITEM_ACTION_AUTOINSCRIBE : SV_ITEM_ACTION_NONE;
+        case 'a': return source == SV_ITEM_SOURCE_BAG ? SV_ITEM_ACTION_ACTIVATE : SV_ITEM_ACTION_NONE;
         default: return SV_ITEM_ACTION_NONE;
         }
     }
@@ -131,6 +132,8 @@ SvItemAction sv_item_action_binding(unsigned char key, SvItemSource source)
     case 'z': return SV_ITEM_ACTION_ZAP_ROD;
     case 'K': return SV_ITEM_ACTION_STACK;
     case 'I': return SV_ITEM_ACTION_INSPECT;
+    case 'A': return SV_ITEM_ACTION_ACTIVATE;
+    case '/': return SV_ITEM_ACTION_USE_SELECTED;
     default: return SV_ITEM_ACTION_NONE;
     }
 }

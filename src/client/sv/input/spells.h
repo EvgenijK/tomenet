@@ -49,7 +49,7 @@ typedef struct {
     SvSpellFlow flow;
     SvSpellStage stage;
     bool list_visible, browse, cancelled, store_examine;
-    bool searching_name;
+    bool searching_name, choose_only, fixed_book;
     int selected, row_count, step, book_slot, pane;
     char title[160], prompt[256], notice[256], detail[SV_SPELL_DETAIL];
     char book_name[SV_ITEM_NAME];
@@ -59,7 +59,7 @@ typedef struct {
     SvSpellRow rows[SV_SPELL_ROWS];
 } SvSpellView;
 typedef struct {
-    bool ghost;
+    bool ghost, server_reply;
     unsigned char mkey;
     int16_t book, spell, item, aux;
     signed char dir;
@@ -103,6 +103,9 @@ typedef struct {
 } SvSpellsInput;
 void sv_spells_input_reset(SvSpellsInput *);
 SvResult sv_spells_input_open(SvSpellsInput *, const SvSpellContext *, const SvSkillChoice *, bool macro);
+SvResult sv_spells_input_use(SvSpellsInput *, const SvSpellContext *, int skill_id, int slot, bool macro);
+SvResult sv_spells_input_use_trap(SvSpellsInput *, const SvSpellContext *, int slot, bool macro);
+SvResult sv_spells_input_choose(SvSpellsInput *, const SvSpellContext *, int book_slot, bool macro);
 SvResult sv_spells_input_ghost(SvSpellsInput *, const SvSpellContext *, bool macro);
 SvResult sv_spells_input_browse(SvSpellsInput *, const SvSpellContext *, int slot);
 bool sv_spells_input_choosing_book(const SvSpellsInput *);

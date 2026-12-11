@@ -3,6 +3,7 @@
 #include "protocol/items.h"
 #include "settings/item-inscription.h"
 #include "input/item-inscription.h"
+#include "input/item-use.h"
 #include "input/key-encoding.h"
 #include "input/map-route.h"
 #include "session/message-policy.h"
@@ -68,12 +69,16 @@ struct SvApp {
     SvItemInscriptionBatch item_inscription_batch;
     unsigned char input_macro[SV_TEXT_CAPACITY + 16];
     bool skills_macro;
+    bool item_macro_waiting_child;
+    SvServerRequestKind item_macro_child_kind;
+    uint64_t item_macro_child_sequence;
     SvSkillsInput skills_input;
     SvSpellsInput spells_input;
     SvLuaRuntime *spell_lua;
     char spell_library[SV_FILE_PATH];
     uint64_t spell_item_sequence, spell_direction_sequence;
-    bool spell_from_abilities;
+    bool spell_from_abilities, spell_from_item;
+    uint64_t server_spell_sequence;
     size_t input_macro_at, input_macro_size;
     uint64_t input_macro_request;
     SvKeymap keymap;
@@ -107,6 +112,8 @@ struct SvApp {
     SvOwnedItemAction item_action;
     uint64_t item_action_sequence;
     int item_chemical_bag;
+    uint64_t item_chemical_bag_generation;
+    bool item_c025_parent;
     SvDocumentInput document_input;
     SvCommand command;
     bool command_pending, master_commands;
@@ -123,12 +130,28 @@ struct SvApp {
     unsigned pending_pauses;
     uint64_t input_started_ns, input_sequence;
 };
+static void clear_item_macro(SvApp *app)
+{
+    app->input_macro_at=app->input_macro_size=0;
+    app->skills_macro=false;
+    app->item_macro_waiting_child=false;
+    app->item_macro_child_sequence=0;
+}
+/* Only accepted new semantic owners replace an unconsumed item remainder.
+ * Child input and automatic network/frame work never call this boundary. */
+static void replace_waiting_item_macro(SvApp *app)
+{
+    if(app->item_macro_waiting_child)clear_item_macro(app);
+}
 static SvResult accepts(const SvApp *app, uint64_t generation);
 static void fail_session(SvApp *, SvResult);
 static SvResult pump_input_macro(SvApp *app);
 static SvResult pump_skills(SvApp *app);
 static SvResult skills_key(SvApp *,uint64_t,unsigned char,bool);
 static SvResult pump_spells(SvApp *,bool);
+static SvResult pump_server_spell(SvApp *,bool);
+static SvResult start_item_spell(SvApp *,int,int,bool,bool);
+static int item_matching_skill(const SvApp *,const SvItem *);
 static SvResult spells_complete(SvApp *,SvResult);
 static SvSpellContext spell_context(SvApp *);
 static SvResult receive_form_macros(SvApp *,const char *);
@@ -302,14 +325,17 @@ static bool direction_input_busy(const SvApp *app)
         app->map_input.view.pending || app->view.target_interaction.active ||
         app->view.target_interaction.pending;
 }
-static bool map_movement_available(const SvApp *app)
+static bool map_movement_available(const SvApp *app,bool new_intent)
 {
     return app->view.context == SV_CONTEXT_GAME && !app->view.direction.sequence &&
-        !app->direction_blocked && !app->command_pending && !app->input_macro_size &&
+        !app->direction_blocked && !app->command_pending &&
+        (!app->input_macro_size||(new_intent&&app->item_macro_waiting_child)) &&
         !direction_input_busy(app);
 }
 static void map_context(SvApp *app)
 {
+    app->view.item_action_pending=app->item_action.action!=SV_ITEM_ACTION_NONE;
+    app->view.item_parent_active=app->item_c025_parent;
     app->view.map_interaction=app->map_input.view;
     if(app->session)app->view.target_interaction.info=sv_session_target(app->session);
     app->view.target_interaction.cursor_visible=app->view.target_interaction.active &&
@@ -440,7 +466,7 @@ static SvResult pump_direction(SvApp *app,bool buffered_partial,bool start)
         map_context(app);
         return SV_OK;
     }
-    if(!start||direction->sequence||app->direction_blocked||app->command_pending||
+    if(!start||direction->sequence||(app->direction_blocked&&!app->item_c025_parent)||app->command_pending||
        app->pending_directional!=SV_DIRECTIONAL_NONE||
        direction_input_busy(app)||app->change_pending||
        (!buffered_partial&&sv_protocol_pending(app->protocol))||
@@ -709,12 +735,12 @@ static void release_session(SvApp *app)
     app->startup_ins_waiting=false;
     app->startup_ins_at=app->startup_ins_count=0;
     app->item_inscription_batch=(SvItemInscriptionBatch){0};
-    app->input_macro_at=app->input_macro_size=0;
-    app->skills_macro=false;
+    clear_item_macro(app);
     sv_skills_input_reset(&app->skills_input);
     sv_spells_input_reset(&app->spells_input);
     app->spell_item_sequence=app->spell_direction_sequence=0;
-    app->spell_from_abilities=false;
+    app->spell_from_abilities=app->spell_from_item=false;
+    app->server_spell_sequence=0;
     app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
     app->target_message_mode=app->suppress_message_topline=false;
     app->target_cancel_pending=false;
@@ -729,6 +755,11 @@ static void release_session(SvApp *app)
     app->item_action=(SvOwnedItemAction){0};
     app->item_action_sequence=0;
     app->item_chemical_bag=-1;
+    app->item_chemical_bag_generation=0;
+    app->item_c025_parent=false;
+    app->view.item_action_pending=app->view.item_parent_active=false;
+    app->view.item_browse_sequence=0;
+    app->view.item_browse_bag=-1;
     app->document_input=(SvDocumentInput){0};
     app->command_pending = app->master_commands = false;
     app->command = (SvCommand){0};
@@ -925,6 +956,7 @@ SvResult sv_app_skills_open(SvApp *app,uint64_t generation,bool abilities)
     if(r!=SV_OK)return r;
     if(app->view.context!=SV_CONTEXT_GAME||app->view.message_input.active||
        direction_input_busy(app)||app->direction_blocked||app->command_pending)return SV_BUSY;
+    replace_waiting_item_macro(app);
     cancel_route(app);
     sv_skills_input_open(&app->skills_input,sv_app_skills(app),generation,abilities,
         input_option(app,"always_show_lists"),input_option(app,"hide_unusable_skills"));
@@ -1081,6 +1113,7 @@ SvResult sv_app_map_action(SvApp *app,uint64_t generation,SvMapAction action,int
     bool was_overview=app->map_input.view.overview;
     result=sv_map_interaction_action(&app->map_input,sv_session_overview(app->session),
         app->protocol,sv_session_hud(app->session),sv_map_rows(sv_session_map(app->session)),action,x,y);
+    if(result==SV_OK||app->map_input.view.revision!=revision)replace_waiting_item_macro(app);
     map_context(app);
     if(was_overview&&!app->map_input.view.overview){
         /* Equivalent to the baseline owner returning through Flush_queue:
@@ -1097,12 +1130,15 @@ SvResult sv_app_activity_action(SvApp *app, uint64_t generation, SvActivityActio
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
     if (app->view.context != SV_CONTEXT_GAME || app->view.direction.sequence ||
-        app->direction_blocked || app->command_pending || app->input_macro_size ||
+        app->direction_blocked || app->command_pending ||
+        (app->input_macro_size&&!app->item_macro_waiting_child) ||
         direction_input_busy(app)) return SV_BUSY;
     if (app->pending_directional != SV_DIRECTIONAL_NONE) return SV_BACKPRESSURE;
     result = pump_command_clear(app);
     if (result != SV_OK) return result;
-    return sv_protocol_send_activity(app->protocol, action);
+    result=sv_protocol_send_activity(app->protocol, action);
+    if(result==SV_OK)replace_waiting_item_macro(app);
+    return result;
 }
 SvResult sv_app_menu_search(SvApp *app, uint64_t generation)
 {
@@ -1147,6 +1183,8 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
     if(start) {
         if(target->active||target->pending||app->map_input.view.overview||
            app->map_input.view.locate||app->map_input.view.pending)return SV_BUSY;
+        /* A target opened by the existing server direction remains its child. */
+        if(!app->view.direction.sequence)replace_waiting_item_macro(app);
         target->active=action!=SV_TARGET_FRIENDLY;target->look=action==SV_TARGET_LOOK;
         target->manual=false;target->cancelled=false;target->cursor_visible=false;
         ++target->epoch;app->target_start_revision=sv_session_target(app->session).revision;
@@ -1220,7 +1258,10 @@ static SvResult begin_direction(SvApp *app,uint64_t generation,int preset,
                                 SvDirectionalAction command,uint64_t *sequence)
 {
     SvResult result=accepts(app,generation);
-    return result==SV_OK ? start_direction(app,preset,command,sequence) : result;
+    if(result!=SV_OK)return result;
+    result=start_direction(app,preset,command,sequence);
+    if(result==SV_OK)replace_waiting_item_macro(app);
+    return result;
 }
 SvResult sv_app_begin_direction(SvApp *app,uint64_t generation,int preset,uint64_t *sequence)
 {
@@ -1291,7 +1332,19 @@ SvResult sv_app_direction_cell(SvApp *app,uint64_t generation,uint64_t sequence,
 SvResult sv_app_set_direction_blocked(SvApp *app,uint64_t generation,bool blocked)
 {
     SvResult result=accepts(app,generation);
-    if(result==SV_OK)app->direction_blocked=blocked;
+    if(result==SV_OK) {
+        bool closed_parent=app->direction_blocked&&!blocked&&app->item_c025_parent&&
+            !app->item_action.action&&app->spells_input.view.stage==SV_SPELL_CLOSED&&
+            app->item_selector.view.phase==SV_ITEM_SELECT_CLOSED&&!app->view.request.pending&&
+            !app->view.direction.sequence&&!sv_session_item_request(app->session).pending&&
+            !sv_session_spell_request(app->session).pending;
+        app->direction_blocked=blocked;
+        if(closed_parent) {
+            app->item_c025_parent=false;
+            app->item_chemical_bag=-1;app->item_chemical_bag_generation=0;
+            if(app->item_macro_waiting_child)clear_item_macro(app);
+        }
+    }
     return result;
 }
 SvResult sv_app_target_cell(SvApp *app,uint64_t generation,int x,int y,bool confirm)
@@ -1381,10 +1434,11 @@ SvResult sv_app_walk_to_cell(SvApp *app, uint64_t generation, int x, int y)
 {
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
-    if (!map_movement_available(app)) return SV_BUSY;
+    if (!map_movement_available(app,true)) return SV_BUSY;
     const SvMap *map = sv_session_map(app->session);
     SvMapIndicator self = sv_map_indicator(map, SV_MAP_SELF);
     if (!self.visible || !sv_map_cell(map, x, y)) return SV_WAITING;
+    replace_waiting_item_macro(app);
 
     SvMapRoute *route = &app->route;
     if (x == self.x && y == self.y) {
@@ -1435,7 +1489,7 @@ static SvResult tick_route(SvApp *app, uint64_t time_ms)
     enum { RUN_QUIET_MS = 750, WALK_TIMEOUT_MS = 3000 };
     SvMapRoute *route = &app->route;
     if (!route->active && !route->awaiting) return SV_OK;
-    if (!map_movement_available(app)) return stop_route(app, NULL);
+    if (!map_movement_available(app,false)) return stop_route(app, NULL);
     if (app->change_pending || sv_protocol_pending(app->protocol) ||
         app->pending_directional != SV_DIRECTIONAL_NONE ||
         app->pending_command_clear != SV_COMMAND_CLEAR_NONE) return SV_WAITING;
@@ -1867,7 +1921,7 @@ static bool item_request_busy(const SvApp *app,bool chemical)
         (temporary->store_open && !chemical) || temporary->document_open || temporary->sell_pending ||
         app->map_input.view.overview || app->map_input.view.locate || app->map_input.view.pending ||
         app->view.target_interaction.active || app->view.target_interaction.pending ||
-        (app->direction_blocked && !chemical);
+        (app->direction_blocked && !chemical && !app->item_c025_parent);
 }
 static SvItemSelectPolicy item_policy(const SvApp *app,unsigned hint,int bag)
 {
@@ -1976,6 +2030,8 @@ static void advance_item_action(SvApp *app,SvItemActionStep step,bool confirmed)
     SvOwnedItemAction *action=&app->item_action;
     if (step.kind==SV_ITEM_STEP_FINISH) {
         if (step.notice) item_notice(app,step.notice);
+        if(app->skills_macro&&(action->action==SV_ITEM_ACTION_ACTIVATE||
+           action->action==SV_ITEM_ACTION_USE_SELECTED))clear_item_macro(app);
         reset_item_action(app);
         return;
     }
@@ -2030,6 +2086,24 @@ static SvResult pump_item_action(SvApp *app,bool allow_reply)
         reset_item_action(app);
         return SV_OK;
     }
+    if (action->step.kind==SV_ITEM_STEP_SKILL || action->step.kind==SV_ITEM_STEP_TRAP) {
+        SvOwnedItemAction retained=*action;
+        bool trap=action->step.kind==SV_ITEM_STEP_TRAP;
+        int slot=action->step.slot,skill=item_matching_skill(app,item);
+        reset_item_action(app);map_context(app);
+        SvResult started=start_item_spell(app,skill,slot,trap,app->skills_macro);
+        if(started==SV_BUSY||started==SV_BACKPRESSURE) {
+            app->item_action=retained;return SV_OK;
+        }
+        return started;
+    }
+    if (action->step.kind==SV_ITEM_STEP_BROWSE) {
+        if(app->view.item_browse_sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
+        app->view.item_browse_bag=action->step.slot;
+        ++app->view.item_browse_sequence;
+        if(app->skills_macro)app->input_macro_at=app->input_macro_size=0;
+        reset_item_action(app);return SV_OK;
+    }
     if (action->step.kind==SV_ITEM_STEP_AMOUNT) {
         int32_t amount;
         if (!sv_quantity_take(&app->quantity,&amount)) return SV_OK;
@@ -2044,6 +2118,7 @@ static SvResult pump_item_action(SvApp *app,bool allow_reply)
         }
         if (!app->view.direction.ready || direction_input_busy(app)) return SV_OK;
         if (app->direction_result.cancelled) {
+            if(app->skills_macro)app->input_macro_at=app->input_macro_size=0;
             reset_item_action(app);
             return SV_OK;
         }
@@ -2058,10 +2133,31 @@ static SvResult pump_item_action(SvApp *app,bool allow_reply)
             item_notice(app,"The server does not support this item action.");
             result=SV_OK;
         }
+        if(result==SV_OK && action->action==SV_ITEM_ACTION_ACTIVATE &&
+           action->step.packet==SV_ITEM_PACKET_ACTIVATE && action->step.slot>=SV_ITEM_BAG_MULTIPLIER) {
+            app->item_chemical_bag=action->step.slot/SV_ITEM_BAG_MULTIPLIER-1;
+            app->item_chemical_bag_generation=sv_items_bag_generation(items,app->item_chemical_bag);
+        }
+        if(app->skills_macro&&(action->action==SV_ITEM_ACTION_ACTIVATE||
+           action->action==SV_ITEM_ACTION_USE_SELECTED)) {
+            if(result==SV_OK) {
+                app->item_macro_waiting_child=true;
+                app->item_macro_child_sequence=0;
+            } else clear_item_macro(app);
+        }
         reset_item_action(app);
         return result;
     }
     return SV_OK;
+}
+static int item_matching_skill(const SvApp *app,const SvItem *item)
+{
+    for(int id=1;id<SV_SKILL_COUNT;++id) {
+        const SvSkill *skill=sv_skills_get(sv_app_skills(app),id);
+        if(skill&&skill->metadata_available&&skill->state_available&&skill->tval==item->tval&&
+           skill->mkey&&skill->value)return id;
+    }
+    return 0;
 }
 static void choose_item_action(SvApp *app,const SvItems *items,const SvItem *item,
                                int slot,bool alternate,bool verified)
@@ -2078,8 +2174,11 @@ static void choose_item_action(SvApp *app,const SvItems *items,const SvItem *ite
     } else {
         int version[6];
         sv_protocol_version(app->protocol,version);
-        advance_item_action(app,sv_item_action_selected(action->action,items,item,slot,
-            alternate,verified,input_option(app,"whole_ammo_stack"),version),false);
+        SvItemActionStep step=action->action==SV_ITEM_ACTION_USE_SELECTED?
+            sv_item_use_dispatch(items,item,slot,version,item_matching_skill(app,item)!=0):
+            sv_item_action_selected(action->action,items,item,slot,alternate,verified,
+                input_option(app,"whole_ammo_stack"),version);
+        advance_item_action(app,step,false);
     }
 }
 static void item_action_selection(SvApp *app,const SvItemSelector *selector,const SvItems *items)
@@ -2091,7 +2190,10 @@ static void item_action_selection(SvApp *app,const SvItemSelector *selector,cons
     } else if (selector->outcome==SV_ITEM_SELECT_CHOSEN) {
         int slot=selector->selected_slot;
         choose_item_action(app,items,sv_items_find(items,slot),slot,selector->alternate,selector->verified);
-    } else reset_item_action(app);
+    } else {
+        if(app->skills_macro)app->input_macro_at=app->input_macro_size=0;
+        reset_item_action(app);
+    }
 }
 static SvResult pump_item_selector(SvApp *app,bool allow_reply)
 {
@@ -2099,13 +2201,19 @@ static SvResult pump_item_selector(SvApp *app,bool allow_reply)
     const SvItems *items=sv_app_items(app);
     for(;;) {
         SvServerRequest request=sv_session_item_request(app->session);
+        SvServerRequest spell_request=sv_session_spell_request(app->session);
+        if(app->item_chemical_bag>=0&&app->item_chemical_bag_generation!=
+            sv_items_bag_generation(items,app->item_chemical_bag)) {
+            app->item_chemical_bag=-1;app->item_chemical_bag_generation=0;
+        }
         bool chemical=app->item_chemical_bag>=0 &&
             sv_items_bag_capacity(items,app->item_chemical_bag)!=0;
         if(selector->view.phase==SV_ITEM_SELECT_CLOSED) {
             SvResult action=pump_item_action(app,allow_reply);
             if (action!=SV_OK) return action;
             if (app->item_action.action) break;
-            if(!request.pending||item_request_busy(app,chemical)) break;
+            if(!request.pending||item_request_busy(app,chemical)||
+               (spell_request.pending&&spell_request.sequence<request.sequence)) break;
             sv_item_selector_begin(selector,items,
                 item_policy(app,request.hint,chemical?app->item_chemical_bag:-1),request.sequence,false);
             app->view.notice[0]=0;
@@ -2147,7 +2255,7 @@ static SvResult pump_item_selector(SvApp *app,bool allow_reply)
         if(!selector->local) {
             SvResult result=sv_session_complete_item_request(app->session,selector->view.sequence);
             if(result!=SV_OK) return result;
-            if(chemical)app->item_chemical_bag=-1;
+            if(chemical){app->item_chemical_bag=-1;app->item_chemical_bag_generation=0;}
         }
         sv_item_selector_reset(selector);
     }
@@ -2196,8 +2304,15 @@ static SvResult begin_item_action(SvApp *app,uint64_t generation,SvItemAction ac
         app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED || item_request_busy(app,from_list) ||
         app->view.temporary.store_open || app->command_pending) return SV_BUSY;
     if (app->item_action_sequence==UINT64_MAX) return SV_EVENT_OVERFLOW;
+    /* A new semantic menu action also replaces a stranded C025 tail. The
+     * bounded server-child continuation never starts a fresh item action. */
+    if(app->item_macro_waiting_child)clear_item_macro(app);
     SvOwnedItemAction *state=&app->item_action;
     state->action=action;
+    if(action==SV_ITEM_ACTION_ACTIVATE||action==SV_ITEM_ACTION_USE_SELECTED) {
+        app->item_c025_parent=from_list;
+        app->item_chemical_bag=-1;app->item_chemical_bag_generation=0;
+    }
     state->sequence=++app->item_action_sequence;
     app->view.notice[0]=0;
     app->view.message_topline_visible=false;
@@ -2216,7 +2331,8 @@ SvResult sv_app_item_action(SvApp *app,uint64_t generation,SvItemAction action,
             .amount=1,.maximum=-1,.notice="How much gold?"},false);
     } else {
         SvItemSelectPolicy policy=item_policy(app,0,source==SV_ITEM_SOURCE_BAG ? bag : -1);
-        policy.command=source==SV_ITEM_SOURCE_INVENTORY ? 'i' :
+        policy.command=action==SV_ITEM_ACTION_USE_SELECTED ? '/' :
+            action==SV_ITEM_ACTION_ACTIVATE ? 'A' : source==SV_ITEM_SOURCE_INVENTORY ? 'i' :
             source==SV_ITEM_SOURCE_EQUIPMENT ? 'e' : source==SV_ITEM_SOURCE_BAG ? 'b' : command;
         sv_item_action_policy(action,sv_app_items(app),&policy);
         if (source==SV_ITEM_SOURCE_BAG) policy.sources &= SV_ITEM_SOURCE_BAG;
@@ -2233,10 +2349,12 @@ static const SvItem *item_action_candidate(const SvApp *app,SvItemAction action,
                                            bool alternate,SvItemSelectPolicy *policy)
 {
     if (slot<0 || (slot>=SV_ITEM_TOTAL && slot<SV_ITEM_BAG_MULTIPLIER) || action<=SV_ITEM_ACTION_NONE ||
-        action>SV_ITEM_ACTION_INSPECT || action==SV_ITEM_ACTION_DROP_GOLD) return NULL;
+        action>SV_ITEM_ACTION_LAST || action==SV_ITEM_ACTION_DROP_GOLD) return NULL;
     const SvItems *items=sv_app_items(app);
     int bag=slot>=SV_ITEM_BAG_MULTIPLIER ? slot / SV_ITEM_BAG_MULTIPLIER - 1 : -1;
     *policy=item_policy(app,0,bag);
+    if(action==SV_ITEM_ACTION_USE_SELECTED)policy->command='/';
+    else if(action==SV_ITEM_ACTION_ACTIVATE)policy->command='A';
     sv_item_action_policy(action,items,policy);
     if (bag>=0) policy->sources &= SV_ITEM_SOURCE_BAG;
     const SvItem *item=sv_item_policy_candidate(policy,items,slot,policy->sources);
@@ -2518,6 +2636,7 @@ SvResult sv_app_item_chemical_bag(SvApp *app,uint64_t generation,int bag)
     if(result!=SV_OK) return result;
     if(bag!=-1&&!sv_items_bag_capacity(sv_app_items(app),bag)) return SV_INVALID;
     app->item_chemical_bag=bag;
+    app->item_chemical_bag_generation=bag<0?0:sv_items_bag_generation(sv_app_items(app),bag);
     return SV_OK;
 }
 SvResult sv_app_set_reporting_audio(SvApp *app, uint64_t generation,
@@ -3185,15 +3304,54 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
         return open_message_editor(app);
     return gameplay_key(app,generation,key,scoped,repeat,false);
 }
+/* A C025 terminal item command may cause one asynchronous server child.
+ * Retain its bounded PRF remainder without running it as new gameplay. */
+static bool item_macro_child_ready(SvApp *app)
+{
+    if(!app->item_macro_waiting_child)return true;
+    if(!app->input_macro_size){clear_item_macro(app);return false;}
+    if(app->view.paused||app->view.request.pending)return false;
+    if(!app->item_macro_child_sequence) {
+        if(app->server_spell_sequence&&app->spells_input.view.stage!=SV_SPELL_CLOSED) {
+            app->item_macro_child_kind=SV_REQUEST_SPELL;
+            app->item_macro_child_sequence=app->server_spell_sequence;
+        } else if(!app->item_selector.local&&app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED) {
+            app->item_macro_child_kind=SV_REQUEST_ITEM;
+            app->item_macro_child_sequence=app->item_selector.view.sequence;
+        } else if(app->view.direction.sequence&&app->view.direction.server) {
+            app->item_macro_child_kind=SV_REQUEST_DIRECTION;
+            app->item_macro_child_sequence=app->view.direction.sequence;
+        } else return false;
+    }
+    bool current=app->item_macro_child_kind==SV_REQUEST_SPELL?
+        app->server_spell_sequence==app->item_macro_child_sequence&&
+            app->spells_input.view.stage!=SV_SPELL_CLOSED:
+        app->item_macro_child_kind==SV_REQUEST_ITEM?
+        !app->item_selector.local&&app->item_selector.view.sequence==app->item_macro_child_sequence&&
+            app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED:
+        app->view.direction.server&&app->view.direction.sequence==app->item_macro_child_sequence;
+    if(!current)clear_item_macro(app);
+    return current;
+}
 static SvResult pump_input_macro(SvApp *app)
 {
     if(app->skills_macro) {
-        if(app->spells_input.view.stage!=SV_SPELL_CLOSED&&app->view.request.pending)
+        if(app->item_macro_waiting_child&&!item_macro_child_ready(app))
+            return app->input_macro_size?SV_BUSY:SV_OK;
+        if((app->spells_input.view.stage!=SV_SPELL_CLOSED||app->item_action.action||
+            sv_session_item_request(app->session).pending)&&app->view.request.pending)
             return SV_BUSY; /* A server child suspends the parent's scoped tail. */
         if(app->view.paused||(app->view.request.pending&&
            app->view.request.sequence!=app->input_macro_request))
             app->input_macro_at=app->input_macro_size=0;
         while(app->input_macro_at<app->input_macro_size) {
+            if(app->item_macro_waiting_child&&!item_macro_child_ready(app))
+                return app->input_macro_size?SV_BUSY:SV_OK;
+            if((app->item_action.action==SV_ITEM_ACTION_ACTIVATE||
+                app->item_action.action==SV_ITEM_ACTION_USE_SELECTED)&&
+               (app->item_action.step.kind==SV_ITEM_STEP_SEND||
+                (app->item_action.step.kind==SV_ITEM_STEP_DIRECTION&&!app->view.direction.active)))
+                return SV_BUSY;
             SvResult r=dispatch_physical_key(app,app->view.generation,
                 app->input_macro[app->input_macro_at],true,false,true);
             if(r==SV_BUSY||r==SV_BACKPRESSURE)return r;
@@ -3201,7 +3359,7 @@ static SvResult pump_input_macro(SvApp *app)
             if(!app->input_macro_size)break;
             ++app->input_macro_at;
         }
-        app->input_macro_at=app->input_macro_size=0;app->skills_macro=false;return SV_OK;
+        clear_item_macro(app);return SV_OK;
     }
     if(app->view.paused||(app->view.request.pending&&
        app->view.request.sequence!=app->input_macro_request))
@@ -3272,9 +3430,12 @@ static bool skills_macro(const SvApp *app,const SvPreferenceMacro *macro)
     if(!macro||!macro->action_size||macro->action_size>sizeof(app->input_macro))return false;
     for(size_t i=0;i<macro->action_size;++i)
         if(!macro->action[i]||macro->action[i]==96||macro->action[i]==30)return false;
-    if(app->skills_input.view.surface!=SV_SKILLS_CLOSED||app->spells_input.view.stage!=SV_SPELL_CLOSED)return true;
+    if(app->skills_input.view.surface!=SV_SKILLS_CLOSED||app->spells_input.view.stage!=SV_SPELL_CLOSED||
+       app->item_action.action==SV_ITEM_ACTION_ACTIVATE||app->item_action.action==SV_ITEM_ACTION_USE_SELECTED)return true;
     size_t i=0;while(i<macro->action_size&&i<2&&macro->action[i]==27)++i;
-    return i<macro->action_size&&(macro->action[i]=='G'||macro->action[i]=='m');
+    if(i<macro->action_size&&macro->action[i]=='\\')++i;
+    return i<macro->action_size&&(macro->action[i]=='G'||macro->action[i]=='m'||
+        macro->action[i]=='A'||macro->action[i]=='/');
 }
 static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned char *bytes,
                                size_t size,bool scoped,bool repeat)
@@ -3285,6 +3446,9 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
     cancel_route(app);
     result=pump_gameplay_packets(app);
     if(result!=SV_OK)return result;
+    /* A real new gesture replaces a stranded C025 remainder, while the
+     * gesture itself continues through the normal owner below. */
+    if(app->item_macro_waiting_child&&!repeat)clear_item_macro(app);
     if(app->input_macro_size) {
         result=pump_input_macro(app);
         if(result!=SV_OK)return result;
@@ -3635,9 +3799,11 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         app->view.inventory_revision = sv_session_inventory_revision(app->session);
         app->view.temporary_data = sv_session_temporary_data(app->session);
         app->view.temporary=sv_session_temporary(app->session);
+        if(decoded.kind==SV_CHANGE_REQUEST_ABORT&&app->item_macro_waiting_child)
+            clear_item_macro(app);
         if(decoded.kind==SV_CHANGE_TEMPORARY&&decoded.temporary.kind==SV_TEMP_MACRO_FAILURE&&
            input_option(app,"safe_macros")&&app->skills_macro) {
-            app->input_macro_at=app->input_macro_size=0;app->skills_macro=false;
+            clear_item_macro(app);
         }
         sv_skills_input_sync(&app->skills_input,sv_session_skills(app->session),input_option(app,"hide_unusable_skills"));
         if(decoded.kind==SV_CHANGE_MESSAGE)
@@ -3718,7 +3884,9 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         }
     }
     if((step.result==SV_OK||step.result==SV_WAITING)&&app->view.active) {
-        SvResult spells=pump_spells(app,step.processed<budget||!sv_protocol_pending(app->protocol));
+        bool allow_spell=step.processed<budget||!sv_protocol_pending(app->protocol);
+        SvResult spells=pump_server_spell(app,allow_spell);
+        if(spells==SV_OK)spells=pump_spells(app,allow_spell);
         if(spells!=SV_OK&&spells!=SV_WAITING&&spells!=SV_BACKPRESSURE) {
             fail_session(app,spells);step.result=spells;
         }

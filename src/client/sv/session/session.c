@@ -27,6 +27,8 @@ struct SvSession {
     SvKeyRequest request;
     uint64_t request_sequence;
     unsigned directions_pending;
+    SvServerRequest spell_requests[32];
+    size_t spell_request_head, spell_request_count;
     SvServerRequest item_requests[32];
     size_t item_request_head, item_request_count;
     SvMessage pending[SV_MESSAGE_PENDING];
@@ -627,6 +629,19 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
             ++s->item_request_count;
             break;
         }
+        if (change->request.kind == SV_REQUEST_SPELL) {
+            size_t capacity = sizeof(s->spell_requests) / sizeof(s->spell_requests[0]);
+            if (s->spell_request_count == capacity || s->request_sequence == UINT64_MAX) {
+                applied.result = SV_EVENT_OVERFLOW;
+                break;
+            }
+            size_t tail = (s->spell_request_head + s->spell_request_count) % capacity;
+            s->spell_requests[tail] = change->request;
+            s->spell_requests[tail].pending = 1;
+            s->spell_requests[tail].sequence = ++s->request_sequence;
+            ++s->spell_request_count;
+            break;
+        }
         if (change->request.kind == SV_REQUEST_DIRECTION) {
             /* The request has no payload. Counting occurrences preserves
              * their order without occupying the generic request slot. */
@@ -789,6 +804,20 @@ SvResult sv_session_complete_item_request(SvSession *s, uint64_t sequence)
     size_t capacity = sizeof(s->item_requests) / sizeof(s->item_requests[0]);
     s->item_request_head = (s->item_request_head + 1) % capacity;
     --s->item_request_count;
+    return SV_OK;
+}
+SvServerRequest sv_session_spell_request(const SvSession *s)
+{
+    return s && s->spell_request_count ? s->spell_requests[s->spell_request_head] :
+        (SvServerRequest){0};
+}
+SvResult sv_session_complete_spell_request(SvSession *s, uint64_t sequence)
+{
+    if (!s || !s->spell_request_count ||
+        s->spell_requests[s->spell_request_head].sequence != sequence) return SV_STALE;
+    size_t capacity = sizeof(s->spell_requests) / sizeof(s->spell_requests[0]);
+    s->spell_request_head = (s->spell_request_head + 1) % capacity;
+    --s->spell_request_count;
     return SV_OK;
 }
 SvResult sv_session_consume_request_abort(SvSession *s, uint64_t sequence)

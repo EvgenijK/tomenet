@@ -21,10 +21,10 @@ typedef struct {
     SDL_FPoint anchor;
     SDL_FRect bounds;
     float row_height, inset;
-    unsigned char choices[24];
+    unsigned char choices[26];
 } SvItemActionMenu;
 typedef struct {
-    uint64_t generation, bag_generation;
+    uint64_t generation, bag_generation, browse_sequence;
     SvItemListPage page, parent;
     int bag;
     bool show_weights, show_newest, layout_valid, scroll_pending, repeated_text;
