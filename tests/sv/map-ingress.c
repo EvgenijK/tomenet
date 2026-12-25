@@ -2449,8 +2449,249 @@ static void c025_async_item_macro(void)
     assert(!unlink(file)&&!rmdir(user)&&!rmdir(root));
     puts("C025 item macro: PASS (delayed child/once-only reply/no gameplay tail/new physical/abort)");
 }
+/* C026 adds caller coverage to this existing production app/native check. */
+static void c026_text(SvNativeInput *input,SvApp *app,const char *text)
+{
+    SDL_Event event={.type=SDL_EVENT_TEXT_INPUT};event.text.text=text;
+    assert(sv_native_input(input,app,&event));
+    assert(input->last_result==SV_OK||input->last_result==SV_WAITING);
+}
+static void c026_control(SvNativeInput *input,SvApp *app,SDL_Keycode key,SDL_Scancode code)
+{
+    SDL_Event event={.type=SDL_EVENT_KEY_DOWN};
+    event.key.key=key;event.key.scancode=code;event.key.mod=SDL_KMOD_CTRL;
+    assert(sv_native_input(input,app,&event)&&input->last_result==SV_OK);
+}
+static void c026_wire(SvApp *app,const unsigned char *expected,size_t size)
+{
+    unsigned char bytes[SV_PROTOCOL_CAPACITY];
+    size_t actual=ti_output(app,bytes,sizeof(bytes));
+    if(actual!=size)fprintf(stderr,"C026 wire: got %zu bytes, expected %zu\n",actual,size);
+    assert(actual==size);
+    if(size)assert(!memcmp(bytes,expected,size));
+}
+static void c026_callers(void)
+{
+    for(unsigned rogue=0;rogue<2;++rogue) {
+        SvApp *app=ti_app();uint64_t generation=sv_app_view(app).generation;
+        SvSettingsOptions options;sv_settings_options_defaults(&options);
+        assert(sv_settings_option_set(&options,"rogue_like_commands",rogue));
+        SvPreferences *prefs=sv_preferences_create("/tmp",NULL,&options);assert(prefs);
+        size_t cursor=0;assert(sv_app_keymap_preferences(app,prefs,&cursor,false)==SV_OK);
+        assert(sv_app_set_input_preferences(app,generation,prefs)==SV_OK);
+        SvNativeInput input;sv_native_input_begin(&input,app);input.map_entry_only=true;
+        ti_item(app,30,'a',23,"Sword {@v1}");
+        ti_item(app,31,'a',23,"Equipped sword {@v1}");
+        /* Physical entries cover both keysets through the same gate as native-run. */
+        for(unsigned action=0;action<3;++action) {
+            if(action==0)c026_text(&input,app,rogue?"t":"f");
+            else if(action==1&&rogue)c026_control(&input,app,SDLK_A,SDL_SCANCODE_A);
+            else if(action==1)c026_text(&input,app,"j");
+            else c026_control(&input,app,SDLK_S,SDL_SCANCODE_S);
+            assert(sv_app_view(app).direction.active);
+            c026_wire(app,NULL,0);c018_key(app,27);c026_wire(app,NULL,0);
+            assert(!sv_app_view(app).direction.sequence);
+            if(action==0)c026_text(&input,app,rogue?"t":"f");
+            else if(action==1&&rogue)c026_control(&input,app,SDLK_A,SDL_SCANCODE_A);
+            else if(action==1)c026_text(&input,app,"j");
+            else c026_control(&input,app,SDLK_S,SDL_SCANCODE_S);
+            c026_text(&input,app,"6");
+            unsigned char expected[]={action==0?75:action==1?115:152,6};
+            c026_wire(app,expected,sizeof(expected));
+        }
+        c026_text(&input,app,"_");c026_wire(app,(unsigned char[]){167},1);
+        c026_text(&input,app,"p");c026_wire(app,(unsigned char[]){168},1);
+        c026_text(&input,app,"V");c026_wire(app,(unsigned char[]){171},1);
+        /* An empty learned list still exposes the two appended commands. */
+        c026_text(&input,app,"m");
+        assert(sv_app_view(app).skills.ability_count==2&&
+            sv_app_view(app).skills.ability_ids[0]==SV_ABILITY_OPEN_MIND&&
+            sv_app_view(app).skills.ability_ids[1]==SV_ABILITY_CLOAK);
+        c026_text(&input,app,"a");c026_wire(app,(unsigned char[]){168},1);
+        c026_text(&input,app,"m");c026_text(&input,app,"2");c018_key(app,13);
+        c026_wire(app,(unsigned char[]){171},1);
+        c026_text(&input,app,"m");c026_text(&input,app,"@");
+        assert(sv_app_skills_text(app,generation,"open MIND")==SV_OK);c018_key(app,13);
+        c026_wire(app,(unsigned char[]){168},1);
+        c026_text(&input,app,"m");c018_key(app,27);c026_wire(app,NULL,0);
+        c026_text(&input,app,"v");assert(sv_app_view(app).item_selector.phase==SV_ITEM_SELECT_PICK);
+        c018_key(app,27);c026_wire(app,NULL,0);
+        c026_text(&input,app,"v");c026_text(&input,app,"a");
+        assert(sv_app_view(app).direction.active);c018_key(app,27);c026_wire(app,NULL,0);
+        /* Matching inventory/equipment tags retain the inventory-first caller policy. */
+        c026_text(&input,app,"v");c026_text(&input,app,"1");c026_text(&input,app,"6");
+        c026_wire(app,(unsigned char[]){87,6,0,0},4);
+        c026_text(&input,app,"v");c026_text(&input,app,"/");c026_text(&input,app,"a");
+        c026_text(&input,app,"6");c026_wire(app,(unsigned char[]){87,6,0,24},4);
+        /* NAME is its own child: Esc returns to picker, not gameplay. */
+        c026_text(&input,app,"v");c026_text(&input,app,"@");c018_key(app,27);
+        assert(sv_app_view(app).item_selector.phase==SV_ITEM_SELECT_PICK);
+        c018_key(app,27);c026_wire(app,NULL,0);
+        c026_text(&input,app,"v");c026_text(&input,app,"A");
+        assert(sv_app_view(app).item_selector.phase==SV_ITEM_SELECT_VERIFY);
+        c018_key(app,13);c026_wire(app,NULL,0);
+        if(sv_app_view(app).item_selector.phase!=SV_ITEM_SELECT_CLOSED)c018_key(app,27);
+        c026_text(&input,app,"v");c026_text(&input,app,"a");
+        ti_item(app,30,'a',23,"Changed sword");
+        assert(!sv_app_view(app).direction.sequence);c026_wire(app,NULL,0);
+        /* A mapped direction survives raw bypass only for Spike. */
+        c026_text(&input,app,"6");c026_wire(app,(unsigned char[]){70,6},2);
+        c026_text(&input,app,"\\");c026_control(&input,app,SDLK_S,SDL_SCANCODE_S);
+        c026_wire(app,(unsigned char[]){152,6},2);assert(!sv_app_view(app).direction.sequence);
+        c026_text(&input,app,"6");c026_wire(app,(unsigned char[]){70,6},2);
+        c026_text(&input,app,"\\");c026_text(&input,app,"f");
+        assert(sv_app_view(app).direction.active);c018_key(app,27);c026_wire(app,NULL,0);
+        /* Target effects are separate from a cancelled final combat intent. */
+        c026_text(&input,app,rogue?"t":"f");c026_text(&input,app,"*");
+        c026_wire(app,(unsigned char[]){90,0,0},3);c018_key(app,27);
+        c026_wire(app,NULL,0);assert(!sv_app_view(app).direction.sequence);
+        c026_text(&input,app,rogue?"t":"f");c026_text(&input,app,"+");
+        c026_wire(app,(unsigned char[]){75,11},2);
+        const unsigned char direction=60;ti_receive(app,&direction,1,1);
+        assert(sv_app_view(app).direction.server);c018_key(app,27);c026_wire(app,NULL,0);
+        close_app(app);sv_preferences_destroy(prefs);
+    }
+    puts("C026 production native callers: PASS (keysets/raw/seven intents/cancel/selector identity/preset/target child)");
+}
+static void c026_pointer_path(void)
+{
+    for(unsigned mode=0;mode<3;++mode) {
+        bool throwing=mode==1;
+        SvApp *app=ti_app();uint64_t gen=sv_app_view(app).generation;
+        packet(app,row(1,false,false,6,'.',1,0,false));
+        if(throwing) {ti_item(app,30,'a',23,"Sword");c018_key(app,'v');c018_key(app,'a');}
+        else c018_key(app,'f');
+        assert(sv_app_direction_cell(app,gen,sv_app_view(app).direction.sequence,8,5)==SV_OK);
+        c026_wire(app,(unsigned char[]){90,0,0,90,0,128},6);
+        const unsigned char manual[]={53,18,6,'[','<','d','i','r','>',']',0};
+        ti_receive(app,manual,sizeof(manual),1);
+        if(throwing) {
+            unsigned char queued[SV_PROTOCOL_CAPACITY];size_t size=0;
+            while(sv_app_send_ping(app,gen)==SV_OK)size+=15;
+            assert(sv_app_tick_map(app,gen,0)==SV_OK);
+            assert(ti_output(app,queued,sizeof(queued))==size); /* No partial path. */
+        }
+        assert(sv_app_tick_map(app,gen,1)==SV_OK);
+        /* Distance must not add one network round trip per cursor cell. */
+        c026_wire(app,(unsigned char[]){90,0,134,90,0,134,90,0,134},9);
+        if(mode==2) {
+            assert(sv_app_target_cell(app,gen,-1,-1,false)==SV_OK);
+            assert(sv_app_target_cell(app,gen,9,5,true)==SV_WAITING);
+        }
+        unsigned char reply[sizeof(manual)];memcpy(reply,manual,sizeof(reply));
+        reply[1]=19;ti_receive(app,reply,sizeof(reply),1);
+        assert(sv_app_tick_map(app,gen,2)==SV_OK);c026_wire(app,NULL,0);
+        assert(sv_app_target_action(app,gen,SV_TARGET_DIRECTION,4)==SV_WAITING);
+        c026_wire(app,NULL,0); /* Keyboard cannot interleave with an admitted burst. */
+        reply[1]=21;ti_receive(app,reply,sizeof(reply),1);
+        assert(sv_app_tick_map(app,gen,3)==SV_OK);
+        SvStep step=sv_app_step(app,8);assert(step.result==SV_OK||step.result==SV_WAITING);
+        if(mode==2) {c026_wire(app,NULL,0);c018_key(app,27);c026_wire(app,NULL,0);}
+        else if(throwing)c026_wire(app,(unsigned char[]){90,0,133,87,5,0,0},7);
+        else c026_wire(app,(unsigned char[]){90,0,133,75,5},5);
+        assert(!sv_app_view(app).direction.sequence);close_app(app);
+    }
+    puts("C026 mouse target path: PASS (one burst, final coordinate acknowledgment, fire/throw)");
+}
+static void c026_retention(void)
+{
+    SvApp *app=ti_app();uint64_t generation=sv_app_view(app).generation;
+    unsigned char bytes[SV_PROTOCOL_CAPACITY];
+    /* Local menu completion retains one command when output is full. */
+    for(int local=0;local<2;++local){
+        while(sv_app_raw_key(app,generation,'x')==SV_OK){}
+        c018_key(app,'m');c018_key(app,local?'b':'a');
+        assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED&&sv_app_view(app).combat_pending);
+        assert(ti_output(app,bytes,sizeof(bytes))==SV_PROTOCOL_CAPACITY);
+        assert(sv_app_tick_map(app,generation,2*local+1)==SV_OK);
+        c026_wire(app,(unsigned char[]){local?171:168},1);
+        assert(sv_app_tick_map(app,generation,2*local+2)==SV_OK);c026_wire(app,NULL,0);
+    }
+    ti_item(app,30,'a',23,"Sword");
+    while(sv_app_raw_key(app,generation,'x')==SV_OK){}
+    c018_key(app,'v');c018_key(app,'a');
+    c018_key(app,'6');
+    assert(ti_output(app,bytes,sizeof(bytes))==SV_PROTOCOL_CAPACITY);
+    assert(sv_app_tick_map(app,generation,10)==SV_OK);
+    c026_wire(app,(unsigned char[]){87,6,0,0},4);
+    assert(sv_app_tick_map(app,generation,20)==SV_OK);c026_wire(app,NULL,0);
+    while(sv_app_raw_key(app,generation,'x')==SV_OK){}
+    c018_key(app,'v');c018_key(app,'a');
+    c018_key(app,'6');ti_item(app,30,'a',23,"Replacement while output is full");
+    assert(ti_output(app,bytes,sizeof(bytes))==SV_PROTOCOL_CAPACITY);
+    assert(sv_app_tick_map(app,generation,30)==SV_OK);c026_wire(app,NULL,0);
+    /* A retained combat intent keeps ownership over the HUD Skills entry. */
+    while(sv_app_raw_key(app,generation,'x')==SV_OK){}
+    c018_key(app,'f');c018_key(app,'6');assert(sv_app_view(app).combat_pending);
+    assert(sv_app_skills_open(app,generation,false)==SV_BUSY);
+    SvAppView view=sv_app_view(app);
+    SvHudPresentation hud={.valid=true,.generation=generation,.revision=view.hud.revision,
+        .level_badge={0,0,100,100}};
+    SDL_Event event={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};
+    event.button.button=SDL_BUTTON_LEFT;event.button.x=event.button.y=10;
+    SvResult result=SV_INVALID;
+    bool handled=sv_hud_action_event(&hud,app,NULL,&event,&result);
+    assert((!handled||result==SV_BUSY)&&sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
+    assert(ti_output(app,bytes,sizeof(bytes))==SV_PROTOCOL_CAPACITY);
+    assert(sv_app_tick_map(app,generation,40)==SV_OK);
+    c026_wire(app,(unsigned char[]){75,6},2);
+    assert(!sv_app_view(app).combat_pending);
+    assert(sv_hud_action_event(&hud,app,NULL,&event,&result)&&result==SV_OK);
+    assert(sv_app_view(app).skills.surface==SV_SKILLS_TREE);
+    assert(sv_app_skills_key(app,generation,27)==SV_OK);
+    c018_key(app,'f');uint64_t sequence=sv_app_view(app).direction.sequence;
+    assert(sequence&&sv_app_close(app)==SV_OK&&sv_app_open(app,current)==SV_OK);
+    assert(sv_app_direction_action(app,generation,sequence,SV_DIRECTION_SELECT,6)==SV_STALE);
+    c026_wire(app,NULL,0);close_app(app);
+    /* A signed wire field is independently checked at its real serializer boundary. */
+    SvProtocol *protocol=sv_protocol_create(current);assert(protocol);
+    assert(sv_protocol_send_combat(protocol,SV_COMBAT_THROW,11,-1)==SV_OK);
+    SvOutput out=sv_protocol_output(protocol,bytes,sizeof(bytes));
+    assert(out.result==SV_OK&&out.size==4&&!memcmp(bytes,(unsigned char[]){87,11,255,255},4));
+    assert(sv_protocol_send_combat(protocol,SV_COMBAT_THROW,6,32768)==SV_INVALID);
+    assert(sv_protocol_send_combat(protocol,SV_COMBAT_FIRE,0,0)==SV_INVALID);
+    assert(sv_protocol_output(protocol,bytes,sizeof(bytes)).result==SV_WAITING);
+    sv_protocol_destroy(protocol);
+    puts("C026 production retention: PASS (backpressure/once-only/stale item/generation/signed wire)");
+}
+static void c026_macros(void)
+{
+    char root[]="/tmp/sv-c026-macros-XXXXXX",user[256],file[288];assert(mkdtemp(root));
+    snprintf(user,sizeof(user),"%s/user",root);assert(!mkdir(user,0700));
+    snprintf(file,sizeof(file),"%s/combat.prf",user);
+    FILE *fixture=fopen(file,"w");assert(fixture);
+    assert(fputs("A:f6\nP:!\nA:va6\nP:?\nA:f\\e6\nP:%\nA:va6p\nP:&\nA:f6p\nP:#\n",fixture)>=0&&!fclose(fixture));
+    SvPreferences *prefs=sv_preferences_create(root,NULL,NULL);assert(prefs);
+    SvPreferenceContext context=sv_preferences_default_context();
+    assert(sv_preferences_load(prefs,SV_OPTION_SHARED,"combat.prf",SV_PREF_EXPLICIT,&context).status==SV_PREF_CLEAN);
+    SvApp *app=ti_app();uint64_t generation=sv_app_view(app).generation;
+    assert(sv_app_set_input_preferences(app,generation,prefs)==SV_OK);ti_item(app,30,'a',23,"Sword");
+    SvNativeInput input;sv_native_input_begin(&input,app);input.map_entry_only=true;
+    c026_text(&input,app,"!");c026_wire(app,(unsigned char[]){75,6},2);
+    c026_text(&input,app,"?");c026_wire(app,(unsigned char[]){87,6,0,0},4);
+    c026_text(&input,app,"%");c026_wire(app,NULL,0);
+    assert(!sv_app_view(app).direction.sequence);
+    assert(sv_app_tick_map(app,generation,10)==SV_OK);c026_wire(app,NULL,0);
+    /* A stale item while THROW waits for output also consumes its owned PRF tail. */
+    while(sv_app_raw_key(app,generation,'x')==SV_OK){}
+    c026_text(&input,app,"&");ti_item(app,30,'a',23,"Changed during retained macro");
+    unsigned char bytes[SV_PROTOCOL_CAPACITY];
+    assert(ti_output(app,bytes,sizeof(bytes))==SV_PROTOCOL_CAPACITY);
+    assert(sv_app_tick_map(app,generation,20)==SV_OK);c026_wire(app,NULL,0);
+    /* Location retirement consumes the retained Fire's PRF tail as well. */
+    packet(app,location(4,0,"Bree"));
+    while(sv_app_raw_key(app,generation,'x')==SV_OK){}
+    c026_text(&input,app,"#");assert(sv_app_view(app).combat_pending);
+    packet(app,location(4,-1,"*"));assert(!sv_app_view(app).combat_pending);
+    assert(ti_output(app,bytes,sizeof(bytes))==SV_PROTOCOL_CAPACITY);
+    assert(sv_app_tick_map(app,generation,30)==SV_OK);c026_wire(app,NULL,0);
+    close_app(app);sv_preferences_destroy(prefs);
+    assert(!unlink(file)&&!rmdir(user)&&!rmdir(root));
+    puts("C026 production scoped macros: PASS (native admission/fire/throw/cancel tail)");
+}
 int main(void)
 {
+    c026_callers();c026_pointer_path();c026_retention();c026_macros();
     c025_dispatch();
     c025_item_actions();
     c025_async_item_macro();

@@ -1,11 +1,11 @@
 #include "login/native-run.h"
-#include "login/ui/account-layout.h"
+#include "login/ui/login-shell-layout.h"
 #include "ui/widget-settings-config.h"
 #include <SDL3/SDL.h>
 #include <assert.h>
 #include <string.h>
 
-typedef struct { int manual; SDL_AtomicInt ready; } Script;
+typedef struct { int manual; bool editor_seen, exit_sent; SDL_AtomicInt ready; } Script;
 typedef struct { unsigned calls; bool selected_at_ping, ping_applied; Script *script; } Feed;
 static bool failed_feed(void *context, SvEndpoint *endpoint, bool *failed)
 {
@@ -36,10 +36,28 @@ static bool poll_feed(void *context, SvEndpoint *endpoint, bool *failed)
 }
 static bool ready_feed(void *context,SvEndpoint *endpoint,bool *failed)
 {
-    (void)endpoint;
     Script *script=context;
     SDL_SetAtomicInt(&script->ready,1);
     *failed=false;
+    if (!script->editor_seen && endpoint->phase == SV_ENDPOINT_MANUAL) {
+        /* Escape belongs to the address editor after its opening queue barrier. */
+        SDL_Event event = {.type=SDL_EVENT_KEY_DOWN};
+        event.key.key = SDLK_ESCAPE;
+        event.key.scancode = SDL_SCANCODE_ESCAPE;
+        assert(SDL_PushEvent(&event));
+        script->editor_seen = true;
+    } else if (script->editor_seen && !script->exit_sent && endpoint->phase == SV_ENDPOINT_LIST) {
+        const SvWidgetSettingsConfig *ui = sv_widget_settings_config_builtin(NULL,0);
+        assert(ui);
+        SvLoginRect button = sv_login_exit_button(&ui->login_shell,1024,768);
+        assert(button.x > 900 && button.y > 700);
+        SDL_Event event = {.type=SDL_EVENT_MOUSE_BUTTON_DOWN};
+        event.button.button = SDL_BUTTON_LEFT;
+        event.button.x = button.x + button.w/2;
+        event.button.y = button.y + button.h/2;
+        assert(SDL_PushEvent(&event));
+        script->exit_sent = true;
+    }
     return false;
 }
 static int events(void *data)
@@ -51,13 +69,6 @@ static int events(void *data)
     if (script->manual) {
         event.type = SDL_EVENT_TEXT_INPUT;
         event.text.text = "q";
-        assert(SDL_PushEvent(&event));
-        /* Escape belongs to the address editor after its opening queue barrier. */
-        SDL_Delay(100);
-        event = (SDL_Event){0};
-        event.type = SDL_EVENT_KEY_DOWN;
-        event.key.key = SDLK_ESCAPE;
-        event.key.scancode = SDL_SCANCODE_ESCAPE;
         assert(SDL_PushEvent(&event));
     } else {
         event.type = SDL_EVENT_KEY_DOWN;
@@ -164,7 +175,7 @@ int main(int argc, char **argv)
             .source_poll = manual ? ready_feed : poll_feed, .source_context = manual ? (void *)&script : (void *)&feed};
         assert(sv_endpoint_run(options) == 0);
         SDL_WaitThread(thread, NULL);
-        if (manual) assert(choice.phase == SV_ENDPOINT_LIST && !choice.host[0] && !choice.port);
+        if (manual) assert(script.exit_sent && choice.phase == SV_ENDPOINT_CANCELLED && !choice.host[0] && !choice.port);
         if(!manual) assert(feed.selected_at_ping && feed.ping_applied &&
                     choice.phase == SV_ENDPOINT_SELECTED && choice.port == 18350 &&
                     !strcmp(choice.host, "second.example"));

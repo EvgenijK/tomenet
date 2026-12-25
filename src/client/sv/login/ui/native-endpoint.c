@@ -228,8 +228,7 @@ static bool endpoint_event(SvEndpointInput *input, SvEndpoint *endpoint,
             return true;
         }
         if(tab) { input->list_focus_manual=!input->list_focus_manual;return true; }
-        if (key == SDLK_ESCAPE) sv_endpoint_key(endpoint, SV_EDIT_CANCEL);
-        else if (symbol == 0xff52 || symbol == 0xff97) move_row(endpoint, -1);
+        if (symbol == 0xff52 || symbol == 0xff97) move_row(endpoint, -1);
         else if (symbol == 0xff54 || symbol == 0xff99) move_row(endpoint, 1);
         else if (key == SDLK_RETURN || key == SDLK_KP_ENTER) {
             if(input->list_focus_manual) {input->manual_focus=0;sv_endpoint_manual(endpoint); }

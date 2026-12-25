@@ -1364,11 +1364,29 @@ static bool draw_ui_notice(SDL_Renderer *renderer,const SvLoginStateUi *ui)
         b2_text(renderer,message,box.x+ui->notice_inset,box.y+ui->notice_top,ui->notice_size,scale,ui->notice.text);
 }
 
+static bool draw_exit_button(SDL_Renderer *r,const SvLoginShellUi *shell)
+{
+    float scale=sv_login_ui_scale(SDL_GetRenderWindow(r));
+    int width,height;
+    if(scale<=0 || !SDL_GetCurrentRenderOutputSize(r,&width,&height))return false;
+    const SvLoginExitUi *ui=&shell->exit_button;
+    SvLoginRect box=sv_login_exit_button(shell,width/scale,height/scale);
+    SDL_FRect bounds={box.x*scale,box.y*scale,box.w*scale,box.h*scale};
+    bool hover=b2_hover(r,box,scale);
+    SDL_Color ink;
+    if(!sv_ui_control_draw(r,(SvUiControl){.bounds=bounds,.enabled=true},&ui->style,hover,false,&ink) ||
+       !sv_login_shell_draw_exit_frame(r,bounds,hover))return false;
+    box.x+=ui->text_inset;
+    box.w-=ui->text_inset;
+    return b2_center(r,"EXIT",box,box.y+(box.h-ui->text_size-2)/2,ui->text_size,scale,ink);
+}
+
 bool sv_endpoint_render(SDL_Renderer *renderer, SvFont *font,
                         const SvEndpoint *endpoint, const SvEndpointView *input, SvEndpointRenderMetrics *metrics)
 {
     sv_cursor_begin(renderer);
     bool ok=render_scene(renderer,font,endpoint,input,metrics) && draw_ui_notice(renderer,&input->ui->login_shell.states);
+    if(ok && input->show_exit)ok=draw_exit_button(renderer,&input->ui->login_shell);
     sv_cursor_wait(renderer,input->blocking_wait && !input->contact_failed && !input->temporary_surface_text);
     sv_cursor_end(renderer);
     return ok;

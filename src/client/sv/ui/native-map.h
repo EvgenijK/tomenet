@@ -37,6 +37,8 @@ void sv_native_map_set_widget_ui(SvNativeMap *, const SvWidgetSettingsConfig *);
 void sv_native_map_set_library(SvNativeMap *, const char *library);
 bool sv_native_map_settings_open(const SvNativeMap *);
 bool sv_native_map_draw(void *,SvAppView);
+/* Ordered FLUSH submission can reuse unchanged chrome while repainting map. */
+bool sv_native_map_draw_animation(void *,SvAppView);
 bool sv_native_map_event(SvNativeMap *,const SDL_Event *);
 /* Live dispatcher: resolves paired physical/text ownership before local UI. */
 bool sv_native_map_input_event(SvNativeMap *,SvNativeInput *,const SDL_Event *);

@@ -89,6 +89,7 @@ struct SvApp {
     int target_pending_direction;
     uint64_t target_start_revision;
     bool target_pointer_active,target_pointer_confirm,target_pointer_wait,target_pointer_progress,target_manual_ready;
+    bool target_pointer_burst;
     bool target_step_wait;
     uint64_t target_step_revision,target_step_deadline;
     int target_pointer_x,target_pointer_y,target_pointer_from_x,target_pointer_from_y;
@@ -102,6 +103,8 @@ struct SvApp {
     bool direction_blocked;
     SvDirectionalAction pending_directional;
     int pending_directional_value;
+    SvCombatAction pending_combat;
+    int pending_combat_direction;
     SvCommandClearAction pending_command_clear;
     char pending_message[SV_MESSAGE_BYTES];
     SvItemChatMode item_chat_mode;
@@ -163,6 +166,7 @@ static bool stair_macro(const SvPreferenceMacro *);
 static SvResult open_message_editor(SvApp *);
 static SvResult pump_document(SvApp *app);
 static SvResult pump_item_selector(SvApp *app,bool allow_reply);
+static SvResult begin_combat(SvApp *,uint64_t,SvCombatAction,int);
 static SvResult refresh_item_selector(SvApp *app,bool allow_reply);
 static bool message_option(const SvApp *app,const char *name)
 {
@@ -328,12 +332,13 @@ static bool direction_input_busy(const SvApp *app)
 static bool map_movement_available(const SvApp *app,bool new_intent)
 {
     return app->view.context == SV_CONTEXT_GAME && !app->view.direction.sequence &&
-        !app->direction_blocked && !app->command_pending &&
+        !app->direction_blocked && !app->command_pending && !app->pending_combat &&
         (!app->input_macro_size||(new_intent&&app->item_macro_waiting_child)) &&
         !direction_input_busy(app);
 }
 static void map_context(SvApp *app)
 {
+    app->view.combat_pending=app->pending_combat!=SV_COMBAT_NONE;
     app->view.item_action_pending=app->item_action.action!=SV_ITEM_ACTION_NONE;
     app->view.item_parent_active=app->item_c025_parent;
     app->view.map_interaction=app->map_input.view;
@@ -401,6 +406,21 @@ static SvResult pump_directional_packet(SvApp *app)
     if(result==SV_OK)app->pending_directional=SV_DIRECTIONAL_NONE;
     return result;
 }
+static SvResult pump_combat_packet(SvApp *app)
+{
+    if(!app->pending_combat)return SV_OK;
+    if(app->view.paused||app->view.request.pending||app->view.temporary.store_open||
+       app->view.temporary.document_open||app->view.temporary.sell_pending)return SV_OK;
+    SvResult result=sv_protocol_send_combat(app->protocol,app->pending_combat,
+        app->pending_combat_direction,0);
+    if(result==SV_BACKPRESSURE)return SV_OK;
+    if(result==SV_OK) {
+        app->pending_combat=SV_COMBAT_NONE;
+        app->view.combat_pending=false;
+        if(app->skills_macro) {app->item_macro_waiting_child=true;app->item_macro_child_sequence=0;}
+    }
+    return result;
+}
 static SvResult pump_command_clear(SvApp *app)
 {
     if (app->pending_command_clear == SV_COMMAND_CLEAR_NONE) return SV_OK;
@@ -420,6 +440,7 @@ static SvResult pump_gameplay_packets(SvApp *app)
         if (stop != SV_OK) return stop;
     }
     SvResult result = pump_directional_packet(app);
+    if(result==SV_OK)result=pump_combat_packet(app);
     if(result==SV_OK)result=pump_command_clear(app);
     if(result!=SV_OK)return result;
     result=pump_skills(app);
@@ -441,6 +462,16 @@ static void cancel_route(SvApp *app)
 static SvResult pump_direction(SvApp *app,bool buffered_partial,bool start)
 {
     SvDirectionView *direction=&app->view.direction;
+    if(direction->combat&&direction->combat!=SV_COMBAT_THROW&&direction->ready) {
+        if(direction_input_busy(app))return SV_WAITING;
+        if(!app->direction_result.cancelled) {
+            app->pending_combat=direction->combat;
+            app->pending_combat_direction=app->direction_result.direction;
+        } else if(app->skills_macro)clear_item_macro(app);
+        *direction=(SvDirectionView){0};
+        map_context(app);
+        return pump_combat_packet(app);
+    }
     if(direction->command!=SV_DIRECTIONAL_NONE&&direction->ready) {
         if(direction_input_busy(app))return SV_WAITING;
         if(!app->direction_result.cancelled) {
@@ -467,7 +498,7 @@ static SvResult pump_direction(SvApp *app,bool buffered_partial,bool start)
         return SV_OK;
     }
     if(!start||direction->sequence||(app->direction_blocked&&!app->item_c025_parent)||app->command_pending||
-       app->pending_directional!=SV_DIRECTIONAL_NONE||
+       app->pending_directional!=SV_DIRECTIONAL_NONE||app->pending_combat||
        direction_input_busy(app)||app->change_pending||
        (!buffered_partial&&sv_protocol_pending(app->protocol))||
        !sv_session_take_direction_request(app->session))return SV_WAITING;
@@ -494,6 +525,7 @@ static void finish_target(SvApp *app,bool cancelled)
     SvTargetInteractionView *target=&app->view.target_interaction;
     target->active=target->cursor_visible=target->cell_inspection=false;
     target->cancelled=cancelled;
+    app->target_pointer_burst=false;
     ++target->epoch;++target->completion_sequence;
     app->target_message_mode=false;
     app->look_steps_pending=0;app->look_edge_ping=0;
@@ -559,7 +591,7 @@ static void retire_location_context(SvApp *app)
         .completion_sequence=target->completion_sequence+cancelled,
         .input_discard_sequence=target->input_discard_sequence,.cancelled=cancelled};
     app->target_cancel_pending=app->target_message_mode=app->target_step_wait=false;
-    app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+    app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=app->target_pointer_burst=false;
     app->target_manual_ready=false;
     app->look_steps_pending=0;app->look_edge_ping=0;
     app->view.notice[0]=0;
@@ -568,6 +600,8 @@ static void retire_location_context(SvApp *app)
         app->view.message_topline=(SvMessage){0};
     }
     app->target_topline_revision=0;
+    if(app->skills_macro&&(app->pending_combat||app->view.direction.combat||
+       app->item_action.action==SV_ITEM_ACTION_THROW))clear_item_macro(app);
     /* A local choice refers to the previous map. A live server direction
      * request can still own its own input unless its target was cancelled. */
     if(!app->view.direction.server || app->view.direction.targeting) {
@@ -575,6 +609,14 @@ static void retire_location_context(SvApp *app)
         app->direction_result=(SvDirectionResult){0};
     }
     app->pending_directional=SV_DIRECTIONAL_NONE;
+    app->pending_combat=SV_COMBAT_NONE;app->view.combat_pending=false;
+    if(app->item_action.action==SV_ITEM_ACTION_THROW) {
+        app->item_action=(SvOwnedItemAction){0};
+        if(app->item_selector.local) {
+            sv_item_selector_reset(&app->item_selector);
+            app->view.item_selector=app->item_selector.view;
+        }
+    }
     app->keymap.prefix=0;
     map_context(app);
 }
@@ -722,6 +764,7 @@ static void release_session(SvApp *app)
     app->direction_sequence=app->direction_target_completion=0;
     app->direction_blocked=false;
     app->pending_directional=SV_DIRECTIONAL_NONE;
+    app->pending_combat=SV_COMBAT_NONE;app->view.combat_pending=false;
     app->pending_command_clear = SV_COMMAND_CLEAR_NONE;
     app->pending_message[0] = 0;
     app->view.message_input = (SvMessageInputView){0};
@@ -741,7 +784,7 @@ static void release_session(SvApp *app)
     app->spell_item_sequence=app->spell_direction_sequence=0;
     app->spell_from_abilities=app->spell_from_item=false;
     app->server_spell_sequence=0;
-    app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+    app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=app->target_pointer_burst=false;
     app->target_message_mode=app->suppress_message_topline=false;
     app->target_cancel_pending=false;
     app->look_steps_pending=0;app->look_edge_ping=0;
@@ -915,6 +958,17 @@ static SvResult skills_complete(SvApp *app,SvResult result)
     if(result!=SV_OK&&result!=SV_WAITING)return result;
     SvSkillsInput *input=&app->skills_input;
     bool executing=false;
+    if(input->chosen&&input->view.choice.kind==SV_SKILL_CHOICE_LOCAL) {
+        int id=input->view.choice.id;
+        if(id!=SV_ABILITY_OPEN_MIND&&id!=SV_ABILITY_CLOAK)return SV_INVALID;
+        input->chosen=false;input->view.surface=SV_SKILLS_CLOSED;
+        input->view.hint[0]=0;app->view.notice[0]=0;
+        /* A completed local command consumes this menu owner and its macro tail.
+         * The combat path retains an admitted packet under output pressure. */
+        clear_item_macro(app);map_context(app);
+        return sv_app_combat_action(app,input->view.generation,
+            id==SV_ABILITY_OPEN_MIND?SV_COMBAT_TELEKINESIS:SV_COMBAT_CLOAK);
+    }
     if(input->chosen&&input->view.choice.kind==SV_SKILL_CHOICE_SELECTED) {
         SvSpellContext context=spell_context(app);
         SvResult opened=sv_spells_input_open(&app->spells_input,&context,&input->view.choice,app->skills_macro);
@@ -955,7 +1009,7 @@ SvResult sv_app_skills_open(SvApp *app,uint64_t generation,bool abilities)
     SvResult r=accepts(app,generation);
     if(r!=SV_OK)return r;
     if(app->view.context!=SV_CONTEXT_GAME||app->view.message_input.active||
-       direction_input_busy(app)||app->direction_blocked||app->command_pending)return SV_BUSY;
+       direction_input_busy(app)||app->direction_blocked||app->command_pending||app->pending_combat)return SV_BUSY;
     replace_waiting_item_macro(app);
     cancel_route(app);
     sv_skills_input_open(&app->skills_input,sv_app_skills(app),generation,abilities,
@@ -1130,7 +1184,7 @@ SvResult sv_app_activity_action(SvApp *app, uint64_t generation, SvActivityActio
     SvResult result = accepts(app, generation);
     if (result != SV_OK) return result;
     if (app->view.context != SV_CONTEXT_GAME || app->view.direction.sequence ||
-        app->direction_blocked || app->command_pending ||
+        app->direction_blocked || app->command_pending || app->pending_combat ||
         (app->input_macro_size&&!app->item_macro_waiting_child) ||
         direction_input_busy(app)) return SV_BUSY;
     if (app->pending_directional != SV_DIRECTIONAL_NONE) return SV_BACKPRESSURE;
@@ -1168,7 +1222,8 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
         /* The server bounds manual movement by the level, not our viewport.
          * Wait for each step's coordinates so key repeat cannot cross an edge
          * using the same stale position several times. */
-        if(!app->target_manual_ready||!target->cursor_visible||!target->cell_valid||app->target_step_wait)return SV_WAITING;
+        if(!app->target_manual_ready||!target->cursor_visible||!target->cell_valid||app->target_step_wait||
+           (app->target_pointer_burst&&app->target_pointer_wait))return SV_WAITING;
         static const int dx[10]={0,-1,0,1,-1,0,1,-1,0,1};
         static const int dy[10]={0,1,1,1,0,0,0,-1,-1,-1};
         int x=target->cell_x+dx[direction],y=target->cell_y+dy[direction];
@@ -1178,7 +1233,7 @@ static SvResult target_action(SvApp *app,uint64_t generation,SvTargetAction acti
         if(action==SV_TARGET_CONFIRM&&app->target_pointer_active) {
             app->target_pointer_confirm=true;return SV_OK;
         }
-        app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+        app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=app->target_pointer_burst=false;
     }
     if(start) {
         if(target->active||target->pending||app->map_input.view.overview||
@@ -1244,7 +1299,7 @@ static SvResult start_direction(SvApp *app,int preset,
                                 SvDirectionalAction command,uint64_t *sequence)
 {
     if(!sequence||preset<0||preset>11)return SV_INVALID;
-    if(app->view.direction.sequence||app->command_pending||direction_input_busy(app))return SV_BUSY;
+    if(app->view.direction.sequence||app->command_pending||app->pending_combat||direction_input_busy(app))return SV_BUSY;
     if(app->direction_sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
     *sequence=++app->direction_sequence;
     app->view.direction=(SvDirectionView){.sequence=*sequence,.command=command};
@@ -1275,7 +1330,7 @@ SvResult sv_app_take_direction(SvApp *app,uint64_t generation,uint64_t sequence,
     if(!selected)return SV_INVALID;
     SvDirectionView *direction=&app->view.direction;
     if(!sequence||direction->sequence!=sequence||direction->server||
-       direction->command!=SV_DIRECTIONAL_NONE)return SV_STALE;
+       direction->command!=SV_DIRECTIONAL_NONE||direction->combat)return SV_STALE;
     if(!direction->ready)return SV_WAITING;
     if(direction_input_busy(app))return SV_BUSY;
     *selected=app->direction_result;
@@ -1284,6 +1339,34 @@ SvResult sv_app_take_direction(SvApp *app,uint64_t generation,uint64_t sequence,
     publish(app,SV_PRESENT_INPUT,now(app),sequence,0);
     return SV_OK;
 }
+static SvResult begin_combat(SvApp *app,uint64_t generation,SvCombatAction action,int preset)
+{
+    SvResult result=accepts(app,generation);
+    if(result!=SV_OK)return result;
+    if(action<=SV_COMBAT_NONE||action>SV_COMBAT_CLOAK)return SV_INVALID;
+    if(action==SV_COMBAT_THROW)return sv_app_item_action(app,generation,SV_ITEM_ACTION_THROW,'v',0,-1);
+    if(app->view.context!=SV_CONTEXT_GAME||app->direction_blocked||app->command_pending||
+       app->pending_combat||app->item_action.action||direction_input_busy(app))return SV_BUSY;
+    replace_waiting_item_macro(app);
+    if(action==SV_COMBAT_FIRE||action==SV_COMBAT_STEAL||action==SV_COMBAT_SPIKE) {
+        uint64_t sequence;
+        result=start_direction(app,preset,SV_DIRECTIONAL_NONE,&sequence);
+        if(result!=SV_OK)return result;
+        app->view.direction.combat=action;
+        map_context(app);
+        result=pump_direction(app,false,false);
+        if(result!=SV_OK&&result!=SV_WAITING)return result;
+    } else {
+        app->pending_combat=action;app->pending_combat_direction=0;
+        map_context(app);
+        result=pump_combat_packet(app);
+        if(result!=SV_OK)return result;
+    }
+    publish(app,SV_PRESENT_INPUT,now(app),app->view.direction.sequence,1);
+    return SV_OK;
+}
+SvResult sv_app_combat_action(SvApp *app,uint64_t generation,SvCombatAction action)
+{return begin_combat(app,generation,action,0);}
 SvResult sv_app_direction_action(SvApp *app,uint64_t generation,uint64_t sequence,
                                  SvDirectionAction action,int selected)
 {
@@ -1356,6 +1439,7 @@ SvResult sv_app_target_cell(SvApp *app,uint64_t generation,int x,int y,bool conf
         app->target_pointer_active=app->target_pointer_confirm=false;
         map_context(app);target_marker(app);publish(app,SV_PRESENT_INPUT,now(app),0,0);return SV_OK;
     }
+    if(app->target_pointer_burst)return SV_WAITING;
     if(app->view.paused||app->view.request.pending||app->quantity.active||app->quantity.completed||
        app->view.temporary.store_open||app->view.temporary.document_open||app->view.temporary.sell_pending)return SV_BUSY;
     if(x<0||x>=SV_MAP_COLUMNS||y<0||y>=sv_map_rows(sv_session_map(app->session)))return SV_INVALID;
@@ -1370,6 +1454,7 @@ SvResult sv_app_target_cell(SvApp *app,uint64_t generation,int x,int y,bool conf
     if(!app->target_pointer_active){
         app->target_pointer_deadline=0;
         app->target_pointer_progress=false;
+        app->target_pointer_burst=false;
     }
     app->target_pointer_active=true;app->target_pointer_confirm=confirm;
     app->target_pointer_x=x;app->target_pointer_y=y;
@@ -1404,7 +1489,7 @@ static bool cell_look_awaiting_reply(const SvApp *app)
 }
 static SvResult target_pointer_failed(SvApp *app,const char *notice)
 {
-    app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+    app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=app->target_pointer_burst=false;
     if(app->view.target_interaction.cell_inspection){
         finish_target(app,true);
         ++app->view.target_interaction.revision;
@@ -1597,13 +1682,34 @@ static SvResult move_cell_look(SvApp *app,const SvTargetInteractionView *target)
     app->target_pointer_deadline=0;
     return SV_OK;
 }
+static SvResult move_cell_target(SvApp *app,const SvTargetInteractionView *target)
+{
+    if(app->change_pending||sv_protocol_pending(app->protocol))return SV_WAITING;
+    unsigned char directions[SV_MAP_COLUMNS-1];size_t count=0;
+    int x=target->cell_x,y=target->cell_y;
+    /* A frozen mouse goal bounds the complete path within this viewport.
+     * Send its ordered steps together; confirm only the server-reported goal. */
+    while(x!=app->target_pointer_x||y!=app->target_pointer_y) {
+        int dx=(app->target_pointer_x>x)-(app->target_pointer_x<x);
+        int dy=(app->target_pointer_y>y)-(app->target_pointer_y<y);
+        directions[count++]=128+grid_directions[dy+1][dx+1];x+=dx;y+=dy;
+    }
+    SvResult result=sv_protocol_send_target_path(app->protocol,directions,count);
+    if(result!=SV_OK)return result;
+    app->target_pointer_wait=app->target_pointer_progress=true;
+    app->target_pointer_revision=target->info.revision;
+    app->target_pointer_burst=true;
+    app->target_pointer_from_x=target->cell_x;app->target_pointer_from_y=target->cell_y;
+    app->target_pointer_deadline=0;
+    return SV_OK;
+}
 static SvResult target_pointer_tick(SvApp *app,uint64_t time_ms)
 {
     SvTargetInteractionView *t=&app->view.target_interaction;
     if(!t->active||app->view.request.pending||app->view.paused||app->quantity.active||app->quantity.completed||
        app->view.temporary.store_open||app->view.temporary.document_open||app->view.temporary.sell_pending){
         if(t->cell_inspection)app->target_pointer_deadline=0;
-        else app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+        else app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=app->target_pointer_burst=false;
         return SV_WAITING;
     }
     if(t->pending)return SV_WAITING;
@@ -1612,10 +1718,10 @@ static SvResult target_pointer_tick(SvApp *app,uint64_t time_ms)
         if(time_ms>=app->target_pointer_deadline)return target_pointer_failed(app,"Look response timed out.");
         return SV_WAITING;
     }
-    if(!app->target_pointer_active)return SV_WAITING;
+    if(!app->target_pointer_active&&!app->target_pointer_burst)return SV_WAITING;
     if(!target_cell_selectable(sv_session_map(app->session),app->target_pointer_x,app->target_pointer_y)){
         if(t->cell_inspection)return target_pointer_failed(app,"Cannot select that cell.");
-        app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=false;
+        app->target_pointer_active=app->target_pointer_confirm=app->target_pointer_wait=app->target_pointer_burst=false;
         return SV_WAITING;
     }
     if(!t->manual){
@@ -1629,16 +1735,20 @@ static SvResult target_pointer_tick(SvApp *app,uint64_t time_ms)
         /* Wait for the explicit manual reset before navigating from server
          * coordinates. An earlier automatic description is not that reply. */
         bool moving=t->cell_inspection?app->look_steps_pending!=0:
-            t->info.revision<=app->target_pointer_revision;
+            t->info.revision<=app->target_pointer_revision||
+            (app->target_pointer_burst&&(t->cell_x!=app->target_pointer_x||t->cell_y!=app->target_pointer_y));
         if(!app->target_manual_ready||(app->target_pointer_wait&&moving)){
             if(time_ms<app->target_pointer_deadline)return SV_WAITING;
             return target_pointer_failed(app,"Target response timed out.");
         }
-        app->target_pointer_wait=false;
+        app->target_pointer_wait=app->target_pointer_burst=false;
         if(!t->cell_valid||(app->target_pointer_progress&&t->cell_x==app->target_pointer_from_x&&t->cell_y==app->target_pointer_from_y)){
             return target_pointer_failed(app,"Cannot select that cell.");
         }
     }
+    /* A focus/geometry boundary can cancel confirmation while an admitted
+     * path finishes. Consume its final coordinates before enabling new input. */
+    if(!app->target_pointer_active)return SV_WAITING;
     if(!t->cursor_visible||!t->cell_valid)return SV_WAITING;
     int dx=(app->target_pointer_x>t->cell_x)-(app->target_pointer_x<t->cell_x);
     int dy=(app->target_pointer_y>t->cell_y)-(app->target_pointer_y<t->cell_y);
@@ -1649,6 +1759,7 @@ static SvResult target_pointer_tick(SvApp *app,uint64_t time_ms)
         return confirm?target_action(app,app->view.generation,SV_TARGET_CONFIRM,0,true):SV_WAITING;
     }
     if(t->cell_inspection)return move_cell_look(app,t);
+    if(!t->look&&app->target_pointer_confirm)return move_cell_target(app,t);
     int direction=grid_directions[dy+1][dx+1];
     uint64_t revision=t->info.revision;
     int from_x=t->cell_x,from_y=t->cell_y;
@@ -1915,7 +2026,7 @@ SvResult sv_app_notice(SvApp *app,uint64_t generation,const char *notice)
 static bool item_request_busy(const SvApp *app,bool chemical)
 {
     const SvTemporarySurfaces *temporary=&app->view.temporary;
-    return app->view.paused || app->view.request.pending || app->quantity.active ||
+    return app->view.paused || app->view.request.pending || app->quantity.active || app->pending_combat ||
         app->view.message_input.active || app->skills_input.view.surface!=SV_SKILLS_CLOSED ||
         app->quantity.completed || app->view.direction.sequence || app->input.confirmation_waiting ||
         (temporary->store_open && !chemical) || temporary->document_open || temporary->sell_pending ||
@@ -2031,7 +2142,7 @@ static void advance_item_action(SvApp *app,SvItemActionStep step,bool confirmed)
     if (step.kind==SV_ITEM_STEP_FINISH) {
         if (step.notice) item_notice(app,step.notice);
         if(app->skills_macro&&(action->action==SV_ITEM_ACTION_ACTIVATE||
-           action->action==SV_ITEM_ACTION_USE_SELECTED))clear_item_macro(app);
+           action->action==SV_ITEM_ACTION_USE_SELECTED||action->action==SV_ITEM_ACTION_THROW))clear_item_macro(app);
         reset_item_action(app);
         return;
     }
@@ -2049,6 +2160,8 @@ static SvResult send_owned_item_action(SvApp *app,const SvItem *item)
 {
     SvOwnedItemAction *action=&app->item_action;
     switch (action->action) {
+    case SV_ITEM_ACTION_THROW:
+        return sv_protocol_send_combat(app->protocol,SV_COMBAT_THROW,action->step.amount,action->step.slot);
     case SV_ITEM_ACTION_INSCRIBE: case SV_ITEM_ACTION_UNINSCRIBE: case SV_ITEM_ACTION_AUTOINSCRIBE: {
         char append[SV_TEXT_CAPACITY+2];
         const char *text=action->text.bytes;
@@ -2083,6 +2196,7 @@ static SvResult pump_item_action(SvApp *app,bool allow_reply)
         (action->policy.filter && !action->policy.filter(items,item,action->step.slot)))) {
         if (action->direction_sequence && app->view.direction.targeting) return SV_OK;
         item_notice(app,"The item changed. Choose it again.");
+        if(action->action==SV_ITEM_ACTION_THROW&&app->skills_macro)clear_item_macro(app);
         reset_item_action(app);
         return SV_OK;
     }
@@ -2114,6 +2228,7 @@ static SvResult pump_item_action(SvApp *app,bool allow_reply)
     } else if (action->step.kind==SV_ITEM_STEP_DIRECTION) {
         if (!action->direction_sequence) {
             SvResult started=start_direction(app,0,SV_DIRECTIONAL_NONE,&action->direction_sequence);
+            if(started==SV_OK&&action->action==SV_ITEM_ACTION_THROW)app->view.direction.combat=SV_COMBAT_THROW;
             return started==SV_BUSY ? SV_OK : started;
         }
         if (!app->view.direction.ready || direction_input_busy(app)) return SV_OK;
@@ -2139,7 +2254,7 @@ static SvResult pump_item_action(SvApp *app,bool allow_reply)
             app->item_chemical_bag_generation=sv_items_bag_generation(items,app->item_chemical_bag);
         }
         if(app->skills_macro&&(action->action==SV_ITEM_ACTION_ACTIVATE||
-           action->action==SV_ITEM_ACTION_USE_SELECTED)) {
+           action->action==SV_ITEM_ACTION_USE_SELECTED||action->action==SV_ITEM_ACTION_THROW)) {
             if(result==SV_OK) {
                 app->item_macro_waiting_child=true;
                 app->item_macro_child_sequence=0;
@@ -2302,7 +2417,7 @@ static SvResult begin_item_action(SvApp *app,uint64_t generation,SvItemAction ac
     if (!action) return SV_INVALID;
     if (app->item_action.action || app->view.context!=SV_CONTEXT_GAME ||
         app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED || item_request_busy(app,from_list) ||
-        app->view.temporary.store_open || app->command_pending) return SV_BUSY;
+        app->view.temporary.store_open || app->command_pending || app->pending_combat) return SV_BUSY;
     if (app->item_action_sequence==UINT64_MAX) return SV_EVENT_OVERFLOW;
     /* A new semantic menu action also replaces a stranded C025 tail. The
      * bounded server-child continuation never starts a fresh item action. */
@@ -2541,6 +2656,19 @@ SvResult sv_app_item_select_source(SvApp *app,uint64_t generation,SvItemSource s
         return SV_INVALID;
     sv_item_selector_source(&app->item_selector,source);
     return item_input_complete(app);
+}
+SvResult sv_app_item_selector_source_move(SvApp *app,uint64_t generation,int step)
+{
+    SvResult result=item_selector_access(app,generation);
+    if(result!=SV_OK)return result;
+    if(step!=-1&&step!=1)return SV_INVALID;
+    SvItemSelectorView v=app->item_selector.view;
+    if(v.phase!=SV_ITEM_SELECT_PICK&&v.phase!=SV_ITEM_SELECT_BAGS)return SV_WAITING;
+    SvItemSource sources[]={SV_ITEM_SOURCE_INVENTORY,SV_ITEM_SOURCE_EQUIPMENT,SV_ITEM_SOURCE_BAG};
+    int at=0;while(at<3&&sources[at]!=v.source)++at;
+    for(int next=at+step;next>=0&&next<3;next+=step)
+        if(v.sources&sources[next])return sv_app_item_select_source(app,generation,sources[next]);
+    return SV_OK;
 }
 SvResult sv_app_item_selector_move(SvApp *app,uint64_t generation,int step)
 {
@@ -3071,7 +3199,7 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
         sv_quantity_key(&app->quantity, key);
         return SV_OK;
     }
-    if (app->quantity.completed || app->command_pending) return SV_BACKPRESSURE;
+    if (app->quantity.completed || app->command_pending || app->pending_combat) return SV_BACKPRESSURE;
     SvKeymap before = app->keymap;
     SvCommand command;
     SvResult result = sv_keymap_key(&app->keymap, key, &command);
@@ -3105,6 +3233,15 @@ static SvResult gameplay_key(SvApp *app, uint64_t generation, unsigned char key,
     if(command.command=='U')return sv_app_spells_ghost(app,generation);
     if (command.command == 27 || command.command == '-' || command.command == 13)
         return SV_OK;
+    SvCombatAction combat=command.command=='f'?SV_COMBAT_FIRE:
+        command.command=='j'?SV_COMBAT_STEAL:command.command==19?SV_COMBAT_SPIKE:
+        command.command=='_'?SV_COMBAT_SIP:command.command=='p'?SV_COMBAT_TELEKINESIS:
+        command.command=='V'?SV_COMBAT_CLOAK:SV_COMBAT_NONE;
+    if(combat) {
+        result=begin_combat(app,generation,combat,combat==SV_COMBAT_SPIKE?command.direction:0);
+        if(result==SV_BUSY||result==SV_BACKPRESSURE)app->keymap=before;
+        return result;
+    }
     SvItemAction item_action=sv_item_action_binding(command.command,0);
     if (item_action) {
         result=sv_app_item_action(app,generation,item_action,command.command,0,-1);
@@ -3345,10 +3482,11 @@ static SvResult pump_input_macro(SvApp *app)
            app->view.request.sequence!=app->input_macro_request))
             app->input_macro_at=app->input_macro_size=0;
         while(app->input_macro_at<app->input_macro_size) {
+            if(app->pending_combat)return SV_BUSY;
             if(app->item_macro_waiting_child&&!item_macro_child_ready(app))
                 return app->input_macro_size?SV_BUSY:SV_OK;
             if((app->item_action.action==SV_ITEM_ACTION_ACTIVATE||
-                app->item_action.action==SV_ITEM_ACTION_USE_SELECTED)&&
+                app->item_action.action==SV_ITEM_ACTION_USE_SELECTED||app->item_action.action==SV_ITEM_ACTION_THROW)&&
                (app->item_action.step.kind==SV_ITEM_STEP_SEND||
                 (app->item_action.step.kind==SV_ITEM_STEP_DIRECTION&&!app->view.direction.active)))
                 return SV_BUSY;
@@ -3431,11 +3569,20 @@ static bool skills_macro(const SvApp *app,const SvPreferenceMacro *macro)
     for(size_t i=0;i<macro->action_size;++i)
         if(!macro->action[i]||macro->action[i]==96||macro->action[i]==30)return false;
     if(app->skills_input.view.surface!=SV_SKILLS_CLOSED||app->spells_input.view.stage!=SV_SPELL_CLOSED||
-       app->item_action.action==SV_ITEM_ACTION_ACTIVATE||app->item_action.action==SV_ITEM_ACTION_USE_SELECTED)return true;
+       app->item_action.action==SV_ITEM_ACTION_ACTIVATE||app->item_action.action==SV_ITEM_ACTION_USE_SELECTED||
+       app->item_action.action==SV_ITEM_ACTION_THROW||app->view.direction.combat)return true;
     size_t i=0;while(i<macro->action_size&&i<2&&macro->action[i]==27)++i;
-    if(i<macro->action_size&&macro->action[i]=='\\')++i;
-    return i<macro->action_size&&(macro->action[i]=='G'||macro->action[i]=='m'||
-        macro->action[i]=='A'||macro->action[i]=='/');
+    if(i<macro->action_size&&macro->action[i]==')')++i;
+    if(i+1<macro->action_size&&macro->action[i]=='*'&&macro->action[i+1]=='t')i+=2;
+    SvKeymap keymap=app->keymap;
+    SvCommand command={0};
+    if(i<macro->action_size&&macro->action[i]=='\\') {
+        if(sv_keymap_key(&keymap,macro->action[i++],&command)!=SV_WAITING)return false;
+    }
+    if(i>=macro->action_size||sv_keymap_key(&keymap,macro->action[i],&command)!=SV_OK)return false;
+    return command.command=='G'||command.command=='m'||command.command=='A'||command.command=='/'||
+        command.command=='f'||command.command=='v'||command.command=='j'||command.command==19||
+        command.command=='_'||command.command=='p'||command.command=='V';
 }
 static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned char *bytes,
                                size_t size,bool scoped,bool repeat)

@@ -134,6 +134,7 @@ SvItemAction sv_item_action_binding(unsigned char key, SvItemSource source)
     case 'I': return SV_ITEM_ACTION_INSPECT;
     case 'A': return SV_ITEM_ACTION_ACTIVATE;
     case '/': return SV_ITEM_ACTION_USE_SELECTED;
+    case 'v': return SV_ITEM_ACTION_THROW;
     default: return SV_ITEM_ACTION_NONE;
     }
 }
@@ -141,6 +142,12 @@ SvItemAction sv_item_action_binding(unsigned char key, SvItemSource source)
 void sv_item_action_policy(SvItemAction action, const SvItems *items, SvItemSelectPolicy *policy)
 {
     switch (action) {
+    case SV_ITEM_ACTION_THROW:
+        policy->prompt="Throw what?";
+        policy->sources=SV_ITEM_SOURCE_INVENTORY|SV_ITEM_SOURCE_EQUIPMENT|SV_ITEM_SOURCE_BAG;
+        policy->inventory_first=policy->unprefer_bag=policy->name_search=true;
+        policy->command='v';
+        break;
     case SV_ITEM_ACTION_DROP: policy->prompt="Drop what?"; break;
     case SV_ITEM_ACTION_DESTROY: policy->prompt="Destroy what?"; break;
     case SV_ITEM_ACTION_WIELD: case SV_ITEM_ACTION_WIELD_SECONDARY:
@@ -171,6 +178,7 @@ SvItemActionStep sv_item_action_selected(SvItemAction action, const SvItems *ite
 {
     SvItemActionStep step = {.kind=SV_ITEM_STEP_SEND,.slot=slot,.amount=1};
     switch (action) {
+    case SV_ITEM_ACTION_THROW: step.kind=SV_ITEM_STEP_DIRECTION; break;
     case SV_ITEM_ACTION_WIELD: step.packet=SV_ITEM_PACKET_WIELD; break;
     case SV_ITEM_ACTION_WIELD_SECONDARY: step.packet=SV_ITEM_PACKET_WIELD2; break;
     case SV_ITEM_ACTION_SWAP: step.packet=swap_packet(items,item,slot); break;

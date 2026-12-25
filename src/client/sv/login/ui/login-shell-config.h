@@ -49,9 +49,15 @@ typedef struct {
 } SvLoginStateUi;
 
 typedef struct {
+    SvUiStyle style;
+    int right, bottom, width, height, text_inset, text_size;
+} SvLoginExitUi;
+
+typedef struct {
     SvUiPaint panel;
     SDL_Color background;
     int panel_radius;
+    SvLoginExitUi exit_button;
     SvLoginShellLayoutUi layout;
     SvChronicleUi chronicle;
     SvLoginLinksUi links;

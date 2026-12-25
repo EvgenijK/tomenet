@@ -1384,6 +1384,13 @@ static bool request_button(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
 const char *sv_hud_direction_topline(SvDirectionView direction)
 {
     if(!direction.active)return NULL;
+    switch(direction.combat) {
+    case SV_COMBAT_FIRE:return "Fire: direction / Num | * Target | - Current | + Current/manual | Esc Cancel";
+    case SV_COMBAT_THROW:return "Throw: direction / Num | * Target | - Current | + Current/manual | Esc Cancel";
+    case SV_COMBAT_STEAL:return "Steal in which direction?  Arrows / Num  Esc Cancel";
+    case SV_COMBAT_SPIKE:return "Spike a door in which direction?  Arrows / Num  Esc Cancel";
+    default:break;
+    }
     switch(direction.command) {
     case SV_DIRECTIONAL_TUNNEL:return "Dig in which direction?  * Target  Esc Cancel";
     case SV_DIRECTIONAL_OPEN:return "Open in which direction?  * Target  Esc Cancel";
@@ -1787,6 +1794,7 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
     p->sidebar=(SvSidebarLayout){0};
     p->shortcuts=(SvHudShortcutLayout){0};
     p->combat_badges[0]=p->combat_badges[1]=(SDL_FRect){0};
+    p->status_tooltip_visible=false;
     p->level_badge=(SDL_FRect){0};
     p->messages=p->widget=(SDL_FRect){0};
     p->character_primary=p->character_widget=(SvHudCharacterLayout){0};
@@ -1981,8 +1989,10 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
     bool shortcut_hover=controls_available&&!p->character_open&&p->pointer_known&&
         SDL_PointInRectFloat(&pointer,&p->shortcuts.character);
     DRAW(sv_hud_shortcut_draw(r,font,p->shortcuts.character,s,SV_HUD_SHORTCUT_CHARACTER,shortcut_hover,shortcuts));
-    if(tooltip[0]&&!p->character_open)
+    if(tooltip[0]&&!p->character_open){
         DRAW(status_tooltip(r,font,s,left,lh,tooltip_y,tooltip,status_tip,dialogs->frame.rims));
+        p->status_tooltip_visible=true;
+    }
     float well=ui->map.well_inset;
     DRAW(rim(r,s,left+well,well,SDL_max(1.f,lw-left-2*well-1),SDL_max(1.f,lh-2*well),chrome->map_well));
     if(!prefs.small) {
@@ -2141,7 +2151,7 @@ bool sv_hud_action_event(SvHudPresentation *p,SvApp *app,SDL_Renderer *renderer,
     if(!p||!app||!event||event->type!=SDL_EVENT_MOUSE_BUTTON_DOWN||event->button.button!=SDL_BUTTON_LEFT)return false;
     SvAppView view=sv_app_view(app);
     if(!p->valid||p->generation!=view.generation||p->revision!=view.hud.revision||p->character_open||
-       p->preferences.controls_blocked||!view.active||view.context!=SV_CONTEXT_GAME||view.request.pending||
+       p->preferences.controls_blocked||!view.active||view.context!=SV_CONTEXT_GAME||view.request.pending||view.combat_pending||
        view.paused||view.quantity_active||view.temporary.store_open||view.temporary.document_open||
        view.map_interaction.overview||view.map_interaction.locate)return false;
     SDL_Window *window=renderer?SDL_GetRenderWindow(renderer):SDL_GetWindowFromID(event->button.windowID);

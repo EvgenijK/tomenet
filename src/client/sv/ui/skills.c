@@ -516,7 +516,8 @@ bool sv_native_skills_draw(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Rende
         if(v->list_visible){
             SDL_Rect clip={(int)body.x,(int)body.y,(int)body.w,(int)body.h};if(!SDL_SetRenderClipRect(r,&clip))return false;
             for(int i=0;i<count;++i){
-                int id=v->ability_ids[start+i];const SvSkill *skill=sv_skills_get(skills,id);if(!skill)continue;
+                int id=v->ability_ids[start+i];const SvSkill *skill=sv_skills_get(skills,id);
+                const char *local=sv_skills_local_ability_name(id);if(!skill&&!local)continue;
                 SDL_FRect row={body.x+ability->list_inset*scale,body.y+ability->list_inset*scale+i*(row_h+gap)-n->list_scroll,
                     body.w-2*ability->list_inset*scale-(n->list_max?ui->scrollbar_width*scale:0),row_h};
                 if(row.y+row.h<=body.y||row.y>=body.y+body.h)continue;
@@ -531,7 +532,7 @@ bool sv_native_skills_draw(SvNativeSkills *n,SvApp *app,SvAppView view,SDL_Rende
                     selected?ability->selected_right:(SDL_Color){0})||
                    !sv_ui_outline(r,fill,selected?ability->selected_inner:ability->inner_border))return false;
                 char label[2*SV_SKILL_TEXT+1],key[4]={(char)('a'+i),')',0};
-                visual(skill->action_desc,label,sizeof(label));
+                visual(local?local:skill->action_desc,label,sizeof(label));
                 float text_x=row.x+(1+ability->row_inset+ui->key_width+ability->column_gap)*scale;
                 float text_y=row.y+(row.h-ability->name_line_height*scale)/2;
                 float text_w=SDL_max(0,row.x+row.w-(1+ability->row_inset)*scale-text_x);

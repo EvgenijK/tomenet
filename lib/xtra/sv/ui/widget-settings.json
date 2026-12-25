@@ -479,6 +479,17 @@
       "border": "loginError",
       "text": "loginError"
     },
+    "loginExit": {
+      "background": "#00000000",
+      "border": "#00000000",
+      "text": "serverHintGold",
+      "states": { "hover": "loginExitHover" }
+    },
+    "loginExitHover": {
+      "background": "#00000000",
+      "border": "#00000000",
+      "text": "#FFF1BD"
+    },
     "loginStateAction": {
       "background": "#1F1E0DDC",
       "border": "#695F418C",
@@ -1670,6 +1681,15 @@
     "panelStyle": "loginShellPanel",
     "panelRadius": 3,
     "background": "#020403",
+    "exitButton": {
+      "style": "loginExit",
+      "right": 12,
+      "bottom": 10,
+      "width": 96,
+      "height": 40,
+      "textInset": 30,
+      "textSize": 14
+    },
     "layout": {
       "compactWidth": 1240,
       "shortHeight": 800,
@@ -2122,15 +2142,15 @@
       "buttonStyle": "mapTargetButton"
     },
     "activityMenu": {
-      "width": 210,
+      "width": 280,
       "margin": 6,
       "inset": 4,
       "rowHeight": 30,
       "rowGap": 0,
       "textSize": 12,
       "keyInset": 3,
-      "keyWidth": 26,
-      "labelInset": 35,
+      "keyWidth": 52,
+      "labelInset": 61,
       "labelGap": 1,
       "statusInset": 2,
       "statusWidth": 35,

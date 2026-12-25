@@ -2529,6 +2529,24 @@ static void login_shell(Diagnostic *d, json_t *root, SvLoginShellUi *ui, const S
     if (!layout && defaults) ui->layout = defaults->login_shell.layout;
     else login_shell_layout(d,layout,&ui->layout);
 
+    json_t *exit_button = json_object_get(object,"exitButton");
+    const char *exit_path = "loginShell.exitButton";
+    if (defaults && (!exit_button || !json_object_get(exit_button,"textInset"))) {
+        /* Older configurations lack the layout for the gate and its label. */
+        ui->exit_button = defaults->login_shell.exit_button;
+    } else {
+        SvLoginExitUi *button = &ui->exit_button;
+        const Metric exit_fields[] = {
+            {"right",&button->right,0,64}, {"bottom",&button->bottom,0,40},
+            {"width",&button->width,64,120}, {"height",&button->height,28,48},
+            {"textInset",&button->text_inset,0,48}, {"textSize",&button->text_size,8,18}
+        };
+        metrics(d,exit_button,exit_path,exit_fields,SDL_arraysize(exit_fields));
+        button->style = style(d,palette,styles,style_reference(d,exit_button,exit_path,"style",styles));
+        if (button->text_inset + 3*button->text_size > button->width)
+            issue(d,"%s: label must fit beside the icon",exit_path);
+    }
+
     const char *chronicle_path = "loginShell.chronicle";
     json_t *chronicle = json_object_get(object,"chronicle");
     SvChronicleUi *c = &ui->chronicle;

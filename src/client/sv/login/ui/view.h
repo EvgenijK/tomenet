@@ -16,6 +16,7 @@ typedef struct {
     const SvCredentialPresentation *credentials;
     const char *private_password; /* Reveal only: never retained/cached. */
     bool contact_failed, retry_available;
+    bool show_exit;
     bool preparation_identity; /* Accepted identity on the post-MOTD preparation surface. */
     bool blocking_wait; /* An actual in-flight operation; never an input prompt. */
     const struct SvWidgetSettingsConfig *ui;

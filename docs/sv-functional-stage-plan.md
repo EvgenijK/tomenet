@@ -207,6 +207,33 @@ Canonical allocation/statuses и исторические scoped dispositions с
 поиск и книги/spells, Rune без прокрутки; пустые Damage/State дыхания удалены
 по последнему решению пользователя.
 
+C026: [состав этапа и задачи 001–006](tasks/c026/README.md),
+[baseline и production seams](tasks/c026/source-contract.md),
+[planning snapshot 11 возможностей / 45 обязательств](tasks/c026/coverage.json).
+2026-12-11 три агента сверили legacy combat, текущий SV и canonical allocation.
+Подготовлены Fire/Throw, Steal/Spike, Sip/Telekinesis/Cloak, native input/
+parent/scoped macro integration и необходимый Linux evidence. Fire не выбирает
+ammo; Throw сохраняет dir→signed item; прямой Spike использует существующий
+путь и command_dir; Telekinesis соответствует активному server mind handler.
+[Блокирующих продуктовых вопросов нет](tasks/c026/questions.md).
+Ограничение legacy bag throw отдельно записано в SV-IMP-055.
+При исходной подготовке код и тесты не менялись, runtime/приёмка не заявлялись;
+canonical allocation, prerequisites и statuses сохранены.
+
+Позднее 2026-12-11 C026 реализован агентами после предварительной проработки
+интерфейсов. [Evidence](sv-c026-evidence.md) фиксирует Linux build/core PASS,
+actual local-server r4 normal/software/wide и r5 roguelike/OpenGL/small
+(по 80 native шагов), обе ветви реального Fire `no_defense_sfx` consumer,
+отсутствие source/object/resource drift и cleanup. Финальные независимые
+Standards/Spec reviews — без замечаний. [Реестр 11/45](tasks/c026/implementation-evidence.json)
+сохраняет scoped границы: Steal проверен на отказе, успешный transfer не
+наблюдался; полный C053/C055 и Windows отдельно. Задачи 001–006 реализованы
+и проверены в этом объёме.
+
+2026-12-25 пользователь [принял C026 на Linux](sv-stage-c026-acceptance.md).
+После ручных проверок ускорены анимации и выбор цели мышью для Fire и Throw.
+Команды Open Mind и Cloak размещены в конце списка Abilities.
+
 ## Найденные доработки принятых этапов
 
 Решение пользователя2026-11-21: в уже принятые этапы новые работы не добавляются.

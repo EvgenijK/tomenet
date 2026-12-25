@@ -83,6 +83,7 @@ static void flush_submission_and_pacing(SvApp *app, SvNativeControls *controls, 
     assert(sv_app_receive(app,gen,bytes,sizeof(bytes)) == SV_OK);
     SvStep step = sv_native_controls_step(controls,app,16);
     assert(step.processed == 1 && state->draws == 1 && step.pending_bytes == 10);
+    assert(controls->presented_revision==sv_app_view(app).revision);
     assert(sv_app_view(app).flush_due_ms == controls->frame_ms+1);
     /* The owner can receive more network bytes while pacing yields immediately. */
     flags(app,gen,9);
@@ -110,6 +111,7 @@ static void flush_submission_and_pacing(SvApp *app, SvNativeControls *controls, 
     assert(sv_native_controls_step(controls,app,16).processed == 1);
     assert(sv_app_close(app) == SV_OK);
     assert(sv_native_controls_step(controls,app,1).result == SV_CLOSED && controls->due_ns == 0);
+    assert(!controls->presented_revision);
 }
 int main(void)
 {

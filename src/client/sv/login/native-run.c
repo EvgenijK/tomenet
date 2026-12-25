@@ -72,6 +72,19 @@ static bool draw_scene(SDL_Renderer *renderer, SvFont *font, const SvEndpoint *e
     return true;
 }
 
+static bool exit_clicked(SDL_Window *window, const SvEndpointView *scene,
+                         const SDL_Event *event, Uint64 since_ns)
+{
+    if (!scene->show_exit || event->type != SDL_EVENT_MOUSE_BUTTON_DOWN ||
+        event->button.button != SDL_BUTTON_LEFT ||
+        (event->common.timestamp && event->common.timestamp < since_ns)) return false;
+    float scale = sv_login_ui_scale(window), density = SDL_GetWindowPixelDensity(window);
+    int width,height;
+    if (scale <= 0 || density <= 0 || !SDL_GetWindowSizeInPixels(window,&width,&height)) return false;
+    SvLoginRect button = sv_login_exit_button(&scene->ui->login_shell,width/scale,height/scale);
+    return sv_login_contains(button,event->button.x*density/scale,event->button.y*density/scale);
+}
+
 static void wipe_password(char *password, size_t size)
 {
     volatile char *bytes = password;
@@ -108,7 +121,7 @@ static int enter_credentials(SDL_Renderer *renderer, SvFont *font, SvEndpoint *e
     float field_scale=sv_login_ui_scale(SDL_GetRenderWindow(renderer));
     if(field_scale<=0)field_scale=1;
     input->text_cell=sv_font_cell_width(font,field_scale)/field_scale;
-    SvEndpointView scene = {.chronicle = chronicle_view};
+    SvEndpointView scene = {.chronicle = chronicle_view, .show_exit = true};
     SvCredentialPresentation credential_view;
     SvCredentialInput credentials;
     sv_credentials_begin(&credentials, endpoint, account, password);
@@ -140,7 +153,8 @@ static int enter_credentials(SDL_Renderer *renderer, SvFont *font, SvEndpoint *e
             bool pointer_gesture=event.type==SDL_EVENT_MOUSE_BUTTON_DOWN ||
                 event.type==SDL_EVENT_MOUSE_BUTTON_UP;
             if(pointer_gesture && event.common.timestamp && event.common.timestamp<input_since_ns)continue;
-            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
+                exit_clicked(window,&scene,&event,input_since_ns)) {
                 outcome=SV_CREDENTIAL_SCENE_QUIT;goto done;
             }
             if (event.type == SDL_EVENT_RENDER_DEVICE_RESET && !sv_login_shell_reset(renderer)) {
@@ -240,6 +254,11 @@ static bool draw_preparation(void *context,SvAppView view)
         (!view.paused || sv_font_draw(native->font,native->renderer,
             "Paused - press a key to continue",20,view.notice[0]?110:80,1.0f,(SDL_Color){235,235,235,255}));
 }
+static bool draw_preparation_control(void *context,SvAppView view)
+{
+    SvPreparationNative *native=context;
+    return native->map?sv_native_map_draw_animation(native->map,view):draw_preparation(context,view);
+}
 static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
     SDL_Renderer *renderer,SvFont *font,SvFont *map_font,const SvWidgetSettingsConfig *ui_config)
 {
@@ -274,7 +293,7 @@ static bool bind_preparation_native(SvLoginFlow *flow,SDL_Window *window,
     SDL_strlcpy(p->resources.effective_text_font,sv_font_resource(font),
         sizeof(p->resources.effective_text_font));
     p->controls=(SvNativeControls){.renderer=renderer,.input=&p->native_input,
-        .context=native,.draw=draw_preparation,.retain_batch=true};
+        .context=native,.draw=draw_preparation_control,.retain_batch=true};
     p->native_bound=sv_native_controls_bind(&p->controls,p->app)==SV_OK;
     return p->native_bound;
 }
@@ -545,6 +564,7 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
         if(tick!=SV_OK&&tick!=SV_BACKPRESSURE){result=1;break;}
         SvAppView before_poll=sv_app_view(p->app);
         SvResult polled=sv_preparation_poll(p);
+        bool flushed=sv_app_view(p->app).flush_sequence!=before_poll.flush_sequence;
         live_input_boundary(p,before_poll,true);
         if(polled!=SV_OK&&polled!=SV_WAITING&&polled!=SV_BACKPRESSURE&&polled!=SV_RECOVERED){
             if(polled==SV_CLOSED && p->control.end!=SV_LIVE_RUNNING)break;
@@ -577,9 +597,16 @@ static int live_native_loop(SvSessionPreparation *p,int frames,const char *captu
             if(sent.result==SV_OK)output_at+=sent.size;
             else if(sent.result!=SV_WAITING){result=1;break;}
         }
-        if(!sv_native_map_draw(native->map,sv_app_view(p->app))||!SDL_RenderPresent(native->renderer)){result=1;break;}
+        SvAppView frame=sv_app_view(p->app);
+        /* FLUSH already presented this exact state. Do not redraw the whole
+         * HUD or stretch its one-ms protocol pause to the normal FPS cap. */
+        if((!flushed||frame.revision!=p->controls.presented_revision)&&
+           (!sv_native_map_draw(native->map,frame)||!SDL_RenderPresent(native->renderer))){result=1;break;}
         ++submitted;
-        limit_frame(started,flow->options.fps>0?flow->options.fps:60);
+        if(flushed) {
+            Uint64 now=SDL_GetTicksNS();
+            if(now<p->controls.due_ns)SDL_DelayPrecise(p->controls.due_ns-now);
+        } else limit_frame(started,flow->options.fps>0?flow->options.fps:60);
     }
     if(quit && (output_at==output_size || output_at==0)) {
         /* Best effort baseline Net_cleanup notification. Never interleave QUIT
@@ -730,6 +757,9 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
             SDL_FlushEvents(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP);
         }
         scene.character_wait = flow_view.character_wait;
+        scene.show_exit = !flow_view.characters.ordinary_name_entry && !flow_view.has_birth &&
+            (flow_view.phase == SV_PREGAME_CONTACT || flow_view.phase == SV_PREGAME_AUTHENTICATING ||
+             flow_view.characters.overview || (flow_view.failed && !flow->attempt.play_started));
         scene.blocking_wait=!flow_view.failed && !pause_text && !scene.temporary_surface_text &&
             (flow_view.phase==SV_PREGAME_CONTACT || flow_view.phase==SV_PREGAME_AUTHENTICATING ||
              flow_view.phase==SV_PREGAME_CHARACTER_PENDING || flow_view.phase==SV_PREGAME_PLAY_PENDING ||
@@ -752,7 +782,8 @@ static int run_contact(SDL_Window *window, SDL_Renderer *renderer, SvFont *font,
             !scene.contact_failed && !scene.temporary_surface_text;
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
+                exit_clicked(window,&scene,&event,flow->generation)) {
                 sv_login_flow_command(flow, SV_LOGIN_FLOW_EXIT);
                 quit = true;
                 break;
@@ -1503,7 +1534,7 @@ int sv_endpoint_run(SvEndpointOptions options)
     SDL_free(windows);
     if (window_count != 1) { SDL_SetError("SV requires exactly one system window"); goto done; }
     SvEndpointInput input;
-    SvEndpointView scene = {.chronicle = &chronicle_view};
+    SvEndpointView scene = {.chronicle = &chronicle_view, .show_exit = endpoint->phase != SV_ENDPOINT_SELECTED};
     sv_endpoint_input_begin(&input, &ui_config);
     chronicle = sv_chronicle_start();
     (void)sv_chronicle_poll(chronicle, &chronicle_view);
@@ -1566,6 +1597,11 @@ select_endpoint:
                 }
                 continue;
             }
+            if (!editing && exit_clicked(window,&scene,&event,input.since_ns)) {
+                endpoint->phase = SV_ENDPOINT_CANCELLED;
+                quit = true;
+                break;
+            }
             (void)sv_endpoint_event(&input,endpoint,&event,NULL,NULL);
             if (endpoint->phase == SV_ENDPOINT_CANCELLED ||
                 endpoint->phase == SV_ENDPOINT_SELECTED) { quit = true; break; }
@@ -1582,6 +1618,7 @@ select_endpoint:
         limit_frame(frame_start, config.fps);
     }
     if (endpoint->phase == SV_ENDPOINT_SELECTED) {
+        scene.show_exit = false;
         printf("SV endpoint selected host=%s port=%u\n",
                endpoint->host,(unsigned)endpoint->port);
         if (!options.selected_endpoint) {
@@ -1699,7 +1736,7 @@ select_endpoint:
                     float chronicle_scroll = input.chronicle_scroll;
                     sv_endpoint_input_begin(&input, &ui_config);
                     input.chronicle_scroll = chronicle_scroll;
-                    scene = (SvEndpointView){.chronicle = &chronicle_view};
+                    scene = (SvEndpointView){.chronicle = &chronicle_view, .ui = &ui_config, .show_exit = true};
                     goto select_endpoint;
                 }
             }

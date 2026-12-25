@@ -529,7 +529,7 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
                 source=u->target_caption;revision=UINT64_MAX/2-u->target_caption_revision;
             }else if(direction_prompt){
                 source=direction_prompt;
-                revision=UINT64_MAX/4+v.direction.command;
+                revision=UINT64_MAX/4+v.direction.command+32*v.direction.combat;
             }else if(v.map_interaction.locate){
                 const char *status=v.map_interaction.status;
                 snprintf(locate_caption,sizeof(locate_caption),"%s%s%s",

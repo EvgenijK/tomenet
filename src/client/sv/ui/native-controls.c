@@ -5,6 +5,7 @@ static bool submit(void *context, SvAppView view, bool pause)
     SvNativeControls *controls = context;
     if (!controls->draw(controls->context, view) || !SDL_RenderPresent(controls->renderer))
         return false;
+    controls->presented_revision=view.revision;
     uint64_t now_ns = SDL_GetTicksNS();
     if (pause) sv_native_input_pause(controls->input, view);
     else {
@@ -22,6 +23,7 @@ SvResult sv_native_controls_bind(SvNativeControls *controls, SvApp *app)
     sv_native_input_begin(controls->input, app);
     controls->generation = sv_app_view(app).generation;
     controls->due_ns = 0;
+    controls->presented_revision = 0;
     controls->batch = false;
     return sv_app_set_control_sink(app, (SvControlSink){controls, submit, NULL});
 }
@@ -35,9 +37,10 @@ SvStep sv_native_controls_step(SvNativeControls *controls, SvApp *app, size_t bu
         sv_native_input_discard(controls->input);
         controls->generation = view.generation;
         controls->due_ns = 0;
+        controls->presented_revision = 0;
         controls->batch = false;
     }
-    if (!view.active) { controls->due_ns = 0; controls->batch = false;
+    if (!view.active) { controls->due_ns = 0; controls->presented_revision = 0; controls->batch = false;
         total.pending_bytes = 0; total.result = SV_CLOSED; return total; }
     if (SDL_GetTicksNS() < controls->due_ns) { total.result = SV_WAITING; return total; }
     if (!controls->batch) {

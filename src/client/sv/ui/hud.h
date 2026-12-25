@@ -94,6 +94,7 @@ typedef struct {
     SvHudCharacterLayout character_primary, character_widget;
     SvHudShortcutLayout shortcuts;
     SDL_FRect combat_badges[2]; /* Stance and hand mode, in output pixels. */
+    bool status_tooltip_visible;
     SDL_FRect level_badge; /* Output-pixel bounds of the experience level icon. */
     float level_hover, level_hover_from;
     bool level_hover_target;

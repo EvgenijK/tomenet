@@ -1,0 +1,1004 @@
+{
+  "schemaVersion": 1,
+  "stage": "C026",
+  "date": "2026-12-11",
+  "status": "accepted-scoped-linux",
+  "userAcceptance": {
+    "status": "accepted",
+    "date": "2026-12-25",
+    "platform": "Linux",
+    "decision": "../../sv-stage-c026-acceptance.md",
+    "nativeBinarySha256": "5a69426cf88c4f0c6b83d816aca6c18b26a8eb696bc4d5cc371c015f8a4f1cc8",
+    "tasks": [
+      "SV-C026-001",
+      "SV-C026-002",
+      "SV-C026-003",
+      "SV-C026-004",
+      "SV-C026-005",
+      "SV-C026-006"
+    ],
+    "evidenceStatusesPreserved": true,
+    "note": "Пользователь принял этап после ручного запуска клиента. Границы проверок сохранены."
+  },
+  "canonicalStatusesChanged": false,
+  "canonicalSha256": {
+    "stages.json": "26a384682eb1256750bb6f4839fb82259530121b7c70cc9773b60fc468b16c00",
+    "manifest.json": "53b7a84a0b2992aeb0a17c22ff7af9bc750b05a1019f5825bb7e767899f6fbd1",
+    "native-coverage.json": "b9439800209dd79848268440c22e86f11dfd13c3fd83a15df4ddeda6e41dc624",
+    "reconciliation.json": "33aeb7b710e17ae4f28d53386a78073dc772e12b0efb3b6b4bd9afa064f9f27a"
+  },
+  "capabilityCount": 11,
+  "obligationCount": 45,
+  "commands": [
+    {
+      "id": "build",
+      "result": "passed",
+      "command": "make -C src -f makefile.sv -j4 tomenet-sv sv-map-ingress-check sv-spells-check",
+      "evidence": ".scratch/sv-c026-implementation/build-final.log"
+    },
+    {
+      "id": "core-map",
+      "result": "passed",
+      "command": "python3 tests/sv_test_display.py --mode headless -- /home/svechnik/Projects/tomenet_modern_client/src/.sv-build/linux/595b203c6b2795200717/checks/map-ingress",
+      "evidence": ".scratch/sv-c026-implementation/map-ingress-final.log"
+    },
+    {
+      "id": "core-spells",
+      "result": "passed",
+      "command": "python3 tests/sv_test_display.py --mode headless -- /home/svechnik/Projects/tomenet_modern_client/src/.sv-build/linux/595b203c6b2795200717/checks/spells",
+      "evidence": ".scratch/sv-c026-implementation/spells-final.log"
+    },
+    {
+      "id": "native-normal",
+      "result": "passed",
+      "evidence": ".scratch/sv-c026-implementation/live/r4/results.json",
+      "metadata": ".scratch/sv-c026-implementation/live/r4/command.json",
+      "build": ".scratch/sv-c026-implementation/live/r4/build.json",
+      "clientLog": ".scratch/sv-c026-implementation/live/r4/client-stderr.log",
+      "serverLog": ".scratch/sv-c026-implementation/live/r4/stdout.log",
+      "renderer": "software",
+      "layout": "wide",
+      "roguelike": false,
+      "noDefenseSfx": false,
+      "nativeSteps": 80,
+      "productionSha256": "18f755f62e17c470af9d28978969c13b4069242157514a924ce2b98fe2a4f206",
+      "observerSha256": "f365bf002954a53019b5ff35d4adaa3aab4f0ac5bc3c62aa28c2990b0c246dae",
+      "sourceDrift": [],
+      "resourceDrift": []
+    },
+    {
+      "id": "native-rogue",
+      "result": "passed",
+      "evidence": ".scratch/sv-c026-implementation/live/r5/results.json",
+      "metadata": ".scratch/sv-c026-implementation/live/r5/command.json",
+      "build": ".scratch/sv-c026-implementation/live/r5/build.json",
+      "clientLog": ".scratch/sv-c026-implementation/live/r5/client-stderr.log",
+      "serverLog": ".scratch/sv-c026-implementation/live/r5/stdout.log",
+      "renderer": "opengl",
+      "layout": "small",
+      "roguelike": true,
+      "noDefenseSfx": true,
+      "nativeSteps": 80,
+      "productionSha256": "18f755f62e17c470af9d28978969c13b4069242157514a924ce2b98fe2a4f206",
+      "observerSha256": "f365bf002954a53019b5ff35d4adaa3aab4f0ac5bc3c62aa28c2990b0c246dae",
+      "sourceDrift": [],
+      "resourceDrift": []
+    }
+  ],
+  "coverage": [
+    {
+      "capabilityId": "capability.combat.fire",
+      "primaryTicket": "SV-C026-001",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.fire.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Native Fire без ammo picker. Реальный сервер: Fire6, hostile target5 и acquired10, отдельный11→DIRECTION6; shield block и расход ammo. Четыре defense occurrences в каждом final run.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.fire.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.fire.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.fire.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.fire.option-regression-no-defense-sfx",
+          "kind": "option-regression-no-defense-sfx",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Actual Fire→PvP shield block: option95=false в normal/software r4 даёт4 consumer/4 sound calls/4 incoming sound104 frames; true в rogue/OpenGL r5 даёт4 consumer/0 этих sound calls/0 этих frames. Output dummy; отсутствие слышимого playback не использовано как evidence.",
+          "limits": []
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.cancel-fire",
+      "primaryTicket": "SV-C026-001",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cancel-fire.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Initial direction и target cancel без FIRE; TARGET effects допустимы. Cancel отдельного server direction после FIRE11 не отправляет reply и не откатывает первый intent.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cancel-fire.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-fire.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cancel-fire.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.throw",
+      "primaryTicket": "SV-C026-002",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.throw.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production picker inventory-first, equipment/name/tag/newest/verify и исходный slot; реальный Throw расходует выбранный стек. Bag ID сохранён и отвергнут сервером, успешный bag throw не заявлен.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.throw.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.throw.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.throw.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.cancel-throw",
+      "primaryTicket": "SV-C026-002",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cancel-throw.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Initial picker, VERIFY Enter=No и direction cancel без THROW; NAME Escape возвращает picker. Target child cancellation сохраняет общий production owner по source review; отдельный live Throw→target cancel не заявлен. Stale item и macro tail проверены core.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cancel-throw.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-throw.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cancel-throw.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.steal",
+      "primaryTicket": "SV-C026-003",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.steal.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Реальный Steal8 и серверное nothing-there rejection. Успешный перенос украденного предмета/золота не наблюдался.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.steal.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.steal.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.steal.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.cancel-steal",
+      "primaryTicket": "SV-C026-003",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cancel-steal.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Отмена direction без STEAL; общий target primitive сохраняет собственные эффекты.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cancel-steal.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-steal.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cancel-steal.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.spike",
+      "primaryTicket": "SV-C026-003",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.spike.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Реальный SPIKE8: расход шипа и изменение двери. Raw bypass использует готовый command_dir8 без prompt; Use(TV_SPIKE) regression сохранена.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.spike.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.spike.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.spike.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.cancel-spike",
+      "primaryTicket": "SV-C026-003",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cancel-spike.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Отмена direction без SPIKE; отдельного item prompt нет.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cancel-spike.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-spike.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cancel-spike.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.sip",
+      "primaryTicket": "SV-C026-004",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.sip.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Реальные SIP fountain/less-thirsty и rejection на обычном floor, без item selector.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.sip.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.sip.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.sip.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.telekinesis",
+      "primaryTicket": "SV-C026-004",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.telekinesis.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Реальный PKT_TELEKINESIS вызывает активный mind handler: open/close mind, без локальных item/recipient prompts.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.telekinesis.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.telekinesis.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.telekinesis.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.combat.cloak",
+      "primaryTicket": "SV-C026-004",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c026_callers",
+        "c026_retention",
+        "c026_macros"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cloak.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Реальные cloak start/stop и class rejection после смены fixture class на mage; optimistic local status не создаётся.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cloak.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production cancel/owner и generation guards; core queue/exact-once/stale item/generation/scoped-tail. Actual active Throw disconnect очищает input. Полная независимая lifecycle matrix каждого caller не заявляется.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        },
+        {
+          "id": "obligation.combat.cloak.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Точные исходящие bytes через production sender и native socket observation; THROW dir→signed i16. Новых incoming combat форматов нет, используются существующие target/direction/item/result owners.",
+          "limits": []
+        },
+        {
+          "id": "obligation.combat.cloak.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-map",
+            "native-normal",
+            "native-rogue"
+          ],
+          "observedScope": "Production native map_entry_only, normal/rogue/raw; scoped Fire/Throw/cancel/stale-tail core. Actual picker/menu arrows/Num press-hold-release/no-wrap, name/verify, mouse и held v. Arbitrary chains/WAIT/XWAIT остаются C053.",
+          "limits": [
+            "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+            "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+            "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+            "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+            "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Linux default build; Windows/MinGW/Wine deferred. Sanitizers и полная viewport/version/input matrix не запускались.",
+    "Полный arbitrary macro runtime/WAIT/XWAIT C053, option editor C049 и audio playback C055 не принимаются этим этапом.",
+    "Actual server Steal проверен на отказе по пустому направлению; успешный transfer не наблюдался.",
+    "Throw bag ID сохраняется, но текущий сервер его отвергает.",
+    "Native captures проверены в wide/software и small/OpenGL 1280x900 на Xvfb; desktop/GPU и отдельная matrix иных высот/scale не выполнялись."
+  ],
+  "coreMetadata": ".scratch/sv-c026-implementation/core-results.json",
+  "sourceReviews": [
+    ".scratch/sv-c026-implementation/review-standards.md",
+    ".scratch/sv-c026-implementation/review-spec.md"
+  ],
+  "failedAttemptsPreserved": [
+    "r1",
+    "r2",
+    "r3"
+  ],
+  "graphUpdated": true,
+  "freshnessMetadata": ".scratch/sv-c026-implementation/live/final-freshness.json",
+  "reviewFollowup": {
+    "date": "2026-12-14",
+    "report": "docs/tasks/c026/review.md",
+    "verification": ".scratch/sv-c026-rereview/verification.json",
+    "findings": {
+      "unique": 2,
+      "severity": "P2",
+      "fixed": 2,
+      "open": 0
+    },
+    "fixes": [
+      "Retire combat-owned PRF continuation with local direction/pending combat on location change",
+      "Block Skills semantic/HUD admission while combat output remains retained"
+    ],
+    "coreResult": "passed",
+    "historicalEvidenceNote": "Original command entries and r4/r5 snapshots retain pre-followup build hashes; current build/core hashes are in followup verification.",
+    "localServer": {
+      "result": "passed",
+      "run": "r6",
+      "evidence": ".scratch/sv-c026-implementation/live/r6/results.json",
+      "metadata": ".scratch/sv-c026-implementation/live/r6/command.json",
+      "freshness": ".scratch/sv-c026-implementation/live/r6/freshness.json",
+      "independentReview": ".scratch/sv-c026-rereview/runtime.md",
+      "nativeSteps": 80,
+      "checks": 21,
+      "renderer": "software",
+      "layout": "wide",
+      "roguelike": false,
+      "noDefenseSfx": false,
+      "productionSha256": "5c3e6a5277222835e5bb5a45ba27ea133fda3218c43ba0464c21d4f75150c43d",
+      "observerSha256": "3627e1e5ca1ed9ed0220a9cf1fef51f6e75652c8a2f68be593b8349416076a20",
+      "note": "Existing scenario repeated after both fixes; historical r5 rogue/OpenGL/small/true not repeated."
+    }
+  },
+  "animationFollowup": {
+    "date": "2026-12-18",
+    "status": "fixed-scoped-linux",
+    "report": ".scratch/sv-arrow-flight/report.md",
+    "verification": ".scratch/sv-arrow-flight/verification.json",
+    "measurements": ".scratch/sv-arrow-flight/measurements.json",
+    "note": "Shared native FLUSH animation path; local socket replay and existing core, not a new actual-server gameplay acceptance."
+  },
+  "manualFeedbackFollowup": {
+    "date": "2026-12-25",
+    "status": "fixed-scoped-linux",
+    "report": ".scratch/sv-c026-feedback/report.md",
+    "verification": ".scratch/sv-c026-feedback/verification.json",
+    "design": ".scratch/sv-c026-feedback/status-design.md",
+    "independentReview": ".scratch/sv-c026-feedback/review.md",
+    "actualServer": ".scratch/sv-c026-feedback/live/r1/command.json",
+    "nativeSteps": 80,
+    "note": "Mouse-confirm navigation burst with final server coordinate acknowledgment; neutral Mind/Cloak status-panel commands. No server state indication is claimed; original coverage allocation and user acceptance unchanged."
+  },
+  "statusPanelRemovalFollowup": {
+    "date": "2026-12-25",
+    "reason": "User requested removal pending placement decision",
+    "status": "removed",
+    "remainingAccess": [
+      "Existing map context menu",
+      "Keyboard p / V"
+    ],
+    "verification": ".scratch/sv-c026-panel-removal/verification.json",
+    "build": "PASS",
+    "mapInteraction": "PASS"
+  },
+  "abilitiesPlacementFollowup": {
+    "date": "2026-12-25",
+    "status": "implemented-verified-linux",
+    "placement": "Append Open / close mind and Toggle cloak after all original Abilities entries",
+    "verification": ".scratch/sv-c026-abilities/verification.json",
+    "design": ".scratch/sv-c026-abilities/design.md",
+    "review": ".scratch/sv-c026-abilities/review.md",
+    "actualServer": ".scratch/sv-c026-abilities/live/r2/command.json",
+    "build": "PASS",
+    "existingCore": [
+      "map-ingress",
+      "map-interaction",
+      "spells"
+    ]
+  }
+}

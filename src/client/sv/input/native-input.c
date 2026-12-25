@@ -254,7 +254,8 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     SvPhysicalKey physical;
     /* The shared encoder continues rejecting repeat for all other callers. */
     SDL_KeyboardEvent key_event=event->key;key_event.repeat=false;
-    bool menu_navigation=(item_active&&view.item_selector.phase==SV_ITEM_SELECT_PICK)||
+    bool menu_navigation=(item_active&&(view.item_selector.phase==SV_ITEM_SELECT_PICK||
+        view.item_selector.phase==SV_ITEM_SELECT_BAGS))||
         skills_repeat||(spells_active&&(view.spells->stage==SV_SPELL_LIST||view.spells->stage==SV_SPELL_CONFIRM));
     if(menu_navigation)key_event.key=sv_menu_key(key_event.key);
     /* Map and direction commands use key events without the system editor.
@@ -311,6 +312,12 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         return true;
     }
     if(item_active) {
+        if((view.item_selector.phase==SV_ITEM_SELECT_PICK||view.item_selector.phase==SV_ITEM_SELECT_BAGS)&&
+           (physical.key==SDLK_LEFT||physical.key==SDLK_RIGHT)) {
+            input->last_result=sv_app_item_selector_source_move(app,view.generation,
+                physical.key==SDLK_LEFT?-1:1);
+            return true;
+        }
         if(physical.key==SDLK_UP||physical.key==SDLK_DOWN||
            physical.key==SDLK_PAGEUP||physical.key==SDLK_PAGEDOWN) {
             bool up=physical.key==SDLK_UP||physical.key==SDLK_PAGEUP;

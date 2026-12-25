@@ -162,9 +162,14 @@ static void c018_pointer_selection(void)
         assert(sv_app_target_cell(a,g,7,3,false)==SV_WAITING); /* Click freezes its cell. */
         assert(sv_app_tick_map(a,g,103)==SV_OK&&!ti_output(a,output,sizeof(output)));
         unsigned char reply[]={53,16,4,0};feed(a,reply,sizeof(reply),1); /* cell3,3 */
-        assert(sv_app_tick_map(a,g,104)==SV_OK);c018_output(a,type,134,2);
+        assert(sv_app_tick_map(a,g,104)==SV_OK);
+        if(look)c018_output(a,type,134,2);
+        else assert(ti_output(a,output,sizeof(output))==6&&
+            !memcmp(output,(unsigned char[]){90,0,134,90,0,134},6));
         ++reply[1];feed(a,reply,sizeof(reply),1);
-        assert(sv_app_tick_map(a,g,105)==SV_OK);c018_output(a,type,134,2);
+        assert(sv_app_tick_map(a,g,105)==SV_OK);
+        if(look)c018_output(a,type,134,2);
+        else assert(!ti_output(a,output,sizeof(output))); /* Intermediate acknowledgment. */
         ++reply[1];feed(a,reply,sizeof(reply),1);
         assert(sv_app_tick_map(a,g,106)==SV_OK);c018_output(a,type,133,2);
         assert(sv_app_view(a).target_interaction.active==(bool)look);

@@ -70,6 +70,13 @@ typedef enum {
 } SvDirectionalAction;
 SvResult sv_protocol_send_directional(SvProtocol *, SvDirectionalAction, int direction);
 typedef enum {
+    SV_COMBAT_NONE, SV_COMBAT_FIRE, SV_COMBAT_THROW, SV_COMBAT_STEAL,
+    SV_COMBAT_SPIKE, SV_COMBAT_SIP, SV_COMBAT_TELEKINESIS, SV_COMBAT_CLOAK
+} SvCombatAction;
+/* THROW keeps the baseline direction-before-signed-item wire order.
+ * Immediate actions ignore direction/slot; BACKPRESSURE appends nothing. */
+SvResult sv_protocol_send_combat(SvProtocol *, SvCombatAction, int direction, int slot);
+typedef enum {
     SV_ACTIVITY_NONE, SV_ACTIVITY_STAND, SV_ACTIVITY_STAND_ONE, SV_ACTIVITY_SEARCH,
     SV_ACTIVITY_SEARCH_MODE, SV_ACTIVITY_REST, SV_ACTIVITY_STOP_SEARCH
 } SvActivityAction;
@@ -85,6 +92,8 @@ SvResult sv_protocol_send_stair(SvProtocol *, bool ascend, bool clear_buffer);
 SvResult sv_protocol_send_map(SvProtocol *, uint8_t mode);
 SvResult sv_protocol_send_locate(SvProtocol *, uint8_t direction);
 SvResult sv_protocol_send_target(SvProtocol *, int direction, bool friendly);
+/* Admit a bounded manual-cursor path atomically, preserving packet order. */
+SvResult sv_protocol_send_target_path(SvProtocol *,const unsigned char *,size_t count);
 SvResult sv_protocol_send_look(SvProtocol *, int direction);
 /* Queue an entire manual cursor path, optionally followed by a ping request. */
 SvResult sv_protocol_send_look_path(SvProtocol *,const unsigned char *directions,size_t count,uint32_t *ping_id);

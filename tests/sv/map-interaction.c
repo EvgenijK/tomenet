@@ -4,6 +4,7 @@
 #include "input/key-encoding.h"
 #include "lua/runtime.h"
 #include "ui/native-map.h"
+#include "ui/skills.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -257,15 +258,16 @@ static void native_input_parity(void)
     SDL_FlushEvent(SDL_EVENT_WINDOW_EXPOSED);
     assert(native_key(&input,app,SDLK_RIGHT,SDL_SCANCODE_RIGHT,false)==SV_OK);expect(app,98,6);
     key(app,'W');expect(app,98,0);
-    /* Unsupported prefix completions cannot reach raw/local command dispatch. */
+    /* Unsupported prefix completions cannot reach raw/local command dispatch.
+     * '?' is deferred Guide; 'v' is now the implemented Throw caller. */
     assert(native_text(&input,app,"\\")==SV_WAITING);
-    assert(native_text(&input,app,"v")==SV_WAITING);empty(app);
+    assert(native_text(&input,app,"?")==SV_WAITING);empty(app);
     SvCommand command;assert(sv_app_take_command(app,generation(app),&command)==SV_WAITING);
     assert(native_text(&input,app,"^")==SV_WAITING);
     SDL_Event focus={.type=SDL_EVENT_WINDOW_FOCUS_LOST};assert(!sv_native_input(&input,app,&focus));
-    assert(native_text(&input,app,"v")==SV_STALE);empty(app);
+    assert(native_text(&input,app,"?")==SV_STALE);empty(app);
     focus.type=SDL_EVENT_WINDOW_FOCUS_GAINED;assert(!sv_native_input(&input,app,&focus));
-    assert(native_text(&input,app,"v")==SV_WAITING);empty(app);
+    assert(native_text(&input,app,"?")==SV_WAITING);empty(app);
     assert(native_text(&input,app,"\\")==SV_WAITING);
     assert(native_key(&input,app,SDLK_ESCAPE,SDL_SCANCODE_ESCAPE,false)==SV_OK);
     assert(native_text(&input,app,"L")==SV_OK);expect(app,71,6); /* Rogue run after bypass cancellation. */
@@ -391,7 +393,9 @@ static void c023_skills_interactions(void)
     key(app,'#');assert(sv_app_skills_text(app,generation(app),"999")==SV_OK);key(app,13);
     assert(sv_app_view(app).skills.selected==3);
     key(app,27);assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
-    key(app,'m');assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES&&sv_app_view(app).skills.ability_count==2);
+    key(app,'m');assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES&&sv_app_view(app).skills.ability_count==4);
+    assert(!memcmp(sv_app_view(app).skills.ability_ids,
+        (int[]){1,2,SV_ABILITY_OPEN_MIND,SV_ABILITY_CLOAK},4*sizeof(int)));
     key(app,'@');assert(!strcmp(sv_app_view(app).skills.text,"Cast a spell"));
     key(app,13);assert(sv_app_view(app).skills.surface==SV_SKILLS_ABILITIES&&sv_app_view(app).skills.selected==2);empty(app);
     key(app,'@');assert(sv_app_skills_text(app,generation(app),"Other learned ability")==SV_OK);key(app,13);
@@ -421,18 +425,24 @@ static void c023_skills_interactions(void)
  * occurrence may also carry TEXT_INPUT, but must emit only one MOD. */
 static void c023_navigation_edges(SvNativeInput *input,SvApp *app)
 {
+    SvSkillsView view=sv_app_view(app).skills;
+    int count=view.surface==SV_SKILLS_ABILITIES?view.ability_count:view.row_count;
     for(int repeat=0;repeat<=1;++repeat){
         for(int i=0;i<3;++i){
             (void)native_key(input,app,SDLK_UP,SDL_SCANCODE_UP,repeat);
             assert(sv_app_view(app).skills.selected==1);empty(app);
         }
-        for(int i=0;i<4;++i){
+        for(int i=0;i<count+1;++i){
             (void)native_key(input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,repeat);
-            assert(sv_app_view(app).skills.selected==(i?3:2));empty(app);
+            int at=i+1<count?i+1:count-1;
+            assert(sv_app_view(app).skills.selected==(view.surface==SV_SKILLS_ABILITIES?
+                view.ability_ids[at]:view.rows[at].id));empty(app);
         }
-        for(int i=0;i<4;++i){
+        for(int i=0;i<count+1;++i){
             (void)native_key(input,app,SDLK_UP,SDL_SCANCODE_UP,repeat);
-            assert(sv_app_view(app).skills.selected==(i?1:2));empty(app);
+            int at=count-2-i;if(at<0)at=0;
+            assert(sv_app_view(app).skills.selected==(view.surface==SV_SKILLS_ABILITIES?
+                view.ability_ids[at]:view.rows[at].id));empty(app);
         }
     }
 }
@@ -504,7 +514,7 @@ static void c023_native_skill_repeat(void)
     assert(sv_app_view(app).skills.prompt==SV_SKILLS_PROMPT_SEARCH);key(app,27);key(app,27);
     c023_seed(app,2,-1,15,"Magic","Cast");c023_seed(app,3,-1,16,"Device","Use");
     assert(sv_app_bind_physical(app,down_key.bytes,down_key.size,'2',SV_MACRO_NORMAL)==SV_OK);
-    key(app,'m');assert(sv_app_view(app).skills.ability_count==3);
+    key(app,'m');assert(sv_app_view(app).skills.ability_count==5);
     (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,false);
     assert(sv_app_view(app).skills.selected==2);empty(app);
     (void)native_key(&input,app,SDLK_DOWN,SDL_SCANCODE_DOWN,true);
@@ -635,8 +645,8 @@ static void c023_skills_macros(void)
         key(app,27);key(app,27);
         assert(sv_app_destroy(app)==SV_OK);
         app=create();assert(sv_app_set_input_preferences(app,generation(app),prefs)==SV_OK);
-        key(app,'R'); /* Empty abilities abort only under safe macros; scoped G may otherwise continue. */
-        assert(sv_app_view(app).skills.surface==(safe?SV_SKILLS_CLOSED:SV_SKILLS_TREE));empty(app);
+        key(app,'R'); /* Two local actions keep Abilities open; G is an invalid row letter. */
+        assert(sv_app_view(app).skills.surface==(safe?SV_SKILLS_CLOSED:SV_SKILLS_ABILITIES));empty(app);
         assert(sv_app_destroy(app)==SV_OK);sv_preferences_destroy(prefs);
     }
     assert(!unlink(file)&&!rmdir(user)&&!rmdir(root));
@@ -650,11 +660,11 @@ static void c024_ability_paired_text(void)
     SDL_Window *window=SDL_CreateWindow("C024 input test",1280,900,SDL_WINDOW_HIDDEN);assert(window);
     SDL_Renderer *renderer=SDL_CreateRenderer(window,"software");assert(renderer);
     SvFont *font=sv_font_open_file("lib/xtra/font/16x24x.pcf");assert(font);
-    const SDL_Keycode keys[]={SDLK_B,SDLK_E};
-    const SDL_Scancode scans[]={SDL_SCANCODE_B,SDL_SCANCODE_E};
-    const char *text[]={"b","e"};
+    const SDL_Keycode keys[]={SDLK_B,SDLK_E,SDLK_F,SDLK_G};
+    const SDL_Scancode scans[]={SDL_SCANCODE_B,SDL_SCANCODE_E,SDL_SCANCODE_F,SDL_SCANCODE_G};
+    const char *text[]={"b","e","f","g"};
     bool closed=true;
-    for(int test=0;test<2;++test) {
+    for(int test=0;test<4;++test) {
         SvApp *app=create();
         for(int id=1;id<=5;++id)c023_seed(app,id,-1,id+20,"Active","Unique");
         SvSettingsConfig config;sv_settings_config_defaults(&config);
@@ -667,7 +677,9 @@ static void c024_ability_paired_text(void)
         SDL_Event down={.type=SDL_EVENT_KEY_DOWN};down.key.key=keys[test];down.key.scancode=scans[test];
         if(!sv_native_map_input_event(map,&input,&down))assert(sv_native_input(&input,app,&down));
         assert(input.last_result==SV_OK);
-        unsigned char bytes[32];assert(output(app,bytes,sizeof(bytes))==11&&bytes[0]==155&&bytes[1]==(test?25:22));
+        unsigned char bytes[32];size_t size=output(app,bytes,sizeof(bytes));
+        if(test<2)assert(size==11&&bytes[0]==155&&bytes[1]==(test?25:22));
+        else assert(size==1&&bytes[0]==(test==2?168:171));
         assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
         SvAppView selected=sv_app_view(app);
         assert(sv_native_map_item_lists(map)->page.kind==SV_ITEM_LIST_CLOSED);
@@ -681,13 +693,78 @@ static void c024_ability_paired_text(void)
         empty(app);
         /* Only the companion is consumed; a fresh gameplay b/e keeps its
          * normal local Browse/equipment binding. */
-        if(!sv_native_map_input_event(map,&input,&down))assert(sv_native_input(&input,app,&down));
-        assert(sv_native_map_input_event(map,&input,&text_event));
-        assert(sv_native_map_item_lists(map)->page.kind==(test?SV_ITEM_LIST_EQUIPMENT:SV_ITEM_LIST_BROWSE));
+        if(test<2){
+            if(!sv_native_map_input_event(map,&input,&down))assert(sv_native_input(&input,app,&down));
+            assert(sv_native_map_input_event(map,&input,&text_event));
+            assert(sv_native_map_item_lists(map)->page.kind==(test?SV_ITEM_LIST_EQUIPMENT:SV_ITEM_LIST_BROWSE));
+        }
         sv_native_map_destroy(map);sv_settings_config_dispose(&config);assert(sv_app_destroy(app)==SV_OK);
     }
     sv_font_close(font);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);
-    SDL_Quit();assert(closed);puts("C024 Abilities SDL paired text b/e: PASS");
+    SDL_Quit();assert(closed);puts("C024/C026 Abilities SDL paired text b/e/f/g: PASS");
+}
+static void animation_matches_map(SvNativeMap *map,SvApp *app,SDL_Renderer *renderer,bool footer)
+{
+    assert(sv_native_map_draw_animation(map,sv_app_view(app)));
+    SDL_Rect rect=sv_native_map_geometry_view(map)->bounds;
+    if(footer){int width,height;assert(SDL_GetCurrentRenderOutputSize(renderer,&width,&height));
+        rect.y=height-20;rect.h=20;}
+    SDL_Surface *animation=SDL_RenderReadPixels(renderer,&rect);assert(animation);
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    SDL_Surface *ordinary=SDL_RenderReadPixels(renderer,&rect);assert(ordinary);
+    assert(animation->format==ordinary->format&&animation->w==ordinary->w&&animation->h==ordinary->h);
+    for(int y=0;y<animation->h;++y)assert(!memcmp((char *)animation->pixels+y*animation->pitch,
+        (char *)ordinary->pixels+y*ordinary->pitch,animation->w*SDL_BYTESPERPIXEL(animation->format)));
+    SDL_DestroySurface(animation);SDL_DestroySurface(ordinary);
+}
+static void status_tooltip_animation(SvNativeMap *map,SvApp *app,SDL_Window *window,
+    SDL_Renderer *renderer,SvFont *font,const SvSettingsConfig *config,const SvSettingsOptions *options)
+{
+    SvHudPreferences prefs=sv_hud_preferences(config,options);
+    SvHudPresentation hud={0};
+    assert(sv_hud_draw(&hud,renderer,font,sv_app_view(app),prefs,1,1));
+    /* Find an existing status tile using the presented HUD, without duplicating
+     * its layout calculations. The tooltip extends over the map. */
+    hud.pointer_known=true;hud.pointer_x=hud.left_extent/2;
+    for(int y=(int)hud.shortcuts.character.y-1;y>=0;--y){
+        hud.pointer_y=y;
+        assert(sv_hud_draw(&hud,renderer,font,sv_app_view(app),prefs,1,1));
+        if(hud.status_tooltip_visible)break;
+    }
+    assert(hud.status_tooltip_visible);
+    float density=SDL_GetWindowPixelDensity(window);
+    SDL_Event motion={.type=SDL_EVENT_MOUSE_MOTION};motion.motion.windowID=SDL_GetWindowID(window);
+    motion.motion.x=hud.pointer_x/density;motion.motion.y=hud.pointer_y/density;
+    (void)sv_native_map_event(map,&motion);
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    /* Repainting the map during FLUSH must preserve its overlaid tooltip. */
+    animation_matches_map(map,app,renderer,false);
+    SDL_Event leave={.type=SDL_EVENT_WINDOW_MOUSE_LEAVE};(void)sv_native_map_event(map,&leave);
+    puts("Status tooltip animation: PASS");
+}
+static void c026_abilities_mouse(SvApp *app,SDL_Window *window,SDL_Renderer *renderer,SvFont *font)
+{
+    const SvWidgetSettingsConfig *ui=sv_widget_settings_config_builtin(NULL,0);assert(ui);
+    for(int small=0;small<2;++small){
+        assert(SDL_SetWindowSize(window,small?1024:1280,small?768:900));SDL_PumpEvents();
+        for(int local=0;local<2;++local){
+            key(app,'m');SvNativeSkills menu={0};SvHudShortcutLayout tray={0};
+            assert(sv_native_skills_draw(&menu,app,sv_app_view(app),renderer,font,font,font,
+                &tray,1,false,&ui->skills,&ui->hud.shortcuts));
+            int id=SV_ABILITY_OPEN_MIND+local;const SvUiControl *control=NULL;
+            for(size_t i=0;i<menu.control_count;++i)if(menu.controls[i].id==1000+id)control=&menu.controls[i];
+            assert(control&&control->enabled&&control->bounds.w>0&&control->bounds.h>0);
+            float density=SDL_GetWindowPixelDensity(window);
+            SDL_Event click={.type=SDL_EVENT_MOUSE_BUTTON_DOWN};click.button.button=SDL_BUTTON_LEFT;
+            click.button.x=(control->bounds.x+control->bounds.w/2)/density;
+            click.button.y=(control->bounds.y+control->bounds.h/2)/density;
+            assert(sv_native_skills_event(&menu,app,sv_app_view(app),renderer,&click,false));
+            unsigned char bytes[8];assert(output(app,bytes,sizeof(bytes))==1&&bytes[0]==(local?171:168));
+            assert(sv_app_view(app).skills.surface==SV_SKILLS_CLOSED);
+        }
+    }
+    assert(SDL_SetWindowSize(window,1280,900));SDL_PumpEvents();
+    puts("C026 Abilities mouse: PASS (wide/small, mind/cloak)");
 }
 static void c024_direction_mouse(void)
 {
@@ -708,6 +785,22 @@ static void c024_direction_mouse(void)
     assert(sv_native_map_configure_effects(app,&config,&options,0)==SV_OK);
     SvNativeMap *map=sv_native_map_create(app,renderer,font,font,NULL,&config,&options);assert(map);
     SvNativeInput input;sv_native_input_begin(&input,app);
+    /* Animation reuse must show live map/direct/restore and new HUD location,
+     * with the same pixels as a full production frame after reset as well. */
+    assert(sv_native_map_draw(map,sv_app_view(app)));
+    const unsigned char arrow[]={47,19,6,7,'-'},direct_arrow[]={214,19,6,7,'*'},restore[]={47,19,6,1,'.'};
+    feed(app,arrow,sizeof(arrow));animation_matches_map(map,app,renderer,false);
+    feed(app,direct_arrow,sizeof(direct_arrow));animation_matches_map(map,app,renderer,false);
+    feed(app,restore,sizeof(restore));animation_matches_map(map,app,renderer,false);
+    depth(app,1,false);animation_matches_map(map,app,renderer,true);
+    assert(SDL_SetWindowSize(window,1024,768));SDL_PumpEvents();
+    SDL_Event resized={.type=SDL_EVENT_WINDOW_RESIZED};(void)sv_native_map_event(map,&resized);
+    animation_matches_map(map,app,renderer,false);
+    assert(SDL_SetWindowSize(window,1280,900));SDL_PumpEvents();
+    (void)sv_native_map_event(map,&resized);animation_matches_map(map,app,renderer,false);
+    sv_native_map_reset(map);animation_matches_map(map,app,renderer,false);
+    status_tooltip_animation(map,app,window,renderer,font,&config,&options);
+    c026_abilities_mouse(app,window,renderer,font);
     key(app,'m');key(app,'a');assert(sv_app_view(app).direction.active);
     assert(sv_native_map_draw(map,sv_app_view(app)));
     const SvMapGeometry *geometry=sv_native_map_geometry_view(map);

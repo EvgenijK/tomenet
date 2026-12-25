@@ -9,6 +9,7 @@ bool sv_login_shell_open_options(SDL_Renderer *renderer, const char *library,
                                 SvLoginShellOptions options);
 bool sv_login_shell_open(SDL_Renderer *renderer, const char *library);
 bool sv_login_shell_reset(SDL_Renderer *renderer);
+bool sv_login_shell_draw_exit_frame(SDL_Renderer *,SDL_FRect bounds,bool hover);
 bool sv_login_shell_torches(SDL_Renderer *renderer, float left, float right, float top, float scale);
 /* Shared presentation geometry, in logical UI units. */
 bool sv_login_shell_roundrect(SDL_Renderer *renderer,SDL_FRect rect,float radius,

@@ -27,6 +27,7 @@ typedef struct { int direction; bool cancelled; } SvDirectionResult;
 typedef struct {
     uint64_t sequence;
     SvDirectionalAction command;
+    SvCombatAction combat; /* C026 caller; server children remain independent. */
     bool active, targeting, ready, server;
 } SvDirectionView;
 typedef struct {
@@ -62,6 +63,7 @@ typedef struct {
     SvServerRequestDraft request_draft;
     SvItemSelectorView item_selector;
     bool item_parent_active; /* C025 retained native list owns later children. */
+    bool combat_pending; /* Retained C026 output owns input through backpressure. */
     bool item_action_pending; /* Retained item intent suspends its native list parent. */
     uint64_t item_browse_sequence;
     int item_browse_bag;
@@ -209,6 +211,8 @@ const SvOverview *sv_app_overview(const SvApp *);
 SvResult sv_app_map_action(SvApp *,uint64_t generation,SvMapAction,int x,int y);
 /* Shared gameplay action for the effective keyboard binding and map menu. */
 SvResult sv_app_activity_action(SvApp *, uint64_t generation, SvActivityAction);
+/* Mouse/menu entry starts a fresh direction; only keyboard Spike uses command_dir. */
+SvResult sv_app_combat_action(SvApp *, uint64_t generation, SvCombatAction);
 SvResult sv_app_menu_search(SvApp *, uint64_t generation);
 SvResult sv_app_item_paste(SvApp *, uint64_t generation, int slot);
 SvResult sv_app_set_item_chat_mode(SvApp *, uint64_t generation, SvItemChatMode);
@@ -245,6 +249,7 @@ SvResult sv_app_item_action_at(SvApp *,uint64_t generation,SvItemAction,
                               int slot,uint64_t revision,bool alternate);
 SvResult sv_app_item_select_source(SvApp *,uint64_t generation,SvItemSource);
 SvResult sv_app_item_selector_move(SvApp *,uint64_t generation,int step);
+SvResult sv_app_item_selector_source_move(SvApp *,uint64_t generation,int step);
 SvResult sv_app_item_selector_confirm(SvApp *,uint64_t generation,bool yes);
 SvResult sv_app_item_selector_text(SvApp *,uint64_t generation,const char *);
 SvResult sv_app_item_selector_edit(SvApp *,uint64_t generation,SvEditKey);

@@ -7,7 +7,13 @@ typedef enum { SV_SKILLS_CLOSED, SV_SKILLS_TREE, SV_SKILLS_ABILITIES } SvSkillsS
 typedef enum { SV_SKILLS_PROMPT_NONE, SV_SKILLS_PROMPT_SEARCH,
                SV_SKILLS_PROMPT_LINE, SV_SKILLS_PROMPT_ABILITY } SvSkillsPrompt;
 typedef struct { int id, depth; } SvSkillRow;
-typedef enum { SV_SKILL_CHOICE_NONE, SV_SKILL_CHOICE_SELECTED, SV_SKILL_CHOICE_CANCELLED } SvSkillChoiceKind;
+/* Local command identities live only in the Abilities projection, never in the
+ * server skill model or its mkey namespace. */
+enum { SV_ABILITY_OPEN_MIND=SV_SKILL_COUNT, SV_ABILITY_CLOAK,
+       SV_ABILITY_CAPACITY };
+const char *sv_skills_local_ability_name(int id);
+typedef enum { SV_SKILL_CHOICE_NONE, SV_SKILL_CHOICE_SELECTED, SV_SKILL_CHOICE_CANCELLED,
+               SV_SKILL_CHOICE_LOCAL } SvSkillChoiceKind;
 typedef struct {
     SvSkillChoiceKind kind;
     uint64_t generation, sequence;
@@ -23,7 +29,7 @@ typedef struct {
     SvSkillsPrompt prompt;
     SvSkillRow rows[SV_SKILL_COUNT];
     int row_count, selected, top, visible_rows;
-    int ability_ids[SV_SKILL_COUNT], ability_count, page;
+    int ability_ids[SV_ABILITY_CAPACITY], ability_count, page;
     bool list_visible, show_unavailable;
     int chosen_id; /* Last successful learned identity, including duplicate mkeys. */
     SvSkillChoice choice;

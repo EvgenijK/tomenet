@@ -4,6 +4,13 @@
 #include "login/ui/account-layout.h"
 #include "login/ui/login-shell-config.h"
 
+static inline SvLoginRect sv_login_exit_button(const SvLoginShellUi *ui, float width, float height)
+{
+    const SvLoginExitUi *button = &ui->exit_button;
+    return (SvLoginRect){width-button->right-button->width,height-button->bottom-button->height,
+                         button->width,button->height};
+}
+
 static const char *const sv_login_link_labels[] = {
     "TomeNET website", "Discord chat", "IRC channel", "Official Guide", "Tangar's Ru Guide", "Github"
 };
@@ -34,7 +41,9 @@ static inline SvLoginSideLayout sv_login_side_layout(const SvLoginShellUi *ui,
         size = links->size;
         dy = size + links->gap;
         x = shell.panel.x + shell.panel.w + links->left;
-        y = shell.panel.y + links->top;
+        /* On short widescreen windows keep the last link clear of EXIT. */
+        float exit_top = sv_login_exit_button(ui,width,height).y;
+        y = SDL_max(0,SDL_min(shell.panel.y + links->top,exit_top-SDL_arraysize(layout.icons)*dy));
     }
     for (size_t i = 0; i < SDL_arraysize(layout.icons); ++i) {
         layout.icons[i] = layout.hits[i] = (SvLoginRect){x+i*dx,y+i*dy,size,size};

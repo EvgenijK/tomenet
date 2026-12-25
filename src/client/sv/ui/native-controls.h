@@ -8,7 +8,7 @@ typedef struct {
     SvNativeInput *input;
     void *context;
     bool (*draw)(void *context, SvAppView view);
-    uint64_t generation, due_ns, frame_ms;
+    uint64_t generation, due_ns, frame_ms, presented_revision;
     bool batch;
     /* Incremental transport assembly can retain one bounded input batch while
      * feeding queued bytes. It must clear batch at an actual network WAITING

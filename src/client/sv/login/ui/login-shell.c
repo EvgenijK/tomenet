@@ -41,7 +41,7 @@ typedef struct {
     SvFont *selected_text;
     TextCache text[TEXT_CACHE_SIZE];
     unsigned next_text;
-    SDL_Texture *background[2], *icons[6][2], *doors[2], *motd_texture, *glow;
+    SDL_Texture *background[2], *icons[6][2], *doors[2], *exit_button, *motd_texture, *glow;
     int background_lower[2],background_count[2];
     SvMotd motd;
     float motd_available_w,motd_available_h;
@@ -91,6 +91,7 @@ static void SDLCALL close_shell(void *unused, void *value)
     for (int i=0;i<2;++i) SDL_DestroyTexture(s->background[i]);
     for (int i=0;i<6;++i)for(int state=0;state<2;++state) SDL_DestroyTexture(s->icons[i][state]);
     for (int i=0;i<2;++i) SDL_DestroyTexture(s->doors[i]);
+    SDL_DestroyTexture(s->exit_button);
     for(unsigned i=0;i<TEXT_CACHE_SIZE;++i) SDL_DestroyTexture(s->text[i].texture);
     SDL_DestroyTexture(s->motd_texture);
     SDL_DestroyTexture(s->glow);
@@ -237,6 +238,7 @@ bool sv_login_shell_reset(SDL_Renderer *r)
         SDL_DestroyTexture(s->text[i].texture);s->text[i].texture=NULL;
     }
     for(int i=0;i<2;++i) {SDL_DestroyTexture(s->doors[i]);s->doors[i]=NULL;}
+    SDL_DestroyTexture(s->exit_button);s->exit_button=NULL;
     s->next_text=0;
     SDL_DestroyTexture(s->glow);s->glow=NULL;
     SDL_DestroyTexture(s->motd_texture);s->motd_texture=NULL;s->motd_valid=false;
@@ -250,7 +252,8 @@ bool sv_login_shell_reset(SDL_Renderer *r)
         s->doors[i]=load_image(r,s,i?"server-door-open.png":"server-door.png");
         if(!s->doors[i])return false;
     }
-    return s->background[0]!=NULL && queue_background(r,s);
+    s->exit_button=load_image(r,s,"exit-button.png");
+    return s->exit_button && s->background[0] && queue_background(r,s);
 }
 bool sv_login_shell_open_options(SDL_Renderer *r,const char *library,
                                 SvLoginShellOptions options)
@@ -740,6 +743,16 @@ static bool server_list(SDL_Renderer *r, Shell *s, const SvServerSelectionUi *ui
         ok=ok && SDL_RenderTexture(r,s->doors[door_hover?1:0],NULL,&icon);
     }
     return SDL_SetRenderClipRect(r,NULL) && ok;
+}
+
+bool sv_login_shell_draw_exit_frame(SDL_Renderer *r,SDL_FRect bounds,bool hover)
+{
+    Shell *s=SDL_GetPointerProperty(SDL_GetRendererProperties(r),SHELL_PROPERTY,NULL);
+    float width,height;
+    if(!s || !SDL_GetTextureSize(s->exit_button,&width,&height))return false;
+    width/=2;
+    SDL_FRect src={hover?width:0,0,width,height};
+    return SDL_RenderTexture(r,s->exit_button,&src,&bounds);
 }
 
 bool sv_login_shell_render(SDL_Renderer *r,const SvEndpoint *endpoint,const SvEndpointView *input)

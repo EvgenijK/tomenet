@@ -5,6 +5,14 @@
 #include <string.h>
 
 enum { HIDDEN = 1, DUMMY = 4 };
+const char *sv_skills_local_ability_name(int id)
+{
+    switch(id){
+    case SV_ABILITY_OPEN_MIND:return "Open / close mind";
+    case SV_ABILITY_CLOAK:return "Toggle cloak";
+    default:return NULL;
+    }
+}
 static bool entry(const SvSkill *s) { return s && s->metadata_available; }
 typedef struct {
     const SvSkill *skill[SV_SKILL_COUNT];
@@ -139,6 +147,8 @@ void sv_skills_input_sync(SvSkillsInput *input,const SvSkills *skills,bool hide_
             }
             if(!duplicate)input->view.ability_ids[input->view.ability_count++]=id;
         }
+        input->view.ability_ids[input->view.ability_count++]=SV_ABILITY_OPEN_MIND;
+        input->view.ability_ids[input->view.ability_count++]=SV_ABILITY_CLOAK;
     }
     input->projection_revision=revision;input->projection_valid=true;
     reconcile_choice(input,skills);
@@ -201,6 +211,11 @@ static bool contains(const char *text,const char *pattern)
     }
     return !*pattern;
 }
+static bool same_name(const char *a,const char *b)
+{
+    while(*a&&*b&&tolower((unsigned char)*a)==tolower((unsigned char)*b)){++a;++b;}
+    return !*a&&!*b;
+}
 static void invalid(SvSkillsInput *input,bool macro)
 {
     snprintf(input->view.hint,sizeof(input->view.hint),"No matching ability.");
@@ -217,12 +232,17 @@ SvResult sv_skills_input_pick(SvSkillsInput *input,const SvSkills *skills,int id
         for(int i=0;i<input->view.row_count;++i)if(input->view.rows[i].id==id)found=true;
     } else for(int i=0;i<input->view.ability_count;++i)if(input->view.ability_ids[i]==id)found=true;
     const SvSkill *s=sv_skills_get(skills,id);
-    if(!found||!entry(s))return SV_STALE;
+    bool local=input->view.surface==SV_SKILLS_ABILITIES&&sv_skills_local_ability_name(id);
+    if(!found||(!local&&!entry(s)))return SV_STALE;
     input->manual_scroll=false;input->view.selected=id;scroll(input);
     if(choose&&input->view.surface==SV_SKILLS_ABILITIES) {
-        input->chosen=true;input->chosen_id=input->view.chosen_id=id;choice(input,s,id);
+        input->chosen=true;input->chosen_id=input->view.chosen_id=id;
+        if(local)input->view.choice=(SvSkillChoice){.kind=SV_SKILL_CHOICE_LOCAL,
+            .generation=input->view.generation,.sequence=input->view.choice.sequence+1,.id=id};
+        else choice(input,s,id);
         input->view.prompt=SV_SKILLS_PROMPT_NONE;
-        snprintf(input->view.hint,sizeof(input->view.hint),"This ability is not available yet.");
+        if(local)input->view.hint[0]=0;
+        else snprintf(input->view.hint,sizeof(input->view.hint),"This ability is not available yet.");
     }
     ++input->view.revision;return SV_OK;
 }
@@ -262,6 +282,10 @@ static SvResult accept_editor(SvSkillsInput *input,const SvSkills *skills)
                 return SV_OK;
             }
         }
+        for(int id=SV_ABILITY_OPEN_MIND;id<=SV_ABILITY_CLOAK;++id)
+            if(same_name(input->editor.bytes,sv_skills_local_ability_name(id))||
+               same_name(input->editor.bytes,id==SV_ABILITY_OPEN_MIND?"Open mind":"Cloak"))
+                return sv_skills_input_pick(input,skills,id,true);
         invalid(input,input->macro_prompt);
     }
     return SV_OK;

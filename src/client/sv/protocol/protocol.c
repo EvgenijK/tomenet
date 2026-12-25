@@ -423,6 +423,15 @@ static SvResult send_target_direction(SvProtocol *p,unsigned char type,int direc
 }
 SvResult sv_protocol_send_target(SvProtocol *p,int direction,bool friendly)
 { return send_target_direction(p,friendly?PKT_TARGET_FRIENDLY:PKT_TARGET,direction,true); }
+SvResult sv_protocol_send_target_path(SvProtocol *p,const unsigned char *directions,size_t count)
+{
+    if(!p||!directions||!count||count>=SV_MAP_COLUMNS)return SV_INVALID;
+    for(size_t i=0;i<count;++i)
+        if(directions[i]<129||directions[i]>137||directions[i]==133)return SV_INVALID;
+    if(sv_protocol_output_capacity(p)<count*3u)return SV_BACKPRESSURE;
+    for(size_t i=0;i<count;++i)(void)send_target_direction(p,PKT_TARGET,directions[i],true);
+    return SV_OK;
+}
 static bool look_wide(const SvProtocol *p)
 {
     const int boundary[6]={4,4,9,3,0,0};
@@ -948,6 +957,31 @@ SvResult sv_protocol_raw_key(SvProtocol *p, unsigned char key)
     if (sv_protocol_output_capacity(p) < 2) return SV_BACKPRESSURE;
     const unsigned char packet[2] = {PKT_RAW_KEY, key};
     queue_bytes(p, packet, sizeof(packet));
+    return SV_OK;
+}
+SvResult sv_protocol_send_combat(SvProtocol *p, SvCombatAction action, int direction, int slot)
+{
+    static const unsigned char types[] = {
+        [SV_COMBAT_FIRE]=PKT_FIRE, [SV_COMBAT_THROW]=PKT_THROW,
+        [SV_COMBAT_STEAL]=PKT_STEAL, [SV_COMBAT_SPIKE]=PKT_SPIKE,
+        [SV_COMBAT_SIP]=PKT_SIP, [SV_COMBAT_TELEKINESIS]=PKT_TELEKINESIS,
+        [SV_COMBAT_CLOAK]=PKT_CLOAK
+    };
+    if (!p || action==SV_COMBAT_NONE || (unsigned)action>=sizeof(types)) return SV_INVALID;
+    unsigned char packet[4]={types[action]};
+    size_t size=1;
+    if (action>=SV_COMBAT_FIRE && action<=SV_COMBAT_SPIKE) {
+        if (direction<1 || direction>11) return SV_INVALID;
+        packet[size++]=(unsigned char)direction;
+    }
+    if (action==SV_COMBAT_THROW) {
+        if (slot<INT16_MIN || slot>INT16_MAX) return SV_INVALID;
+        uint16_t item=(uint16_t)slot;
+        packet[size++]=(unsigned char)(item>>8);
+        packet[size++]=(unsigned char)item;
+    }
+    if (sv_protocol_output_capacity(p)<size) return SV_BACKPRESSURE;
+    queue_bytes(p,packet,size);
     return SV_OK;
 }
 SvResult sv_protocol_send_item_action(SvProtocol *p, SvItemPacket action, int slot,

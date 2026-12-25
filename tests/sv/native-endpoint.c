@@ -94,6 +94,9 @@ int main(void)
     event = key_event(SDLK_ESCAPE,0);
     assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
     assert(endpoint.phase == SV_ENDPOINT_LIST && !endpoint.host[0] && !endpoint.port);
+    /* A second Escape on the server list must leave the client open. */
+    assert(sv_endpoint_event(&input,&endpoint,&event,NULL,NULL));
+    assert(endpoint.phase == SV_ENDPOINT_LIST);
     sv_endpoint_begin(&endpoint,18348);
     sv_endpoint_manual(&endpoint);
     sv_endpoint_input_begin(&input,config);
