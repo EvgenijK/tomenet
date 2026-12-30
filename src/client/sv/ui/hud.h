@@ -101,7 +101,6 @@ typedef struct {
     uint64_t level_hover_started;
     SvSidebarLayout sidebar;
     SvHudRequestLayout request;
-    SDL_FRect store;
     SvDocumentViewport document;
 } SvHudPresentation;
 SvHudPreferences sv_hud_preferences(const SvSettingsConfig *, const SvSettingsOptions *);

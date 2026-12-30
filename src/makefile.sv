@@ -63,6 +63,7 @@ SV_CLIENT_OBJECTS += input/item-inscription.o
 SV_CLIENT_OBJECTS += input/item-selector.o input/item-paste.o ui/item-lists.o
 SV_CLIENT_OBJECTS += input/item-action.o input/item-use.o
 SV_CLIENT_OBJECTS += session/document.o input/document.o ui/document.o
+SV_CLIENT_OBJECTS += store/store.o ui/store.o
 SV_CLIENT_OBJECTS += session/skills.o protocol/skills-update.o input/skills.o ui/skills.o
 SV_CLIENT_OBJECTS += session/spells.o protocol/spells-update.o input/spells.o ui/spells.o
 SV_CLIENT_OBJECTS += settings/form-macros.o

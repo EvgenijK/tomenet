@@ -1,7 +1,7 @@
 /* Included by the existing map-ingress core. Wire fixtures are independent of
  * the decoder and traverse the actual SvProtocol path after integration. */
 #include "protocol/temporary-collections.h"
-typedef struct { unsigned char data[1024];size_t size; } TcPacket;
+typedef struct { unsigned char data[1024];size_t size;unsigned layout; } TcPacket;
 static void tc_byte(TcPacket *p,unsigned value)
 { assert(p->size<sizeof(p->data));p->data[p->size++]=(unsigned char)value; }
 static void tc_word(TcPacket *p,uint32_t value,unsigned count)
@@ -10,24 +10,40 @@ static void tc_zeros(TcPacket *p,unsigned count)
 { while(count--)tc_byte(p,0); }
 static void tc_string(TcPacket *p,const char *value)
 { do {tc_byte(p,(unsigned char)*value);}while(*value++); }
+static TcPacket tc_action(unsigned slot,unsigned bact,unsigned action,unsigned key,unsigned flags)
+{
+    TcPacket p={0};tc_byte(&p,158);tc_byte(&p,slot);tc_word(&p,bact,2);tc_word(&p,action,2);
+    tc_string(&p,"Action");tc_byte(&p,3);tc_byte(&p,key);tc_word(&p,0,4);tc_word(&p,flags,4);
+    return p;
+}
 static TcPacket tc_fixture(unsigned type,unsigned layout)
 {
-    TcPacket p={0};tc_byte(&p,type);
+    TcPacket p={.layout=layout};tc_byte(&p,type);
     switch(type) {
     case 50:case 108:break;
     case 51:case 181:
-        tc_zeros(&p,10);tc_string(&p,"Book");tc_zeros(&p,layout==0?6:4);
-        if(type==181)tc_zeros(&p,layout<2?18:9);
+        tc_byte(&p,0);tc_byte(&p,3);tc_word(&p,10,2);tc_word(&p,2,2);tc_word(&p,12,4);
+        tc_string(&p,"Book");tc_byte(&p,111);tc_byte(&p,1);
+        tc_word(&p,0x1fffe,layout==0?4:2);
+        if(type==181) {
+            tc_zeros(&p,layout<2?16:8);
+            tc_word(&p,0xfff9,layout<2?2:1);
+        }
         else if(layout<2)tc_string(&p,"powers");
         break;
     case 52:
         tc_word(&p,1,2);tc_string(&p,"Store");tc_string(&p,"Owner");
-        tc_zeros(&p,layout<2?9:layout==2?8:6);break;
+        tc_zeros(&p,6);
+        if(layout<3){tc_byte(&p,9);tc_byte(&p,'+');}
+        if(layout<2)tc_byte(&p,40);
+        break;
     case 62:tc_word(&p,1234,4);break;
     case 64:tc_zeros(&p,layout<2?9:5);tc_string(&p,"Line");break;
     case 157:if(layout<2)tc_string(&p,"-death");break;
     case 158:
-        tc_zeros(&p,5);tc_string(&p,"Action");tc_zeros(&p,layout==0?10:layout==1?6:5);break;
+        tc_zeros(&p,5);tc_string(&p,"Action");tc_zeros(&p,2);
+        tc_word(&p,0xfffffffeu,layout==0?4:2);
+        tc_word(&p,0x80001122u,layout==0?4:layout==1?2:1);break;
     case 189:tc_zeros(&p,3);tc_string(&p,"Text");break;
     case 190:tc_zeros(&p,4);break;
     case 191:tc_zeros(&p,2);break;
@@ -59,6 +75,23 @@ static void tc_splits(TcPacket frame,const int version[6],unsigned graphics,unsi
         assert(sv_protocol_receive(p,frame.data+split,frame.size-split)==SV_OK);
         const unsigned char end=11;assert(sv_protocol_receive(p,&end,1)==SV_OK);
         assert(sv_protocol_next(p,&change)==SV_OK && sv_protocol_pending(p)==1);
+        const SvTemporaryUpdate *u=&change.temporary;
+        bool modern=frame.layout==0,early=frame.layout>=2;
+        switch(frame.data[0]) {
+        case 51:case 181:
+            assert(u->kind==SV_TEMP_STORE_ITEM && u->store_item.pval==(modern?131070:-2));
+            if(frame.data[0]==181)assert(u->store_item.xtra[8]==(early?249:-7));
+            else assert(!strcmp(u->store_item.powers,early?"":"powers"));
+            break;
+        case 52:
+            assert(u->kind==SV_TEMP_STORE_OPEN && u->store_info.symbol==(frame.layout==3?'?':'+') &&
+                u->store_info.attr==(frame.layout==3?2:9) && u->store_info.price_mul==(early?0:40));
+            break;
+        case 158:
+            assert(u->kind==SV_TEMP_STORE_ACTION && u->store_action.cost==(modern?-2:65534) &&
+                u->store_action.flags==(modern?0x80001122u:early?0x22u:0x1122u));
+            break;
+        }
         assert(sv_protocol_next(p,&change)==SV_OK && sv_protocol_pending(p)==0);
         sv_protocol_destroy(p);
     }
@@ -116,4 +149,11 @@ static void sv_test_temporary_collections(void)
     tc_splits(tc_fixture(157,2),early,0,1);
     tc_splits(tc_fixture(158,2),early,0,1);
     tc_playerlist_stream();
+    SvProtocol *p=sv_protocol_create(previous);assert(p);
+    SvStoreCommand purchase={.kind=SV_STORE_PURCHASE,.item=119,.amount=257};
+    assert(sv_protocol_send_store(p,&purchase)==SV_OK);
+    unsigned char bytes[16];
+    assert(sv_protocol_output(p,bytes,sizeof(bytes)).size==5 &&
+        !memcmp(bytes,(unsigned char[]){107,0,119,1,1},5));
+    sv_protocol_destroy(p);
 }

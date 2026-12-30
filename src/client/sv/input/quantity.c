@@ -15,7 +15,7 @@ static int64_t factor(unsigned char c)
     if (c == 'g' || c == 'G') return 1000000000;
     return 1;
 }
-static int32_t parse(const SvQuantity *q)
+int32_t sv_quantity_preview(const SvQuantity *q)
 {
     const unsigned char *p = (const unsigned char *)q->field.bytes;
     int64_t amount = 0;
@@ -56,7 +56,7 @@ static int32_t parse(const SvQuantity *q)
 }
 static void finish(SvQuantity *q, bool cancelled)
 {
-    q->value = cancelled ? 0 : parse(q);
+    q->value = cancelled ? 0 : sv_quantity_preview(q);
     q->cancelled = cancelled;
     q->active = false;
     q->completed = true;

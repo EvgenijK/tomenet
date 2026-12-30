@@ -54,6 +54,7 @@ struct SvSession {
     SvSpells *spells;
     SvTemporaryData temporary_data;
     SvTemporarySurfaces temporary;
+    SvStore store;
     SvDocument document;
     SvTargetInfo target;
 };
@@ -464,6 +465,111 @@ SvResult sv_session_set_skill_development(SvSession *s, int id, bool dev)
 SvResult sv_session_assign_newest(SvSession *s, int slot)
 { return s ? sv_items_assign_newest(s->items, slot) : SV_INVALID; }
 
+const SvStore *sv_session_store(const SvSession *s)
+{ return s ? &s->store : NULL; }
+
+/* Preserve monotonic identities when dropping a whole visit (including
+ * uncommitted rows). A delayed packet must never complete an old choice. */
+static void reset_store(SvStore *store)
+{
+    uint64_t visit=store->sequence, kick=store->kick_sequence;
+    uint64_t offer=store->offer_sequence, revision=store->revision;
+    memset(store,0,sizeof(*store));
+    store->sequence=visit;
+    store->kick_sequence=kick;
+    store->offer_sequence=offer;
+    store->revision=revision;
+}
+
+/* Full refreshes repeat every row. Do not cancel an in-progress selection
+ * unless the selected data changed, irrespective of struct padding. */
+static bool same_store_item(const SvStoreItem *a,const SvStoreItem *b)
+{
+    return a->present==b->present && a->attr==b->attr && a->tval==b->tval &&
+        a->sval==b->sval && a->weight==b->weight && a->number==b->number &&
+        a->price==b->price && a->pval==b->pval &&
+        !memcmp(a->xtra,b->xtra,sizeof(a->xtra)) &&
+        !strcmp(a->name,b->name) && !strcmp(a->powers,b->powers);
+}
+static bool same_store_action(const SvStoreAction *a,const SvStoreAction *b)
+{
+    return a->bact==b->bact && a->action==b->action && a->attr==b->attr &&
+        a->letter==b->letter && a->cost==b->cost && a->flags==b->flags &&
+        !strcmp(a->name,b->name);
+}
+
+static SvResult apply_store(SvStore *store,const SvTemporaryUpdate *u)
+{
+    if(store->revision==UINT64_MAX)return SV_EVENT_OVERFLOW;
+    switch(u->kind) {
+    case SV_TEMP_STORE_ITEM: {
+        if((unsigned)u->value>=SV_STORE_MAX)return SV_OK;
+        if(!memchr(u->store_item.name,0,sizeof(u->store_item.name)) ||
+           !memchr(u->store_item.powers,0,sizeof(u->store_item.powers)))return SV_INVALID;
+        /* Traditional houses send INFO first, then even a placeholder
+         * for slot zero when empty. Don't resurrect it on the next grow. */
+        if(store->open && (store->store_num==STORE_HOME || store->store_num==STORE_HOME_DUN)
+           && u->value>=store->stock_num)return SV_OK;
+        SvStoreItem *item=&store->stock[u->value];
+        if(same_store_item(item,&u->store_item))return SV_OK;
+        *item=u->store_item;
+        item->revision=++store->revision;
+        break;
+    }
+    case SV_TEMP_STORE_ACTION: {
+        if((unsigned)u->value>=SV_STORE_ACTIONS)return SV_OK;
+        SvStoreAction *action=&store->actions[u->value];
+        SvStoreAction next=u->store_action.action?u->store_action:(SvStoreAction){0};
+        if(!memchr(next.name,0,sizeof(next.name)))return SV_INVALID;
+        if(same_store_action(action,&next))return SV_OK;
+        *action=next;
+        action->revision=++store->revision;
+        break;
+    }
+    case SV_TEMP_STORE_OPEN: {
+        if(u->store_info.stock_num>SV_STORE_MAX)return SV_DECODE_ERROR;
+        if(!memchr(u->store_info.name,0,sizeof(u->store_info.name)) ||
+           !memchr(u->store_info.owner,0,sizeof(u->store_info.owner)))return SV_INVALID;
+        bool special=u->store_info.stock_num<0;
+        if(!store->open || store->store_num!=u->store_info.store_num || store->special!=special) {
+            if(store->sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
+            if(store->open)reset_store(store);
+            ++store->sequence;
+        }
+        store->open=true;
+        store->special=special;
+        store->store_num=u->store_info.store_num;
+        store->stock_num=special?0:u->store_info.stock_num;
+        store->max_cost=u->store_info.max_cost;
+        store->attr=u->store_info.attr;
+        store->symbol=u->store_info.symbol;
+        store->price_mul=u->store_info.price_mul;
+        memcpy(store->name,u->store_info.name,sizeof(store->name));
+        memcpy(store->owner,u->store_info.owner,sizeof(store->owner));
+        /* Ordinary stores send the new rows before announcing their count. */
+        memset(store->stock+store->stock_num,0,
+            (SV_STORE_MAX-store->stock_num)*sizeof(store->stock[0]));
+        ++store->revision;
+        break;
+    }
+    case SV_TEMP_STORE_CLOSE:
+        if(store->open && !store->special)store->kick_sequence=store->sequence;
+        reset_store(store);
+        ++store->revision;
+        break;
+    case SV_TEMP_SELL:
+        if(!store->open || store->special)return SV_OK;
+        if(store->offer_sequence==UINT64_MAX)return SV_EVENT_OVERFLOW;
+        store->offer=u->value;
+        store->sell_pending=true;
+        ++store->offer_sequence;
+        ++store->revision;
+        break;
+    default:return SV_INVALID;
+    }
+    return SV_OK;
+}
+
 SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
 {
     SvStatus status = sv_session_status(s);
@@ -698,23 +804,10 @@ SvSessionChange sv_session_apply(SvSession *s, const SvChange *change)
                 ++s->temporary_data.macro_failure_sequence;
             break;
         }
-        case SV_TEMP_STORE_OPEN:
-            if(!s->temporary.store_open) {
-                if(s->temporary.store_sequence==UINT64_MAX){applied.result=SV_EVENT_OVERFLOW;break;}
-                ++s->temporary.store_sequence;
-            }
-            s->temporary.store_open=true;
-            memcpy(s->temporary.store_text,change->temporary.text,sizeof(s->temporary.store_text));
-            s->temporary.store_text[sizeof(s->temporary.store_text)-1]=0;
+        case SV_TEMP_STORE_OPEN:case SV_TEMP_STORE_CLOSE:case SV_TEMP_SELL:
+        case SV_TEMP_STORE_ITEM:case SV_TEMP_STORE_ACTION:
+            applied.result=apply_store(&s->store,&change->temporary);
             break;
-        case SV_TEMP_STORE_CLOSE:
-            s->temporary.store_open=s->temporary.sell_pending=false;s->temporary.store_text[0]=0;break;
-        case SV_TEMP_SELL:
-            if(!s->temporary.store_open) {
-                if(s->temporary.store_sequence==UINT64_MAX){applied.result=SV_EVENT_OVERFLOW;break;}
-                ++s->temporary.store_sequence;s->temporary.store_open=true;
-            }
-            s->temporary.sell_pending=true;break;
         case SV_TEMP_DOCUMENT_OPEN:
             if(s->temporary.document_sequence==UINT64_MAX){applied.result=SV_EVENT_OVERFLOW;break;}
             ++s->temporary.document_sequence;
@@ -827,7 +920,16 @@ SvResult sv_session_consume_request_abort(SvSession *s, uint64_t sequence)
     return SV_OK;
 }
 SvTemporarySurfaces sv_session_temporary(const SvSession *s)
-{ return s?s->temporary:(SvTemporarySurfaces){0}; }
+{
+    if(!s)return (SvTemporarySurfaces){0};
+    SvTemporarySurfaces surfaces=s->temporary;
+    surfaces.store_open=s->store.open;
+    surfaces.store_sequence=s->store.sequence;
+    surfaces.sell_pending=s->store.sell_pending;
+    if(s->store.open)snprintf(surfaces.store_text,sizeof(surfaces.store_text),
+        "%s / %s",s->store.name,s->store.owner);
+    return surfaces;
+}
 SvResult sv_session_close_temporary(SvSession *s,uint64_t sequence,bool document)
 {
     if(!s)return SV_CLOSED;
@@ -836,13 +938,19 @@ SvResult sv_session_close_temporary(SvSession *s,uint64_t sequence,bool document
         s->temporary.document_open=false;
         s->document=(SvDocument){0};
     } else {
-        if(!s->temporary.store_open||s->temporary.store_sequence!=sequence)return SV_STALE;
-        s->temporary.store_open=s->temporary.sell_pending=false;s->temporary.store_text[0]=0;
+        if(!s->store.open||s->store.sequence!=sequence)return SV_STALE;
+        if(s->store.revision==UINT64_MAX)return SV_EVENT_OVERFLOW;
+        reset_store(&s->store);
+        ++s->store.revision;
     }
     return SV_OK;
 }
 SvResult sv_session_decline_sell(SvSession *s,uint64_t sequence)
 {
-    if(!s||!s->temporary.store_open||!s->temporary.sell_pending||s->temporary.store_sequence!=sequence)return SV_STALE;
-    s->temporary.sell_pending=false;return SV_OK;
+    if(!s||!s->store.open||!s->store.sell_pending||s->store.sequence!=sequence)return SV_STALE;
+    if(s->store.revision==UINT64_MAX)return SV_EVENT_OVERFLOW;
+    s->store.sell_pending=false;
+    s->store.offer=0;
+    ++s->store.revision;
+    return SV_OK;
 }

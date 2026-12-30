@@ -959,6 +959,61 @@ SvResult sv_protocol_raw_key(SvProtocol *p, unsigned char key)
     queue_bytes(p, packet, sizeof(packet));
     return SV_OK;
 }
+static void store_put16(unsigned char *out,uint16_t value)
+{
+    out[0]=(unsigned char)(value>>8);
+    out[1]=(unsigned char)value;
+}
+static void store_put32(unsigned char *out,uint32_t value)
+{
+    store_put16(out,(uint16_t)(value>>16));
+    store_put16(out+2,(uint16_t)value);
+}
+SvResult sv_protocol_send_store(SvProtocol *p,const SvStoreCommand *cmd)
+{
+    if(!p || !cmd)return SV_INVALID;
+    unsigned char packet[13];
+    size_t size=1;
+    switch(cmd->kind) {
+    case SV_STORE_PURCHASE:
+    case SV_STORE_SELL:
+        if(cmd->item<0 || (cmd->kind==SV_STORE_PURCHASE && cmd->item>=SV_STORE_MAX)
+           || cmd->amount<0)return SV_INVALID;
+        packet[0]=cmd->kind==SV_STORE_PURCHASE?PKT_PURCHASE:PKT_SELL;
+        store_put16(packet+1,cmd->item);
+        if(identity_compare(p->report_version,(int[]){4,9,3,0,0,3})>=0) {
+            store_put32(packet+3,cmd->amount);
+            size=7;
+        } else {
+            if(cmd->amount>INT16_MAX)return SV_INVALID;
+            store_put16(packet+3,(uint16_t)cmd->amount);
+            size=5;
+        }
+        break;
+    case SV_STORE_EXAMINE:
+        if(cmd->item<0 || cmd->item>=SV_STORE_MAX)return SV_INVALID;
+        packet[0]=PKT_STORE_EXAMINE;
+        store_put16(packet+1,cmd->item);
+        size=3;
+        break;
+    case SV_STORE_CONFIRM:packet[0]=PKT_STORE_CONFIRM;break;
+    case SV_STORE_LEAVE:packet[0]=PKT_STORE_LEAVE;break;
+    case SV_STORE_CMD:
+        if(!cmd->action || cmd->amount<INT16_MIN || cmd->amount>INT16_MAX)return SV_INVALID;
+        packet[0]=PKT_STORE_CMD;
+        store_put16(packet+1,cmd->action);
+        store_put16(packet+3,cmd->item);
+        store_put16(packet+5,cmd->item2);
+        store_put16(packet+7,(uint16_t)cmd->amount);
+        store_put32(packet+9,cmd->gold);
+        size=13;
+        break;
+    default:return SV_INVALID;
+    }
+    if(sv_protocol_output_capacity(p)<size)return SV_BACKPRESSURE;
+    queue_bytes(p,packet,size);
+    return SV_OK;
+}
 SvResult sv_protocol_send_combat(SvProtocol *p, SvCombatAction action, int direction, int slot)
 {
     static const unsigned char types[] = {

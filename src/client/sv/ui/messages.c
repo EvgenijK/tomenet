@@ -497,12 +497,13 @@ bool sv_messages_ui_draw(SvMessagesUi *u,SvApp *app,SDL_Renderer *r,SvFont *font
     u->layout.topline=(SDL_FRect){0};
     const char *direction_prompt=sv_hud_direction_topline(v.direction);
     bool prompt=v.paused||v.target_interaction.active||direction_prompt;
-    if((!u->recall.open||prompt)&&(!v.map_interaction.overview||v.paused)&&(!suspended(v)||prompt)){
+    bool composing=sv_messages_ui_composing(&v);
+    if(composing||((!u->recall.open||prompt)&&(!v.map_interaction.overview||v.paused)&&(!suspended(v)||prompt))){
         u->layout.topline=bar;
         const SvMessageToplineUi *ui=&u->ui->topline;
         if(!SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND)||!sv_ui_fill(r,bar,ui->background)||
            !sv_ui_fill(r,(SDL_FRect){bar.x,bar.y+bar.h-scale,bar.w,scale},ui->border))return false;
-        if(v.message_input.active&&!suspended(v)) {
+        if(composing) {
             if(!draw_message_input(u,bar,&v.message_input))return false;
         }else if(v.message_topline_visible||prompt||v.map_interaction.locate){
             const char *source=(const char*)v.message_topline.bytes;

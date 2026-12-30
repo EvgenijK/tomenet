@@ -15,6 +15,7 @@
 #include "input/item-paste.h"
 #include "input/skills.h"
 #include "input/spells.h"
+#include "store/store.h"
 #include "protocol/protocol.h"
 #include "protocol/visuals.h"
 #include "ui/flush-policy.h"
@@ -35,7 +36,7 @@ typedef struct {
     char text[SV_TEXT_CAPACITY + 1];
     size_t length, cursor;
 } SvMessageInputView;
-typedef struct {
+typedef struct SvAppView {
     uint64_t generation;
     uint64_t revision; /* Coherent presentation revision, including local outcomes. */
     SvStatus status;
@@ -70,6 +71,12 @@ typedef struct {
     SvSkillsView skills;
     const SvSpellView *spells; /* Borrowed until the next owner-thread update. */
     SvTemporarySurfaces temporary;
+    const SvStore *store;
+    const SvStoreInput *store_input;
+    uint64_t store_list_sequence, store_revision;
+    unsigned char store_list_key;
+    bool store_chat, store_book;
+    SvStoreStage store_stage; /* Snapshot for pending native gestures. */
     const SvDocument *document; /* Borrowed until the next owner-thread update. */
     SvDocumentInputView document_input;
     SvMapInteractionView map_interaction;
@@ -85,6 +92,13 @@ typedef struct {
     int quantity_active, quantity_completed;
     SvResult reason;
 } SvAppView;
+SvResult sv_app_store_edit(SvApp *,uint64_t generation,uint64_t revision,SvEditKey key);
+SvResult sv_app_store_key(SvApp *,uint64_t generation,uint64_t revision,int key);
+SvResult sv_app_store_choose(SvApp *,uint64_t generation,uint64_t revision,int index);
+SvResult sv_app_store_action(SvApp *,uint64_t generation,uint64_t revision,int slot);
+SvResult sv_app_store_sell_at(SvApp *,uint64_t generation,uint64_t revision,int item,uint64_t item_revision);
+SvResult sv_app_store_sell(SvApp *,uint64_t generation,int bag);
+bool sv_app_store_allows_item(const SvApp *,SvItemAction);
 /* Required control effects are delivered in packet order, before decoding the
  * next packet. submit must draw and present the supplied coherent view without
  * re-entering app. resume notifies the caller to schedule its deferred incoming

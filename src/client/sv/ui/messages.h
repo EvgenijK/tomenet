@@ -19,6 +19,12 @@ void sv_messages_ui_destroy(SvMessagesUi *);
 void sv_messages_ui_reset(SvMessagesUi *);
 bool sv_messages_ui_draw(SvMessagesUi *,SvApp *,SDL_Renderer *,SvFont *,SvAppView,
                          SDL_FRect panel,SDL_FRect topline,float scale,bool obscured,const SvHudChromeUi *);
+/* The map composer keeps its position while a primary surface is suspended. */
+static inline bool sv_messages_ui_composing(const SvAppView *v)
+{
+    return v->message_input.active && !v->paused && !v->request.pending &&
+        !v->temporary.document_open && (!v->temporary.store_open || v->store_chat);
+}
 /* SvRecall.open/query are explicit native input owners. This recipient runs
  * before overview/HUD/gameplay routing when Character is closed, consumes all history/query gestures,
  * and suspends for server request/pause while retaining the live parent. */

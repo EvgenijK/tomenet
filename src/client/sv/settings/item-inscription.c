@@ -4,8 +4,9 @@
 #include <regex.h>
 #include <string.h>
 
-static bool matching_rule(const char *pattern, const char *name)
+bool sv_item_inscription_matches(const char *pattern, const char *name)
 {
+    if (!pattern || !name || strlen(pattern) >= SV_INS_MATCH) return false;
 #ifdef REGEX_SEARCH
     if (*pattern == '$') {
         regex_t expression;
@@ -63,7 +64,7 @@ static const char *inscription(const SvStartupIns *ins, const SvItem *item,
         if (!rule->match[0] || rule->disabled || (rule->bags_only && !in_bag)) continue;
         if (!rule->tag[0] && (rule->ignore || rule->autopickup || rule->autodestroy)) continue;
         if (!replace && (!rule->force || !strcmp(rule->tag, tag))) continue;
-        if (!strcmp(rule->match, "#") || !matching_rule(rule->match, item->name)) continue;
+        if (!strcmp(rule->match, "#") || !sv_item_inscription_matches(rule->match, item->name)) continue;
         return DISCARDABLE_INSCR_FLOOR(rule->tag) ? NULL : rule->tag;
     }
     return NULL;

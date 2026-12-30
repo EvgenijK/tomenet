@@ -17,5 +17,7 @@ void sv_quantity_reset(SvQuantity *quantity);
 SvTextResult sv_quantity_text(SvQuantity *quantity, const char *utf8);
 void sv_quantity_edit(SvQuantity *quantity, SvEditKey key);
 void sv_quantity_key(SvQuantity *quantity, unsigned char key);
+/* Parsed amount if the active editor were accepted now. */
+int32_t sv_quantity_preview(const SvQuantity *);
 bool sv_quantity_take(SvQuantity *quantity, int32_t *value);
 #endif

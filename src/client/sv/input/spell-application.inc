@@ -180,6 +180,7 @@ static SvResult start_item_spell(SvApp *app,int skill_id,int slot,bool trap,bool
 static void spell_finish_owner(SvApp *app)
 {
     SvSpellsInput *input=&app->spells_input;
+    app->view.store_book=false;
     if(app->server_spell_sequence) {
         (void)sv_session_complete_spell_request(app->session,app->server_spell_sequence);
         app->server_spell_sequence=0;
@@ -298,7 +299,7 @@ static SvResult spells_access(SvApp *app,uint64_t generation)
 {
     SvResult result=accepts(app,generation);if(result!=SV_OK)return result;
     if(app->view.paused||app->view.request.pending||app->view.temporary.document_open||
-       app->view.temporary.sell_pending)return SV_BUSY;
+       (app->view.temporary.sell_pending&&!app->view.store_book))return SV_BUSY;
     return app->spells_input.view.stage==SV_SPELL_CLOSED?SV_STALE:SV_OK;
 }
 SvResult sv_app_spells_key(SvApp *app,uint64_t generation,unsigned char key)

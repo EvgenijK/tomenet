@@ -1,6 +1,7 @@
 #define CLIENT_SIDE
 #include "../../../common/defines.h"
 #include "ui/item-lists.h"
+#include "ui/store-menu.h"
 #include "input/menu-key.h"
 #include "session/items.h"
 #include "session/map-effects.h"
@@ -176,6 +177,7 @@ bool sv_item_list_name(SvApp *app, SDL_Renderer *renderer, SvFont *font, const S
 void sv_item_lists_open(SvItemLists *items, SvItemListKind kind)
 {
     items->page = (SvItemListPage){.kind = kind, .focus = -1, .top_slot = -1};
+    items->store_focus = items->store_visit && kind != SV_ITEM_LIST_CLOSED;
     items->layout_valid = false;
     items->scroll_pending = false;
     items->menu.open = false;
@@ -188,6 +190,7 @@ static void close_page(SvItemLists *items)
         return;
     }
     items->page = items->parent;
+    items->store_focus = items->store_visit && items->page.kind != SV_ITEM_LIST_CLOSED;
     items->parent = (SvItemListPage){0};
     items->bag = -1;
     items->layout_valid = false;
@@ -209,6 +212,20 @@ void sv_item_lists_sync(SvItemLists *items, SvApp *app, SvAppView view)
         bool weights = items->show_weights, newest = items->show_newest;
         *items = (SvItemLists){.generation = view.generation, .show_weights = weights,
             .show_newest = newest, .bag = -1};
+    }
+    uint64_t visit=view.temporary.store_open?view.temporary.store_sequence:0;
+    if (items->store_visit!=visit) {
+        sv_item_lists_open(items,SV_ITEM_LIST_CLOSED);
+        items->parent=(SvItemListPage){0};
+        items->store_visit=visit;
+        items->bag=-1;
+    }
+    if (!view.temporary.store_open) items->store_list_sequence=view.store_list_sequence;
+    if (view.temporary.store_open && items->store_list_sequence!=view.store_list_sequence) {
+        items->store_list_sequence=view.store_list_sequence;
+        items->parent=(SvItemListPage){0};
+        sv_item_lists_open(items,view.store_list_key=='i'?SV_ITEM_LIST_INVENTORY:
+            view.store_list_key=='e'?SV_ITEM_LIST_EQUIPMENT:SV_ITEM_LIST_BROWSE);
     }
     if (items->page.kind == SV_ITEM_LIST_BAG &&
         items->bag_generation != sv_items_bag_generation(sv_app_items(app), items->bag)) close_page(items);
@@ -257,7 +274,7 @@ unsigned long sv_item_list_bag_info(const SvItems *items, int bag, unsigned capa
     return total;
 }
 
-static unsigned list_slots(SvItemLists *lists, const SvItems *items, int available[SV_ITEM_TOTAL])
+unsigned sv_item_list_slots(SvItemLists *lists, const SvItems *items, int available[SV_ITEM_TOTAL])
 {
     int base;
     int length = slots(lists, items, &base);
@@ -266,7 +283,7 @@ static unsigned list_slots(SvItemLists *lists, const SvItems *items, int availab
         int slot = base + i;
         const SvItem *item=sv_items_find(items,slot);
         if (lists->page.kind == SV_ITEM_LIST_BROWSE && !sv_items_bag_capacity(items, slot) &&
-            (!item||item->tval!=TV_BOOK)) continue;
+            (lists->store_visit||!item||item->tval!=TV_BOOK)) continue;
         if (lists->page.kind != SV_ITEM_LIST_EQUIPMENT && !sv_items_find(items, slot)) continue;
         available[count++] = slot;
     }
@@ -425,13 +442,14 @@ static bool draw_row(SvItemLists *lists, const SvItems *items, SvApp *app, SDL_R
         weight_box, value_size, scale, subdued) && (!newest || newest_frame(renderer, row, scale, ui->newest_border));
 }
 
-enum { MENU_ACTION, MENU_OPEN_BAG, MENU_PASTE, MENU_BROWSE_BOOK };
+enum { MENU_ACTION, MENU_OPEN_BAG, MENU_PASTE, MENU_BROWSE_BOOK, MENU_SELL };
 static const struct {
     const char *label;
     SvItemAction action;
     bool alternate;
     int kind;
 } item_choices[] = {
+    {.kind=MENU_SELL},
     {.label="Open contents", .kind=MENU_OPEN_BAG},
     {.label="Browse book", .kind=MENU_BROWSE_BOOK},
     {"Use", SV_ITEM_ACTION_USE_SELECTED, false, MENU_ACTION},
@@ -475,19 +493,67 @@ static SDL_FRect menu_row(const SvItemActionMenu *menu, int row)
         menu->bounds.w - 2*pad, menu->row_height};
 }
 
+static bool store_menu_current(const SvItemActionMenu *menu,const SvAppView *v)
+{
+    if (!v->temporary.store_open || !v->store || v->store_stage!=SV_STORE_ROOT ||
+        v->store_revision!=menu->store_revision || v->store_chat || v->store_book) return false;
+    return !menu->stock || (v->store_input && v->store_input->index==menu->slot &&
+        menu->slot>=0 && menu->slot<v->store->stock_num && v->store->stock[menu->slot].present);
+}
+
+static void stock_choices(SvItemActionMenu *menu,const SvAppView *v)
+{
+    const SvStore *st=v->store;
+    SvStoreActions a=sv_store_actions(st);
+    if (store_can_buy(v,menu->slot)) menu->choices[menu->count++]=a.buy;
+    if (a.examine>=0) {
+        menu->choices[menu->count++]=a.examine;
+        if (st->stock[menu->slot].tval==TV_BOOK && st->actions[a.examine].letter=='x' &&
+            store_key_free(st,'X')) menu->choices[menu->count++]=STOCK_INSPECT;
+    }
+    if (store_key_free(st,'c')) menu->choices[menu->count++]=STOCK_PASTE;
+    for (int i=0;i<a.count;++i) {
+        int slot=a.services[i];
+        if (st->actions[slot].flags&BACT_F_STORE_ITEM) menu->choices[menu->count++]=slot;
+    }
+    if (a.steal>=0 && (st->actions[a.steal].flags&BACT_F_STORE_ITEM))
+        menu->choices[menu->count++]=a.steal;
+}
+
+static const char *stock_choice_label(const SvAppView *v,int index,int choice)
+{
+    if (choice==STOCK_PASTE) return "Paste to chat";
+    if (choice==STOCK_INSPECT) return "Examine";
+    const SvStoreAction *a=&v->store->actions[choice];
+    if (a->bact==BACT_BUY) return store_buy_label(v);
+    if (a->bact==BACT_EXAMINE) return v->store->stock[index].tval==TV_BOOK?"Browse book":"Examine";
+    if (a->bact==BACT_STEAL) return "Steal";
+    return a->name;
+}
+
 static bool draw_action_menu(SvItemActionMenu *menu, SvApp *app, SDL_Renderer *renderer,
                              SvFont *font, int width, int height, float scale, SDL_FPoint mouse, const SvItemListUi *ui)
 {
     if (!menu->open) return true;
     const SvItems *items = sv_app_items(app);
-    const SvItem *item = menu_item(menu, items);
-    if (!item) {
-        menu->open = false;
+    SvAppView view=sv_app_view(app);
+    bool shopping=view.temporary.store_open;
+    const SvItem *item=menu->stock?NULL:menu_item(menu,items);
+    if ((!menu->stock && !item) || ((shopping || menu->stock) && !store_menu_current(menu,&view))) {
+        menu->open=false;
         return true;
     }
-    menu->count = 0;
-    for (unsigned i = 0; i < SDL_arraysize(item_choices); ++i) {
+    menu->count=0;
+    if (menu->stock) stock_choices(menu,&view);
+    else for (unsigned i = 0; i < SDL_arraysize(item_choices); ++i) {
         SvItemAction action = item_choices[i].action;
+        if (item_choices[i].kind==MENU_SELL) {
+            if (shopping && item->tval!=TV_GOLD && sv_store_actions(view.store).sell>=0)
+                menu->choices[menu->count++]=i;
+            continue;
+        }
+        if (shopping && item_choices[i].kind!=MENU_OPEN_BAG &&
+            (item_choices[i].kind!=MENU_ACTION || !sv_app_store_allows_item(app,action))) continue;
         bool available = item_choices[i].kind == MENU_OPEN_BAG ? sv_items_bag_capacity(items, menu->slot) != 0 :
             item_choices[i].kind == MENU_BROWSE_BOOK ? item->tval==TV_BOOK&&menu->slot<SV_ITEM_TOTAL :
             item_choices[i].kind == MENU_PASTE || sv_app_item_action_available(app, action, menu->slot,
@@ -496,6 +562,7 @@ static bool draw_action_menu(SvItemActionMenu *menu, SvApp *app, SDL_Renderer *r
         if (available && menu->count < (int)SDL_arraysize(menu->choices))
             menu->choices[menu->count++] = i;
     }
+    if (!menu->count) { menu->open=false; return true; }
     float edge = ui->menu_margin*scale, offset = ui->menu_offset*scale, pad = ui->menu_inset*scale;
     float row = ui->menu_row_height*scale, w = SDL_min(width - 2*edge, ui->menu_width*scale);
     menu->bounds = (SDL_FRect){0};
@@ -512,21 +579,31 @@ static bool draw_action_menu(SvItemActionMenu *menu, SvApp *app, SDL_Renderer *r
     SDL_FRect title = menu_row(menu, -1);
     title.x += 7*scale;
     title.w -= 14*scale;
-    if (!sv_ui_surface_with_rim(renderer, menu->bounds, scale, ui->frame.rims) ||
-        !sv_item_list_name(app, renderer, font, item, item->name, title, ui->name_size, scale)) return false;
+    if (!sv_ui_surface_with_rim(renderer, menu->bounds, scale, ui->frame.rims)) return false;
+    if (menu->stock) {
+        const SvStoreItem *row=&view.store->stock[menu->slot];
+        SvItem display={.attr=row->attr,.tval=row->tval};
+        if (!sv_item_list_name(app,renderer,font,&display,row->name,title,ui->name_size,scale)) return false;
+    } else if (!sv_item_list_name(app,renderer,font,item,item->name,title,ui->name_size,scale)) return false;
     for (int i = 0; i < menu->visible; ++i) {
         int choice = menu->choices[menu->first + i];
         SDL_FRect button = menu_row(menu, i);
         bool hover = hit(button, mouse.x, mouse.y);
-        bool danger = item_choices[choice].action == SV_ITEM_ACTION_DESTROY;
+        bool sell=!menu->stock && item_choices[choice].kind==MENU_SELL;
+        bool primary=sell || (menu->stock && choice==sv_store_actions(view.store).buy);
+        bool danger=menu->stock?choice==sv_store_actions(view.store).steal:
+            item_choices[choice].action==SV_ITEM_ACTION_DESTROY;
+        const char *label=menu->stock?stock_choice_label(&view,menu->slot,choice):
+            sell?store_sell_label(view.store):item_choices[choice].label;
         const SvUiStyle *style = danger ? &ui->danger_row : &ui->menu_row;
-        const SvUiPaint *paint = hover ? &style->hover :
-            menu->keyboard_selected&&menu->selected==menu->first+i?&style->keyboard_focus:&style->normal;
+        bool focused=menu->keyboard_selected && menu->selected==menu->first+i;
+        const SvUiPaint *paint = hover || (shopping && focused) ? &style->hover :
+            focused?&style->keyboard_focus:&style->normal;
         sv_cursor_interactive(renderer, button);
         if ((paint->background.a && !sv_ui_fill(renderer, button, paint->background)) ||
-            (paint->border.a && !sv_ui_outline(renderer, button, paint->border)) ||
-            !text(renderer, font, item_choices[choice].label, button.x + 7*scale, button,
-                ui->key_size, scale, paint->text)) return false;
+            ((primary || paint->border.a) && !sv_ui_outline(renderer, button, primary?ui->accent:paint->border)) ||
+            !text(renderer, font, label, button.x + 7*scale, button,
+                ui->key_size, scale, primary?ui->accent:paint->text)) return false;
     }
     return true;
 }
@@ -539,6 +616,14 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
     suspended = suspended || view.item_action_pending ||
         view.item_selector.phase != SV_ITEM_SELECT_CLOSED ||
         (view.spells && view.spells->stage != SV_SPELL_CLOSED);
+    /* A store owns the table and its hit regions. Only the item action
+     * menu floats above the two pages of the shop. */
+    if (view.temporary.store_open) {
+        int width, height;
+        if (suspended || !allow_open) lists->menu.open=false;
+        return !lists->menu.open || (SDL_GetCurrentRenderOutputSize(renderer,&width,&height) &&
+            draw_action_menu(&lists->menu,app,renderer,font,width,height,scale,pointer(renderer),ui));
+    }
     lists->row_count = 0;
     lists->close = lists->back = lists->panel = (SDL_FRect){0};
     lists->layout_valid = true;
@@ -574,7 +659,7 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
         return draw_action_menu(&lists->menu, app, renderer, font, width, height, scale, mouse, ui);
     const SvItems *items = sv_app_items(app);
     int available[SV_ITEM_TOTAL], base;
-    unsigned count = list_slots(lists, items, available);
+    unsigned count = sv_item_list_slots(lists, items, available);
     slots(lists, items, &base);
     bool bag_page = lists->page.kind == SV_ITEM_LIST_BAG;
     bool browse_page = lists->page.kind == SV_ITEM_LIST_BROWSE;
@@ -694,6 +779,11 @@ bool sv_item_lists_draw(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Rend
         "x Inspect   s Unstow   Shift + letter: paste   Esc Close";
     if (bag_item && bag_item->sval==SV_SI_SATCHEL)
         hint_text="a Activate   x Inspect   s Unstow   Shift + letter: paste";
+    if (view.temporary.store_open) {
+        hint_text=bag_page?"S Sell   x Inspect   Esc Back":browse_page?"Enter Open bag   Esc Back":
+            "Enter Actions   x Inspect   Esc Back";
+        if (view.store_input && view.store_input->notice[0]) hint_text=view.store_input->notice;
+    }
     if (view.notice[0]) hint_text=view.notice;
     if (!text(renderer, font, hint_text, hint.x, hint, ui->value_size, scale, ui->footer.text)) return false;
     if (!view.notice[0] && lists->show_weights && total && lists->page.kind != SV_ITEM_LIST_BROWSE) {
@@ -751,10 +841,10 @@ static void choose(SvItemLists *lists, SvApp *app, SvAppView view, int slot, boo
     if (!paste && sv_items_bag_capacity(state, slot)) {
         lists->page.focus = slot;
         open_bag(lists, state, slot);
-    } else if(!paste&&sv_items_find(state,slot)&&sv_items_find(state,slot)->tval==TV_BOOK&&slot<SV_ITEM_TOTAL){
+    } else if(!view.temporary.store_open&&!paste&&sv_items_find(state,slot)&&sv_items_find(state,slot)->tval==TV_BOOK&&slot<SV_ITEM_TOTAL){
         lists->page.focus=slot;
         (void)sv_app_spells_browse(app,view.generation,slot);
-    } else if (paste) {
+    } else if (paste && !view.temporary.store_open) {
         SvResult result = sv_app_item_paste(app, view.generation, slot);
         if (result != SV_BUSY && lists->page.kind != SV_ITEM_LIST_BAG) close_page(lists);
     } else lists->page.focus = slot;
@@ -767,11 +857,16 @@ static bool menu_click(SvItemLists *lists, SvApp *app, SvAppView view, float x, 
     menu->open = false;
     if (!hit(menu->bounds, x, y)) return false;
     if (!view.active || lists->generation != view.generation) return true;
-    if (!menu_item(menu, sv_app_items(app))) return true;
+    if ((menu->stock || view.temporary.store_open) && !store_menu_current(menu,&view)) return true;
+    if (!menu->stock && !menu_item(menu, sv_app_items(app))) return true;
     for (int i = 0; i < menu->visible; ++i) {
         if (!hit(menu_row(menu, i), x, y)) continue;
         int choice = menu->choices[menu->first + i];
-        if(item_choices[choice].kind==MENU_BROWSE_BOOK){
+        if (menu->stock) {
+            (void)store_stock_command(app,&view,menu->slot,choice);
+        } else if (item_choices[choice].kind==MENU_SELL) {
+            (void)sv_app_store_sell_at(app,view.generation,menu->store_revision,menu->slot,menu->revision);
+        } else if(item_choices[choice].kind==MENU_BROWSE_BOOK){
             lists->page.focus=menu->slot;
             (void)sv_app_spells_browse(app,view.generation,menu->slot);
         }else if (item_choices[choice].kind != MENU_ACTION)
@@ -802,7 +897,7 @@ bool sv_item_lists_open_action(SvItemLists *lists, SvApp *app, SvAppView view,
     uint64_t bag_generation = row.slot >= SV_ITEM_BAG_MULTIPLIER ?
         sv_items_bag_generation(items, row.slot / SV_ITEM_BAG_MULTIPLIER - 1) : 0;
     lists->menu = (SvItemActionMenu){.open=true, .slot=row.slot,
-        .revision=row.revision, .bag_generation=bag_generation, .anchor=anchor};
+        .revision=row.revision, .bag_generation=bag_generation, .store_revision=view.store_revision, .anchor=anchor};
     return true;
 }
 
@@ -839,7 +934,7 @@ static bool menu_key(SvItemLists *lists,SvApp *app,SvAppView view,const SDL_Keyb
     return false;
 }
 
-bool sv_item_lists_sidebar_menu_event(SvItemLists *lists, SvApp *app, SvAppView view,
+bool sv_item_lists_menu_event(SvItemLists *lists, SvApp *app, SvAppView view,
                                      SDL_Renderer *renderer, const SDL_Event *event)
 {
     SvItemActionMenu *menu = &lists->menu;
@@ -848,7 +943,8 @@ bool sv_item_lists_sidebar_menu_event(SvItemLists *lists, SvApp *app, SvAppView 
         menu->open = false;
         return false;
     }
-    if (!menu->open || lists->page.kind != SV_ITEM_LIST_CLOSED) return false;
+    if (!menu->open || (!view.temporary.store_open && lists->page.kind != SV_ITEM_LIST_CLOSED)) return false;
+    if (event->type==SDL_EVENT_WINDOW_MOUSE_LEAVE) { menu->open=false; return false; }
     if (event->type == SDL_EVENT_KEY_DOWN) {
         (void)menu_key(lists,app,view,&event->key);
         return true;
@@ -877,7 +973,7 @@ bool sv_item_lists_sidebar_menu_event(SvItemLists *lists, SvApp *app, SvAppView 
 static void move(SvItemLists *lists, const SvItems *items, int step)
 {
     int available[SV_ITEM_TOTAL];
-    unsigned count = list_slots(lists, items, available);
+    unsigned count = sv_item_list_slots(lists, items, available);
     if (!count) return;
     int index = focus_index(&lists->page, available, count);
     if (index < 0) index = step < 0 ? (int)count - 1 : 0;
@@ -902,6 +998,13 @@ static void list_key(SvItemLists *lists, SvApp *app, SvAppView view, unsigned ch
         const SvItem *bag=sv_items_find(items,lists->bag);
         if (!bag || bag->sval != SV_SI_SATCHEL) action=SV_ITEM_ACTION_NONE;
     }
+    if (view.temporary.store_open) {
+        if (kind==SV_ITEM_LIST_BAG && (key=='S' || (key=='s' && !sv_app_store_allows_item(app,action)))) {
+            (void)sv_app_store_sell(app,view.generation,lists->bag);
+            return;
+        }
+        if (action && !sv_app_store_allows_item(app,action)) return;
+    }
     if (key == 27) close_page(lists);
     else if (kind == SV_ITEM_LIST_BROWSE) {
         int slot = key == '+' ? sv_items_newest(items) : key == 13 ? lists->page.focus :
@@ -912,7 +1015,7 @@ static void list_key(SvItemLists *lists, SvApp *app, SvAppView view, unsigned ch
     else if (action) (void)sv_app_item_action(app,view.generation,action,key,source,lists->bag);
     else if (key == '+' && kind == SV_ITEM_LIST_INVENTORY) choose(lists, app, view, sv_items_newest(items), true);
     else if (key == 'b' && kind == SV_ITEM_LIST_INVENTORY) browse(lists);
-    else if(key==13&&(kind==SV_ITEM_LIST_INVENTORY||kind==SV_ITEM_LIST_EQUIPMENT)&&
+    else if(!view.temporary.store_open&&key==13&&(kind==SV_ITEM_LIST_INVENTORY||kind==SV_ITEM_LIST_EQUIPMENT)&&
         sv_items_find(items,lists->page.focus)&&sv_items_find(items,lists->page.focus)->tval==TV_BOOK)
         choose(lists,app,view,lists->page.focus,false);
     else if (key == 13 && kind == SV_ITEM_LIST_INVENTORY && sv_items_bag_capacity(items, lists->page.focus))
@@ -977,6 +1080,8 @@ bool sv_item_lists_event(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Ren
             lists->menu.open = false;
             return true;
         }
+        if (view.temporary.store_open && event->key.repeat &&
+            (key==SDLK_ESCAPE || key==SDLK_RETURN || key==SDLK_KP_ENTER)) return true;
         if (key == SDLK_ESCAPE) list_key(lists, app, view, 27);
         else if (key == SDLK_RETURN || key == SDLK_KP_ENTER) {
             lists->menu.open = false;
@@ -1004,7 +1109,15 @@ bool sv_item_lists_event(SvItemLists *lists, SvApp *app, SvAppView view, SDL_Ren
             else return false;
         } else {
             bool in_menu = lists->menu.open && hit(lists->menu.bounds,x,y);
+            if (view.temporary.store_open && !in_menu && lists->menu.open) {
+                lists->menu.open=false;
+                return true;
+            }
             if (!in_menu && lists->panel.w > 0 && !hit(lists->panel,x,y)) {
+                if (view.temporary.store_open) {
+                    close_page(lists);
+                    return true;
+                }
                 sv_item_lists_open(lists,SV_ITEM_LIST_CLOSED);
                 lists->parent = (SvItemListPage){0};
                 lists->bag = -1;
@@ -1047,7 +1160,7 @@ static const SvItemSource selector_sources[] = {
     SV_ITEM_SOURCE_INVENTORY, SV_ITEM_SOURCE_EQUIPMENT, SV_ITEM_SOURCE_BAG
 };
 
-static int selector_rows(SvApp *app, SvItemSelectorView selector, int *rows, int *base)
+int sv_item_selector_rows(SvApp *app, SvItemSelectorView selector, int *rows, int *base)
 {
     const SvItems *items = sv_app_items(app);
     *base = 0;
@@ -1067,7 +1180,7 @@ static int selector_rows(SvApp *app, SvItemSelectorView selector, int *rows, int
     return count;
 }
 
-static bool draw_action_text(SDL_Renderer *renderer, SvFont *font, SDL_FRect input,
+bool sv_item_editor_draw(SDL_Renderer *renderer, SvFont *font, SDL_FRect input,
     const char *bytes, size_t length, size_t cursor, size_t anchor, float scale,
     const SvGameplayDialogsUi *ui, SDL_Color ink)
 {
@@ -1165,22 +1278,39 @@ static bool dialog_actions(SvNativeItemSelector *native, SDL_Renderer *renderer,
         action_button(renderer,font,native->yes,accept,scale,hit(native->yes,mouse.x,mouse.y),accept_style,ui);
 }
 
+bool sv_item_dialog_draw(SvNativeItemSelector *native, SDL_Renderer *renderer, SvFont *font,
+    float scale, int width, int height, const SvGameplayDialogsUi *ui, SvItemDialogSpec spec)
+{
+    const SvItemDialogLayoutUi *variant=spec.quantity?&ui->quantity:&ui->confirm;
+    ItemDialog layout;
+    native->valid=false;
+    if (!item_dialog_layout(native,&layout,ui,variant,width,height,spec.width,spec.height,scale))
+        return true;
+    SDL_FPoint mouse=pointer(renderer);
+    const SvUiStyle *style=spec.quantity?&ui->amount_button:&ui->action;
+    return item_dialog_frame(renderer,native->panel,width,height,variant->header_height*scale,scale,ui) &&
+        text(renderer,font,spec.title,layout.title.x,layout.title,ui->title_size,scale,ui->title) &&
+        dialog_close(renderer,font,native->close,scale,mouse,ui) &&
+        item_dialog_footer(renderer,layout.footer,scale,ui) &&
+        dialog_actions(native,renderer,font,scale,mouse,spec.accept,style,spec.danger?&ui->danger:style,ui);
+}
+
 static bool draw_quantity(SvNativeItemSelector *native, SvApp *app, SvAppView view,
     SDL_Renderer *renderer, SvFont *font, float scale, int width, int height, const SvGameplayDialogsUi *ui)
 {
     const SvItemDialogLayoutUi *variant=&ui->quantity;
-    ItemDialog layout;
-    if (!item_dialog_layout(native,&layout,ui,variant,width,height,dialog_width(variant,width,scale),
-            variant->height*scale,scale)) return true;
-
-    SvQuantity quantity = sv_app_quantity_view(app, view.generation);
     const SvItemSelectorView *selector = &view.item_selector;
+    SvItemDialogSpec spec={.title=selector->quantity_title?selector->quantity_title:"QUANTITY",
+        .accept=selector->quantity_accept?selector->quantity_accept:"OK",.quantity=true,
+        .width=dialog_width(variant,width,scale),.height=variant->height*scale};
+    if (!sv_item_dialog_draw(native,renderer,font,scale,width,height,ui,spec)) return false;
+    if (!native->valid) return true;
+    SvQuantity quantity = sv_app_quantity_view(app, view.generation);
     SDL_FRect b=native->panel;
     SDL_FRect body=dialog_body(b,ui->body_inset,ui->quantity_body_top,ui->quantity_body_height,scale);
     SDL_FRect input=dialog_body(b,ui->body_inset,ui->quantity_field_top,ui->field_height,scale);
     SDL_FRect instruction=dialog_body(b,ui->body_inset,ui->quantity_field_top+ui->field_height+ui->quantity_hint_gap,
         ui->quantity_hint_height,scale);
-    SDL_FPoint mouse = pointer(renderer);
     bool gold = quantity.maximum == -1;
     char available[64] = "";
     if(gold && sv_hud_has(&view.hud,SV_HUD_CURRENCY))
@@ -1192,22 +1322,15 @@ static bool draw_quantity(SvNativeItemSelector *native, SvApp *app, SvAppView vi
     const char *help = selector->hint[0] ? selector->hint : quantity.all_shortcut ?
         (selector->quantity_stack > quantity.maximum && !gold ?
             "a or Space selects the maximum" : "a or Space selects all") : "Enter confirms";
-    if (!item_dialog_frame(renderer,b,width,height,variant->header_height*scale,scale,ui) ||
-        !text(renderer,font,selector->quantity_title ? selector->quantity_title : "QUANTITY",
-              layout.title.x,layout.title,ui->title_size,scale,ui->title) ||
-        !dialog_close(renderer,font,native->close,scale,mouse,ui) ||
-        !text(renderer,font,available,body.x,body,ui->hint_size,scale,ui->hint)) return false;
+    if (!text(renderer,font,available,body.x,body,ui->hint_size,scale,ui->hint)) return false;
     body.y += ui->quantity_prompt_offset*scale;
     if (!text(renderer,font,selector->prompt[0] ? selector->prompt : "How many items?",
               body.x,body,ui->body_size,scale,ui->amount_prompt) ||
         !sv_ui_box(renderer,input,ui->amount_field.background,ui->amount_field.border) ||
-        !item_dialog_footer(renderer,layout.footer,scale,ui) ||
-        !dialog_actions(native,renderer,font,scale,mouse,selector->quantity_accept ? selector->quantity_accept : "OK",
-            &ui->amount_button,&ui->amount_button,ui) ||
         !text(renderer,font,help,instruction.x,instruction,ui->hint_size,scale,ui->hint)) return false;
 
     const SvTextField *field = &quantity.field;
-    return draw_action_text(renderer,font,input,field->bytes,field->length,field->cursor,field->anchor,
+    return sv_item_editor_draw(renderer,font,input,field->bytes,field->length,field->cursor,field->anchor,
         scale,ui,ui->amount_field.text);
 }
 
@@ -1268,7 +1391,7 @@ static bool draw_inscription(SvNativeItemSelector *native, const SvItems *items,
         SDL_Color ink=ui->check_mark;
         if(!SDL_SetRenderDrawColor(renderer,ink.r,ink.g,ink.b,ink.a) || !SDL_RenderLines(renderer,tick,3)) return false;
     }
-    return draw_action_text(renderer,font,input,selector->text,selector->length,selector->cursor,
+    return sv_item_editor_draw(renderer,font,input,selector->text,selector->length,selector->cursor,
         selector->anchor,scale,ui,ui->field.text);
 }
 
@@ -1334,27 +1457,20 @@ static bool draw_item_confirmation(SvNativeItemSelector *native, const SvItemSel
     int count=wrap_item_prompt(font,prompt.text,ui->body_size,scale,w-2*inset*scale,lines);
     if (count < 0) return false;
 
-    float header=variant->header_height*scale;
     int question_top=variant->header_height+ui->confirm_top;
     int hint_top=question_top+count*ui->confirm_line_height+ui->confirm_hint_gap;
     float h=(hint_top+ui->confirm_hint_height+ui->confirm_bottom+variant->footer_height)*scale;
-    ItemDialog layout;
-    if(!item_dialog_layout(native,&layout,ui,variant,width,height,w,h,scale))return true;
+    bool destroy=selector->destroy_confirm;
+    SvItemDialogSpec spec={.title=destroy?"DESTROY ITEM":"VERIFY ITEM",
+        .accept=destroy?"Destroy":"Confirm",.danger=destroy,.width=w,.height=h};
+    if (!sv_item_dialog_draw(native,renderer,font,scale,width,height,ui,spec)) return false;
+    if (!native->valid) return true;
     SDL_FRect panel=native->panel;
     SDL_FRect question=dialog_body(panel,inset,question_top,ui->confirm_line_height,scale);
     SDL_FRect help=dialog_body(panel,inset,hint_top,ui->confirm_hint_height,scale);
 
-    bool destroy = selector->destroy_confirm;
-    SDL_FPoint mouse = pointer(renderer);
-    return item_dialog_frame(renderer,panel,width,height,header,scale,ui) &&
-        text(renderer,font,destroy ? "DESTROY ITEM" : "VERIFY ITEM",layout.title.x,layout.title,
-            ui->title_size,scale,ui->title) &&
-        dialog_close(renderer,font,native->close,scale,mouse,ui) &&
-        draw_prompt_lines(renderer,font,lines,count,question,ui->body_size,scale,ui->prompt) &&
-        text(renderer,font,"Y confirms · Enter or Esc cancels",help.x,help,ui->small_size,scale,ui->hint) &&
-        item_dialog_footer(renderer,layout.footer,scale,ui) &&
-        dialog_actions(native,renderer,font,scale,mouse,destroy ? "Destroy" : "Confirm",
-            &ui->action,destroy ? &ui->danger : &ui->action,ui);
+    return draw_prompt_lines(renderer,font,lines,count,question,ui->body_size,scale,ui->prompt) &&
+        text(renderer,font,"Y confirms · Enter or Esc cancels",help.x,help,ui->small_size,scale,ui->hint);
 }
 
 static bool draw_selector_sources(SvNativeItemSelector *native, const SvItemSelectorView *selector,
@@ -1409,7 +1525,7 @@ static bool draw_picker(SvNativeItemSelector *native, SvApp *app, const SvItemSe
     bool containers = selector->phase == SV_ITEM_SELECT_BAGS;
     bool listed = selector->show_list || containers;
     int slots[SV_ITEM_SLOT_COUNT], base = 0;
-    int count = listed ? selector_rows(app,*selector,slots,&base) : 0;
+    int count = listed ? sv_item_selector_rows(app,*selector,slots,&base) : 0;
     float tabs_height=selector->sources?picker->tabs_height*scale:0;
     float path_height=selector->sources?picker->path_height*scale:0;
     float list_space = max_height - heading - tabs_height - path_height - footer_height - 2*gutter;
@@ -1536,7 +1652,7 @@ static bool draw_item_name_query(SvNativeItemSelector *native, const SvItemSelec
        !item_dialog_footer(renderer,layout.footer,scale,ui) ||
        !dialog_actions(native,renderer,font,scale,mouse,"OK",&ui->action,&ui->action,ui) ||
        !text(renderer,font,selector->hint,hint.x,hint,ui->hint_size,scale,ui->hint))return false;
-    return draw_action_text(renderer,font,input,selector->text,selector->length,
+    return sv_item_editor_draw(renderer,font,input,selector->text,selector->length,
         SDL_min(selector->cursor,selector->length),SDL_min(selector->anchor,selector->length),
         scale,ui,ui->field.text);
 }

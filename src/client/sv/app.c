@@ -68,7 +68,11 @@ struct SvApp {
     size_t startup_ins_at, startup_ins_count;
     SvItemInscriptionBatch item_inscription_batch;
     unsigned char input_macro[SV_TEXT_CAPACITY + 16];
-    bool skills_macro;
+    bool skills_macro, store_macro;
+    SvStoreInput store_input;
+    uint64_t store_selector_sequence, store_kick;
+    int store_bag;
+    bool store_item_action;
     bool item_macro_waiting_child;
     SvServerRequestKind item_macro_child_kind;
     uint64_t item_macro_child_sequence;
@@ -136,7 +140,7 @@ struct SvApp {
 static void clear_item_macro(SvApp *app)
 {
     app->input_macro_at=app->input_macro_size=0;
-    app->skills_macro=false;
+    app->skills_macro=app->store_macro=false;
     app->item_macro_waiting_child=false;
     app->item_macro_child_sequence=0;
 }
@@ -150,6 +154,8 @@ static SvResult accepts(const SvApp *app, uint64_t generation);
 static void fail_session(SvApp *, SvResult);
 static SvResult pump_input_macro(SvApp *app);
 static SvResult pump_skills(SvApp *app);
+static SvResult pump_store(SvApp *);
+static SvResult store_selected(SvApp *);
 static SvResult skills_key(SvApp *,uint64_t,unsigned char,bool);
 static SvResult pump_spells(SvApp *,bool);
 static SvResult pump_server_spell(SvApp *,bool);
@@ -373,6 +379,8 @@ static void map_context(SvApp *app)
     if(app->view.request.pending)return;
     SvInputContext context=app->view.item_selector.phase != SV_ITEM_SELECT_CLOSED?
         SV_CONTEXT_ITEM_SELECTION:
+        app->view.store_book?SV_CONTEXT_SPELLS:
+        app->view.temporary.store_open?SV_CONTEXT_STORE:
         app->skills_input.view.surface!=SV_SKILLS_CLOSED?SV_CONTEXT_SKILLS:
         app->view.target_interaction.active?
         (app->view.target_interaction.look?SV_CONTEXT_LOOK:SV_CONTEXT_TARGET):
@@ -779,6 +787,11 @@ static void release_session(SvApp *app)
     app->startup_ins_at=app->startup_ins_count=0;
     app->item_inscription_batch=(SvItemInscriptionBatch){0};
     clear_item_macro(app);
+    app->store_input=(SvStoreInput){0};
+    app->store_selector_sequence=app->store_kick=0;
+    app->store_bag=-1;
+    app->store_item_action=app->view.store_book=app->view.store_chat=false;
+    app->view.store_list_sequence=0;
     sv_skills_input_reset(&app->skills_input);
     sv_spells_input_reset(&app->spells_input);
     app->spell_item_sequence=app->spell_direction_sequence=0;
@@ -1116,6 +1129,10 @@ SvAppView sv_app_view(const SvApp *app)
     view.roguelike=app->keymap.rogue;
     view.skills=app->skills_input.view;
     view.spells=&app->spells_input.view;
+    view.store=sv_session_store(app->session);
+    view.store_revision=view.store?view.store->revision:0;
+    view.store_input=&app->store_input;
+    view.store_stage=app->store_input.stage;
     view.document=sv_session_document(app->session);
     view.document_input=sv_document_input_view(&app->document_input);
     if(view.document) {
@@ -1789,6 +1806,10 @@ SvResult sv_app_tick_map(SvApp *app,uint64_t generation,uint64_t time_ms)
     if(result!=SV_OK)return result;
     result=pump_gameplay_packets(app);
     if(result!=SV_OK&&result!=SV_BACKPRESSURE)return result;
+    if(result==SV_OK&&!app->change_pending&&!sv_protocol_pending(app->protocol)) {
+        result=pump_store(app);
+        if(result!=SV_OK&&result!=SV_BACKPRESSURE)return result;
+    }
     if(result==SV_OK){result=pump_form_macros(app);if(result!=SV_OK)return result;}
     /* A first page deferred by output backpressure needs no further ingress. */
     SvResult document=pump_document(app);
@@ -2029,7 +2050,7 @@ static bool item_request_busy(const SvApp *app,bool chemical)
     return app->view.paused || app->view.request.pending || app->quantity.active || app->pending_combat ||
         app->view.message_input.active || app->skills_input.view.surface!=SV_SKILLS_CLOSED ||
         app->quantity.completed || app->view.direction.sequence || app->input.confirmation_waiting ||
-        (temporary->store_open && !chemical) || temporary->document_open || temporary->sell_pending ||
+        (temporary->store_open && !chemical) || temporary->document_open || (temporary->sell_pending && !app->store_item_action) ||
         app->map_input.view.overview || app->map_input.view.locate || app->map_input.view.pending ||
         app->view.target_interaction.active || app->view.target_interaction.pending ||
         (app->direction_blocked && !chemical && !app->item_c025_parent);
@@ -2134,6 +2155,7 @@ static void reset_item_action(SvApp *app)
     if (app->item_action.direction_sequence &&
         app->item_action.direction_sequence==app->view.direction.sequence)
         app->view.direction=(SvDirectionView){0};
+    app->store_item_action=false;
     app->item_action=(SvOwnedItemAction){0};
 }
 static void advance_item_action(SvApp *app,SvItemActionStep step,bool confirmed)
@@ -2336,6 +2358,13 @@ static SvResult pump_item_selector(SvApp *app,bool allow_reply)
         }
         sv_item_selector_check(selector,items);
         if(selector->outcome==SV_ITEM_SELECT_PENDING) break;
+        if(selector->local&&app->store_selector_sequence&&
+           app->store_selector_sequence==selector->view.sequence) {
+            if(!allow_reply||app->view.request.pending||app->view.paused||app->view.temporary.document_open)break;
+            SvResult selected=store_selected(app);
+            if(selected!=SV_OK)return selected;
+            continue;
+        }
         if(selector->local&&app->spell_item_sequence&&app->spell_item_sequence==selector->view.sequence) {
             if(!allow_reply||app->view.request.pending||app->view.paused)break;
             int slot=selector->selected_slot;
@@ -2415,14 +2444,17 @@ static SvResult begin_item_action(SvApp *app,uint64_t generation,SvItemAction ac
     SvResult result=accepts(app,generation);
     if (result!=SV_OK) return result;
     if (!action) return SV_INVALID;
-    if (app->item_action.action || app->view.context!=SV_CONTEXT_GAME ||
-        app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED || item_request_busy(app,from_list) ||
-        app->view.temporary.store_open || app->command_pending || app->pending_combat) return SV_BUSY;
+    bool store=app->view.temporary.store_open;
+    if (app->item_action.action || app->view.context!=(store?SV_CONTEXT_STORE:SV_CONTEXT_GAME) ||
+        app->item_selector.view.phase!=SV_ITEM_SELECT_CLOSED || item_request_busy(app,from_list||store) ||
+        (store&&!sv_app_store_allows_item(app,action)) || app->command_pending || app->pending_combat)
+        return SV_BUSY;
     if (app->item_action_sequence==UINT64_MAX) return SV_EVENT_OVERFLOW;
     /* A new semantic menu action also replaces a stranded C025 tail. The
      * bounded server-child continuation never starts a fresh item action. */
     if(app->item_macro_waiting_child)clear_item_macro(app);
     SvOwnedItemAction *state=&app->item_action;
+    app->store_item_action=store;
     state->action=action;
     if(action==SV_ITEM_ACTION_ACTIVATE||action==SV_ITEM_ACTION_USE_SELECTED) {
         app->item_c025_parent=from_list;
@@ -2584,7 +2616,7 @@ static SvResult message_editor_access(SvApp *app, uint64_t generation)
     if (result != SV_OK) return result;
     if (!app->view.message_input.active) return SV_STALE;
     return app->view.paused || app->view.request.pending || app->view.temporary.document_open ||
-        app->view.temporary.store_open || app->view.temporary.sell_pending ? SV_BUSY : SV_OK;
+        (app->view.temporary.store_open&&!app->view.store_chat) ? SV_BUSY : SV_OK;
 }
 SvResult sv_app_message_text(SvApp *app, uint64_t generation, const char *text)
 {
@@ -2631,6 +2663,7 @@ SvResult sv_app_message_edit(SvApp *app, uint64_t generation, SvEditKey key)
             if (result != SV_OK) return result;
         }
         app->view.message_input.active = false;
+        app->view.store_chat=false;
         result = refresh_item_selector(app, !app->change_pending && !sv_protocol_pending(app->protocol));
     } else sv_text_key(&app->message_editor, key);
     publish_message_editor(app);
@@ -2978,6 +3011,7 @@ static SvResult pump_document(SvApp *app)
     if(!document||document->requested||app->view.paused||app->view.request.pending)return SV_WAITING;
     return document_page(app,(SvDocumentCommand){0});
 }
+#include "store/application.inc"
 SvResult sv_app_close_temporary(SvApp *app,uint64_t generation,uint64_t sequence,bool document)
 {
     SvResult r=accepts(app,generation);if(r!=SV_OK)return r;
@@ -2991,6 +3025,7 @@ SvResult sv_app_close_temporary(SvApp *app,uint64_t generation,uint64_t sequence
     if(r==SV_OK){
         if(document)sv_document_input_reset(&app->document_input);
         app->view.temporary=sv_session_temporary(app->session);
+        if(!document)store_detach(app);
         map_context(app);
         publish(app,SV_PRESENT_INPUT,now(app),sequence,1);
     }
@@ -3315,7 +3350,8 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
     if(sv_app_spells_choosing_book(app)&&app->spell_item_sequence&&
        app->item_selector.view.phase==SV_ITEM_SELECT_PICK&&(key=='@'||key=='#'))
         return sv_app_spells_key(app,generation,key);
-    if(app->spells_input.view.stage!=SV_SPELL_CLOSED&&
+    if((!app->view.temporary.store_open||app->view.store_book)&&
+       app->spells_input.view.stage!=SV_SPELL_CLOSED&&
        app->spells_input.view.stage!=SV_SPELL_ITEM&&
        app->spells_input.view.stage!=SV_SPELL_DIRECTION&&!app->view.message_input.active) {
         if(repeat&&(app->spells_input.view.stage!=SV_SPELL_LIST||
@@ -3360,19 +3396,9 @@ static SvResult dispatch_physical_key(SvApp *app,uint64_t generation,unsigned ch
         default: return SV_WAITING;
         }
     }
-    if(app->view.temporary.store_open) {
-        if(key!=27&&key!='n'&&key!='N')return SV_WAITING;
-        SvTemporarySurfaces surface=sv_session_temporary(app->session);
-        if(surface.sell_pending) {
-            result=sv_session_decline_sell(app->session,surface.store_sequence);
-            if(result==SV_OK){
-                app->view.temporary=sv_session_temporary(app->session);
-                map_context(app);
-                publish(app,SV_PRESENT_INPUT,now(app),surface.store_sequence,1);
-            }
-            return result;
-        }
-        return sv_app_close_temporary(app,generation,surface.store_sequence,false);
+    if(app->view.temporary.store_open&&!app->view.store_chat) {
+        if(repeat)return SV_WAITING;
+        return sv_app_store_key(app,generation,sv_session_store(app->session)->revision,key);
     }
     if (app->view.message_input.active) {
         if (key == 27) return sv_app_message_edit(app,generation,SV_EDIT_CANCEL);
@@ -3472,6 +3498,23 @@ static bool item_macro_child_ready(SvApp *app)
 }
 static SvResult pump_input_macro(SvApp *app)
 {
+    /* A store shortcut may answer its own stock/item/quantity questions.
+     * Stop on exit, interruption or rejection. Never resume as gameplay. */
+    if(app->store_macro) {
+        while(app->input_macro_at<app->input_macro_size&&app->view.temporary.store_open&&
+              !app->view.temporary.document_open&&!app->view.request.pending&&!app->view.paused) {
+            if(app->store_input.pending)return SV_BUSY;
+            uint64_t list=app->view.store_list_sequence;
+            SvResult r=dispatch_physical_key(app,app->view.generation,
+                app->input_macro[app->input_macro_at],true,false,true);
+            if(r==SV_BUSY||r==SV_BACKPRESSURE)return r;
+            if(r!=SV_OK||!app->store_macro||list!=app->view.store_list_sequence||
+               (input_option(app,"safe_macros")&&app->store_input.notice[0]))break;
+            ++app->input_macro_at;
+        }
+        clear_item_macro(app);
+        return SV_OK;
+    }
     if(app->skills_macro) {
         if(app->item_macro_waiting_child&&!item_macro_child_ready(app))
             return app->input_macro_size?SV_BUSY:SV_OK;
@@ -3614,13 +3657,14 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
     bool target=app->view.target_interaction.active;
     bool map=app->view.context==SV_CONTEXT_OVERVIEW||app->view.context==SV_CONTEXT_LOCATE||target;
     bool direction=app->view.direction.sequence!=0;
-    bool message=app->view.message_input.active&&!prompt&&!store;
+    bool shopping=app->view.temporary.store_open&&!app->view.temporary.document_open&&!prompt;
+    bool message=app->view.message_input.active&&!prompt&&(!store||app->view.store_chat);
     bool skills=app->skills_input.view.surface!=SV_SKILLS_CLOSED;
     bool spells=app->spells_input.view.stage!=SV_SPELL_CLOSED;
     bool skills_repeat=skills&&
         app->skills_input.view.prompt==SV_SKILLS_PROMPT_NONE&&
         !prompt&&!store&&!quantity&&!item&&!message;
-    bool spells_repeat=spells&&app->spells_input.view.stage==SV_SPELL_LIST&&!prompt&&!store&&!item;
+    bool spells_repeat=spells&&app->spells_input.view.stage==SV_SPELL_LIST&&!prompt&&(!store||app->view.store_book)&&!item;
     bool game=app->view.context==SV_CONTEXT_GAME&&!prompt&&!store&&!quantity&&!item&&!message&&!skills&&!spells;
     if(repeat&&!game&&!skills_repeat&&!spells_repeat&&(!map||prompt||store||quantity||item))return SV_WAITING;
     bool field=(prompt&&sv_server_request_editable(app->view.request.kind))||
@@ -3629,10 +3673,21 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
         (!prompt&&app->view.temporary.document_open&&app->document_input.edit!=SV_DOCUMENT_EDIT_NONE)||
         (skills&&app->skills_input.view.prompt!=SV_SKILLS_PROMPT_NONE)||
         (spells&&app->spells_input.view.stage==SV_SPELL_TEXT);
+    if(shopping && app->store_input.stage==SV_STORE_QUANTITY)field=true;
     const SvPreferenceMacro *macro=input_preference(app,bytes,size,game,field);
     if(macro) {
         if(macro->action_size==1&&macro->action[0]&&macro->action[0]!='`')
             return dispatch_physical_key(app,generation,macro->action[0],scoped,repeat,true);
+        if(shopping) {
+            if(repeat||!macro->action_size||macro->action_size>sizeof(app->input_macro))return SV_WAITING;
+            for(size_t i=0;i<macro->action_size;++i)
+                if(!macro->action[i]||macro->action[i]==96||macro->action[i]==30)return SV_WAITING;
+            memcpy(app->input_macro,macro->action,macro->action_size);
+            app->input_macro_at=0;app->input_macro_size=macro->action_size;
+            app->store_macro=true;
+            result=pump_input_macro(app);
+            return result==SV_BUSY||result==SV_BACKPRESSURE?SV_OK:result;
+        }
         if(skills_macro(app,macro)&&!prompt&&!store&&!quantity&&!message&&!repeat) {
             memcpy(app->input_macro,macro->action,macro->action_size);
             app->input_macro_at=0;app->input_macro_size=macro->action_size;
@@ -3651,7 +3706,10 @@ static SvResult physical_input(SvApp *app,uint64_t generation,const unsigned cha
         result=pump_input_macro(app);
         return result==SV_BUSY||result==SV_BACKPRESSURE?SV_OK:result;
     }
-    result=physical_key(app,bytes,size,prompt||map||direction||item||message||skills||spells,map||direction||game,field,&key);
+    /* inkey in a shop has no command flag. Non-message hybrid macros
+     * depend on macros_in_stores. Ordinary triggers remain active. */
+    result=physical_key(app,bytes,size,shopping||prompt||map||direction||item||message||skills||spells,
+        map||direction||game,field||(shopping&&!input_option(app,"macros_in_stores")),&key);
     if(result==SV_WAITING&&spells&&!field) {
         switch(sv_physical_symbol(bytes,size)) {
         case 0xff52:case 0xff97:key='8';break;
@@ -3946,10 +4004,14 @@ SvStep sv_app_step(SvApp *app, size_t budget)
         app->view.inventory_revision = sv_session_inventory_revision(app->session);
         app->view.temporary_data = sv_session_temporary_data(app->session);
         app->view.temporary=sv_session_temporary(app->session);
+        if(decoded.kind==SV_CHANGE_TEMPORARY&&decoded.temporary.kind==SV_TEMP_STORE_CLOSE) {
+            SvResult kick=pump_store(app);
+            if(kick!=SV_OK&&kick!=SV_BACKPRESSURE){step.result=kick;break;}
+        }
         if(decoded.kind==SV_CHANGE_REQUEST_ABORT&&app->item_macro_waiting_child)
             clear_item_macro(app);
         if(decoded.kind==SV_CHANGE_TEMPORARY&&decoded.temporary.kind==SV_TEMP_MACRO_FAILURE&&
-           input_option(app,"safe_macros")&&app->skills_macro) {
+           input_option(app,"safe_macros")&&(app->skills_macro||app->store_macro)) {
             clear_item_macro(app);
         }
         sv_skills_input_sync(&app->skills_input,sv_session_skills(app->session),input_option(app,"hide_unusable_skills"));
@@ -3997,6 +4059,8 @@ SvStep sv_app_step(SvApp *app, size_t budget)
     if((step.result==SV_OK||step.result==SV_WAITING)&&app->view.active) {
         bool ingress_current=step.processed<budget||!sv_protocol_pending(app->protocol);
         if (ingress_current) {
+            SvResult shop=pump_store(app);
+            if(shop!=SV_OK&&shop!=SV_BACKPRESSURE){step.result=shop;return step;}
             SvResult inscription_result = pump_item_inscriptions(app);
             if (inscription_result != SV_OK) {
                 fail_session(app, inscription_result);

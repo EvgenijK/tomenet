@@ -280,6 +280,20 @@ SvLuaStatus sv_lua_game_book(SvLuaRuntime *r, int slot, int sval, int pval,
     GameRequest q = {.runtime=r,.slot=slot,.sval=sval,.pval=pval,.ids=ids,.capacity=capacity,.count=count};
     return game_run(r, game_book_operation, &q);
 }
+static int game_short_name_operation(lua_State *L)
+{
+    GameRequest *q = game_request(L);
+    game_spell_table(L, q->spell);
+    game_field(L, -1, "name2");
+    game_copy(L, q->output, q->capacity);
+    return 0;
+}
+SvLuaStatus sv_lua_game_spell_short_name(SvLuaRuntime *r, int spell, char *out, size_t capacity)
+{
+    if (!out || !capacity) return SV_LUA_INVALID;
+    GameRequest q = {.runtime=r,.spell=spell,.output=out,.capacity=capacity};
+    return game_run(r, game_short_name_operation, &q);
+}
 static bool game_affect(lua_State *L,int spell,const char *property,bool default_value)
 {
     game_function(L,"check_affect");lua_pushnumber(L,spell);lua_pushstring(L,property);

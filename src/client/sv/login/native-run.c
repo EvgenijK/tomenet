@@ -306,6 +306,8 @@ typedef struct {
     char text[256];
     uint64_t generation,request,direction,pause,epoch,map_epoch,target_epoch;
     uint64_t store_sequence,document_sequence,item_sequence;
+    uint64_t store_revision;
+    SvStoreStage store_stage;
     SvItemSelectPhase item_phase;
     SvInputContext context;
     bool active,paused,store_open,document_open,sell_pending,message_input;
@@ -322,6 +324,8 @@ static void live_input_boundary(SvSessionPreparation *p,SvAppView before,bool re
         before.target_interaction.active!=after.target_interaction.active||
         before.target_interaction.epoch!=after.target_interaction.epoch||
         before.temporary.store_open!=after.temporary.store_open||
+        before.temporary.store_sequence!=after.temporary.store_sequence||
+        before.store_stage!=after.store_stage||before.store_book!=after.store_book||
         before.temporary.document_open!=after.temporary.document_open||
         before.temporary.document_sequence!=after.temporary.document_sequence||
         before.document_input.edit!=after.document_input.edit||
@@ -356,6 +360,8 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
         pending->direction=view.direction.sequence;
         pending->pause=view.pause_sequence;pending->paused=view.paused;pending->context=view.context;
         pending->store_sequence=view.temporary.store_sequence;
+        pending->store_revision=view.store_revision;
+        pending->store_stage=view.store_stage;
         pending->document_sequence=view.temporary.document_sequence;
         pending->item_phase=view.item_selector.phase;
         pending->item_sequence=view.item_selector.sequence;
@@ -371,6 +377,8 @@ static SvResult live_native_input(SvSessionPreparation *p,SvLiveNativePending *p
        (view.request.pending?view.request.sequence:0)!=pending->request ||
        view.direction.sequence!=pending->direction ||
        view.temporary.store_sequence!=pending->store_sequence ||
+       (pending->store_open&&(view.store_revision!=pending->store_revision||
+        view.store_stage!=pending->store_stage)) ||
        view.temporary.document_sequence!=pending->document_sequence ||
        view.item_selector.phase!=pending->item_phase ||
        view.item_selector.sequence!=pending->item_sequence ||
@@ -406,7 +414,7 @@ static bool live_input_result(SvResult result)
 static bool live_request_owns_control(SvAppView view, const SvNativeMap *map)
 {
     const SvItemLists *items=sv_native_map_item_lists(map);
-    return sv_native_map_settings_open(map)||
+    return sv_native_map_settings_open(map)||view.temporary.store_open||
         (view.spells&&view.spells->stage!=SV_SPELL_CLOSED)||
         view.temporary.document_open||view.item_selector.phase!=SV_ITEM_SELECT_CLOSED||
         view.message_input.active||

@@ -217,6 +217,15 @@ static bool passable(const SvMapRouteTiles *tiles, const SvMapCell *cell, bool l
     return false;
 }
 
+/* CS_SHOP uses the sign from st_info even in graphics mode. A '+' may
+ * also be a closed door. Only attempt the explicitly requested last step,
+ * never plan a shortcut through a building or send a door command. */
+static bool shop_goal(const SvMapCell *cell)
+{
+    const SvMapVisual *ground = unoccupied_ground(cell);
+    return ground && ((ground->glyph >= '1' && ground->glyph <= '9') || ground->glyph == '+');
+}
+
 typedef enum { RUN_UNKNOWN, RUN_FLOOR, RUN_WALL } RunTerrain;
 
 static RunTerrain run_terrain(const SvMap *map, const SvMapRouteTiles *tiles, int x, int y)
@@ -327,8 +336,9 @@ static int distance_squared(SvMapRouteCell a, SvMapRouteCell b)
 bool sv_map_route_next(const SvMap *map, const SvMapRouteTiles *tiles, bool levitating, SvMapRouteCell from,
                        SvMapRouteCell goal, bool allow_run, unsigned brake_cells, SvMapRouteStep *step)
 {
+    const SvMapCell *destination = sv_map_cell(map, goal.x, goal.y);
     if ((from.x == goal.x && from.y == goal.y) || !sv_map_cell(map, from.x, from.y) ||
-        !passable(tiles, sv_map_cell(map, goal.x, goal.y), levitating))
+        (!passable(tiles, destination, levitating) && !shop_goal(destination)))
         return false;
 
     /* Walk the map backwards from the goal. Finish the shortest layer so

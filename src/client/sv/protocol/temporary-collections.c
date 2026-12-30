@@ -5,6 +5,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#if SV_STORE_MAX != STORE_INVEN_MAX || SV_STORE_ACTIONS != MAX_STORE_ACTIONS
+#error "SV store capacities must match the negotiated client limits"
+#endif
+
 static int compare(const int *a,const int *b)
 {
     for(unsigned i=0;i<6;i++)if(a[i]!=b[i])return a[i]>b[i]?1:-1;
@@ -39,6 +43,58 @@ static const char *string(Reader *r,size_t limit)
     if(!end){r->result=n==limit?SV_DECODE_ERROR:SV_WAITING;return NULL;}
     const char *value=(const char *)r->bytes+r->at;
     r->at=(size_t)(end-r->bytes)+1;return value;
+}
+static uint8_t read_byte(Reader *r)
+{ return skip(r,1)?r->bytes[r->at-1]:0; }
+static int16_t read_short(Reader *r)
+{ return skip(r,2)?signed_short(r->bytes+r->at-2):0; }
+static int32_t read_word(Reader *r)
+{ return skip(r,4)?signed_word(r->bytes+r->at-4):0; }
+static void read_text(Reader *r,char *out,size_t limit)
+{
+    const char *s=string(r,limit);
+    if(s)memcpy(out,s,strlen(s)+1);
+}
+static void store_item(Reader *r,SvTemporaryUpdate *update,const int *version,bool wide)
+{
+    SvStoreItem *item=&update->store_item;
+    *item=(SvStoreItem){.present=true};
+    update->kind=SV_TEMP_STORE_ITEM;
+    update->value=read_byte(r);
+    item->attr=read_byte(r);
+    item->weight=read_short(r);
+    item->number=read_short(r);
+    item->price=read_word(r);
+    bool long_name=compare(version,(int[]){4,4,7,0,0,0})>0;
+    read_text(r,item->name,long_name?sizeof(item->name):MAX_CHARS);
+    item->tval=read_byte(r);
+    item->sval=read_byte(r);
+    item->pval=compare(version,(int[]){4,9,3,0,0,3})>=0?read_word(r):read_short(r);
+    if(wide) {
+        bool shorts=compare(version,(int[]){4,7,0,0,0,0})>0;
+        for(unsigned i=0;i<9;i++)item->xtra[i]=shorts?read_short(r):read_byte(r);
+    } else if(compare(version,(int[]){4,7,3,0,0,0})>=0) {
+        read_text(r,item->powers,sizeof(item->powers));
+    }
+}
+static void store_action(Reader *r,SvTemporaryUpdate *update,const int *version)
+{
+    SvStoreAction *action=&update->store_action;
+    update->kind=SV_TEMP_STORE_ACTION;
+    update->value=read_byte(r);
+    action->bact=read_short(r);
+    action->action=read_short(r);
+    read_text(r,action->name,sizeof(action->name));
+    action->attr=read_byte(r);
+    action->letter=read_byte(r);
+    if(compare(version,(int[]){4,9,3,0,0,3})>=0) {
+        action->cost=read_word(r);
+        action->flags=(uint32_t)read_word(r);
+    } else {
+        action->cost=(uint16_t)read_short(r);
+        action->flags=compare(version,(int[]){4,9,2,1,0,1})>=0?
+            (uint16_t)read_short(r):read_byte(r);
+    }
 }
 static void notice(SvTemporaryUpdate *update,SvTemporaryKind kind,const char *text)
 {
@@ -80,38 +136,30 @@ SvResult sv_temporary_collections_decode(SvTemporaryCollections *state,
         unsigned char type=bytes[0];
         if(!sv_temporary_collections_supports(type))return SV_INVALID;
         r.at=1;
-        const int store_gold[]={4,9,3,0,0,3},store_powers[]={4,7,3,0,0,0};
-        const int long_name[]={4,4,7,0,0,0},wide_extra[]={4,7,0,0,0,0};
+        const int long_name[]={4,4,7,0,0,0};
         switch(type) {
         case PKT_SPECIAL_OTHER:
             update.kind=SV_TEMP_DOCUMENT_OPEN;break;
-        case PKT_STORE:case PKT_STORE_WIDE: {
-            skip(&r,10);string(&r,compare(config->version,long_name)>0?MSG_LEN:MAX_CHARS);
-            skip(&r,2+(compare(config->version,store_gold)>=0?4u:2u));
-            if(type==PKT_STORE_WIDE)
-                skip(&r,9*(compare(config->version,wide_extra)>0?2u:1u));
-            else if(compare(config->version,store_powers)>=0)string(&r,MAX_CHARS);
+        case PKT_STORE:case PKT_STORE_WIDE:
+            store_item(&r,&update,config->version,type==PKT_STORE_WIDE);
             break;
-        }
         case PKT_STORE_INFO: {
             const int colours[]={4,4,4,0,0,0},multiplier[]={4,7,4,2,0,0};
-            if(!skip(&r,2))break;
-            update.value=signed_short(bytes+1);
-            const char *title=string(&r,MAX_CHARS),*owner=string(&r,MAX_CHARS);
-            skip(&r,6);
-            if(compare(config->version,colours)>0)skip(&r,2);
-            if(compare(config->version,multiplier)>0)skip(&r,1);
-            if(r.result==SV_OK) {
-                update.kind=SV_TEMP_STORE_OPEN;
-                snprintf(update.text,sizeof(update.text),"%s / %s",title,owner);
-            }
+            update.kind=SV_TEMP_STORE_OPEN;
+            update.store_info.store_num=read_short(&r);
+            read_text(&r,update.store_info.name,sizeof(update.store_info.name));
+            read_text(&r,update.store_info.owner,sizeof(update.store_info.owner));
+            update.store_info.stock_num=read_short(&r);
+            update.store_info.max_cost=read_word(&r);
+            bool colour=compare(config->version,colours)>0;
+            update.store_info.attr=colour?read_byte(&r):TERM_SLATE;
+            update.store_info.symbol=colour?read_byte(&r):'?';
+            update.store_info.price_mul=compare(config->version,multiplier)>0?read_byte(&r):0;
             break;
         }
         case PKT_SELL:
-            if(skip(&r,4)) {
-                update.value=signed_word(bytes+1);
-                notice(&update,SV_TEMP_SELL,"Trade confirmation is not available. Cancel this offer or leave the store.");
-            }
+            update.kind=SV_TEMP_SELL;
+            update.value=read_word(&r);
             break;
         case PKT_SPECIAL_LINE: {
             bool wide=compare(config->version,long_name)>0;
@@ -133,12 +181,8 @@ SvResult sv_temporary_collections_decode(SvTemporaryCollections *state,
             if(compare(config->version,tagged)>0)string(&r,MAX_CHARS);
             notice(&update,SV_TEMP_EXPORT,"The server requested a character export. Export is not available yet; no file was saved.");break;
         }
-        case PKT_BACT: {
-            const int wide_flags[]={4,9,2,1,0,1};
-            skip(&r,5);string(&r,MAX_CHARS);
-            skip(&r,compare(config->version,store_gold)>=0?10u:
-                compare(config->version,wide_flags)>=0?6u:5u);break;
-        }
+        case PKT_BACT:
+            store_action(&r,&update,config->version);break;
         case PKT_STORE_SPECIAL_STR:skip(&r,3);string(&r,MAX_CHARS);break;
         case PKT_STORE_SPECIAL_CHAR:skip(&r,4);break;
         case PKT_STORE_SPECIAL_CLR:skip(&r,2);break;

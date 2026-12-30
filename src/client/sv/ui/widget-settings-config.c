@@ -1211,59 +1211,62 @@ static void store_ui(Diagnostic *d, json_t *root, SvWidgetSettingsConfig *config
     const char *path = "store";
     json_t *object = json_object_get(root,path);
     SvStoreUi *ui = &config->store;
-    if (!object && defaults) *ui = defaults->store;
-    const SvServerDialogUi *request = &config->dialogs.request;
-    ui->frame = config->dialogs.frame;
-    ui->backdrop = request->backdrop;
-    ui->title_text = request->title;
-    ui->details_text = config->dialogs.prompt;
-    ui->hint_text = request->hint;
-    if (!object && defaults) return;
+    /* Older profiles predate the two-page shop. */
+    if (defaults && !json_object_get(object,"shopPercent")) {
+        *ui = defaults->store;
+        return;
+    }
     const Metric fields[] = {
-        {"height",&ui->height,64,320},
-        {"textInset",&ui->text_inset,0,50}, {"textRightInset",&ui->text_right_inset,0,50},
-        {"titleTop",&ui->title_top,0,220}, {"titleSize",&ui->title_size,8,24},
-        {"detailsTop",&ui->details_top,0,250}, {"detailsSize",&ui->details_size,8,24},
-        {"hintTop",&ui->hint_top,0,280}, {"hintSize",&ui->hint_size,8,24}
+        {"width",&ui->width,560,UI_METRIC_LIMIT}, {"height",&ui->height,480,UI_METRIC_LIMIT},
+        {"minWidth",&ui->min_width,560,UI_METRIC_LIMIT},
+        {"margin",&ui->margin,4,96}, {"headerHeight",&ui->header_height,30,96},
+        {"inset",&ui->inset,4,36}, {"gap",&ui->gap,1,16},
+        {"titleSize",&ui->title_size,8,38}, {"textSize",&ui->text_size,8,24},
+        {"smallSize",&ui->small_size,8,24}, {"lineHeight",&ui->line_height,12,36},
+        {"rowHeight",&ui->row_height,18,64}, {"keyWidth",&ui->key_width,20,64},
+        {"countWidth",&ui->count_width,36,128}, {"weightWidth",&ui->weight_width,50,128},
+        {"priceWidth",&ui->price_width,80,160}, {"actionHeight",&ui->action_height,30,80},
+        {"iconWidth",&ui->icon_width,20,50},
+        {"columnHeight",&ui->column_height,24,64},
+        {"serviceHeight",&ui->service_height,40,90},
+        {"footerHeight",&ui->footer_height,58,100},
+        {"pageHead",&ui->page_head,54,94},
+        {"pageFoot",&ui->page_foot,50,82},
+        {"shopPercent",&ui->shop_percent,50,62},
+        {"crestSize",&ui->crest_size,40,76},
+        {"vistaWidth",&ui->vista_width,300,840},
+        {"closeSize",&ui->close_size,30,60},
+        {"pocketWidth",&ui->pocket_width,120,240},
+        {"pageInset",&ui->page_inset,5,20}
     };
     metrics(d,object,path,fields,SDL_arraysize(fields));
-    bool centered = json_object_get(object,"width") != NULL;
-    if (centered) {
-        const Metric dialog[] = {
-            {"width",&ui->width,220,UI_METRIC_LIMIT}, {"margin",&ui->margin,4,96},
-            {"headerHeight",&ui->header_height,12,256}
-        };
-        metrics(d,object,path,dialog,SDL_arraysize(dialog));
-        if (ui->header_height < ui->title_top + ui->title_size || ui->header_height >= ui->details_top)
-            issue(d,"%s.headerHeight: must fit between the title and details",path);
-    } else {
-        const Metric anchored[] = {
-            {"leftMargin",&ui->left_margin,0,96}, {"rightMargin",&ui->right_margin,0,96},
-            {"top",&ui->top,0,220}
-        };
-        metrics(d,object,path,anchored,SDL_arraysize(anchored));
-        ui->header_height = SDL_clamp(request->standard_header,
-            ui->title_top + ui->title_size, ui->details_top);
-    }
-    if (ui->title_top + ui->title_size > ui->details_top ||
-        ui->details_top + ui->details_size > ui->hint_top ||
-        ui->hint_top + ui->hint_size > ui->height)
-        issue(d,"%s.height: must fit the title, store details and hint in order",path);
-
-    if (!d->ok) return;
-
-    json_t *palette = json_object_get(root,"colors"), *styles = json_object_get(root,"styles");
-    if (json_object_get(object,"panelStyle")) {
-        SvUiPaint panel = paint(d,palette,styles,style_reference(d,object,path,"panelStyle",styles));
-        if (panel.background.a) ui->frame.body = panel.background;
-        ui->frame.rims[0] = panel.border;
-        ui->title_text = panel.text;
-    }
-    if (json_object_get(object,"middleRim")) ui->frame.rims[1] = paint_colour(d,palette,object,path,"middleRim");
-    if (json_object_get(object,"innerRim")) ui->frame.rims[2] = paint_colour(d,palette,object,path,"innerRim");
-    if (json_object_get(object,"backdrop")) ui->backdrop = paint_colour(d,palette,object,path,"backdrop");
-    if (json_object_get(object,"detailsText")) ui->details_text = paint_colour(d,palette,object,path,"detailsText");
-    if (json_object_get(object,"hintText")) ui->hint_text = paint_colour(d,palette,object,path,"hintText");
+    json_t *palette = json_object_get(root,"colors");
+    ui->shop = paint_colour(d,palette,object,path,"shop");
+    ui->pack = paint_colour(d,palette,object,path,"pack");
+    ui->stock_bg = paint_colour(d,palette,object,path,"stockBg");
+    ui->stock_alt = paint_colour(d,palette,object,path,"stockAlt");
+    ui->pack_bg = paint_colour(d,palette,object,path,"packBg");
+    ui->pack_alt = paint_colour(d,palette,object,path,"packAlt");
+    ui->parchment = paint_colour(d,palette,object,path,"parchment");
+    ui->brown = paint_colour(d,palette,object,path,"brown");
+    ui->border = paint_colour(d,palette,object,path,"border");
+    ui->selection = paint_colour(d,palette,object,path,"selection");
+    ui->service_bg = paint_colour(d,palette,object,path,"serviceBg");
+    ui->danger = paint_colour(d,palette,object,path,"danger");
+    ui->cover = paint_colour(d,palette,object,path,"cover");
+    ui->trim = paint_colour(d,palette,object,path,"trim");
+    ui->rule = paint_colour(d,palette,object,path,"rule");
+    ui->focus = paint_colour(d,palette,object,path,"focus");
+    ui->hover = paint_colour(d,palette,object,path,"hover");
+    ui->corner = paint_colour(d,palette,object,path,"corner");
+    int inner = ui->min_width - 2*ui->inset - ui->gap;
+    int left = inner*ui->shop_percent/100;
+    int common = 2*ui->page_inset+ui->key_width+ui->icon_width+ui->count_width+
+        ui->weight_width+6*ui->text_size;
+    if (ui->line_height < ui->text_size || ui->row_height < ui->line_height ||
+        ui->width < ui->min_width || left < common+ui->price_width ||
+        inner-left < common || ui->height < sv_store_min_height(ui))
+        issue(d,"%s: insufficient space for shop pages or text",path);
 }
 
 static void hud_mode(Diagnostic *d, json_t *object, const char *path, SvHudModeUi *ui, bool small)

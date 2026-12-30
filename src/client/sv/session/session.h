@@ -9,6 +9,7 @@
 #include "session/map-effects.h"
 #include "session/overview.h"
 #include "session/server-request.h"
+#include "session/store.h"
 #include "session/temporary.h"
 #include "session/document.h"
 #include "session/target.h"
@@ -101,6 +102,7 @@ typedef struct {
 SvResult sv_session_configure_map(SvSession *, uint64_t generation, int rows,
     const int version[6]);
 const SvMap *sv_session_map(const SvSession *);
+const SvStore *sv_session_store(const SvSession *);
 const SvDocument *sv_session_document(const SvSession *);
 void sv_session_document_requested(SvSession *, int32_t first, bool searching);
 SvOverview *sv_session_overview(SvSession *);

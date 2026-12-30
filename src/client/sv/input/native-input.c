@@ -114,11 +114,15 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     bool skills_repeat=skills_active&&!skills_edit;
     bool spells_active=view.spells&&view.spells->stage!=SV_SPELL_CLOSED&&
         !view.request.pending&&!document_active&&!item_active&&!view.direction.sequence&&
-        !view.temporary.store_open&&!view.temporary.sell_pending;
+        (!view.temporary.store_open||view.store_book);
     bool spells_edit=spells_active&&view.spells->stage==SV_SPELL_TEXT;
     bool spells_repeat=spells_active&&view.spells->stage==SV_SPELL_LIST;
     bool message_edit=view.message_input.active&&!view.request.pending&&!document_active&&
-        !view.temporary.store_open&&!view.temporary.sell_pending;
+        (!view.temporary.store_open||view.store_chat);
+    bool store=view.temporary.store_open&&!view.request.pending&&!document_active&&
+        !item_active&&!view.store_book&&!view.store_chat;
+    bool store_edit=store&&view.store_stage==SV_STORE_QUANTITY;
+    bool store_nav=store&&(view.store_stage==SV_STORE_ROOT||view.store_stage==SV_STORE_STOCK);
     input->last_result = SV_WAITING;
     (void)sv_native_input_sync_direction(input,view);
     if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
@@ -238,7 +242,7 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
         (!document_active&&(map_active||view.direction.active||(skills_active&&!skills_edit)||
           (spells_active&&!spells_edit)));
     bool game=view.context==SV_CONTEXT_GAME;
-    if(repeat&&!skills_edit&&!spells_edit&&!item_edit&&!item_active&&((!map_active&&!game&&!skills_repeat&&!spells_repeat)||view.request.pending||view.quantity_active||view.quantity_completed||
+    if(repeat&&!store_nav&&!store_edit&&!view.store_book&&!skills_edit&&!spells_edit&&!item_edit&&!item_active&&((!map_active&&!game&&!skills_repeat&&!spells_repeat)||view.request.pending||view.quantity_active||view.quantity_completed||
        view.temporary.store_open||view.temporary.document_open||view.temporary.sell_pending))return true;
     SDL_Scancode scancode = event->key.scancode;
 #ifdef SDL3_STICKY_KEYS
@@ -254,7 +258,7 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     SvPhysicalKey physical;
     /* The shared encoder continues rejecting repeat for all other callers. */
     SDL_KeyboardEvent key_event=event->key;key_event.repeat=false;
-    bool menu_navigation=(item_active&&(view.item_selector.phase==SV_ITEM_SELECT_PICK||
+    bool menu_navigation=store_nav||(item_active&&(view.item_selector.phase==SV_ITEM_SELECT_PICK||
         view.item_selector.phase==SV_ITEM_SELECT_BAGS))||
         skills_repeat||(spells_active&&(view.spells->stage==SV_SPELL_LIST||view.spells->stage==SV_SPELL_CONFIRM));
     if(menu_navigation)key_event.key=sv_menu_key(key_event.key);
@@ -271,6 +275,40 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
     if(menu_navigation&&sv_menu_keypad_text(scancode)){
         input->paired_keypad_text=sv_menu_keypad_text(scancode);
         input->paired_window=event->key.windowID;
+    }
+    if(store_nav && !(physical.modifiers&(SDL_KMOD_CTRL|SDL_KMOD_ALT|SDL_KMOD_GUI))) {
+        /* With a pager, physical keypad digits take priority over menu
+         * arrows even when Num Lock is off and SDL sends no text. */
+        unsigned char digit=view.store&&view.store->stock_num>view.store_input->page_size?
+            keypad_text(scancode):0;
+        if(physical.key>=SDLK_0&&physical.key<=SDLK_9)digit=(unsigned char)physical.key;
+        if(!(physical.modifiers&SDL_KMOD_SHIFT)&&digit) {
+            input->paired_keypad_text=digit;
+            input->paired_window=event->key.windowID;
+            if(!repeat)physical_input(input,app,view,&digit,1,false);
+            return true;
+        }
+        int key=0;
+        switch(physical.key) {
+        case SDLK_UP:key=SV_STORE_UP;break;
+        case SDLK_DOWN:key=SV_STORE_DOWN;break;
+        case SDLK_LEFT:key=SV_STORE_LEFT;break;
+        case SDLK_RIGHT:key=SV_STORE_RIGHT;break;
+        case SDLK_KP_ENTER:key=13;break;
+        case SDLK_TAB:key=9;break;
+        }
+        if(key) {
+            if(!repeat||key>=SV_STORE_UP)
+                input->last_result=sv_app_store_key(app,view.generation,view.store_revision,key);
+            return true;
+        }
+        if(repeat)return true;
+    }
+    if(store_edit&&keypad_text(scancode)) {
+        input->paired_keypad_text=keypad_text(scancode);
+        input->paired_window=event->key.windowID;
+        input->last_result=sv_app_store_key(app,view.generation,view.store_revision,keypad_text(scancode));
+        return true;
     }
     if((view.request.pending&&sv_server_request_editable(view.request.kind))||document_edit||item_edit||message_edit||skills_edit||spells_edit) {
         SvEditKey edit;bool control=(physical.modifiers&SDL_KMOD_CTRL)!=0;
@@ -345,9 +383,9 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
             return true;
         }
     }
-    if (!view.request.pending && !view.temporary.store_open &&
-        !view.temporary.document_open && (view.quantity_active || view.quantity_completed)) {
-        if (!view.quantity_active) { input->last_result = SV_BUSY; return true; }
+    if (store_edit||(!view.request.pending && !view.temporary.store_open &&
+        !view.temporary.document_open && (view.quantity_active || view.quantity_completed))) {
+        if (!store_edit&&!view.quantity_active) { input->last_result = SV_BUSY; return true; }
         SvEditKey edit;
         bool control = (physical.modifiers & SDL_KMOD_CTRL) != 0;
         switch (physical.key) {
@@ -368,7 +406,9 @@ bool sv_native_input(SvNativeInput *input, SvApp *app, const SDL_Event *event)
                 physical.bytes, physical.size);
             return true;
         }
-        input->last_result = sv_app_quantity_edit(app, view.generation, edit);
+        if(store_edit&&repeat&&(edit==SV_EDIT_CANCEL||edit==SV_EDIT_ACCEPT))return true;
+        input->last_result = store_edit?sv_app_store_edit(app,view.generation,view.store_revision,edit):
+            sv_app_quantity_edit(app, view.generation, edit);
         return true;
     }
     /* Fields and the GAME entry gate use SDL_TEXT_INPUT. Command owners

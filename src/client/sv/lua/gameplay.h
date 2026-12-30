@@ -65,6 +65,7 @@ SvLuaStatus sv_lua_game_set(SvLuaRuntime *, const SvLuaGameSnapshot *);
 SvLuaStatus sv_lua_game_cast_context(SvLuaRuntime *, int book_slot, int limit);
 SvLuaStatus sv_lua_game_book(SvLuaRuntime *, int slot, int sval, int pval,
                             int *ids, size_t capacity, size_t *count);
+SvLuaStatus sv_lua_game_spell_short_name(SvLuaRuntime *, int spell, char *out, size_t capacity);
 SvLuaStatus sv_lua_game_spell(SvLuaRuntime *, int spell, int book_slot,
                              int limit, SvLuaGameSpell *);
 /* Query suspends at the real confirmation callback. Resume executes it with

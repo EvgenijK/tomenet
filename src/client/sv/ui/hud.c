@@ -1501,30 +1501,6 @@ static bool request_child(SvHudPresentation *p,SDL_Renderer *r,SvFont *font,
     }else if(!request_button(p,r,font,layout.cancel,"Cancel",false,enabled,s,dialogs))return false;
     p->request=layout;return true;
 }
-static bool draw_store(SDL_Renderer *r, SvFont *font, SDL_FRect box, float scale,
-    const SvTemporarySurfaces *surface, const SvStoreUi *ui)
-{
-    if (box.w <= 2*scale || box.h <= 2*scale) return true;
-    SDL_BlendMode blend;
-    if (!SDL_GetRenderDrawBlendMode(r,&blend) || !SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND))
-        return false;
-    float header = SDL_min(ui->header_height*scale, box.h-scale);
-    bool ok = sv_ui_dialog_frame(r,box,scale,header,&ui->frame);
-    if (!SDL_SetRenderDrawBlendMode(r,blend) || !ok) return false;
-
-    char details[SV_STATUS_TEXT];
-    source_text(surface->store_text,details);
-    const char *hint = surface->sell_pending ? "Sale is not confirmed. Esc or N: decline." :
-        "Store actions are not available yet. Esc: leave store.";
-    float x = box.x/scale + ui->text_inset;
-    float y = box.y/scale;
-    float width = box.w/scale - ui->text_inset - ui->text_right_inset;
-    if (width <= 0) return true;
-    return clipped_text(r,font,scale,x,y+ui->title_top,width,"STORE",ui->title_text,ui->title_size) &&
-        clipped_text(r,font,scale,x,y+ui->details_top,width,details,ui->details_text,ui->details_size) &&
-        clipped_text(r,font,scale,x,y+ui->hint_top,width,hint,ui->hint_text,ui->hint_size);
-}
-
 static bool draw_experience_meter(SDL_Renderer *r,SvFont *font,uint64_t font_revision,float s,SDL_FRect row,
     const SvHud *hud,SvHudPresentation *p,SvHudPreferences prefs,bool interactive,const SvHudMetersUi *meters)
 {
@@ -1767,7 +1743,6 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
     const SvHudStatusTooltipUi *status_tip=&ui->status_tooltip;
     const SvGameplayDialogsUi *dialogs=&config->dialogs;
     const SvServerDocumentsUi *documents=&config->documents;
-    const SvStoreUi *store=&config->store;
     bool compact=w/display_scale<=ui->compact_below,expanded=!prefs.small&&(prefs.huge[0]||prefs.huge[1]||prefs.huge[3]);
     const SvHudDensityUi *density=compact?&ui->compact:&ui->regular;
     HudLeftMetrics metrics=left_metrics(prefs,ui,density,expanded);
@@ -2051,24 +2026,8 @@ bool sv_hud_draw_scene_layered(SvHudPresentation *p,SDL_Renderer *r,SvFont *font
     }
     /* An open overview already dimmed this same live scene. Suspended
      * Character is not drawn behind a server-owned dialog. */
-    if(!view.map_interaction.overview&&(view.request.pending||view.temporary.store_open||view.temporary.document_open))
-        DRAW(modal_backdrop(r,w,h,view.request.pending?dialogs->request.backdrop:
-            view.temporary.store_open?store->backdrop:documents->backdrop));
-    p->store=(SDL_FRect){0};
-    if(view.temporary.store_open){
-        float scale=s;
-        if(store->width){
-            float margin=2*store->margin;
-            scale=SDL_min(s,SDL_min(w/(store->width+margin),h/(store->height+margin)));
-            float bw=store->width*scale,bh=store->height*scale;
-            p->store=(SDL_FRect){(w-bw)/2,(h-bh)/2,bw,bh};
-        }else{
-            float x=left+store->left_margin;
-            float y=SDL_min(store->top,SDL_max(0,lh-store->height));
-            p->store=(SDL_FRect){x*s,y*s,SDL_max(0,lw-x-store->right_margin)*s,SDL_min(lh,store->height)*s};
-        }
-        DRAW(draw_store(r,font,p->store,scale,&view.temporary,store));
-    }
+    if(!view.map_interaction.overview&&(view.request.pending||view.temporary.document_open))
+        DRAW(modal_backdrop(r,w,h,view.request.pending?dialogs->request.backdrop:documents->backdrop));
     if(view.document) {
         float safe_margin=documents->safe_margin*display_scale;
         float safe_left=sv_document_dismiss_on_press(view.document)?safe_margin:left*s+safe_margin;

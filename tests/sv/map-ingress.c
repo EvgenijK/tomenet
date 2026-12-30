@@ -755,9 +755,68 @@ static void temporary_effects_and_surfaces(void)
     assert(ti_output(a,output,sizeof(output))==0);
     ti_key(a,27);
     TcPacket store=tc_fixture(52,0),offer=tc_fixture(62,0);
+    /* Ordinary stock and BACT precede INFO. Replacing a slot clears the
+     * other representation, without publishing an early surface. */
+    const unsigned char gold[]={23,0,0,0,80,0,0,1,1};
+    ti_receive(a,gold,sizeof(gold),1);
+    TcPacket stock=tc_fixture(51,0),book=tc_fixture(181,0);
+    TcPacket buy=tc_action(0,44,31,'p',0),sell=tc_action(1,43,32,'s',0);
+    TcPacket examine=tc_action(2,45,33,'x',0),service=tc_action(3,12,356,'v',1);
+    ti_receive(a,stock.data,stock.size,1);
+    ti_receive(a,buy.data,buy.size,1);ti_receive(a,sell.data,sell.size,1);
+    ti_receive(a,examine.data,examine.size,1);ti_receive(a,service.data,service.size,1);
+    assert(!sv_app_view(a).temporary.store_open);
+    store.data[store.size-8]=1; /* stock_num */
     ti_receive(a,store.data,store.size,1);
     uint64_t store_sequence=sv_app_view(a).temporary.store_sequence;
+    const SvStore *shop=sv_app_view(a).store;
+    assert(shop && shop->stock_num==1 && shop->stock[0].present &&
+        !strcmp(shop->stock[0].powers,"powers") && shop->actions[3].action==356);
+    ti_receive(a,book.data,book.size,1);
+    assert(!shop->stock[0].powers[0] && shop->stock[0].xtra[8]==-7);
+    ti_receive(a,stock.data,stock.size,1);assert(!shop->stock[0].xtra[8]);
+    /* The second page has one loaded row. Letters remain relative, the
+     * request is absolute. A late refresh invalidates the quoted price. */
+    stock.data[1]=26;store.data[store.size-8]=27;
+    ti_receive(a,stock.data,stock.size,1);ti_receive(a,store.data,store.size,1);
+    SvNativeInput pages={.generation=generation};
+    SDL_Event digit={.type=SDL_EVENT_KEY_DOWN};
+    /* Physical keypad with Num Lock off produces no text event. */
+    digit.key.key=SDLK_KP_2;digit.key.scancode=SDL_SCANCODE_KP_2;
+    assert(sv_native_input(&pages,a,&digit) && sv_app_view(a).store_input->top==26);
+    digit.key.key=SDLK_KP_1;digit.key.scancode=SDL_SCANCODE_KP_1;
+    assert(sv_native_input(&pages,a,&digit) && sv_app_view(a).store_input->top==0);
+    ti_key(a,'X');
+    digit.key.key=SDLK_2;digit.key.scancode=SDL_SCANCODE_2;
+    assert(sv_native_input(&pages,a,&digit));
+    assert(sv_app_view(a).store_input->top==26 && sv_app_view(a).store_stage==SV_STORE_STOCK);
+    ti_key(a,'a');
+    assert(ti_output(a,output,sizeof(output))==3 && !memcmp(output,(unsigned char[]){68,0,26},3));
+    ti_key(a,'p');ti_key(a,'+');
+    assert(sv_app_view(a).store_stage==SV_STORE_QUANTITY);
+    stock.data[10]=13;ti_receive(a,stock.data,stock.size,1);
+    assert(sv_app_view(a).store_stage==SV_STORE_ROOT);
+    ti_key(a,13);
+    store.data[store.size-8]=1;ti_receive(a,store.data,store.size,1);
+    assert(!shop->stock[26].present && sv_app_view(a).store_input->top==0);
+    stock.data[1]=0;
+    ti_key(a,'g');ti_key(a,'a');ti_key(a,27); /* cancel purchase quantity */
+    ti_key(a,'v');ti_key(a,27);ti_key(a,'c');ti_key(a,27);
+    ti_key(a,'s');ti_key(a,27);
+    assert(shop->open && !ti_output(a,output,sizeof(output)));
+    ti_key(a,'v');ti_key(a,'a');
+    assert(ti_output(a,output,sizeof(output))==13 &&
+        !memcmp(output,(unsigned char[13]){159,1,100},13));
+    ti_key(a,'X');ti_key(a,'a');
+    assert(ti_output(a,output,sizeof(output))==3 && !memcmp(output,(unsigned char[]){68,0,0},3));
+    ti_key(a,'p');ti_key(a,'a');ti_key(a,'2');ti_key(a,13);
+    assert(ti_output(a,output,sizeof(output))==7 &&
+        !memcmp(output,(unsigned char[]){107,0,0,0,0,0,2},7));
+    ti_key(a,'s');ti_key(a,'a');
+    assert(ti_output(a,output,sizeof(output))==7 &&
+        !memcmp(output,(unsigned char[]){62,0,0,0,0,0,1},7));
     ti_receive(a,offer.data,offer.size,1);
+    assert(shop->offer==1234);
     assert(sv_app_view(a).temporary.sell_pending && !ti_output(a,output,sizeof(output)));
     const unsigned char escape=27;
     const unsigned char nested_document=50;ti_receive(a,&nested_document,1,1);
@@ -770,6 +829,28 @@ static void temporary_effects_and_surfaces(void)
     assert(sv_app_physical(a,generation,&escape,1)==SV_OK);
     assert(sv_app_view(a).temporary.store_open && !sv_app_view(a).temporary.sell_pending);
     assert(!ti_output(a,output,sizeof(output))); /* Refusal is not STORE_CONFIRM. */
+    ti_receive(a,offer.data,offer.size,1);ti_key(a,'y');
+    assert(!shop->sell_pending && ti_output(a,output,sizeof(output))==1 && output[0]==109);
+    /* Hybrid triggers honour macros_in_stores. Automatic confirmation
+     * must not repeat when more frames are pumped. */
+    unsigned char trigger='?';
+    assert(sv_app_bind_physical(a,&trigger,1,'p',SV_MACRO_HYBRID)==SV_OK);
+    ti_key(a,trigger);
+    assert(ti_output(a,output,sizeof(output))==2 && output[0]==156 && output[1]==trigger);
+    SvSettingsOptions options;sv_settings_options_defaults(&options);
+    assert(sv_settings_option_set(&options,"macros_in_stores",true));
+    assert(sv_settings_option_set(&options,"no_verify_sell",true));
+    SvPreferences *prefs=sv_preferences_create("/tmp",NULL,&options);assert(prefs);
+    assert(sv_app_set_input_preferences(a,generation,prefs)==SV_OK);
+    ti_key(a,trigger);assert(sv_app_view(a).store_stage==SV_STORE_STOCK);ti_key(a,27);
+    ti_receive(a,offer.data,offer.size,1);
+    assert(!shop->sell_pending && sv_app_tick_map(a,generation,0)==SV_OK);
+    assert(ti_output(a,output,sizeof(output))==1 && output[0]==109);
+    assert(sv_app_set_input_preferences(a,generation,NULL)==SV_OK);sv_preferences_destroy(prefs);
+    TcPacket clear=tc_action(0,44,0,'p',0);
+    ti_receive(a,clear.data,clear.size,1);
+    store.data[store.size-8]=0;ti_receive(a,store.data,store.size,1);
+    assert(!shop->actions[0].letter && !shop->stock[0].present && shop->sequence==store_sequence);
     assert(sv_app_raw_key(a,generation,'x')==SV_BUSY);
     assert(sv_app_close_temporary(a,generation,store_sequence,false)==SV_OK);
     assert(ti_output(a,output,sizeof(output))==1 && output[0]==108);
@@ -783,10 +864,19 @@ static void temporary_effects_and_surfaces(void)
     assert(sv_app_close_temporary(a,generation,store_sequence,false)==SV_OK);
     assert(ti_output(a,output,sizeof(output))==1 && output[0]==108);
     assert(sv_app_close_temporary(a,generation,store_sequence,false)==SV_STALE);
+    /* A house receives INFO first. Even a cancelled gold deposit sends 0. */
+    store.data[2]=7;store.data[store.size-8]=1;
     ti_receive(a,store.data,store.size,1);
+    assert(!shop->stock[0].present && !shop->actions[1].action);
+    ti_receive(a,stock.data,stock.size,1);assert(shop->stock[0].present);
+    ti_key(a,'$');ti_key(a,27);
+    assert(ti_output(a,output,sizeof(output))==7 &&
+        !memcmp(output,(unsigned char[]){62,39,15,0,0,0,0},7));
     assert(sv_app_view(a).temporary.store_sequence!=store_sequence);
     assert(sv_app_close_temporary(a,generation,store_sequence,false)==SV_STALE);
     const unsigned char server_leave=108;ti_receive(a,&server_leave,1,1);
+    assert(!sv_app_view(a).temporary.store_open && ti_output(a,output,sizeof(output))==1 && output[0]==108);
+    ti_receive(a,&server_leave,1,1);ti_receive(a,offer.data,offer.size,1);
     assert(!sv_app_view(a).temporary.store_open && !ti_output(a,output,sizeof(output)));
     assert(sv_app_begin_quantity(a,generation,3,20,false)==SV_OK);
     ti_receive(a,store.data,store.size,1);
@@ -1325,6 +1415,7 @@ static void c020_route_terrain(void)
     const struct { uint32_t glyph; unsigned attr; bool walks, flies; } cells[] = {
         {water, 14, true, true}, {deep_water, 6, true, true}, {mist, 12, true, true},
         {stair, 1, true, true}, {'<', 2, true, true}, {'>', 10, true, true},
+        {'1', 15, true, true}, {'+', 7, true, true},
         {'~', 78, true, true}, {'~', 89, true, true}, {'.', 10, true, true},
         {pit, 8, false, true}, {tree, 13, false, true}, {'~', 8, false, true},
         {'^', 8, false, true}, {':', 2, false, true},
@@ -1778,9 +1869,10 @@ static void c020_stairs_input(void)
     SDL_Event text = {.type = SDL_EVENT_TEXT_INPUT};
     text.text.text = ">";
     assert(sv_native_input(&input, app, &text));
-    assert(sv_app_view(app).temporary.store_open && !ti_output(app, output, sizeof(output)));
+    assert(sv_app_view(app).temporary.store_open && ti_output(app, output, sizeof(output))==2 && output[0]==156 && output[1]=='>');
     const unsigned char store_leave = 108;
     ti_receive(app, &store_leave, 1, 1);
+    assert(ti_output(app,output,sizeof(output))==1 && output[0]==108);
 
     assert(sv_app_physical(app, generation, (const unsigned char *)"g", 1) == SV_OK);
     while (sv_app_raw_key(app, generation, 'x') == SV_OK) {}
