@@ -1,0 +1,1967 @@
+{
+  "schemaVersion": 1,
+  "stage": "C027",
+  "date": "2026-12-26",
+  "status": "accepted-scoped-linux",
+  "userAcceptance": {
+    "status": "accepted",
+    "date": "2026-12-30",
+    "platform": "Linux",
+    "decision": "../../sv-stage-c027-acceptance.md",
+    "nativeBinarySha256": "1e28b8be57bc0006969a929082361b8184db52ec8e0abf129d6511315171b0da",
+    "tasks": [
+      "SV-C027-001",
+      "SV-C027-002",
+      "SV-C027-003",
+      "SV-C027-004",
+      "SV-C027-005",
+      "SV-C027-006",
+      "SV-C027-007",
+      "SV-C027-008",
+      "SV-C027-009",
+      "SV-C027-010",
+      "SV-C027-011",
+      "SV-C027-012",
+      "SV-C027-013"
+    ],
+    "evidenceStatusesPreserved": true
+  },
+  "canonicalStatusesChanged": false,
+  "canonicalSha256": {
+    "stages.json": "26a384682eb1256750bb6f4839fb82259530121b7c70cc9773b60fc468b16c00",
+    "manifest.json": "53b7a84a0b2992aeb0a17c22ff7af9bc750b05a1019f5825bb7e767899f6fbd1",
+    "native-coverage.json": "b9439800209dd79848268440c22e86f11dfd13c3fd83a15df4ddeda6e41dc624",
+    "reconciliation.json": "33aeb7b710e17ae4f28d53386a78073dc772e12b0efb3b6b4bd9afa064f9f27a"
+  },
+  "capabilityCount": 28,
+  "obligationCount": 121,
+  "baseCommit": "5409b2821ff8deb695d313c453518a27c3529ce7",
+  "workingTree": true,
+  "clientSha256": "c423551f17d862566ee4e1dfdca88857cbb03e6ca1fe33831ee9ca2380ddbe51",
+  "widgetSettingsSha256": "5dfb50065801022bb64ccbea98bb97fb739c1b9197054f6053de11da360ace07",
+  "runs": {
+    "r13": {
+      "observerSha256": "9080ac7c7b4f4bdc9ae5e5d62aa173154cfb6beccb64e732987bb35cdba46280",
+      "serverSha256": "8048044b8f63cd5d5bf908b83ca3b056a06e4a0c0cd7675bb6164db5378e4c3f",
+      "commandFile": ".scratch/sv-c027/live/r13/command.json",
+      "wireLog": ".scratch/sv-c027/live/r13/client-stderr.log",
+      "wireLogSha256": "9ea232142ba5d91d5eb38da6a71759ef1aa10ca18fd520c9c9e6d3a1f8ff589b"
+    },
+    "r14": {
+      "observerSha256": "9080ac7c7b4f4bdc9ae5e5d62aa173154cfb6beccb64e732987bb35cdba46280",
+      "serverSha256": "8048044b8f63cd5d5bf908b83ca3b056a06e4a0c0cd7675bb6164db5378e4c3f",
+      "commandFile": ".scratch/sv-c027/live/r14/command.json",
+      "wireLog": ".scratch/sv-c027/live/r14/client-stderr.log",
+      "wireLogSha256": "abaca586247966959ad422d81652c26c601c5501d39342a7cd01e2d335db3231"
+    },
+    "r15": {
+      "observerSha256": "ffb94505d7706851408ee5d483e76c3241f97952ab7c75b2971a1f08c5d43ee5",
+      "serverSha256": "8048044b8f63cd5d5bf908b83ca3b056a06e4a0c0cd7675bb6164db5378e4c3f",
+      "commandFile": ".scratch/sv-c027/live/r15/command.json",
+      "wireLog": ".scratch/sv-c027/live/r15/client-stderr.log",
+      "wireLogSha256": "bab00ec123c35d23d1c592dee524a80f4ab3b3a50cffe3d9e907660a889fa930"
+    }
+  },
+  "report": "../../sv-c027-evidence.md",
+  "limits": "../../sv-c027-evidence.md#limits",
+  "evidenceSources": {
+    "core": "../../sv-c027-evidence.md#core",
+    "r13": "../../sv-c027-evidence.md#server",
+    "r14": "../../sv-c027-evidence.md#server",
+    "r15": "../../sv-c027-evidence.md#server"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.store.enter",
+      "primaryTicket": "SV-C027-005",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.enter.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "INFO открыл лавку, гильдию, дом и музей. До INFO витрина закрыта.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.enter.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "INFO открыл лавку, гильдию, дом и музей. До INFO витрина закрыта.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.enter.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "INFO открыл лавку, гильдию, дом и музей. До INFO витрина закрыта.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.enter.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "INFO открыл лавку, гильдию, дом и музей. До INFO витрина закрыта.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        },
+        {
+          "id": "obligation.store.enter.allocation-checks",
+          "kind": "allocation-checks",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "INFO открыл лавку, гильдию, дом и музей. До INFO витрина закрыта.",
+          "limits": [
+            "Границы проверки данных и переходов приведены в отчёте."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.read-stock",
+      "primaryTicket": "SV-C027-004",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.read-stock.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Смена STORE и WIDE, сброс полей, сокращение после второй страницы, 29 книг дома.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.read-stock.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Смена STORE и WIDE, сброс полей, сокращение после второй страницы, 29 книг дома.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.read-stock.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Смена STORE и WIDE, сброс полей, сокращение после второй страницы, 29 книг дома.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.read-stock.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Смена STORE и WIDE, сброс полей, сокращение после второй страницы, 29 книг дома.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        },
+        {
+          "id": "obligation.store.read-stock.allocation-checks",
+          "kind": "allocation-checks",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Смена STORE и WIDE, сброс полей, сокращение после второй страницы, 29 книг дома.",
+          "limits": [
+            "Границы проверки данных и переходов приведены в отчёте."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.read-actions",
+      "primaryTicket": "SV-C027-004",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.read-actions.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Действия до INFO, флаги и версии BACT, выбор кнопки Purchase и команды банка.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.read-actions.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Действия до INFO, флаги и версии BACT, выбор кнопки Purchase и команды банка.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.read-actions.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Действия до INFO, флаги и версии BACT, выбор кнопки Purchase и команды банка.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.read-actions.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Действия до INFO, флаги и версии BACT, выбор кнопки Purchase и команды банка.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        },
+        {
+          "id": "obligation.store.read-actions.allocation-checks",
+          "kind": "allocation-checks",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Действия до INFO, флаги и версии BACT, выбор кнопки Purchase и команды банка.",
+          "limits": [
+            "Границы проверки данных и переходов приведены в отчёте."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.leave",
+      "primaryTicket": "SV-C027-005",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.leave.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Ctrl+Q в лавке, Esc дома и в музее. Один 108 за выход. Ядро проверило заполнение очереди и устаревшее посещение.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.leave.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Ctrl+Q в лавке, Esc дома и в музее. Один 108 за выход. Ядро проверило заполнение очереди и устаревшее посещение.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.leave.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Ctrl+Q в лавке, Esc дома и в музее. Один 108 за выход. Ядро проверило заполнение очереди и устаревшее посещение.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.leave.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Ctrl+Q в лавке, Esc дома и в музее. Один 108 за выход. Ядро проверило заполнение очереди и устаревшее посещение.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        },
+        {
+          "id": "obligation.store.leave.allocation-checks",
+          "kind": "allocation-checks",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Ctrl+Q в лавке, Esc дома и в музее. Один 108 за выход. Ядро проверило заполнение очереди и устаревшее посещение.",
+          "limits": [
+            "Границы проверки данных и переходов приведены в отчёте."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.kicked",
+      "primaryTicket": "SV-C027-005",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.kicked.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "При вводе суммы услуги сервер закрыл магазин. Один 108 без 159. В ядре повторный 108 и поздний SELL проигнорированы.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.kicked.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "При вводе суммы услуги сервер закрыл магазин. Один 108 без 159. В ядре повторный 108 и поздний SELL проигнорированы.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.kicked.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "При вводе суммы услуги сервер закрыл магазин. Один 108 без 159. В ядре повторный 108 и поздний SELL проигнорированы.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.kicked.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "При вводе суммы услуги сервер закрыл магазин. Один 108 без 159. В ядре повторный 108 и поздний SELL проигнорированы.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        },
+        {
+          "id": "obligation.store.kicked.allocation-checks",
+          "kind": "allocation-checks",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "При вводе суммы услуги сервер закрыл магазин. Один 108 без 159. В ядре повторный 108 и поздний SELL проигнорированы.",
+          "limits": [
+            "Границы проверки данных и переходов приведены в отчёте."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.page",
+      "primaryTicket": "SV-C027-006",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.page.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Дом с 29 книгами, Space, Backspace и цифры 2/1. Позиция b второй страницы дала 27 и 13.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.page.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Дом с 29 книгами, Space, Backspace и цифры 2/1. Позиция b второй страницы дала 27 и 13.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.page.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Дом с 29 книгами, Space, Backspace и цифры 2/1. Позиция b второй страницы дала 27 и 13.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.buy",
+      "primaryTicket": "SV-C027-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.buy.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Куплены две фляги за 14 и 12 Au в разных сеансах. Ядро проверило короткую и длинную форму 107.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.buy.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Куплены две фляги за 14 и 12 Au в разных сеансах. Ядро проверило короткую и длинную форму 107.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.buy.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Куплены две фляги за 14 и 12 Au в разных сеансах. Ядро проверило короткую и длинную форму 107.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.buy.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Куплены две фляги за 14 и 12 Au в разных сеансах. Ядро проверило короткую и длинную форму 107.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        },
+        {
+          "id": "obligation.store.buy.option-regression-macros-in-stores",
+          "kind": "option-regression-macros-in-stores",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14",
+            "core"
+          ],
+          "observedScope": "Разные профили при торговле. Ядро проверило гибридную клавишу покупки с включённым и выключенным параметром.",
+          "limits": [
+            "Настройки менялись вместе. Все сочетания и макросы для каждой команды не проверены."
+          ]
+        },
+        {
+          "id": "obligation.store.buy.option-regression-show-weights",
+          "kind": "option-regression-show-weights",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "В r13 видна колонка LB, в r14 скрыта. Сделки прошли при обоих значениях.",
+          "limits": [
+            "Настройки менялись вместе. Все сочетания и макросы для каждой команды не проверены."
+          ]
+        },
+        {
+          "id": "obligation.store.buy.option-regression-colourize-bignum",
+          "kind": "option-regression-colourize-bignum",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Два профиля оформления сумм. Сделки прошли при обоих значениях.",
+          "limits": [
+            "Настройки менялись вместе. Все сочетания и макросы для каждой команды не проверены."
+          ]
+        },
+        {
+          "id": "obligation.store.buy.option-regression-stack-force-notes",
+          "kind": "option-regression-stack-force-notes",
+          "status": "unverified",
+          "evidenceIds": [],
+          "observedScope": "Объединение стопок с разными надписями не прогонялось.",
+          "limits": [
+            "Также не проверены stack_force_costs, stack_allow_items и stack_allow_devices."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.take-home",
+      "primaryTicket": "SV-C027-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.take-home.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Выдача 9 Au и одной фляги. Вещи и деньги вернулись в инвентарь и кошелёк.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.take-home.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Выдача 9 Au и одной фляги. Вещи и деньги вернулись в инвентарь и кошелёк.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.take-home.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Выдача 9 Au и одной фляги. Вещи и деньги вернулись в инвентарь и кошелёк.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.take-home.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Выдача 9 Au и одной фляги. Вещи и деньги вернулись в инвентарь и кошелёк.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.sell",
+      "primaryTicket": "SV-C027-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.sell.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Из двух фляг продана одна. После согласия стало на 3 Au больше.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.sell.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Из двух фляг продана одна. После согласия стало на 3 Au больше.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.sell.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Из двух фляг продана одна. После согласия стало на 3 Au больше.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.sell.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Из двух фляг продана одна. После согласия стало на 3 Au больше.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        },
+        {
+          "id": "obligation.store.sell.option-regression-macros-in-stores",
+          "kind": "option-regression-macros-in-stores",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14",
+            "core"
+          ],
+          "observedScope": "Разные профили при торговле. Ядро проверило гибридную клавишу покупки с включённым и выключенным параметром.",
+          "limits": [
+            "Настройки менялись вместе. Все сочетания и макросы для каждой команды не проверены."
+          ]
+        },
+        {
+          "id": "obligation.store.sell.option-regression-show-weights",
+          "kind": "option-regression-show-weights",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "В r13 видна колонка LB, в r14 скрыта. Сделки прошли при обоих значениях.",
+          "limits": [
+            "Настройки менялись вместе. Все сочетания и макросы для каждой команды не проверены."
+          ]
+        },
+        {
+          "id": "obligation.store.sell.option-regression-colourize-bignum",
+          "kind": "option-regression-colourize-bignum",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Два профиля оформления сумм. Сделки прошли при обоих значениях.",
+          "limits": [
+            "Настройки менялись вместе. Все сочетания и макросы для каждой команды не проверены."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.deposit-home",
+      "primaryTicket": "SV-C027-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.deposit-home.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Фляга исчезла из инвентаря и появилась на витрине дома.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.deposit-home.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Фляга исчезла из инвентаря и появилась на витрине дома.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.deposit-home.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Фляга исчезла из инвентаря и появилась на витрине дома.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.deposit-home.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Фляга исчезла из инвентаря и появилась на витрине дома.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.deposit-gold",
+      "primaryTicket": "SV-C027-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.deposit-gold.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Вклад 9 Au по $ с индексом 9999, сумма появилась в доме.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.deposit-gold.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Вклад 9 Au по $ с индексом 9999, сумма появилась в доме.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.deposit-gold.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Вклад 9 Au по $ с индексом 9999, сумма появилась в доме.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.deposit-gold.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Вклад 9 Au по $ с индексом 9999, сумма появилась в доме.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.donate",
+      "primaryTicket": "SV-C027-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.donate.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Одна фляга перешла в музей после локального согласия. Передан 62 без 109.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.donate.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Одна фляга перешла в музей после локального согласия. Передан 62 без 109.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.donate.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Одна фляга перешла в музей после локального согласия. Передан 62 без 109.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.donate.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Одна фляга перешла в музей после локального согласия. Передан 62 без 109.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.accept-offer",
+      "primaryTicket": "SV-C027-007",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.accept-offer.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Один 109 при ручном согласии и один при no_verify_sell в отдельном запуске.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.accept-offer.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Один 109 при ручном согласии и один при no_verify_sell в отдельном запуске.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.accept-offer.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Один 109 при ручном согласии и один при no_verify_sell в отдельном запуске.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.accept-offer.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Один 109 при ручном согласии и один при no_verify_sell в отдельном запуске.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.decline-offer",
+      "primaryTicket": "SV-C027-007",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.decline-offer.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc сохранил две фляги, ответ 109 отсутствовал, следующая продажа доступна.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.decline-offer.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc сохранил две фляги, ответ 109 отсутствовал, следующая продажа доступна.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.decline-offer.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc сохранил две фляги, ответ 109 отсутствовал, следующая продажа доступна.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.examine",
+      "primaryTicket": "SV-C027-010",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.examine.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Обычный товар открыл документ. Для книги x b открыл Browse без 68, X b отправил 68 с индексом второй страницы.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.examine.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Обычный товар открыл документ. Для книги x b открыл Browse без 68, X b отправил 68 с индексом второй страницы.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.examine.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Обычный товар открыл документ. Для книги x b открыл Browse без 68, X b отправил 68 с индексом второй страницы.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.examine.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Обычный товар открыл документ. Для книги x b открыл Browse без 68, X b отправил 68 с индексом второй страницы.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.raw-key",
+      "primaryTicket": "SV-C027-006",
+      "implementation": "implemented",
+      "evidenceStatus": "core-only",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.raw-key.result",
+          "kind": "result",
+          "status": "core-only",
+          "evidenceIds": [
+            "core"
+          ],
+          "observedScope": "Ядро проверило RAW_KEY(156, >) в магазине без команды лестницы.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.raw-key.lifecycle",
+          "kind": "lifecycle",
+          "status": "core-only",
+          "evidenceIds": [
+            "core"
+          ],
+          "observedScope": "Ядро проверило RAW_KEY(156, >) в магазине без команды лестницы.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.raw-key.wire",
+          "kind": "wire",
+          "status": "core-only",
+          "evidenceIds": [
+            "core"
+          ],
+          "observedScope": "Ядро проверило RAW_KEY(156, >) в магазине без команды лестницы.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.raw-key.input",
+          "kind": "input",
+          "status": "core-only",
+          "evidenceIds": [
+            "core"
+          ],
+          "observedScope": "Ядро проверило RAW_KEY(156, >) в магазине без команды лестницы.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.paste-stock",
+      "primaryTicket": "SV-C027-011",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.paste-stock.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "c и буква товара дали один MESSAGE с координатами, именем и ценой. Отдельно отменён черновик редактора.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.paste-stock.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "c и буква товара дали один MESSAGE с координатами, именем и ценой. Отдельно отменён черновик редактора.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.paste-stock.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "c и буква товара дали один MESSAGE с координатами, именем и ценой. Отдельно отменён черновик редактора.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.paste-stock.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "c и буква товара дали один MESSAGE с координатами, именем и ценой. Отдельно отменён черновик редактора.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.child-item",
+      "primaryTicket": "SV-C027-010",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.child-item.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Инвентарь и экипировка открылись из магазина. Esc вернул в витрину. Выбор своего предмета завершил продажу.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.child-item.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Инвентарь и экипировка открылись из магазина. Esc вернул в витрину. Выбор своего предмета завершил продажу.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.child-item.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Инвентарь и экипировка открылись из магазина. Esc вернул в витрину. Выбор своего предмета завершил продажу.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.cancel-buy",
+      "primaryTicket": "SV-C027-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.cancel-buy.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в поле количества без 107. В ядре изменение цены аннулировало устаревший выбор.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-buy.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в поле количества без 107. В ядре изменение цены аннулировало устаревший выбор.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-buy.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в поле количества без 107. В ядре изменение цены аннулировало устаревший выбор.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-buy.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в поле количества без 107. В ядре изменение цены аннулировало устаревший выбор.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.cancel-take-home",
+      "primaryTicket": "SV-C027-008",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.cancel-take-home.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc на выборе строки дома без 107. Последующая выдача прошла.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-take-home.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc на выборе строки дома без 107. Последующая выдача прошла.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-take-home.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc на выборе строки дома без 107. Последующая выдача прошла.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-take-home.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc на выборе строки дома без 107. Последующая выдача прошла.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.cancel-sell",
+      "primaryTicket": "SV-C027-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.cancel-sell.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r15"
+          ],
+          "observedScope": "s Esc в выборе своего предмета не отправил 62.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-sell.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r15"
+          ],
+          "observedScope": "s Esc в выборе своего предмета не отправил 62.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-sell.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r15"
+          ],
+          "observedScope": "s Esc в выборе своего предмета не отправил 62.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-sell.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r15"
+          ],
+          "observedScope": "s Esc в выборе своего предмета не отправил 62.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.cancel-deposit-home",
+      "primaryTicket": "SV-C027-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.cancel-deposit-home.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "d Esc в выборе своего предмета дома не отправил 62.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-deposit-home.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "d Esc в выборе своего предмета дома не отправил 62.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-deposit-home.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "d Esc в выборе своего предмета дома не отправил 62.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-deposit-home.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "d Esc в выборе своего предмета дома не отправил 62.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.cancel-deposit-gold",
+      "primaryTicket": "SV-C027-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.cancel-deposit-gold.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в сумме вклада дома передал SELL(9999, 0), запасы и деньги не изменились.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-deposit-gold.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в сумме вклада дома передал SELL(9999, 0), запасы и деньги не изменились.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-deposit-gold.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в сумме вклада дома передал SELL(9999, 0), запасы и деньги не изменились.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-deposit-gold.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в сумме вклада дома передал SELL(9999, 0), запасы и деньги не изменились.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.cancel-donate",
+      "primaryTicket": "SV-C027-009",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.cancel-donate.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в вопросе музея исключил SELL. Последующее согласие сработало.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-donate.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в вопросе музея исключил SELL. Последующее согласие сработало.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-donate.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в вопросе музея исключил SELL. Последующее согласие сработало.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-donate.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Esc в вопросе музея исключил SELL. Последующее согласие сработало.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.cancel-examine",
+      "primaryTicket": "SV-C027-010",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.cancel-examine.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r15"
+          ],
+          "observedScope": "x Esc до выбора строки оставил витрину без отправки 68.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-examine.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r15"
+          ],
+          "observedScope": "x Esc до выбора строки оставил витрину без отправки 68.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-examine.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r15"
+          ],
+          "observedScope": "x Esc до выбора строки оставил витрину без отправки 68.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-examine.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r15"
+          ],
+          "observedScope": "x Esc до выбора строки оставил витрину без отправки 68.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.cancel-service",
+      "primaryTicket": "SV-C027-012",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.cancel-service.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14",
+            "r15"
+          ],
+          "observedScope": "Отмена Z на выборе товара, t на выборе предмета и d на сумме без 159. Вклад 9 дал один 159 с action 60 и банк 4330.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-service.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14",
+            "r15"
+          ],
+          "observedScope": "Отмена Z на выборе товара, t на выборе предмета и d на сумме без 159. Вклад 9 дал один 159 с action 60 и банк 4330.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-service.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14",
+            "r15"
+          ],
+          "observedScope": "Отмена Z на выборе товара, t на выборе предмета и d на сумме без 159. Вклад 9 дал один 159 с action 60 и банк 4330.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-service.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14",
+            "r15"
+          ],
+          "observedScope": "Отмена Z на выборе товара, t на выборе предмета и d на сумме без 159. Вклад 9 дал один 159 с action 60 и банк 4330.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.cancel-paste-stock",
+      "primaryTicket": "SV-C027-011",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.cancel-paste-stock.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "c Esc при выборе строки не отправил 46. Повтор с выбором строки отправил сообщение.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-paste-stock.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "c Esc при выборе строки не отправил 46. Повтор с выбором строки отправил сообщение.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-paste-stock.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "c Esc при выборе строки не отправил 46. Повтор с выбором строки отправил сообщение.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.cancel-paste-stock.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core",
+            "r13",
+            "r14"
+          ],
+          "observedScope": "c Esc при выборе строки не отправил 46. Повтор с выбором строки отправил сообщение.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.store.transaction-rejected",
+      "primaryTicket": "SV-C027-007",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux",
+      "evidenceObligations": [
+        {
+          "id": "obligation.store.transaction-rejected.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Сервер отклонил продажу книги. Видно «I don't want that!», нет 109, последующая покупка прошла.",
+          "limits": [
+            "Только описанный сценарий. Общие ограничения указаны в отчёте."
+          ]
+        },
+        {
+          "id": "obligation.store.transaction-rejected.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Сервер отклонил продажу книги. Видно «I don't want that!», нет 109, последующая покупка прошла.",
+          "limits": [
+            "Не все перестановки обрыва, повторного входа, resize, фокуса и переполнения очереди проверены для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.transaction-rejected.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Сервер отклонил продажу книги. Видно «I don't want that!», нет 109, последующая покупка прошла.",
+          "limits": [
+            "Нет исчерпывающего перебора версий протокола и ошибок для этого вызова."
+          ]
+        },
+        {
+          "id": "obligation.store.transaction-rejected.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "r13",
+            "r14"
+          ],
+          "observedScope": "Сервер отклонил продажу книги. Видно «I don't want that!», нет 109, последующая покупка прошла.",
+          "limits": [
+            "Без полной матрицы физических клавиш, макросов и вариантов полей."
+          ]
+        }
+      ]
+    }
+  ],
+  "navigationFollowup": {
+    "date": "2026-12-28",
+    "clientSha256": "c3929a16c4f2173f0cd01f148f0019031b831cc76ec479eb3113312352c17d7a",
+    "widgetSettingsSha256": "e7958d29d0f001644beebe0e04c9e707888003724ef6b0da8df9bd4d01715a94",
+    "report": "../../sv-c027-evidence.md#navigation",
+    "core": [
+      "map-ingress",
+      "map-interaction",
+      "spells"
+    ],
+    "runs": {
+      "recheck/r6": {
+        "observerSha256": "bec600ec3c9efdd46da36afedd58b31661105249503a91695fff316027f68405",
+        "serverSha256": "186eba097a8a8d2fd688429a513f32189b468a4c05dbaa9bb4b751c631e01c35",
+        "wireLog": ".scratch/sv-c027/live/recheck/r6/client-stderr.log",
+        "wireLogSha256": "b09efee64385fefe865783a316123902a612c495f4c2cfcbb2bf94bbfbb4f676"
+      },
+      "recheck/r7": {
+        "observerSha256": "bec600ec3c9efdd46da36afedd58b31661105249503a91695fff316027f68405",
+        "serverSha256": "186eba097a8a8d2fd688429a513f32189b468a4c05dbaa9bb4b751c631e01c35",
+        "wireLog": ".scratch/sv-c027/live/recheck/r7/client-stderr.log",
+        "wireLogSha256": "aea34ec593eec839ca010ba510d10db0f6067f7a0d32d5e8b51126f854682ae5"
+      },
+      "repeat/r16": {
+        "observerSha256": "d44f71fefe2603de9911b2634c93d77942d43aa04c9a7bab9c2a0859282e2677",
+        "serverSha256": "57dd174af1ce2d307b476cc6d0bc8844e0b93bee746878928de2d6a60b6ab912",
+        "wireLog": ".scratch/sv-c027/live/repeat/r16/client-stderr.log",
+        "wireLogSha256": "6e3d20e7c3d211f1cbcf6f1eeb9f05935748833864a32818d7f8bd0552dc2091"
+      },
+      "repeat/r17": {
+        "observerSha256": "d44f71fefe2603de9911b2634c93d77942d43aa04c9a7bab9c2a0859282e2677",
+        "serverSha256": "57dd174af1ce2d307b476cc6d0bc8844e0b93bee746878928de2d6a60b6ab912",
+        "wireLog": ".scratch/sv-c027/live/repeat/r17/client-stderr.log",
+        "wireLogSha256": "8bbc196a02b913b03a99426c72a1b7edabd6ff4e68f214f7b7946e2c214800a5"
+      }
+    }
+  }
+}

@@ -1,0 +1,889 @@
+{
+  "schemaVersion": 1,
+  "stage": "C026",
+  "status": "planned",
+  "snapshotKind": "local-planning-only",
+  "snapshotDate": "2026-12-11",
+  "canonicalSha256": {
+    "stages.json": "26a384682eb1256750bb6f4839fb82259530121b7c70cc9773b60fc468b16c00",
+    "manifest.json": "53b7a84a0b2992aeb0a17c22ff7af9bc750b05a1019f5825bb7e767899f6fbd1",
+    "native-coverage.json": "b9439800209dd79848268440c22e86f11dfd13c3fd83a15df4ddeda6e41dc624",
+    "reconciliation.json": "33aeb7b710e17ae4f28d53386a78073dc772e12b0efb3b6b4bd9afa064f9f27a"
+  },
+  "reviewedCapabilityCount": 11,
+  "reviewedObligationCount": 45,
+  "ownedCapabilityIds": [
+    "capability.combat.fire",
+    "capability.combat.cancel-fire",
+    "capability.combat.throw",
+    "capability.combat.cancel-throw",
+    "capability.combat.steal",
+    "capability.combat.cancel-steal",
+    "capability.combat.spike",
+    "capability.combat.cancel-spike",
+    "capability.combat.sip",
+    "capability.combat.telekinesis",
+    "capability.combat.cloak"
+  ],
+  "ticketOwnership": {
+    "capability.combat.fire": "SV-C026-001",
+    "capability.combat.cancel-fire": "SV-C026-001",
+    "capability.combat.throw": "SV-C026-002",
+    "capability.combat.cancel-throw": "SV-C026-002",
+    "capability.combat.steal": "SV-C026-003",
+    "capability.combat.cancel-steal": "SV-C026-003",
+    "capability.combat.spike": "SV-C026-003",
+    "capability.combat.cancel-spike": "SV-C026-003",
+    "capability.combat.sip": "SV-C026-004",
+    "capability.combat.telekinesis": "SV-C026-004",
+    "capability.combat.cloak": "SV-C026-004"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.combat.fire",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-fire",
+          "source.protocol.items-send-fire",
+          "source.acceptance.items-allocation",
+          "source.behavior.settings-no-defense-sfx-3fda3a",
+          "source.acceptance.settings-policy-f2aa80",
+          "source.behavior.settings-option-parser-3df064",
+          "source.allocation-b.s461",
+          "source.allocation-b.s462",
+          "source.allocation-b.s463",
+          "source.allocation-b.s464",
+          "source.allocation-b.s465",
+          "source.allocation-b.s453"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Choose direction/acquired/hostile target, Send_fire(dir), then server combat result; fire does not ask for an ammunition item."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.fire.result",
+          "description": "Choose direction/acquired/hostile target, Send_fire(dir), then server combat result; fire does not ask for an ammunition item.",
+          "sources": [
+            "source.behavior.items-cmd-fire",
+            "source.protocol.items-send-fire",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.fire.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-fire",
+            "source.protocol.items-send-fire",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.fire.wire",
+          "description": "Capture the exact Send_fire bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-fire",
+            "source.protocol.items-send-fire",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.fire.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-fire",
+            "source.protocol.items-send-fire",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        },
+        {
+          "id": "obligation.combat.fire.option-regression-no-defense-sfx",
+          "description": "Late caller regression for no-defense-sfx: exercise both option values through the actual production caller, normal/roguelike keys and macro/error/cancellation routes where applicable. B loading or early effects do not accept these callers.",
+          "sources": [
+            "source.behavior.settings-no-defense-sfx-3fda3a",
+            "source.acceptance.settings-policy-f2aa80",
+            "source.behavior.settings-option-parser-3df064",
+            "source.allocation-b.s461",
+            "source.allocation-b.s462",
+            "source.allocation-b.s463",
+            "source.allocation-b.s464",
+            "source.allocation-b.s465",
+            "source.allocation-b.s453"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.cancel-fire",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-fire",
+          "source.protocol.items-send-fire",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Cancel each fire selection/direction/target step without sending the final combat intent; restore parent and safe macro policy. Choose direction/acquired/hostile target, Send_fire(dir), then server combat result; fire does not ask for an ammunition item."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cancel-fire.result",
+          "description": "Cancel each fire selection/direction/target step without sending the final combat intent; restore parent and safe macro policy. Choose direction/acquired/hostile target, Send_fire(dir), then server combat result; fire does not ask for an ammunition item.",
+          "sources": [
+            "source.behavior.items-cmd-fire",
+            "source.protocol.items-send-fire",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-fire.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-fire",
+            "source.protocol.items-send-fire",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-fire.wire",
+          "description": "Capture the exact Send_fire bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-fire",
+            "source.protocol.items-send-fire",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-fire.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-fire",
+            "source.protocol.items-send-fire",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.throw",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.items.select-slot"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-throw",
+          "source.protocol.items-send-throw",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Choose inventory-first item including equipped weapon, then direction/target; Send_throw encodes dir then signed item. Each canceled step sends nothing."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.throw.result",
+          "description": "Choose inventory-first item including equipped weapon, then direction/target; Send_throw encodes dir then signed item. Each canceled step sends nothing.",
+          "sources": [
+            "source.behavior.items-cmd-throw",
+            "source.protocol.items-send-throw",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.throw.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-throw",
+            "source.protocol.items-send-throw",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.throw.wire",
+          "description": "Capture the exact Send_throw bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-throw",
+            "source.protocol.items-send-throw",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.throw.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-throw",
+            "source.protocol.items-send-throw",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.cancel-throw",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.items.select-slot"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-throw",
+          "source.protocol.items-send-throw",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Cancel each throw selection/direction/target step without sending the final combat intent; restore parent and safe macro policy. Choose inventory-first item including equipped weapon, then direction/target; Send_throw encodes dir then signed item. Each canceled step sends nothing."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cancel-throw.result",
+          "description": "Cancel each throw selection/direction/target step without sending the final combat intent; restore parent and safe macro policy. Choose inventory-first item including equipped weapon, then direction/target; Send_throw encodes dir then signed item. Each canceled step sends nothing.",
+          "sources": [
+            "source.behavior.items-cmd-throw",
+            "source.protocol.items-send-throw",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-throw.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-throw",
+            "source.protocol.items-send-throw",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-throw.wire",
+          "description": "Capture the exact Send_throw bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-throw",
+            "source.protocol.items-send-throw",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-throw.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-throw",
+            "source.protocol.items-send-throw",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.steal",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-steal",
+          "source.protocol.items-send-steal",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Choose direction then request stealing from server; invalid/canceled direction sends nothing."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.steal.result",
+          "description": "Choose direction then request stealing from server; invalid/canceled direction sends nothing.",
+          "sources": [
+            "source.behavior.items-cmd-steal",
+            "source.protocol.items-send-steal",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.steal.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-steal",
+            "source.protocol.items-send-steal",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.steal.wire",
+          "description": "Capture the exact Send_steal bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-steal",
+            "source.protocol.items-send-steal",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.steal.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-steal",
+            "source.protocol.items-send-steal",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.cancel-steal",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-steal",
+          "source.protocol.items-send-steal",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Cancel each steal selection/direction/target step without sending the final combat intent; restore parent and safe macro policy. Choose direction then request stealing from server; invalid/canceled direction sends nothing."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cancel-steal.result",
+          "description": "Cancel each steal selection/direction/target step without sending the final combat intent; restore parent and safe macro policy. Choose direction then request stealing from server; invalid/canceled direction sends nothing.",
+          "sources": [
+            "source.behavior.items-cmd-steal",
+            "source.protocol.items-send-steal",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-steal.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-steal",
+            "source.protocol.items-send-steal",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-steal.wire",
+          "description": "Capture the exact Send_steal bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-steal",
+            "source.protocol.items-send-steal",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-steal.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-steal",
+            "source.protocol.items-send-steal",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.spike",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-spike",
+          "source.protocol.items-send-spike",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Choose direction then send spike intent; canceled direction sends nothing."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.spike.result",
+          "description": "Choose direction then send spike intent; canceled direction sends nothing.",
+          "sources": [
+            "source.behavior.items-cmd-spike",
+            "source.protocol.items-send-spike",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.spike.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-spike",
+            "source.protocol.items-send-spike",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.spike.wire",
+          "description": "Capture the exact Send_spike bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-spike",
+            "source.protocol.items-send-spike",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.spike.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-spike",
+            "source.protocol.items-send-spike",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.cancel-spike",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-spike",
+          "source.protocol.items-send-spike",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Cancel each spike selection/direction/target step without sending the final combat intent; restore parent and safe macro policy. Choose direction then send spike intent; canceled direction sends nothing."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cancel-spike.result",
+          "description": "Cancel each spike selection/direction/target step without sending the final combat intent; restore parent and safe macro policy. Choose direction then send spike intent; canceled direction sends nothing.",
+          "sources": [
+            "source.behavior.items-cmd-spike",
+            "source.protocol.items-send-spike",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-spike.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-spike",
+            "source.protocol.items-send-spike",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-spike.wire",
+          "description": "Capture the exact Send_spike bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-spike",
+            "source.protocol.items-send-spike",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cancel-spike.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-spike",
+            "source.protocol.items-send-spike",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.sip",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-sip",
+          "source.protocol.items-send-sip",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Send sip intent without an item selector; server owns fountain outcome."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.sip.result",
+          "description": "Send sip intent without an item selector; server owns fountain outcome.",
+          "sources": [
+            "source.behavior.items-cmd-sip",
+            "source.protocol.items-send-sip",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.sip.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-sip",
+            "source.protocol.items-send-sip",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.sip.wire",
+          "description": "Capture the exact Send_sip bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-sip",
+            "source.protocol.items-send-sip",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.sip.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-sip",
+            "source.protocol.items-send-sip",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.telekinesis",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.items.select-slot"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-telekinesis",
+          "source.protocol.items-send-telekinesis",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Send telekinesis intent without inventing local prompts; server may request an item/target as its own child."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.telekinesis.result",
+          "description": "Send telekinesis intent without inventing local prompts; server may request an item/target as its own child.",
+          "sources": [
+            "source.behavior.items-cmd-telekinesis",
+            "source.protocol.items-send-telekinesis",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.telekinesis.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-telekinesis",
+            "source.protocol.items-send-telekinesis",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.telekinesis.wire",
+          "description": "Capture the exact Send_telekinesis bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-telekinesis",
+            "source.protocol.items-send-telekinesis",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.telekinesis.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-telekinesis",
+            "source.protocol.items-send-telekinesis",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.combat.cloak",
+      "acceptanceStage": "C026",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.items-cmd-cloak",
+          "source.protocol.items-send-cloak",
+          "source.acceptance.items-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in item-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Retain owner-specific ENABLE_SUBINVEN, ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN, DISCRETE_SPELL_SYSTEM, MIMIC_LUA, REGEX_SEARCH, USE_SOUND_2010 and server feature gates where present; a disabled branch is not an accepted enabled branch."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 09 planning allocation. Send cloak intent and observe server-owned state; no local success is presumed."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.combat.cloak.result",
+          "description": "Send cloak intent and observe server-owned state; no local success is presumed.",
+          "sources": [
+            "source.behavior.items-cmd-cloak",
+            "source.protocol.items-send-cloak",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cloak.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.items-cmd-cloak",
+            "source.protocol.items-send-cloak",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cloak.wire",
+          "description": "Capture the exact Send_cloak bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify wire slot/quantity signedness, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.items-cmd-cloak",
+            "source.protocol.items-send-cloak",
+            "source.acceptance.items-allocation"
+          ]
+        },
+        {
+          "id": "obligation.combat.cloak.input",
+          "description": "For this outcome verify normal/roguelike physical keys, shipped and user macro sequences, command/hybrid/normal macro restrictions, raw bypass, list/name/tag/uppercase/newest paths where applicable, waits and missing-item failure consumption. Text inputs cover typing/paste/default/macro and boundary lengths before and after transforms under the approved field-specific byte policy; test raw attributed text independently of its rendering. Exact row-to-owner cases are enumerated in item-reconciliation.md; success of a shared selector does not certify this caller.",
+          "sources": [
+            "source.behavior.items-cmd-cloak",
+            "source.protocol.items-send-cloak",
+            "source.acceptance.items-allocation",
+            "source.policy.session",
+            "source.baseline.session-keymap",
+            "source.baseline.session-general-macros"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    }
+  ]
+}

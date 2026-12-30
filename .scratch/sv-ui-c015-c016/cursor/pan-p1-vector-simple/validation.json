@@ -1,0 +1,17 @@
+{
+  "hotspot_40": [
+    20,
+    21
+  ],
+  "hand_drawn": true,
+  "assets": {
+    "grab": {
+      "paths": 44,
+      "bytes": 9736
+    },
+    "grabbing": {
+      "paths": 37,
+      "bytes": 8399
+    }
+  }
+}

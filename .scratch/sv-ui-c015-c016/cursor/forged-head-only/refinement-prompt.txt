@@ -1,0 +1,8 @@
+Mode: built-in image_gen EDIT; transparent_background=true.
+Target: draft-v1-stepped-edge.png
+
+Use case: precise-object-edit.
+Make ONE tiny local geometry correction to this existing realistic steel arrowhead. Preserve all other pixels/appearance as closely as possible: NW tip, main silhouette wings, current position/framing/scale, steel material and microtexture, light, central ridge, internal groove.
+The complete tail has already been removed, but the rear lower edge still has a small projecting STEP/STUMP immediately to the right of the inward notch. REMOVE THAT STEP. The final rear silhouette must be a clean continuous two-segment concave V: the left lower wing goes straight to ONE inner concave vertex, and that same vertex goes directly in one straight uninterrupted edge to the rightmost wing tip. No intermediate outward corner, tab, shoulder, extra polygon, bump or vestigial neck between the notch and right wing. Specifically remove the small outward corner near the current lower-right side of the notch; do not move or fill the left wing.
+Retain realistic thickness as a NARROW bevel following the two straight edges continuously, with both bevels meeting naturally at that one concave vertex. The bevel must not create a new projecting step. Locally repair exposed steel at this tiny area; do not restyle the object.
+No bronze, rivet, shaft or handle. Genuine alpha transparency, same canvas/margins, no cast shadow, no annotation, no text, no added items.

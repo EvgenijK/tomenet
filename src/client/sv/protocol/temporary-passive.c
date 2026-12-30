@@ -1,0 +1,80 @@
+#include "protocol/temporary-passive.h"
+#include "protocol/startup-prefix.h"
+#define CLIENT_SIDE
+#include "../../../common/defines.h"
+#include "../../../common/pack.h"
+#include <string.h>
+
+/* Includes the terminator in the bounded wire field, just like Packet_scanf. */
+static SvResult text(const unsigned char *bytes, size_t available, size_t *at,
+                     size_t limit, char *out)
+{
+    if (*at > available) return SV_WAITING;
+    size_t count = available - *at;
+    if (count > limit) count = limit;
+    const unsigned char *end = memchr(bytes + *at, 0, count);
+    if (!end) return count == limit ? SV_DECODE_ERROR : SV_WAITING;
+    size_t length = (size_t)(end - bytes) - *at + 1;
+    if (out) memcpy(out, bytes + *at, length);
+    *at += length;
+    return SV_OK;
+}
+
+bool sv_temporary_passive_supports(unsigned char type)
+{
+    switch (type) {
+    case PKT_SOUND:
+    case PKT_BEEP: case PKT_PARTY_STATS:
+    case PKT_ACCOUNT_INFO: case PKT_WARNING_BEEP:
+    case PKT_MUSIC_VOL: case PKT_MACRO_FAILURE:
+        return true;
+    default: return false;
+    }
+}
+
+SvResult sv_temporary_passive_decode(const int version[6], const void *data,
+    size_t available, SvTemporaryUpdate *update, size_t *consumed)
+{
+    if (!consumed) return SV_INVALID;
+    *consumed = 0;
+    if (!version || !update || (available && !data)) return SV_INVALID;
+    if (!available) return SV_WAITING;
+    const unsigned char *bytes = data;
+    if (!sv_temporary_passive_supports(bytes[0])) return SV_INVALID;
+    SvTemporaryUpdate result = {0};
+    size_t at = 1;
+    SvResult status = SV_OK;
+#define NEED(n) do { if ((n) > available - at) return SV_WAITING; } while (0)
+    switch (bytes[0]) {
+    case PKT_SOUND: case PKT_MUSIC_VOL: {
+        /* The same frame reader is used before and after live activation. */
+        SvStartupPrefixConfig config = {0};
+        memcpy(config.version, version, sizeof(config.version));
+        status = sv_startup_prefix_decode(&config, data, available, &at);
+        if (status != SV_OK) return status;
+        break;
+    }
+    case PKT_PARTY_STATS:
+        NEED(8); at += 8;
+        status = text(bytes, available, &at, MAX_CHARS, NULL);
+        if (status != SV_OK) return status;
+        NEED(20); at += 20;
+        break;
+    case PKT_ACCOUNT_INFO: {
+        NEED(2);
+        uint16_t value = (uint16_t)((unsigned)bytes[at] << 8 | bytes[at + 1]);
+        result.value = value >= 0x8000u ? (int32_t)value - 0x10000 : value;
+        result.kind = SV_TEMP_ACCOUNT;
+        at += 2; break;
+    }
+    case PKT_BEEP: result.kind = SV_TEMP_PAGE; break;
+    case PKT_WARNING_BEEP: result.kind = SV_TEMP_WARNING; break;
+    case PKT_MACRO_FAILURE: result.kind = SV_TEMP_MACRO_FAILURE; break;
+    default: return SV_INVALID;
+    }
+#undef NEED
+    if (status != SV_OK) return status;
+    *update = result;
+    *consumed = at;
+    return SV_OK;
+}

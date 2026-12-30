@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="384" height="80" viewBox="0 0 192 40">
+  <!-- Idle and hover. Build with rsvg-convert exit-button.svg -o exit-button.png. -->
+  <defs>
+    <linearGradient id="iron" x2="0" y2="1">
+      <stop stop-color="#27271b"/><stop offset=".48" stop-color="#10140e"/>
+      <stop offset="1" stop-color="#050705"/>
+    </linearGradient>
+    <g id="gate">
+      <path d="M7 2.5H89L95.5 9V31L89 37.5H7L.5 31V9Z" fill="url(#iron)" stroke="currentColor" stroke-opacity=".72"/>
+      <path d="M8 5.5H88L92.5 10V30L88 34.5H8L3.5 30V10Z" fill="none" stroke="currentColor" stroke-opacity=".25"/>
+      <path d="M36.5 9V31" stroke="currentColor" stroke-opacity=".38"/>
+      <path d="M11 30V18a9 9 0 0 1 18 0v12h-4V18a5 5 0 0 0-10 0v12Z"
+            stroke="currentColor" fill="#58411d" stroke-width="1.15"/>
+      <path d="M11 18h4m-4 6h4m-1-12 2.5 2.5M20 9v4m6-1-2.5 2.5M25 18h4m-4 10h4" stroke="currentColor"/>
+      <path d="M16 29V18q0-3 3-4v14Z" fill="#a76b27"/>
+      <path d="M21 21H27V18L33 23 27 28V25H21Z" stroke="#0a0b06" stroke-width="2.6" fill="none"/>
+      <path d="M21 22H27V19L32 23 27 27V24H21Z" fill="currentColor"/>
+    </g>
+  </defs>
+  <g color="#d3b152">
+    <use xlink:href="#gate"/>
+  </g>
+  <g transform="translate(96)" color="#ffdf79">
+    <use xlink:href="#gate"/>
+  </g>
+</svg>

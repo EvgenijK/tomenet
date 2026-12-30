@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 1,
+  "stage": "C014",
+  "status": "planned",
+  "snapshotKind": "local-planning-only",
+  "snapshotDate": "2026-11-17",
+  "canonicalSha256": {
+    "stages.json": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21",
+    "manifest.json": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+    "native-coverage.json": "2d7d5ae3e5f5739c93ba512e756f86ba1960dcb9109e5a46b77717e76f103cab",
+    "reconciliation.json": "f44cd0e34c60a291574df42a619ae8f7ea7a5ae58afad3895818700be85743f0"
+  },
+  "reviewedCapabilityCount": 4,
+  "reviewedObligationCount": 12,
+  "ownedCapabilityIds": [
+    "capability.session.enter-game",
+    "capability.session.reconnect",
+    "capability.session.portal-relogin",
+    "capability.session.quit"
+  ],
+  "ticketOwnership": {
+    "capability.session.enter-game": "SV-C014-006",
+    "capability.session.reconnect": "SV-C014-007",
+    "capability.session.portal-relogin": "SV-C014-008",
+    "capability.session.quit": "SV-C014-009"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.session.enter-game",
+      "acceptanceStage": "C014",
+      "prerequisites": [
+        "capability.birth.complete",
+        "capability.character.select-existing",
+        "capability.network.confirm",
+        "capability.network.end-marker",
+        "capability.network.flush",
+        "capability.network.keepalive",
+        "capability.network.malformed-packet",
+        "capability.network.partial-packet",
+        "capability.network.pause",
+        "capability.network.ping-echo",
+        "capability.network.server-flags",
+        "capability.network.unknown-packet",
+        "capability.session.load-profile-input",
+        "capability.session.read-motd",
+        "capability.session.transfer-startup-files",
+        "capability.status.read-live-hp",
+        "capability.world.read-map"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-play",
+          "source.baseline.session-identity",
+          "source.baseline.session-connect",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. After selected or created character play acknowledgement, publish coherent identity/map and load this character profile and macro layers before enabling gameplay input. Full outcome allocation: stage C014. B: startup/Input_loop/Receive_quit/c_close_game владеют этим переходом живой сессии; outcome прямо входит в B, без принятия поздних игровых действий."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.session.enter-game.result",
+          "description": "After selected or created character play acknowledgement, publish coherent identity/map and load this character profile and macro layers before enabling gameplay input.",
+          "sources": [
+            "source.baseline.session-play",
+            "source.baseline.session-identity",
+            "source.baseline.session-connect",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.session.enter-game.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-play",
+            "source.baseline.session-identity",
+            "source.baseline.session-connect",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.session.enter-game.allocation-checks",
+          "description": "Точный переход success/failure/cancel и teardown/relogin; отсутствие преждевременного gameplay, старых replies/macros/provider completions; реальные server round trips. Точный проверяемый результат: After selected or created character play acknowledgement, publish coherent identity/map and load this character profile and macro layers before enabling gameplay input.",
+          "sources": [
+            "source.baseline.session-play",
+            "source.baseline.session-identity",
+            "source.baseline.session-connect",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.session.reconnect",
+      "acceptanceStage": "C014",
+      "prerequisites": [
+        "capability.account.restore-secret",
+        "capability.session.disconnect"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-connect",
+          "source.baseline.session-quit",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "RETRY_LOGIN; ALWAYS_RETRY_LOGIN; SIMPLE_LOGIN; client quit reason and death-specific branches."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Retry login after permitted disconnect/client quit using a fresh session generation; reauthenticate and reselect character without retaining old world or request state. Full outcome allocation: stage C014. B: startup/Input_loop/Receive_quit/c_close_game владеют этим переходом живой сессии; outcome прямо входит в B, без принятия поздних игровых действий."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.session.reconnect.result",
+          "description": "Retry login after permitted disconnect/client quit using a fresh session generation; reauthenticate and reselect character without retaining old world or request state.",
+          "sources": [
+            "source.baseline.session-connect",
+            "source.baseline.session-quit",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.session.reconnect.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-connect",
+            "source.baseline.session-quit",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.session.reconnect.allocation-checks",
+          "description": "Точный переход success/failure/cancel и teardown/relogin; отсутствие преждевременного gameplay, старых replies/macros/provider completions; реальные server round trips. Точный проверяемый результат: Retry login after permitted disconnect/client quit using a fresh session generation; reauthenticate and reselect character without retaining old world or request state.",
+          "sources": [
+            "source.baseline.session-connect",
+            "source.baseline.session-quit",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.session.portal-relogin",
+      "acceptanceStage": "C014",
+      "prerequisites": [
+        "capability.account.restore-secret",
+        "capability.session.disconnect"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-portal",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "SERVER_PORTALS, RETRY_LOGIN; Windows Sleep / POSIX usleep delay*100ms."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. SERVER_PORTALS control supplies host, port, account, password, character, reason and delay; treat credentials as transient private control, reset old session and use target identity for reconnect. Full outcome allocation: stage C014. B: startup/Input_loop/Receive_quit/c_close_game владеют этим переходом живой сессии; outcome прямо входит в B, без принятия поздних игровых действий."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.session.portal-relogin.result",
+          "description": "SERVER_PORTALS control supplies host, port, account, password, character, reason and delay; treat credentials as transient private control, reset old session and use target identity for reconnect.",
+          "sources": [
+            "source.baseline.session-portal",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.session.portal-relogin.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-portal",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.session.portal-relogin.allocation-checks",
+          "description": "Точный переход success/failure/cancel и teardown/relogin; отсутствие преждевременного gameplay, старых replies/macros/provider completions; реальные server round trips. Точный проверяемый результат: SERVER_PORTALS control supplies host, port, account, password, character, reason and delay; treat credentials as transient private control, reset old session and use target identity for reconnect.",
+          "sources": [
+            "source.baseline.session-portal",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.session.quit",
+      "acceptanceStage": "C014",
+      "prerequisites": [
+        "capability.files.history-save",
+        "capability.settings.exit-unsaved"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-connect",
+          "source.baseline.session-commands",
+          "source.baseline.session-shutdown",
+          "source.baseline.session-general-macros",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Ctrl-Q or window close follows the live quit owner, saves owned profile/history and releases network/input resources; optional save-chat child returns correctly. Full outcome allocation: stage C014. B: startup/Input_loop/Receive_quit/c_close_game владеют этим переходом живой сессии; outcome прямо входит в B, без принятия поздних игровых действий."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.session.quit.result",
+          "description": "Ctrl-Q or window close follows the live quit owner, saves owned profile/history and releases network/input resources; optional save-chat child returns correctly.",
+          "sources": [
+            "source.baseline.session-connect",
+            "source.baseline.session-commands",
+            "source.baseline.session-shutdown",
+            "source.baseline.session-general-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.session.quit.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-connect",
+            "source.baseline.session-commands",
+            "source.baseline.session-shutdown",
+            "source.baseline.session-general-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.session.quit.allocation-checks",
+          "description": "Точный переход success/failure/cancel и teardown/relogin; отсутствие преждевременного gameplay, старых replies/macros/provider completions; реальные server round trips. Точный проверяемый результат: Ctrl-Q or window close follows the live quit owner, saves owned profile/history and releases network/input resources; optional save-chat child returns correctly.",
+          "sources": [
+            "source.baseline.session-connect",
+            "source.baseline.session-commands",
+            "source.baseline.session-shutdown",
+            "source.baseline.session-general-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    }
+  ]
+}

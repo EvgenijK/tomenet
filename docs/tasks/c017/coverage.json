@@ -1,0 +1,607 @@
+{
+  "schemaVersion": 1,
+  "stage": "C017",
+  "status": "planned",
+  "snapshotKind": "local-planning-only",
+  "snapshotDate": "2026-12-01",
+  "canonicalSha256": {
+    "stages.json": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21",
+    "manifest.json": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+    "native-coverage.json": "2d7d5ae3e5f5739c93ba512e756f86ba1960dcb9109e5a46b77717e76f103cab",
+    "reconciliation.json": "f44cd0e34c60a291574df42a619ae8f7ea7a5ae58afad3895818700be85743f0"
+  },
+  "reviewedCapabilityCount": 9,
+  "reviewedObligationCount": 27,
+  "ownedCapabilityIds": [
+    "capability.request.answer-amt",
+    "capability.request.cancel-amt",
+    "capability.request.answer-num",
+    "capability.request.cancel-num",
+    "capability.request.answer-str",
+    "capability.request.cancel-str",
+    "capability.request.answer-cfr",
+    "capability.request.cancel-cfr",
+    "capability.request.abort-pending"
+  ],
+  "ticketOwnership": {
+    "capability.request.answer-amt": "SV-C017-002",
+    "capability.request.cancel-amt": "SV-C017-002",
+    "capability.request.answer-num": "SV-C017-002",
+    "capability.request.cancel-num": "SV-C017-002",
+    "capability.request.answer-str": "SV-C017-003",
+    "capability.request.cancel-str": "SV-C017-003",
+    "capability.request.answer-cfr": "SV-C017-004",
+    "capability.request.cancel-cfr": "SV-C017-004",
+    "capability.request.abort-pending": "SV-C017-005"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.request.answer-amt",
+      "acceptanceStage": "C017",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-request-amt",
+          "source.protocol.information-send-request-amt",
+          "source.acceptance.information-allocation",
+          "source.protocol.information-receive-request-amt",
+          "source.behavior.information-handle-request-return-amt"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Answer AMT request with original ID and exactly one typed reply. Quantity max and amount syntax; cancel returns integer zero, still replied."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.request.answer-amt.result",
+          "description": "Answer AMT request with original ID and exactly one typed reply. Quantity max and amount syntax; cancel returns integer zero, still replied.",
+          "sources": [
+            "source.behavior.information-receive-request-amt",
+            "source.protocol.information-send-request-amt",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-amt",
+            "source.behavior.information-handle-request-return-amt"
+          ]
+        },
+        {
+          "id": "obligation.request.answer-amt.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-request-amt",
+            "source.protocol.information-send-request-amt",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-amt",
+            "source.behavior.information-handle-request-return-amt"
+          ]
+        },
+        {
+          "id": "obligation.request.answer-amt.wire",
+          "description": "Capture the exact Send_request_amt bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-request-amt",
+            "source.protocol.information-send-request-amt",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-amt",
+            "source.behavior.information-handle-request-return-amt"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.request.cancel-amt",
+      "acceptanceStage": "C017",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-request-amt",
+          "source.protocol.information-send-request-amt",
+          "source.acceptance.information-allocation",
+          "source.protocol.information-receive-request-amt",
+          "source.behavior.information-handle-request-return-amt"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Cancel AMT request with original ID and exactly one typed reply. Quantity max and amount syntax; cancel returns integer zero, still replied."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.request.cancel-amt.result",
+          "description": "Cancel AMT request with original ID and exactly one typed reply. Quantity max and amount syntax; cancel returns integer zero, still replied.",
+          "sources": [
+            "source.behavior.information-receive-request-amt",
+            "source.protocol.information-send-request-amt",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-amt",
+            "source.behavior.information-handle-request-return-amt"
+          ]
+        },
+        {
+          "id": "obligation.request.cancel-amt.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-request-amt",
+            "source.protocol.information-send-request-amt",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-amt",
+            "source.behavior.information-handle-request-return-amt"
+          ]
+        },
+        {
+          "id": "obligation.request.cancel-amt.wire",
+          "description": "Capture the exact Send_request_amt bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-request-amt",
+            "source.protocol.information-send-request-amt",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-amt",
+            "source.behavior.information-handle-request-return-amt"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.request.answer-num",
+      "acceptanceStage": "C017",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-request-num",
+          "source.protocol.information-send-request-num",
+          "source.acceptance.information-allocation",
+          "source.protocol.information-receive-request-num",
+          "source.behavior.information-handle-request-return-num"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Answer NUM request with original ID and exactly one typed reply. Predefined/min/max bounded number; cancel returns zero, still replied, even when zero is outside the supplied bounds."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.request.answer-num.result",
+          "description": "Answer NUM request with original ID and exactly one typed reply. Predefined/min/max bounded number; cancel returns zero, still replied, even when zero is outside the supplied bounds.",
+          "sources": [
+            "source.behavior.information-receive-request-num",
+            "source.protocol.information-send-request-num",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-num",
+            "source.behavior.information-handle-request-return-num"
+          ]
+        },
+        {
+          "id": "obligation.request.answer-num.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-request-num",
+            "source.protocol.information-send-request-num",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-num",
+            "source.behavior.information-handle-request-return-num"
+          ]
+        },
+        {
+          "id": "obligation.request.answer-num.wire",
+          "description": "Capture the exact Send_request_num bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-request-num",
+            "source.protocol.information-send-request-num",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-num",
+            "source.behavior.information-handle-request-return-num"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.request.cancel-num",
+      "acceptanceStage": "C017",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-request-num",
+          "source.protocol.information-send-request-num",
+          "source.acceptance.information-allocation",
+          "source.protocol.information-receive-request-num",
+          "source.behavior.information-handle-request-return-num"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Cancel NUM request with original ID and exactly one typed reply. Predefined/min/max bounded number; cancel returns zero, still replied, even when zero is outside the supplied bounds."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.request.cancel-num.result",
+          "description": "Cancel NUM request with original ID and exactly one typed reply. Predefined/min/max bounded number; cancel returns zero, still replied, even when zero is outside the supplied bounds.",
+          "sources": [
+            "source.behavior.information-receive-request-num",
+            "source.protocol.information-send-request-num",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-num",
+            "source.behavior.information-handle-request-return-num"
+          ]
+        },
+        {
+          "id": "obligation.request.cancel-num.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-request-num",
+            "source.protocol.information-send-request-num",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-num",
+            "source.behavior.information-handle-request-return-num"
+          ]
+        },
+        {
+          "id": "obligation.request.cancel-num.wire",
+          "description": "Capture the exact Send_request_num bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-request-num",
+            "source.protocol.information-send-request-num",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-num",
+            "source.behavior.information-handle-request-return-num"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.request.answer-str",
+      "acceptanceStage": "C017",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-request-str",
+          "source.protocol.information-send-request-str",
+          "source.acceptance.information-allocation",
+          "source.protocol.information-receive-request-str",
+          "source.behavior.information-handle-request-return-str"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Answer STR request with original ID and exactly one typed reply. Prefilled text editor MAX_CHARS_WIDE-1; accepted empty string differs from cancellation byte 27."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.request.answer-str.result",
+          "description": "Answer STR request with original ID and exactly one typed reply. Prefilled text editor MAX_CHARS_WIDE-1; accepted empty string differs from cancellation byte 27.",
+          "sources": [
+            "source.behavior.information-receive-request-str",
+            "source.protocol.information-send-request-str",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-str",
+            "source.behavior.information-handle-request-return-str"
+          ]
+        },
+        {
+          "id": "obligation.request.answer-str.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-request-str",
+            "source.protocol.information-send-request-str",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-str",
+            "source.behavior.information-handle-request-return-str"
+          ]
+        },
+        {
+          "id": "obligation.request.answer-str.wire",
+          "description": "Capture the exact Send_request_str bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-request-str",
+            "source.protocol.information-send-request-str",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-str",
+            "source.behavior.information-handle-request-return-str"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.request.cancel-str",
+      "acceptanceStage": "C017",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-request-str",
+          "source.protocol.information-send-request-str",
+          "source.acceptance.information-allocation",
+          "source.protocol.information-receive-request-str",
+          "source.behavior.information-handle-request-return-str"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Cancel STR request with original ID and exactly one typed reply. Prefilled text editor MAX_CHARS_WIDE-1; accepted empty string differs from cancellation byte 27."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.request.cancel-str.result",
+          "description": "Cancel STR request with original ID and exactly one typed reply. Prefilled text editor MAX_CHARS_WIDE-1; accepted empty string differs from cancellation byte 27.",
+          "sources": [
+            "source.behavior.information-receive-request-str",
+            "source.protocol.information-send-request-str",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-str",
+            "source.behavior.information-handle-request-return-str"
+          ]
+        },
+        {
+          "id": "obligation.request.cancel-str.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-request-str",
+            "source.protocol.information-send-request-str",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-str",
+            "source.behavior.information-handle-request-return-str"
+          ]
+        },
+        {
+          "id": "obligation.request.cancel-str.wire",
+          "description": "Capture the exact Send_request_str bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-request-str",
+            "source.protocol.information-send-request-str",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-str",
+            "source.behavior.information-handle-request-return-str"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.request.answer-cfr",
+      "acceptanceStage": "C017",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-request-cfr",
+          "source.protocol.information-send-request-cfr",
+          "source.acceptance.information-allocation",
+          "source.protocol.information-receive-request-cfr",
+          "source.behavior.information-handle-request-return-cfr"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Answer CFR request with original ID and exactly one typed reply. Default-aware get_check3; preserve strict/default yes/no behavior. Server >4.5.6.0.0.1 supplies default byte, older servers use FALSE."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.request.answer-cfr.result",
+          "description": "Answer CFR request with original ID and exactly one typed reply. Default-aware get_check3; preserve strict/default yes/no behavior. Server >4.5.6.0.0.1 supplies default byte, older servers use FALSE.",
+          "sources": [
+            "source.behavior.information-receive-request-cfr",
+            "source.protocol.information-send-request-cfr",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-cfr",
+            "source.behavior.information-handle-request-return-cfr"
+          ]
+        },
+        {
+          "id": "obligation.request.answer-cfr.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-request-cfr",
+            "source.protocol.information-send-request-cfr",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-cfr",
+            "source.behavior.information-handle-request-return-cfr"
+          ]
+        },
+        {
+          "id": "obligation.request.answer-cfr.wire",
+          "description": "Capture the exact Send_request_cfr bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-request-cfr",
+            "source.protocol.information-send-request-cfr",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-cfr",
+            "source.behavior.information-handle-request-return-cfr"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.request.cancel-cfr",
+      "acceptanceStage": "C017",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-request-cfr",
+          "source.protocol.information-send-request-cfr",
+          "source.acceptance.information-allocation",
+          "source.protocol.information-receive-request-cfr",
+          "source.behavior.information-handle-request-return-cfr"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Cancel CFR request with original ID and exactly one typed reply. Default-aware get_check3; preserve strict/default yes/no behavior. Server >4.5.6.0.0.1 supplies default byte, older servers use FALSE."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.request.cancel-cfr.result",
+          "description": "Cancel CFR request with original ID and exactly one typed reply. Default-aware get_check3; preserve strict/default yes/no behavior. Server >4.5.6.0.0.1 supplies default byte, older servers use FALSE.",
+          "sources": [
+            "source.behavior.information-receive-request-cfr",
+            "source.protocol.information-send-request-cfr",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-cfr",
+            "source.behavior.information-handle-request-return-cfr"
+          ]
+        },
+        {
+          "id": "obligation.request.cancel-cfr.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-request-cfr",
+            "source.protocol.information-send-request-cfr",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-cfr",
+            "source.behavior.information-handle-request-return-cfr"
+          ]
+        },
+        {
+          "id": "obligation.request.cancel-cfr.wire",
+          "description": "Capture the exact Send_request_cfr bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-request-cfr",
+            "source.protocol.information-send-request-cfr",
+            "source.acceptance.information-allocation",
+            "source.protocol.information-receive-request-cfr",
+            "source.behavior.information-handle-request-return-cfr"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.request.abort-pending",
+      "acceptanceStage": "C017",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-request-abort",
+          "source.protocol.information-receive-request-abort",
+          "source.acceptance.information-allocation"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. REQUEST_ABORT carries no ID and affects only a currently pending generic request. Preserve primitive-specific interruption/reply and clear pending/abort on completion; do not cancel item/spell/direction or replay a stale reply after reconnect."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.request.abort-pending.result",
+          "description": "REQUEST_ABORT carries no ID and affects only a currently pending generic request. Preserve primitive-specific interruption/reply and clear pending/abort on completion; do not cancel item/spell/direction or replay a stale reply after reconnect.",
+          "sources": [
+            "source.behavior.information-receive-request-abort",
+            "source.protocol.information-receive-request-abort",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.request.abort-pending.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-request-abort",
+            "source.protocol.information-receive-request-abort",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.request.abort-pending.wire",
+          "description": "Capture the exact Receive_request_abort bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-request-abort",
+            "source.protocol.information-receive-request-abort",
+            "source.acceptance.information-allocation"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    }
+  ]
+}

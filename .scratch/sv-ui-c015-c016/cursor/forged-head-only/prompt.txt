@@ -1,0 +1,10 @@
+Mode: built-in image_gen EDIT; transparent_background=true.
+Target: ../forged-realistic/forged-realistic-source.png
+Annotation: /tmp/codex-clipboard-52a92baa-4a02-4d3c-8728-c98636a1b5d4.png
+
+Use case: precise-object-edit.
+Input image1 is the EDIT TARGET, the realistic forged steel cursor on transparent background. Input image2 is an ANNOTATION REFERENCE only: the red rectangles and arrows identify the entire lower diagonal tail/shaft assembly to remove. Do not reproduce the annotation, text, layout, or vector comparison.
+Primary edit: REMOVE the complete lower SE tail/shaft, including ALL bronze collar, round rivet, the steel handle below it AND the short steel neck joining it to the arrowhead. Leave ONLY the broad NW-pointing forged steel arrowhead. There must be no protruding stump, handle, bronze, gold fitting or rivet remaining.
+Locally finish the arrowhead's lower concave edge: join the exposed inner lower edge into a clean continuous inward V-shaped notch with a natural steel bevel matching its existing left and right underside bevels. Do not cut a rectangular hole or leave a square clipped patch. The result is a compact tail-less steel pointer head with a NW apex, left lower wing and right wing, naturally meeting through a clean concave rear notch.
+Preserve the rest of image1 as closely as possible: same NW tip, head proportions, position, orientation, camera/framing, existing realistic brushed/forged light steel, microtexture, shallow internal groove, central raised ridge, natural lighting and highlights. Change only the removal area and necessary local bevel repair. No whole-design restyling; no new ornament or parts.
+Output one isolated edited arrowhead on genuine alpha transparency, preserve current transparent margins. No background, cast shadow, checkerboard drawing, annotation, text or border.

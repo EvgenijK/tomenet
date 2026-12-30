@@ -1,0 +1,55 @@
+{
+  "selection": "V3 direction selected; metallic treatment awaiting review",
+  "hotspot40": [
+    4,
+    3
+  ],
+  "frames": 48,
+  "frame_ms": 40,
+  "loop_ms": 1920,
+  "sector_silhouette_unchanged": true,
+  "arrow_track_backing_unchanged": true,
+  "native": "not integrated",
+  "pngs": {
+    "32": {
+      "hotspot": [
+        3,
+        2
+      ],
+      "all_frames_have_margin": true,
+      "constant_bounds": true
+    },
+    "40": {
+      "hotspot": [
+        4,
+        3
+      ],
+      "all_frames_have_margin": true,
+      "constant_bounds": true
+    },
+    "48": {
+      "hotspot": [
+        5,
+        4
+      ],
+      "all_frames_have_margin": true,
+      "constant_bounds": true
+    },
+    "64": {
+      "hotspot": [
+        6,
+        5
+      ],
+      "all_frames_have_margin": true,
+      "constant_bounds": true
+    },
+    "200": {
+      "hotspot": [
+        20,
+        15
+      ],
+      "all_frames_have_margin": true,
+      "constant_bounds": true
+    }
+  }
+}

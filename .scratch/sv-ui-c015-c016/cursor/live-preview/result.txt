@@ -1,0 +1,14 @@
+2026-11-26 — по запросу просмотра в игре подключены основной SVG и H2-C.
+Нативные SDL color cursors принадлежат renderer и переживают login→gameplay;
+при уничтожении renderer возвращается системный pointer. Размер32×display scale,
+без UI/map scale; PNG32/40/48/64 встроены в binary, исходные SVG в SV/ui/cursors.
+H2-C включается для подключённых кнопок входа/списка серверов, Character shortcut,
+заголовка виджета, вкладок и закрытия Character primary. DUMP не помечен доступным:
+экспорт пока не реализован. Это ручной preview текущего выбора, не завершение
+всего набора cursor states/всех controls. На карте остаётся default.
+Linux build и git diff --check прошли. Временный production probe на Xvfb прошёл:
+default/H2-C, выход с control, modal ownership, paused reset, renderer cleanup.
+Короткий запуск endpoint на Xvfb дошёл до штатного frame limit, но wrapper вернул
+Permission denied при завершении; отдельный cursor probe прошёл полностью.
+Ручной клиент запущен на desktop вне sandbox (в sandbox No available video device),
+лог /tmp/sv-cursor-manual.log. Внешний вид и ощущения оценивает пользователь.

@@ -1,0 +1,17 @@
+{
+  "hotspot_40": [
+    20,
+    21
+  ],
+  "scale": "same transform for both states",
+  "assets": {
+    "grab": {
+      "paths": 1048,
+      "bytes": 626538
+    },
+    "grabbing": {
+      "paths": 849,
+      "bytes": 561140
+    }
+  }
+}

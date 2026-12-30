@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 1,
+  "stage": "C015",
+  "status": "planned",
+  "snapshotKind": "local-planning-only",
+  "snapshotDate": "2026-11-20",
+  "canonicalSha256": {
+    "stages.json": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21",
+    "manifest.json": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+    "native-coverage.json": "2d7d5ae3e5f5739c93ba512e756f86ba1960dcb9109e5a46b77717e76f103cab",
+    "reconciliation.json": "f44cd0e34c60a291574df42a619ae8f7ea7a5ae58afad3895818700be85743f0"
+  },
+  "reviewedCapabilityCount": 7,
+  "reviewedObligationCount": 21,
+  "ownedCapabilityIds": [
+    "capability.map.view-overview",
+    "capability.map.pan-overview",
+    "capability.map.select-sector",
+    "capability.map.cancel-sector",
+    "capability.map.close-overview",
+    "capability.map.locate",
+    "capability.map.close-locate"
+  ],
+  "ticketOwnership": {
+    "capability.map.view-overview": "SV-C015-002",
+    "capability.map.pan-overview": "SV-C015-002",
+    "capability.map.select-sector": "SV-C015-003",
+    "capability.map.cancel-sector": "SV-C015-003",
+    "capability.map.close-overview": "SV-C015-002",
+    "capability.map.locate": "SV-C015-004",
+    "capability.map.close-locate": "SV-C015-004"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.map.view-overview",
+      "acceptanceStage": "C015",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-minimap",
+          "source.baseline.session-map",
+          "source.baseline.session-keymap",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "Overview selector scrolling requires WILDMAP_ALLOW_SELECTOR_SCROLLING and >=4.8.1.2; normal/big map geometry.",
+          "Mini-map player marker >=4.8.1.2 includes y_offset; >=4.8.1 uses u32 glyph, older byte glyph."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Request mode 0 overview or forced world mode 1; display complete map stream and own player-sector marker. Full outcome allocation: stage C015. B: cmd_mini_map/cmd_locate обслуживают обзор/панели движения и возвращают gameplay owner; это ранний map flow, не поздний document browser."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.map.view-overview.result",
+          "description": "Request mode 0 overview or forced world mode 1; display complete map stream and own player-sector marker.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.view-overview.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.view-overview.allocation-checks",
+          "description": "Normal/big map, mode0/1, восемь битовых направлений и центр; selector bounds/two-step Esc, server 4.8.1.2 + WILDMAP gate; child chat/capture и возврат. Точный проверяемый результат: Request mode 0 overview or forced world mode 1; display complete map stream and own player-sector marker.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.map.pan-overview",
+      "acceptanceStage": "C015",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-minimap",
+          "source.baseline.session-map",
+          "source.baseline.session-keymap",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "Overview selector scrolling requires WILDMAP_ALLOW_SELECTOR_SCROLLING and >=4.8.1.2; normal/big map geometry.",
+          "Mini-map player marker >=4.8.1.2 includes y_offset; >=4.8.1 uses u32 glyph, older byte glyph."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Navigation requests retain baseline map direction bitmask; 5/Space/r recenters, with server version and selector-scrolling gates. Full outcome allocation: stage C015. B: cmd_mini_map/cmd_locate обслуживают обзор/панели движения и возвращают gameplay owner; это ранний map flow, не поздний document browser."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.map.pan-overview.result",
+          "description": "Navigation requests retain baseline map direction bitmask; 5/Space/r recenters, with server version and selector-scrolling gates.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.pan-overview.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.pan-overview.allocation-checks",
+          "description": "Normal/big map, mode0/1, восемь битовых направлений и центр; selector bounds/two-step Esc, server 4.8.1.2 + WILDMAP gate; child chat/capture и возврат. Точный проверяемый результат: Navigation requests retain baseline map direction bitmask; 5/Space/r recenters, with server version and selector-scrolling gates.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.map.select-sector",
+      "acceptanceStage": "C015",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-minimap",
+          "source.baseline.session-map",
+          "source.baseline.session-keymap",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "Overview selector scrolling requires WILDMAP_ALLOW_SELECTOR_SCROLLING and >=4.8.1.2; normal/big map geometry.",
+          "Mini-map player marker >=4.8.1.2 includes y_offset; >=4.8.1 uses u32 glyph, older byte glyph."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. s toggles world-map selector; direction moves bounded sector selection and shows coordinates/distance without moving player. Full outcome allocation: stage C015. B: cmd_mini_map/cmd_locate обслуживают обзор/панели движения и возвращают gameplay owner; это ранний map flow, не поздний document browser."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.map.select-sector.result",
+          "description": "s toggles world-map selector; direction moves bounded sector selection and shows coordinates/distance without moving player.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.select-sector.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.select-sector.allocation-checks",
+          "description": "Normal/big map, mode0/1, восемь битовых направлений и центр; selector bounds/two-step Esc, server 4.8.1.2 + WILDMAP gate; child chat/capture и возврат. Точный проверяемый результат: s toggles world-map selector; direction moves bounded sector selection and shows coordinates/distance without moving player.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.map.cancel-sector",
+      "acceptanceStage": "C015",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-minimap",
+          "source.baseline.session-map",
+          "source.baseline.session-keymap",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "Overview selector scrolling requires WILDMAP_ALLOW_SELECTOR_SCROLLING and >=4.8.1.2; normal/big map geometry.",
+          "Mini-map player marker >=4.8.1.2 includes y_offset; >=4.8.1 uses u32 glyph, older byte glyph."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Escape from selection clears selector while map remains active; another Escape closes map. Full outcome allocation: stage C015. B: cmd_mini_map/cmd_locate обслуживают обзор/панели движения и возвращают gameplay owner; это ранний map flow, не поздний document browser."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.map.cancel-sector.result",
+          "description": "Escape from selection clears selector while map remains active; another Escape closes map.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.cancel-sector.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.cancel-sector.allocation-checks",
+          "description": "Normal/big map, mode0/1, восемь битовых направлений и центр; selector bounds/two-step Esc, server 4.8.1.2 + WILDMAP gate; child chat/capture и возврат. Точный проверяемый результат: Escape from selection clears selector while map remains active; another Escape closes map.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.map.close-overview",
+      "acceptanceStage": "C015",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-minimap",
+          "source.baseline.session-map",
+          "source.baseline.session-keymap",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "Overview selector scrolling requires WILDMAP_ALLOW_SELECTOR_SCROLLING and >=4.8.1.2; normal/big map geometry.",
+          "Mini-map player marker >=4.8.1.2 includes y_offset; >=4.8.1 uses u32 glyph, older byte glyph."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Escape/M exits map, clears local_map_active and restores parent with queue flush; do not resend map commands from redraw. Full outcome allocation: stage C015. B: cmd_mini_map/cmd_locate обслуживают обзор/панели движения и возвращают gameplay owner; это ранний map flow, не поздний document browser."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.map.close-overview.result",
+          "description": "Escape/M exits map, clears local_map_active and restores parent with queue flush; do not resend map commands from redraw.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.close-overview.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.close-overview.allocation-checks",
+          "description": "Normal/big map, mode0/1, восемь битовых направлений и центр; selector bounds/two-step Esc, server 4.8.1.2 + WILDMAP gate; child chat/capture и возврат. Точный проверяемый результат: Escape/M exits map, clears local_map_active and restores parent with queue flush; do not resend map commands from redraw.",
+          "sources": [
+            "source.baseline.session-minimap",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.map.locate",
+      "acceptanceStage": "C015",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-locate",
+          "source.baseline.session-map",
+          "source.baseline.session-keymap",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "Overview selector scrolling requires WILDMAP_ALLOW_SELECTOR_SCROLLING and >=4.8.1.2; normal/big map geometry.",
+          "Mini-map player marker >=4.8.1.2 includes y_offset; >=4.8.1 uses u32 glyph, older byte glyph."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send_locate(5) opens panel browsing, direction sends panel movement without moving player. Full outcome allocation: stage C015. B: cmd_mini_map/cmd_locate обслуживают обзор/панели движения и возвращают gameplay owner; это ранний map flow, не поздний document browser."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.map.locate.result",
+          "description": "Send_locate(5) opens panel browsing, direction sends panel movement without moving player.",
+          "sources": [
+            "source.baseline.session-locate",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.locate.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-locate",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.locate.allocation-checks",
+          "description": "Normal/big map, mode0/1, восемь битовых направлений и центр; selector bounds/two-step Esc, server 4.8.1.2 + WILDMAP gate; child chat/capture и возврат. Точный проверяемый результат: Send_locate(5) opens panel browsing, direction sends panel movement without moving player.",
+          "sources": [
+            "source.baseline.session-locate",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.map.close-locate",
+      "acceptanceStage": "C015",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-locate",
+          "source.baseline.session-map",
+          "source.baseline.session-keymap",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "Overview selector scrolling requires WILDMAP_ALLOW_SELECTOR_SCROLLING and >=4.8.1.2; normal/big map geometry.",
+          "Mini-map player marker >=4.8.1.2 includes y_offset; >=4.8.1 uses u32 glyph, older byte glyph."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Exit locate with Escape/Space/L (normal) or W (roguelike), send Send_locate(0) and restore prior input policy. Full outcome allocation: stage C015. B: cmd_mini_map/cmd_locate обслуживают обзор/панели движения и возвращают gameplay owner; это ранний map flow, не поздний document browser."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.map.close-locate.result",
+          "description": "Exit locate with Escape/Space/L (normal) or W (roguelike), send Send_locate(0) and restore prior input policy.",
+          "sources": [
+            "source.baseline.session-locate",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.close-locate.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-locate",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.map.close-locate.allocation-checks",
+          "description": "Normal/big map, mode0/1, восемь битовых направлений и центр; selector bounds/two-step Esc, server 4.8.1.2 + WILDMAP gate; child chat/capture и возврат. Точный проверяемый результат: Exit locate with Escape/Space/L (normal) or W (roguelike), send Send_locate(0) and restore prior input policy.",
+          "sources": [
+            "source.baseline.session-locate",
+            "source.baseline.session-map",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    }
+  ]
+}

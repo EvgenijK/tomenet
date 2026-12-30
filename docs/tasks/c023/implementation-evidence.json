@@ -1,0 +1,588 @@
+{
+  "schemaVersion": 1,
+  "stage": "C023",
+  "date": "2026-12-08",
+  "platform": "Linux x86_64",
+  "serverVersion": "4.9.4.0.0.0",
+  "nativeBinarySha256": "b0385cef6cdb1564af2865a37610bbf5bb12fc6df86a03f6b767bdcda53dedcf",
+  "canonicalSha256": {
+    "stages.json": "26a384682eb1256750bb6f4839fb82259530121b7c70cc9773b60fc468b16c00",
+    "manifest.json": "53b7a84a0b2992aeb0a17c22ff7af9bc750b05a1019f5825bb7e767899f6fbd1",
+    "native-coverage.json": "b9439800209dd79848268440c22e86f11dfd13c3fd83a15df4ddeda6e41dc624",
+    "reconciliation.json": "33aeb7b710e17ae4f28d53386a78073dc772e12b0efb3b6b4bd9afa064f9f27a"
+  },
+  "stageCapabilityCount": 6,
+  "stageObligationCount": 22,
+  "statusCounts": {
+    "partial-evidence": 22
+  },
+  "scope": [
+    "Implemented approved C023 behavior; user acceptance is separate.",
+    "Two final actual-server runs /100 SDL steps on one stable build, plus minimal existing core runners.",
+    "partial-evidence certifies only observed scenarios; no full22-obligation PASS is claimed. Windows/MinGW/Wine deferred."
+  ],
+  "artifacts": {
+    "core": [
+      "../../../.scratch/sv-c023/checks/map-ingress-final.log",
+      "../../../.scratch/sv-c023/checks/map-interaction-final.log",
+      "../../../.scratch/sv-c023/checks/status-final.log"
+    ],
+    "live-r6": [
+      "../../../.scratch/sv-c023/live/r6/results.json"
+    ],
+    "live-r7": [
+      "../../../.scratch/sv-c023/live/r7/results.json"
+    ],
+    "summary": [
+      "../../../.scratch/sv-c023/live/results.json"
+    ]
+  },
+  "reference": {
+    "root": "/home/svechnik/Projects/github_site/tomenet_interface",
+    "sha256": {
+      "index.html": "5a6616906da9072561044afe251c32fc0f161002fa61b21b11b73fce63cbbc9c",
+      "css/skills-window.css": "8b065d3ceaf406e3c85f80055e9d831631713372290660b04e55fecac386bfbd",
+      "css/abilities-window.css": "3e63c54c6f7442ced25ea002b9626027cfcc9c015a7b81ea45eb896acb493086",
+      "js/features/skills-window.js": "05f613faa60fa397973d3e13cb333de2d556dba724f56ad8f4c4442606298809",
+      "js/features/abilities-window.js": "a9be971e76ef539135379bf346b2c2b96ed4862d600b9fc3979f14684601853e"
+    }
+  },
+  "observedScope": {
+    "capability.skills.read-tree": {
+      "checked": "INIT/PTS/MOD/SKILLS through app; split INIT+sentinel, old/compact/current MOD, dev preservation, packed aggregates, ID/string/cycle bounds/reset; real startup and live server updates.",
+      "remaining": "Historical peer native runtime and every-byte splits of every packet type were not separately run; full Character remains C030."
+    },
+    "capability.skills.navigate-tree": {
+      "checked": "Core search, # clamp, E80, search cancel; native search, # cancel, close/resize in wide/software and small/roguelike/OpenGL.",
+      "remaining": "Every navigation alias was not independently exercised. Full Guide/capture are unavailable; dedicated Skills/chat roundtrip and real WM/DPI are not certified."
+    },
+    "capability.skills.raise": {
+      "checked": "Exact MOD; core no optimistic values/points and output-pressure retained once with continuing ingress; native keyboard Combat and mouse Device; authoritative success and rejection with zero points.",
+      "remaining": "All cap/level/mod rejection combinations and native focus matrix were not separately run."
+    },
+    "capability.skills.develop": {
+      "checked": "Exact indexed/sentinel DEV, Enter/collapse/search ancestor expansion; boundary peer4.4.8.2 local folding without DEV; real server c/o.",
+      "remaining": "Complex hidden/unusable descendant combinations were source-reviewed, not exhaustively replayed; no native historical peer."
+    },
+    "capability.skills.select-ability": {
+      "checked": "Threshold/dedup, full learned @ lookup with duplicate ID, default text, pages/upper letter/name/number; actual PRF caller safe on/off and hybrid suppression; native letter/numeric unavailable result and no activation.",
+      "remaining": "C024 execution and child prompts remain unavailable by Q3. WAIT/XWAIT/arbitrary chains remain C053; combined native PRF safe on/off was not run."
+    },
+    "capability.skills.cancel-ability": {
+      "checked": "Core and native Escape and @ cancel restore gameplay without skill0/ACTIVATE_SKILL; stale/reset/disconnect; Store priority regression retains Skills as parent.",
+      "remaining": "All macro cancellation combinations and native server MACRO_FAILURE flush were not separately exercised; downstream C024 parent restore remains pending."
+    }
+  },
+  "obligations": [
+    {
+      "obligationId": "obligation.skills.read-tree.result",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Historical peer native runtime and every-byte splits of every packet type were not separately run; full Character remains C030."
+    },
+    {
+      "obligationId": "obligation.skills.read-tree.lifecycle",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Historical peer native runtime and every-byte splits of every packet type were not separately run; full Character remains C030."
+    },
+    {
+      "obligationId": "obligation.skills.read-tree.wire",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Historical peer native runtime and every-byte splits of every packet type were not separately run; full Character remains C030."
+    },
+    {
+      "obligationId": "obligation.skills.read-tree.input",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Historical peer native runtime and every-byte splits of every packet type were not separately run; full Character remains C030."
+    },
+    {
+      "obligationId": "obligation.skills.navigate-tree.result",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Every navigation alias was not independently exercised. Full Guide/capture are unavailable; dedicated Skills/chat roundtrip and real WM/DPI are not certified."
+    },
+    {
+      "obligationId": "obligation.skills.navigate-tree.lifecycle",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Every navigation alias was not independently exercised. Full Guide/capture are unavailable; dedicated Skills/chat roundtrip and real WM/DPI are not certified."
+    },
+    {
+      "obligationId": "obligation.skills.navigate-tree.input",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Every navigation alias was not independently exercised. Full Guide/capture are unavailable; dedicated Skills/chat roundtrip and real WM/DPI are not certified."
+    },
+    {
+      "obligationId": "obligation.skills.raise.result",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "All cap/level/mod rejection combinations and native focus matrix were not separately run."
+    },
+    {
+      "obligationId": "obligation.skills.raise.lifecycle",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "All cap/level/mod rejection combinations and native focus matrix were not separately run."
+    },
+    {
+      "obligationId": "obligation.skills.raise.wire",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "All cap/level/mod rejection combinations and native focus matrix were not separately run."
+    },
+    {
+      "obligationId": "obligation.skills.raise.input",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "All cap/level/mod rejection combinations and native focus matrix were not separately run."
+    },
+    {
+      "obligationId": "obligation.skills.develop.result",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Complex hidden/unusable descendant combinations were source-reviewed, not exhaustively replayed; no native historical peer."
+    },
+    {
+      "obligationId": "obligation.skills.develop.lifecycle",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Complex hidden/unusable descendant combinations were source-reviewed, not exhaustively replayed; no native historical peer."
+    },
+    {
+      "obligationId": "obligation.skills.develop.wire",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Complex hidden/unusable descendant combinations were source-reviewed, not exhaustively replayed; no native historical peer."
+    },
+    {
+      "obligationId": "obligation.skills.develop.input",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "Complex hidden/unusable descendant combinations were source-reviewed, not exhaustively replayed; no native historical peer."
+    },
+    {
+      "obligationId": "obligation.skills.select-ability.result",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "C024 execution and child prompts remain unavailable by Q3. WAIT/XWAIT/arbitrary chains remain C053; combined native PRF safe on/off was not run."
+    },
+    {
+      "obligationId": "obligation.skills.select-ability.lifecycle",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "C024 execution and child prompts remain unavailable by Q3. WAIT/XWAIT/arbitrary chains remain C053; combined native PRF safe on/off was not run."
+    },
+    {
+      "obligationId": "obligation.skills.select-ability.input",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "C024 execution and child prompts remain unavailable by Q3. WAIT/XWAIT/arbitrary chains remain C053; combined native PRF safe on/off was not run."
+    },
+    {
+      "obligationId": "obligation.skills.select-ability.option-regression-safe-macros",
+      "status": "partial-evidence",
+      "evidence": [
+        "core"
+      ],
+      "remaining": "C024 execution and child prompts remain unavailable by Q3. WAIT/XWAIT/arbitrary chains remain C053; combined native PRF safe on/off was not run."
+    },
+    {
+      "obligationId": "obligation.skills.cancel-ability.result",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "All macro cancellation combinations and native server MACRO_FAILURE flush were not separately exercised; downstream C024 parent restore remains pending."
+    },
+    {
+      "obligationId": "obligation.skills.cancel-ability.lifecycle",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "All macro cancellation combinations and native server MACRO_FAILURE flush were not separately exercised; downstream C024 parent restore remains pending."
+    },
+    {
+      "obligationId": "obligation.skills.cancel-ability.input",
+      "status": "partial-evidence",
+      "evidence": [
+        "core",
+        "live-r6",
+        "live-r7"
+      ],
+      "remaining": "All macro cancellation combinations and native server MACRO_FAILURE flush were not separately exercised; downstream C024 parent restore remains pending."
+    }
+  ],
+  "visualFollowup": {
+    "date": "2026-12-08",
+    "nativeBinarySha256": "a4d3683fd9eba3cbfca2fbd5c6bbad235817db8ceed9d6b519be9d3336581808",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "report": "../../../.scratch/sv-c023/skills-visual-fixes-verification.md",
+    "results": "../../../.scratch/sv-c023/live/visual-fixes-final-results.json",
+    "runs": [
+      "r10/software/normal",
+      "r11/OpenGL/roguelike"
+    ],
+    "sdlSteps": 100,
+    "coreLogs": [
+      "../../../.scratch/sv-c023/checks/map-ingress-visual-fixes-final.log",
+      "../../../.scratch/sv-c023/checks/map-interaction-visual-fixes-final.log",
+      "../../../.scratch/sv-c023/checks/status-visual-fixes-final.log"
+    ],
+    "checked": [
+      "Nine visual report items addressed; paired native/reference images at1280x900 and1024x768.",
+      "Local SHOW/HIDE filter preserves HIDDEN and sends no MOD/DEV; one production-path core regression.",
+      "Authoritative MOD successes/rejection, exact MOD/DEV wire, no ACTIVATE_SKILL.",
+      "Disabled TRAIN ignores Enter; explicit6 keeps server path. Study independent of points; approved server-only details/hidden RELATED retained."
+    ],
+    "remaining": [
+      "Native font rasterization, line glow and backdrop filtering differ from CSS.",
+      "Original C024/C053/Guide/WM/DPI/historical peer boundaries remain. No unconditional22-obligation PASS."
+    ],
+    "historicalEvidencePreserved": true
+  },
+  "manualFeedbackFix": {
+    "date": "2026-12-08",
+    "nativeBinarySha256": "36bfabd448acfc6696fd1f2ab3949aa4ac45d743f41b5ebba83effe667d29033",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "diagnosis": "../../../.scratch/sv-c023/freeze-diagnosis/README.md",
+    "visualComparison": "../../../.scratch/sv-c023/freeze-diagnosis/blur-baseline.md",
+    "fullScenarioResults": "../../../.scratch/sv-c023/live/post-bugfix-results.json",
+    "minimalTiming": "../../../.scratch/sv-c023/freeze-diagnosis/r19-timings.json",
+    "beforeTiming": "../../../.scratch/sv-c023/freeze-diagnosis/r15-timings.json",
+    "coreOnlyTiming": "../../../.scratch/sv-c023/freeze-diagnosis/r16-timings.json",
+    "coreLogs": [
+      "../../../.scratch/sv-c023/freeze-diagnosis/map-ingress-final.log",
+      "../../../.scratch/sv-c023/freeze-diagnosis/map-interaction-final.log",
+      "../../../.scratch/sv-c023/freeze-diagnosis/status-final.log"
+    ],
+    "checked": [
+      "Repeated skill-tree CPU projection reproduced RED and fixed GREEN independently of blur.",
+      "Projection cache invalidation/order/hidden/fold/reset reviewed and existing core checks passed.",
+      "Final real-server arrow/button raises remain authoritative, exact MOD and no activation.",
+      "Skills uses existing modal dim without readback/resample; same-run background sharpness matches Abilities in software/OpenGL.",
+      "Study/server-only details/hidden RELATED and downstream C024 boundary retained."
+    ],
+    "scope": "Targeted latency and existing100-step localserver scenarios; no unconditional22-obligation acceptance or desktop WM/DPI claim.",
+    "historicalEvidencePreserved": true,
+    "originalFullTiming": "../../../.scratch/sv-c023/freeze-diagnosis/r20-timings.json"
+  },
+  "leafAndRepeatFix": {
+    "date": "2026-12-09",
+    "nativeBinarySha256": "4cb9e46307ff2e998a5834482b2f2939881e17a4a587b26e9a26ab1c737bbce7",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "report": "../../../.scratch/sv-c023/leaf-repeat-fix/README.md",
+    "visualComparison": "../../../.scratch/sv-c023/leaf-repeat-fix/circles.md",
+    "scenarioResults": "../../../.scratch/sv-c023/live/leaf-repeat-final-results.json",
+    "heldBefore": "../../../.scratch/sv-c023/leaf-repeat-fix/r21-result.json",
+    "heldAfter": [
+      "../../../.scratch/sv-c023/leaf-repeat-fix/r25-result.json",
+      "../../../.scratch/sv-c023/leaf-repeat-fix/r26-result.json"
+    ],
+    "latency": "../../../.scratch/sv-c023/freeze-diagnosis/r28-timings.json",
+    "coreLogs": [
+      "../../../.scratch/sv-c023/leaf-repeat-fix/map-ingress-final.log",
+      "../../../.scratch/sv-c023/leaf-repeat-fix/map-interaction-final.log",
+      "../../../.scratch/sv-c023/leaf-repeat-fix/status-final.log"
+    ],
+    "checked": [
+      "Circle body changed5x6 to6x6; filled/hollow coverage AA, halo and glow compared with HTML source/captures in software/OpenGL.",
+      "Actual native RIGHT held events changed one MOD to three; real server Combat4000/points0; release causes no further commands.",
+      "One minimal existing-core regression covers RIGHT/6/KP6/l, paired text, effective bindings, blocked COMMAND fallback, prompt/Abilities exclusion and no optimistic state.",
+      "Existing full50-step server scenario and previous500ms latency loop passed on final build.",
+      "Study/server-only details/hidden RELATED and downstream C024 boundary retained."
+    ],
+    "remaining": [
+      "SDL/CSS rasterization is not certified pixel-perfect; desktop WM/DPI/physical OS repeat delivery beyond the production SDL path remains a separate manual observation.",
+      "No unconditional22-obligation acceptance or broad test matrix expansion."
+    ],
+    "historicalEvidencePreserved": true
+  },
+  "holdStopIngressFix": {
+    "date": "2026-12-09",
+    "nativeBinarySha256": "23de826eb1920f68f848f3ce4e352bb0261a386f256493a2f21e7c0bd846a103",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "report": "../../../.scratch/sv-c023/hold-stop-fix/README.md",
+    "results": "../../../.scratch/sv-c023/live/hold-stop-final-results.json",
+    "before": [
+      "../../../.scratch/sv-c023/hold-stop-fix/r29-result.json",
+      "../../../.scratch/sv-c023/hold-stop-fix/r31-result.json"
+    ],
+    "after": [
+      "../../../.scratch/sv-c023/hold-stop-fix/r32-result.json",
+      "../../../.scratch/sv-c023/hold-stop-fix/r33-result.json",
+      "../../../.scratch/sv-c023/hold-stop-fix/r34-result.json"
+    ],
+    "coreLogs": [
+      "../../../.scratch/sv-c023/hold-stop-fix/map-ingress-fast-frame.log",
+      "../../../.scratch/sv-c023/hold-stop-fix/map-interaction-fast-frame.log",
+      "../../../.scratch/sv-c023/hold-stop-fix/status-fast-frame.log"
+    ],
+    "checked": [
+      "Long held-input20Hz actual-server loop with100points/level50 avoids false success from exhaustion.",
+      "Unchanged30/40 MOD and genuine server values; visible tail610ms before to100ms in minimized loop,68/156ms in original software/OpenGL loop.",
+      "Only complete C023 frames fast-fed using the existing version-aware production decoder; partial/error and FILE/lifecycle boundaries retain original paths.",
+      "Existing full50-step server scenario and three existing core checks passed.",
+      "No repeat throttle, queue, timer, optimistic state or dropped incoming packets introduced."
+    ],
+    "remaining": [
+      "Network round-trip and current-frame presentation can still deliver an already-sent response after physical release; exact zero-delay is not claimed.",
+      "Other packet-family throughput, desktop WM/DPI and unconditional22-obligation acceptance are not certified."
+    ],
+    "historicalEvidencePreserved": true
+  },
+  "finalReviewFixes": {
+    "date": "2026-12-09",
+    "nativeBinarySha256": "9d448fcd1264c2260ece4bf27011761196e7ef5ddda2cfcf1284799e3cb813bc",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "report": "../../../.scratch/sv-c023/final-fixes/README.md",
+    "results": "../../../.scratch/sv-c023/final-fixes/final-results.json",
+    "originalReview": "final-review-2026-12-09.md",
+    "coreLogs": [
+      "../../../.scratch/sv-c023/final-fixes/map-ingress-final.log",
+      "../../../.scratch/sv-c023/final-fixes/map-interaction-final.log",
+      "../../../.scratch/sv-c023/final-fixes/status-final.log"
+    ],
+    "red": [
+      "../../../.scratch/sv-c023/final-fixes/macro-red.log",
+      "../../../.scratch/sv-c023/final-fixes/choice-red.log",
+      "../../../.scratch/sv-c023/final-fixes/r37/command.json"
+    ],
+    "after": [
+      "../../../.scratch/sv-c023/final-fixes/r38/command.json",
+      "../../../.scratch/sv-c023/final-fixes/r40/command.json",
+      "../../../.scratch/sv-c023/live/r41/command.json",
+      "../../../.scratch/sv-c023/hold-stop-fix/r42-result.json"
+    ],
+    "checked": [
+      "Production PRF owner Esc transition to G/m works from Skills/Abilities with safe macros off/on; arbitrary gameplay tail remains outside the scoped executor.",
+      "Successful Q3 selection always consumes trailing EscG6; explicit safe missing/invalid/named-cancel/empty-list abort policy is retained.",
+      "Live selected-result reconciliation checks generation, metadata/state, learned value and exact ID/mkey; expiration becomes NONE without a new sequence or outbound command.",
+      "Core preserves named duplicate ID/mkey0 and valid results across unrelated updates; reset/cancel/stale paths passed.",
+      "Actual-server r38/r40 passed 25 native steps each; r41 passed the existing 50-step scenario; r42 retained all 40 raises with 88ms visible release tail.",
+      "271 current production source hashes and 3 resources matched all four final runs; source/resources did not change during runs.",
+      "Letter-index documentation now reflects both clients baseline arithmetic without changing production input behavior."
+    ],
+    "remaining": [
+      "User acceptance of current Skills/Abilities and Study/C012-DA-05 remains separate.",
+      "Other canonical input/lifecycle combinations, native server MACRO_FAILURE, Skills-chat roundtrip, >20 native abilities, historical peers and WM/DPI remain scoped pending; no blanket 22-obligation PASS.",
+      "C024 execution and general C053 macro playback remain separate stages; Windows is deferred.",
+      "Final targeted native follow-up used software; unchanged renderer/resource evidence remains historical and is not relabeled as a current accelerated run."
+    ],
+    "historicalEvidencePreserved": true
+  },
+  "navigationRepeatFix": {
+    "date": "2026-12-09",
+    "nativeBinarySha256": "52afccde4fe7fec7490f6cd2ed43caa30db13607e29c53f44982249c39338deb",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "report": "../../../.scratch/sv-c023/navigation-repeat-fix/README.md",
+    "results": "../../../.scratch/sv-c023/navigation-repeat-fix/final-results.json",
+    "coreLogs": [
+      "../../../.scratch/sv-c023/navigation-repeat-fix/map-interaction-final.log",
+      "../../../.scratch/sv-c023/navigation-repeat-fix/map-ingress-final.log"
+    ],
+    "checked": [
+      "Actual native repeated Up/Down and aliases2/8/j/k/KP2/KP8 move selection; paired text does not duplicate a step; wrap and keyup remain correct.",
+      "Effective bindings resolve before repeat permission; blocked COMMAND and repeated fold/prompt/Abilities stay excluded; raise repeats remain enabled.",
+      "Real-server r43 confirms normal Down, repeated Down/Up, 200ms stable after KEYUP and no MOD/DEV from navigation, followed by the unchanged 50-step regression.",
+      "Final source/resource/binary hashes match r43; production changes only the Skills repeat guard and API comment."
+    ],
+    "remaining": [
+      "Desktop physical keyboard/OS autorepeat delivery, manual acceptance/Study DA-05 and other canonical pending conditions remain separate."
+    ],
+    "historicalEvidencePreserved": true
+  },
+  "treeNodeMarksFix": {
+    "date": "2026-12-09",
+    "nativeBinarySha256": "081ce867c8a9bfadef1f7a3304e44ae0d4d0ad7884c0451de09505843429c63a",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "report": "../../../.scratch/sv-c023/node-mark-fix/README.md",
+    "results": "../../../.scratch/sv-c023/node-mark-fix/final-results.json",
+    "visualComparison": "../../../.scratch/sv-c023/node-mark-fix/final-aligned-reference.png",
+    "coreLogs": [
+      "../../../.scratch/sv-c023/node-mark-fix/map-interaction-aligned.log",
+      "../../../.scratch/sv-c023/node-mark-fix/map-ingress-aligned.log"
+    ],
+    "checked": [
+      "Replaced oversized geometric plus/minus bars with UI-kit glyphs and dedicated bundled Liberation Mono; node font/size/optical baseline are JSON-configurable.",
+      "Pixel-aligned glyph bitmaps avoid additional OpenGL filtering; tree rows, borders, hit testing, input and authoritative values remain unchanged.",
+      "Fresh local HTML reference and production captures compare both expanded and collapsed selected nodes in software/OpenGL.",
+      "Final r52/r53 passed the existing 100 SDL steps, exact MOD/DEV/server states, Study/filter/cancel/resize/disconnect and no ACTIVATE.",
+      "Existing hold/release r54 preserved all 40 raises, zero post-KEYUP MOD and 55ms final visible tail; existing two core checks passed.",
+      "Final source/resource/binary hashes match all three final server runs; historical intermediate builds are preserved separately."
+    ],
+    "remaining": [
+      "Small SDL_ttf/Skia AA coverage differences remain; no pixel-perfect or desktop DPI/OS font delivery acceptance.",
+      "User acceptance, Study DA-05 and other canonical pending conditions remain separate."
+    ],
+    "historicalEvidencePreserved": true
+  },
+  "abilitiesStyleFix": {
+    "date": "2026-12-09",
+    "nativeBinarySha256": "c52a1952deb3ca545f2e80263be1995ed80f3af81d5aecb2791a5f18aec66ca9",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "report": "../../../.scratch/sv-c023/abilities-style-fix/README.md",
+    "results": "../../../.scratch/sv-c023/abilities-style-fix/final-results.json",
+    "visualComparison": "../../../.scratch/sv-c023/abilities-style-fix/comparison.png",
+    "coreLogs": [
+      "../../../.scratch/sv-c023/abilities-style-fix/map-interaction-final.log",
+      "../../../.scratch/sv-c023/abilities-style-fix/map-ingress-final.log"
+    ],
+    "checked": [
+      "Fresh CSS/DOM reference compared with production Abilities. Red/green pixel checks for panel height and selected card border.",
+      "Separate JSON card styles, content-driven height, right-aligned count, conditional pages, serif secondary line, labelled prompt/footer; prior Skills settings/styles preserved.",
+      "Abilities text bitmap pixel alignment removes additional OpenGL filtering; shared UI-kit/input/protocol/legacy unchanged.",
+      "Final r59/r60 passed existing 100 SDL steps, exact MOD/DEV/server authority, @cancel/selection/unavailable, Study/filter/resize/disconnect, no ACTIVATE.",
+      "Current source/resource/executable/149 production object hashes verified; two existing headless core checks passed."
+    ],
+    "remaining": [
+      "Active indicators and demo descriptions are omitted without authoritative data; list-toggle behavior and common modal backdrop are preserved.",
+      "Font/AA/texture differences, desktop DPI, user acceptance, Study DA05 and other canonical pending conditions remain separate."
+    ],
+    "historicalEvidencePreserved": true
+  },
+  "abilitiesNavigationCompactFix": {
+    "date": "2026-12-09",
+    "nativeBinarySha256": "e6f68720a54e4c60d16cd91ce934f4d9eeaf8253180781d3265832b9f7f20edc",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "report": "../../../.scratch/sv-c023/abilities-navigation-fix/README.md",
+    "results": "../../../.scratch/sv-c023/abilities-navigation-fix/final-results.json",
+    "visualCapture": "../../../.scratch/sv-c023/abilities-navigation-fix/opengl-navigation.png",
+    "coreLogs": [
+      "../../../.scratch/sv-c023/abilities-navigation-fix/map-interaction-final.log",
+      "../../../.scratch/sv-c023/abilities-navigation-fix/map-ingress-final.log"
+    ],
+    "checked": [
+      "Production SDL RED for normal Down, then repeat Down; the same existing core regression passes after interaction and repeat guards are fixed.",
+      "Abilities Up/Down/2/8/KP2/KP8 navigate with wrap and selected page; Enter selects current identity once. Letter shortcuts and binding policy preserved.",
+      "Paired text does not duplicate navigation, blocked/remapped repeats do not fall back, repeated letters/Enter do not choose. Core page boundary covered.",
+      "Per explicit user request, 30px rows show action name only; old row focus and selected visibility reconcile during navigation.",
+      "Final real-server r61/r62 each pass 50 stages plus 40 Down events, Up/repeat Up, KEYUP/250ms stable selection, pointer-to-keyboard Enter and repeated Enter suppression. No MOD/DEV from navigation, no ACTIVATE.",
+      "Current source/resource/executable/149 object hashes verified; two existing headless core checks passed."
+    ],
+    "remaining": [
+      "Physical keyboard/OS autorepeat delivery, native >20 scroll and desktop DPI remain outside scoped automated evidence.",
+      "Manual acceptance, Study DA05 and other canonical pending conditions remain separate."
+    ],
+    "historicalEvidencePreserved": true
+  },
+  "navigationBoundsFix": {
+    "date": "2026-12-09",
+    "nativeBinarySha256": "34c6ff1817fff39e0e77ea0634da9d1eddb1eb3cf81e3ba3b6cc8a3e52c9f2d3",
+    "status": "scoped-linux-checks-passed-user-acceptance-separate",
+    "report": "../../../.scratch/sv-c023/navigation-bounds-fix/README.md",
+    "results": "../../../.scratch/sv-c023/navigation-bounds-fix/final-results.json",
+    "checked": [
+      "Explicit user policy: no wrap at first/last item, including held navigation; AGENTS.md and current C023 contracts updated.",
+      "Only SV interaction index calculation changed for Skills and Abilities. Existing SDL/core regression changed from wrap to clamped boundary assertions; both RED paths then GREEN.",
+      "Existing headless interaction/ingress passed. Local r63 covers both boundaries and release, then all 50 stages/exact MOD/DEV/server states/no ACTIVATE.",
+      "Current source/resource/executable/149 object hashes verified."
+    ],
+    "remaining": [
+      "Global rule is recorded; implementation changes and runtime evidence cover Skills/Abilities, not an audit of every project list.",
+      "Manual/physical keyboard/desktop DPI, Study DA05 and other canonical pending conditions remain separate."
+    ],
+    "historicalEvidencePreserved": true
+  },
+  "userAcceptance": {
+    "status": "accepted",
+    "date": "2026-12-09",
+    "platform": "Linux",
+    "decision": "../../sv-stage-c023-acceptance.md",
+    "nativeBinarySha256": "34c6ff1817fff39e0e77ea0634da9d1eddb1eb3cf81e3ba3b6cc8a3e52c9f2d3",
+    "tasks": [
+      "SV-C023-001",
+      "SV-C023-002",
+      "SV-C023-003",
+      "SV-C023-004",
+      "SV-C023-005",
+      "SV-C023-006"
+    ],
+    "jointAcceptance": [
+      "C012-DA-05"
+    ],
+    "evidenceStatusesPreserved": true,
+    "latestRuntime": "navigationBoundsFix",
+    "note": "Explicit user acceptance after final manual launch; historical scoped/pending evidence and canonical runtime statuses are preserved."
+  }
+}

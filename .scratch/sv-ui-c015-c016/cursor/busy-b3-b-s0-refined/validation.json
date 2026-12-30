@@ -1,0 +1,90 @@
+{
+  "selection": "B3 B+S0; refined artwork awaiting visual review",
+  "hotspot40": [
+    4,
+    3
+  ],
+  "frames": 48,
+  "frame_ms": 40,
+  "loop_ms": 1920,
+  "arrow_S0_unchanged": true,
+  "ring_centre": [
+    28,
+    28
+  ],
+  "ring_centreline_radius": 6.55,
+  "marker_span_degrees": 65,
+  "native": "not integrated",
+  "pngs": {
+    "32": {
+      "hotspot": [
+        3,
+        2
+      ],
+      "bounds": [
+        3,
+        2,
+        30,
+        30
+      ],
+      "all_frames_have_margin": true,
+      "constant_alpha_bounds": true
+    },
+    "40": {
+      "hotspot": [
+        4,
+        3
+      ],
+      "bounds": [
+        4,
+        3,
+        37,
+        37
+      ],
+      "all_frames_have_margin": true,
+      "constant_alpha_bounds": true
+    },
+    "48": {
+      "hotspot": [
+        5,
+        4
+      ],
+      "bounds": [
+        4,
+        3,
+        45,
+        45
+      ],
+      "all_frames_have_margin": true,
+      "constant_alpha_bounds": true
+    },
+    "64": {
+      "hotspot": [
+        6,
+        5
+      ],
+      "bounds": [
+        6,
+        4,
+        60,
+        60
+      ],
+      "all_frames_have_margin": true,
+      "constant_alpha_bounds": true
+    },
+    "200": {
+      "hotspot": [
+        20,
+        15
+      ],
+      "bounds": [
+        20,
+        15,
+        185,
+        185
+      ],
+      "all_frames_have_margin": true,
+      "constant_alpha_bounds": true
+    }
+  }
+}

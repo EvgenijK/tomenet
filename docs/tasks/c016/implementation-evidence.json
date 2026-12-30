@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 1,
+  "stage": "C016",
+  "date": "2026-11-30",
+  "revision": "5cdfc56e1a1008d877d7fbfa0bd17b9ae7dc2da3",
+  "workingTree": "uncommitted implementation; pre-existing user documentation/scratch preserved",
+  "platform": "Linux amd64",
+  "stageCapabilityCount": 9,
+  "stageObligationCount": 28,
+  "nativeBinarySha256": "76df22faf8a39d0eb6e328e1603f441777c8a7e9b3f794806dac88cd1e3b81b6",
+  "observerBinarySha256": "35f1c4e92588443bb1710038c6ade5017da625ed4cf85b8f29e7b8f2e081a311",
+  "nativeRuns": {
+    "r9": "small / OpenGL / Xvfb / actual local server",
+    "r10": "wide / software / Xvfb / actual local server"
+  },
+  "canonicalRegistration": "unchanged; this file records scoped evidence, not canonical PASS or user acceptance",
+  "obligations": [
+    {
+      "id": "obligation.messages.recall-read.result",
+      "capabilityId": "capability.messages.recall-read",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.recall-read.lifecycle",
+      "capabilityId": "capability.messages.recall-read",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "Late actual callers C028/C029/C032/C042/C053/C061 retain their separate evidence; outer automatic reconnect/final-review not certified by moved-preparation observer."
+      ]
+    },
+    {
+      "id": "obligation.messages.recall-read.allocation-checks",
+      "capabilityId": "capability.messages.recall-read",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.recall-navigate.result",
+      "capabilityId": "capability.messages.recall-navigate",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.recall-navigate.lifecycle",
+      "capabilityId": "capability.messages.recall-navigate",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "Late actual callers C028/C029/C032/C042/C053/C061 retain their separate evidence; outer automatic reconnect/final-review not certified by moved-preparation observer."
+      ]
+    },
+    {
+      "id": "obligation.messages.recall-navigate.allocation-checks",
+      "capabilityId": "capability.messages.recall-navigate",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.recall-search.result",
+      "capabilityId": "capability.messages.recall-search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.recall-search.lifecycle",
+      "capabilityId": "capability.messages.recall-search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "Late actual callers C028/C029/C032/C042/C053/C061 retain their separate evidence; outer automatic reconnect/final-review not certified by moved-preparation observer."
+      ]
+    },
+    {
+      "id": "obligation.messages.recall-search.allocation-checks",
+      "capabilityId": "capability.messages.recall-search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.recall-close.result",
+      "capabilityId": "capability.messages.recall-close",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.recall-close.lifecycle",
+      "capabilityId": "capability.messages.recall-close",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "Late actual callers C028/C029/C032/C042/C053/C061 retain their separate evidence; outer automatic reconnect/final-review not certified by moved-preparation observer."
+      ]
+    },
+    {
+      "id": "obligation.messages.recall-close.allocation-checks",
+      "capabilityId": "capability.messages.recall-close",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.important-read.result",
+      "capabilityId": "capability.messages.important-read",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.important-read.lifecycle",
+      "capabilityId": "capability.messages.important-read",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "Late actual callers C028/C029/C032/C042/C053/C061 retain their separate evidence; outer automatic reconnect/final-review not certified by moved-preparation observer."
+      ]
+    },
+    {
+      "id": "obligation.messages.important-read.allocation-checks",
+      "capabilityId": "capability.messages.important-read",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.important-navigate.result",
+      "capabilityId": "capability.messages.important-navigate",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.important-navigate.lifecycle",
+      "capabilityId": "capability.messages.important-navigate",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "Late actual callers C028/C029/C032/C042/C053/C061 retain their separate evidence; outer automatic reconnect/final-review not certified by moved-preparation observer."
+      ]
+    },
+    {
+      "id": "obligation.messages.important-navigate.allocation-checks",
+      "capabilityId": "capability.messages.important-navigate",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.important-search.result",
+      "capabilityId": "capability.messages.important-search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.important-search.lifecycle",
+      "capabilityId": "capability.messages.important-search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "Late actual callers C028/C029/C032/C042/C053/C061 retain their separate evidence; outer automatic reconnect/final-review not certified by moved-preparation observer."
+      ]
+    },
+    {
+      "id": "obligation.messages.important-search.allocation-checks",
+      "capabilityId": "capability.messages.important-search",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.important-close.result",
+      "capabilityId": "capability.messages.important-close",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.important-close.lifecycle",
+      "capabilityId": "capability.messages.important-close",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "Late actual callers C028/C029/C032/C042/C053/C061 retain their separate evidence; outer automatic reconnect/final-review not certified by moved-preparation observer."
+      ]
+    },
+    {
+      "id": "obligation.messages.important-close.allocation-checks",
+      "capabilityId": "capability.messages.important-close",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": []
+    },
+    {
+      "id": "obligation.messages.read-live.result",
+      "capabilityId": "capability.messages.read-live",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "C055 SOUND/lightning and actual idle/audio recipients pending; C044/C045/C047/C049 product option forms retain their own actual caller evidence."
+      ]
+    },
+    {
+      "id": "obligation.messages.read-live.lifecycle",
+      "capabilityId": "capability.messages.read-live",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "Late actual callers C028/C029/C032/C042/C053/C061 retain their separate evidence; outer automatic reconnect/final-review not certified by moved-preparation observer.",
+        "C055 SOUND/lightning and actual idle/audio recipients pending; C044/C045/C047/C049 product option forms retain their own actual caller evidence."
+      ]
+    },
+    {
+      "id": "obligation.messages.read-live.wire",
+      "capabilityId": "capability.messages.read-live",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "C055 SOUND/lightning and actual idle/audio recipients pending; C044/C045/C047/C049 product option forms retain their own actual caller evidence."
+      ]
+    },
+    {
+      "id": "obligation.messages.read-live.allocation-checks",
+      "capabilityId": "capability.messages.read-live",
+      "status": "scoped-evidence-recorded",
+      "checks": [
+        "production core: tests/sv/messages.c and c016-messages.c",
+        "native local-server r9/r10: 16 SDL-driven steps",
+        "independent source review: review-implementation.md"
+      ],
+      "remainingBoundaries": [
+        "C055 SOUND/lightning and actual idle/audio recipients pending; C044/C045/C047/C049 product option forms retain their own actual caller evidence."
+      ]
+    }
+  ]
+}

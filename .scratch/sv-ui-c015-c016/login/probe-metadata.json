@@ -1,0 +1,16 @@
+{
+  "command": "python3 .scratch/sv-ui-c015-c016/login/run-probes.py",
+  "scope": "diagnostic probes only; production path; no credentials/network; no new permanent tests",
+  "expectedResults": {
+    "account-default": 1,
+    "account-explicit": 0,
+    "arrows-repeat": 1
+  },
+  "sourceSha256": {
+    "src/client/sv/settings/config.c": "cc252738bd5c613e1bad2e0f80d703005c64f0bce01a404a8f13b4921233f9a7",
+    "src/client/sv/login/flow.c": "c0e4869758237c1a798393258a1e6e57c07dcb20c2f76fdebb6c990abd63a96d",
+    "src/client/sv/login/flow-internal.h": "dc1e1ca8df8a067e89b4389269920e51a63d1ad7433e56974b48a06e1f6774c1",
+    "src/client/sv/login/account/credentials.c": "7c88b1885c1015524e25f6cdbd2e6144f540fd08793ca6db4c9de28556728a22",
+    "src/client/sv/login/characters/native-login.c": "6734b4762e72161b5e1d8cd7413c64dc8e5f31c06592b94bcdbd2359d5dcc3e8"
+  }
+}

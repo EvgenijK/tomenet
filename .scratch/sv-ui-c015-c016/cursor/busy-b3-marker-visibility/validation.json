@@ -1,0 +1,210 @@
+{
+  "hotspot40": [
+    4,
+    3
+  ],
+  "frames": 48,
+  "frame_ms": 40,
+  "loop_ms": 1920,
+  "arrow_S0_unchanged": true,
+  "badge_geometry_unchanged": true,
+  "native": "not integrated",
+  "variants": {
+    "V1": {
+      "sector_degrees": 65,
+      "sector_width40": 2.35,
+      "front_width40": 1.67,
+      "dark_track": false,
+      "color": "orange",
+      "pngs": {
+        "32": {
+          "hotspot": [
+            3,
+            2
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "40": {
+          "hotspot": [
+            4,
+            3
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "48": {
+          "hotspot": [
+            5,
+            4
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "64": {
+          "hotspot": [
+            6,
+            5
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "160": {
+          "hotspot": [
+            16,
+            12
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        }
+      }
+    },
+    "V2": {
+      "sector_degrees": 110,
+      "sector_width40": 3.2,
+      "front_width40": 2.52,
+      "dark_track": false,
+      "color": "original",
+      "pngs": {
+        "32": {
+          "hotspot": [
+            3,
+            2
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "40": {
+          "hotspot": [
+            4,
+            3
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "48": {
+          "hotspot": [
+            5,
+            4
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "64": {
+          "hotspot": [
+            6,
+            5
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "160": {
+          "hotspot": [
+            16,
+            12
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        }
+      }
+    },
+    "V3": {
+      "sector_degrees": 65,
+      "sector_width40": 2.35,
+      "front_width40": 1.67,
+      "dark_track": true,
+      "color": "bright-amber",
+      "pngs": {
+        "32": {
+          "hotspot": [
+            3,
+            2
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "40": {
+          "hotspot": [
+            4,
+            3
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "48": {
+          "hotspot": [
+            5,
+            4
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "64": {
+          "hotspot": [
+            6,
+            5
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "160": {
+          "hotspot": [
+            16,
+            12
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        }
+      }
+    },
+    "V4": {
+      "sector_degrees": 110,
+      "sector_width40": 3.2,
+      "front_width40": 2.52,
+      "dark_track": true,
+      "color": "orange",
+      "pngs": {
+        "32": {
+          "hotspot": [
+            3,
+            2
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "40": {
+          "hotspot": [
+            4,
+            3
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "48": {
+          "hotspot": [
+            5,
+            4
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "64": {
+          "hotspot": [
+            6,
+            5
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        },
+        "160": {
+          "hotspot": [
+            16,
+            12
+          ],
+          "all_frames_have_margin": true,
+          "constant_bounds": true
+        }
+      }
+    }
+  }
+}

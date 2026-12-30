@@ -1,0 +1,1381 @@
+{
+  "schemaVersion": 1,
+  "stage": "C020",
+  "status": "planned",
+  "snapshotKind": "local-planning-only",
+  "snapshotDate": "2026-12-02",
+  "canonicalSha256": {
+    "stages.json": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21",
+    "manifest.json": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+    "native-coverage.json": "2d7d5ae3e5f5739c93ba512e756f86ba1960dcb9109e5a46b77717e76f103cab",
+    "reconciliation.json": "f44cd0e34c60a291574df42a619ae8f7ea7a5ae58afad3895818700be85743f0"
+  },
+  "reviewedCapabilityCount": 19,
+  "reviewedObligationCount": 57,
+  "ownedCapabilityIds": [
+    "capability.world.walk",
+    "capability.world.run",
+    "capability.world.stay",
+    "capability.world.stay-one",
+    "capability.world.rest",
+    "capability.world.search",
+    "capability.world.toggle-search",
+    "capability.world.ascend",
+    "capability.world.descend",
+    "capability.world.tunnel",
+    "capability.world.open",
+    "capability.world.close",
+    "capability.world.bash",
+    "capability.world.disarm",
+    "capability.world.cancel-directional-action",
+    "capability.world.interrupt-repeat",
+    "capability.world.clear-command-buffer",
+    "capability.world.read-location",
+    "capability.world.read-movement-state"
+  ],
+  "ticketOwnership": {
+    "capability.world.walk": "SV-C020-001",
+    "capability.world.run": "SV-C020-001",
+    "capability.world.stay": "SV-C020-003",
+    "capability.world.stay-one": "SV-C020-003",
+    "capability.world.rest": "SV-C020-003",
+    "capability.world.search": "SV-C020-003",
+    "capability.world.toggle-search": "SV-C020-003",
+    "capability.world.ascend": "SV-C020-004",
+    "capability.world.descend": "SV-C020-004",
+    "capability.world.tunnel": "SV-C020-002",
+    "capability.world.open": "SV-C020-002",
+    "capability.world.close": "SV-C020-002",
+    "capability.world.bash": "SV-C020-002",
+    "capability.world.disarm": "SV-C020-002",
+    "capability.world.cancel-directional-action": "SV-C020-001",
+    "capability.world.interrupt-repeat": "SV-C020-005",
+    "capability.world.clear-command-buffer": "SV-C020-005",
+    "capability.world.read-location": "SV-C020-004",
+    "capability.world.read-movement-state": "SV-C020-003"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.world.walk",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.direction.cancel",
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.direction.use-acquired",
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s035"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Use command_dir or direction prompt; send one walk intent, observe authoritative movement or blocked result. Full outcome allocation: stage C020. cmd_walk вызывается process_command для walk; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.walk.result",
+          "description": "Use command_dir or direction prompt; send one walk intent, observe authoritative movement or blocked result.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.walk.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.walk.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Use command_dir or direction prompt; send one walk intent, observe authoritative movement or blocked result.",
+          "sources": [
+            "source.allocation-b.s035",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.run",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.direction.cancel",
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.direction.use-acquired",
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s038"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send run intent and observe server-controlled continuation/stop; queued movement is not optimistic local position. Full outcome allocation: stage C020. cmd_run вызывается process_command для run; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.run.result",
+          "description": "Send run intent and observe server-controlled continuation/stop; queued movement is not optimistic local position.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.run.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.run.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send run intent and observe server-controlled continuation/stop; queued movement is not optimistic local position.",
+          "sources": [
+            "source.allocation-b.s038",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.stay",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s039"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send stay with normal pickup semantics; server pickup confirmation is a separate owner. Full outcome allocation: stage C020. cmd_stay вызывается process_command для stay; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.stay.result",
+          "description": "Send stay with normal pickup semantics; server pickup confirmation is a separate owner.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.stay.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.stay.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send stay with normal pickup semantics; server pickup confirmation is a separate owner.",
+          "sources": [
+            "source.allocation-b.s039",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.stay-one",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s040"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send stay-one, preserving its distinction from ordinary stay and automatic stay. Full outcome allocation: stage C020. cmd_stay_one вызывается process_command для stay-one; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.stay-one.result",
+          "description": "Send stay-one, preserving its distinction from ordinary stay and automatic stay.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.stay-one.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.stay-one.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send stay-one, preserving its distinction from ordinary stay and automatic stay.",
+          "sources": [
+            "source.allocation-b.s040",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.rest",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s041"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send rest; show server resting state and stop only through baseline interruption/results. Full outcome allocation: stage C020. cmd_rest вызывается process_command для rest; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.rest.result",
+          "description": "Send rest; show server resting state and stop only through baseline interruption/results.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.rest.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.rest.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send rest; show server resting state and stop only through baseline interruption/results.",
+          "sources": [
+            "source.allocation-b.s041",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.search",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s042"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send a single search action and show server result. Full outcome allocation: stage C020. cmd_search вызывается process_command для search; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.search.result",
+          "description": "Send a single search action and show server result.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.search.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.search.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send a single search action and show server result.",
+          "sources": [
+            "source.allocation-b.s042",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.toggle-search",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s043"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send toggle-search and show authoritative search state. Full outcome allocation: stage C020. cmd_toggle_search вызывается process_command для toggle-search; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.toggle-search.result",
+          "description": "Send toggle-search and show authoritative search state.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.toggle-search.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.toggle-search.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send toggle-search and show authoritative search state.",
+          "sources": [
+            "source.allocation-b.s043",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.ascend",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s044"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send upward stair action; server changes location or reports refusal; preserve shipped escape-prefix macro. Full outcome allocation: stage C020. cmd_go_up вызывается process_command для ascend; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.ascend.result",
+          "description": "Send upward stair action; server changes location or reports refusal; preserve shipped escape-prefix macro.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.ascend.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.ascend.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send upward stair action; server changes location or reports refusal; preserve shipped escape-prefix macro.",
+          "sources": [
+            "source.allocation-b.s044",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.descend",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s045"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send downward stair action; server changes location or reports refusal; preserve shipped escape-prefix macro. Full outcome allocation: stage C020. cmd_go_down вызывается process_command для descend; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.descend.result",
+          "description": "Send downward stair action; server changes location or reports refusal; preserve shipped escape-prefix macro.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.descend.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.descend.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send downward stair action; server changes location or reports refusal; preserve shipped escape-prefix macro.",
+          "sources": [
+            "source.allocation-b.s045",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.tunnel",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.direction.cancel",
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.direction.use-acquired",
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s046"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Use resolved direction and send tunnel; server owns obstruction and repeated action semantics. Full outcome allocation: stage C020. cmd_tunnel вызывается process_command для tunnel; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.tunnel.result",
+          "description": "Use resolved direction and send tunnel; server owns obstruction and repeated action semantics.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.tunnel.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.tunnel.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Use resolved direction and send tunnel; server owns obstruction and repeated action semantics.",
+          "sources": [
+            "source.allocation-b.s046",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.open",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.direction.cancel",
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.direction.use-acquired",
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s047"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send open with direction; observe door/chest/store entry or denial as server determines. Full outcome allocation: stage C020. cmd_open вызывается process_command для open; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.open.result",
+          "description": "Send open with direction; observe door/chest/store entry or denial as server determines.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.open.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.open.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send open with direction; observe door/chest/store entry or denial as server determines.",
+          "sources": [
+            "source.allocation-b.s047",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.close",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.direction.cancel",
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.direction.use-acquired",
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s048"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send close with direction and observe close or refusal. Full outcome allocation: stage C020. cmd_close вызывается process_command для close; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.close.result",
+          "description": "Send close with direction and observe close or refusal.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.close.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.close.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send close with direction and observe close or refusal.",
+          "sources": [
+            "source.allocation-b.s048",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.bash",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.direction.cancel",
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.direction.use-acquired",
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s049"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send bash with direction, preserving server failure and side effects. Full outcome allocation: stage C020. cmd_bash вызывается process_command для bash; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.bash.result",
+          "description": "Send bash with direction, preserving server failure and side effects.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.bash.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.bash.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send bash with direction, preserving server failure and side effects.",
+          "sources": [
+            "source.allocation-b.s049",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.disarm",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.direction.cancel",
+        "capability.direction.choose-direction",
+        "capability.direction.choose-target",
+        "capability.direction.use-acquired",
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-movement",
+          "source.baseline.session-commands",
+          "source.baseline.session-keymap",
+          "source.protocol.session-wire",
+          "source.baseline.session-macros",
+          "source.policy.session",
+          "source.allocation-b.s050"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send disarm with direction and preserve success/failure/trigger consequences. Full outcome allocation: stage C020. cmd_disarm вызывается process_command для disarm; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.disarm.result",
+          "description": "Send disarm with direction and preserve success/failure/trigger consequences.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.disarm.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.disarm.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send disarm with direction and preserve success/failure/trigger consequences.",
+          "sources": [
+            "source.allocation-b.s050",
+            "source.baseline.session-movement",
+            "source.baseline.session-commands",
+            "source.baseline.session-keymap",
+            "source.protocol.session-wire",
+            "source.baseline.session-macros",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.cancel-directional-action",
+      "acceptanceStage": "C020",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-direction",
+          "source.baseline.session-movement",
+          "source.policy.session",
+          "source.allocation-b.s046"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Cancel or invalid direction sends no walk/run/tunnel/open/close/bash/disarm packet; exercise each caller independently, including cancellation of nested targeting. Full outcome allocation: stage C020. cmd_tunnel/get_dir callers вызывается process_command для cancel-directional-action; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.cancel-directional-action.result",
+          "description": "Separate scenarios per walk, run, tunnel, open, close, bash and disarm caller, with original parent and macro queue restored. Nested hostile target dependency moves to B for these navigation routes, while full combat targeting remains C.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-movement",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.cancel-directional-action.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-movement",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.cancel-directional-action.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Cancel or invalid direction sends no walk/run/tunnel/open/close/bash/disarm packet; exercise each caller independently, including cancellation of nested targeting.",
+          "sources": [
+            "source.allocation-b.s046",
+            "source.baseline.session-direction",
+            "source.baseline.session-movement",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.interrupt-repeat",
+      "acceptanceStage": "C020",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-commands",
+          "source.protocol.session-wire",
+          "source.policy.session",
+          "source.allocation-b.s053"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Space clears repeated actions according to process_command; do not equate this with the explicit server buffer-clear command. Full outcome allocation: stage C020. process_command space вызывается process_command для interrupt-repeat; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.interrupt-repeat.result",
+          "description": "Space clears repeated actions according to process_command; do not equate this with the explicit server buffer-clear command.",
+          "sources": [
+            "source.baseline.session-commands",
+            "source.protocol.session-wire",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.interrupt-repeat.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-commands",
+            "source.protocol.session-wire",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.interrupt-repeat.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Space clears repeated actions according to process_command; do not equate this with the explicit server buffer-clear command.",
+          "sources": [
+            "source.allocation-b.s053",
+            "source.baseline.session-commands",
+            "source.protocol.session-wire",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.clear-command-buffer",
+      "acceptanceStage": "C020",
+      "prerequisites": [],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-commands",
+          "source.protocol.session-wire",
+          "source.policy.session",
+          "source.allocation-b.s054"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Send_clear_buffer for right parenthesis clears server command queue without executing its contents again on redraw. Full outcome allocation: stage C020. cmd_clear_buffer вызывается process_command для clear-command-buffer; B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.clear-command-buffer.result",
+          "description": "Send_clear_buffer for right parenthesis clears server command queue without executing its contents again on redraw.",
+          "sources": [
+            "source.baseline.session-commands",
+            "source.protocol.session-wire",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.clear-command-buffer.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-commands",
+            "source.protocol.session-wire",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.clear-command-buffer.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Send_clear_buffer for right parenthesis clears server command queue without executing its contents again on redraw.",
+          "sources": [
+            "source.allocation-b.s054",
+            "source.baseline.session-commands",
+            "source.protocol.session-wire",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.read-location",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-depth",
+          "source.baseline.session-map",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "Depth >4.6.1.2 adds prefix; >4.5.9 adds second name; >4.4.1.6 byte colors; older u16 color."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Publish world x/y/z, town/sector colors and location labels coherently with absent-version defaults; transitions reset obsolete map/target state. Full outcome allocation: stage C020. B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.read-location.result",
+          "description": "Publish world x/y/z, town/sector colors and location labels coherently with absent-version defaults; transitions reset obsolete map/target state.",
+          "sources": [
+            "source.baseline.session-depth",
+            "source.baseline.session-map",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.read-location.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-depth",
+            "source.baseline.session-map",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.read-location.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Publish world x/y/z, town/sector colors and location labels coherently with absent-version defaults; transitions reset obsolete map/target state.",
+          "sources": [
+            "source.baseline.session-depth",
+            "source.baseline.session-map",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.world.read-movement-state",
+      "acceptanceStage": "C020",
+      "prerequisites": [
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-state",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Observe searching/resting/paralyzed state from PKT_STATE without treating client keypress as server acknowledgement. Full outcome allocation: stage C020. B: process_command → конкретный cmd_/Send_ либо сетевой Receive_ реализует движение/окружение и авторитетный игровой экран, прямо включённые в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.world.read-movement-state.result",
+          "description": "Observe searching/resting/paralyzed state from PKT_STATE without treating client keypress as server acknowledgement.",
+          "sources": [
+            "source.baseline.session-state",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.read-movement-state.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-state",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.world.read-movement-state.allocation-checks",
+          "description": "Один соответствующий intent; authoritative success/blocked result; normal/roguelike/macro; prompt/target cancel без action, resize/relogin без повторной отправки. Точный проверяемый результат: Observe searching/resting/paralyzed state from PKT_STATE without treating client keypress as server acknowledgement.",
+          "sources": [
+            "source.baseline.session-state",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    }
+  ]
+}

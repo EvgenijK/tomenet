@@ -1,0 +1,1113 @@
+{
+  "schemaVersion": 1,
+  "stage": "C021",
+  "date": "2026-12-03",
+  "revision": "e55128ad3395dcef56baa34bc9d54125409e6c28",
+  "workingTree": "Реализация C021 в рабочем дереве.",
+  "platform": "Linux amd64",
+  "stageCapabilityCount": 23,
+  "stageObligationCount": 96,
+  "nativeBinarySha256": "e3dbdd2f1fefd5cc5d33e0f4827f40c99157904626f18a345a0e0e5ad1a2b6f6",
+  "canonicalSha256": {
+    "stages.json": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21",
+    "manifest.json": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+    "native-coverage.json": "2d7d5ae3e5f5739c93ba512e756f86ba1960dcb9109e5a46b77717e76f103cab",
+    "reconciliation.json": "f44cd0e34c60a291574df42a619ae8f7ea7a5ae58afad3895818700be85743f0"
+  },
+  "scope": [
+    "Проверки production-path на локальном TomeNET 4.9.4.0.0.0 и в Linux core. Внешняя сеть отключена для сервера, Xvfb скрыт, звук через dummy.",
+    "Подробные статусы отражают границы фактически собранных доказательств, включая будущие callers, исторические версии и комбинации опций.",
+    "Windows отложен по docs/agents/platform-validation.md."
+  ],
+  "statusCounts": {
+    "scoped-evidence-recorded": 22,
+    "partial-evidence": 74
+  },
+  "artifacts": {
+    "core": {
+      "paths": [
+        "../../../tests/sv/map-ingress.c",
+        "../../../tests/sv/temporary-interactive.inc",
+        "../../../.scratch/sv-c021/evidence/map-ingress.log"
+      ]
+    },
+    "native-r9-r10": {
+      "paths": [
+        "../../../.scratch/sv-c021/live/r9/results.json",
+        "../../../.scratch/sv-c021/live/r10/results.json"
+      ]
+    },
+    "document-viewport": {
+      "paths": [
+        "../../../.scratch/sv-c021/live/r9/captures/document-end.bmp",
+        "../../../.scratch/sv-c021/live/r10/captures/document-search.bmp",
+        "../../../.scratch/sv-c021/evidence/document-core.log"
+      ]
+    }
+  },
+  "obligations": [
+    {
+      "obligationId": "obligation.items.read-inventory.result",
+      "capabilityId": "capability.items.read-inventory",
+      "ticket": "SV-C021-001",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Подбор двух предметов, исходный слот, обновление пачки после серверной автонадписи и чтение в Inventory. Проверены выбранные normal/wide и исторические форматы ядром. Полная матрица старых серверов остаётся открытой."
+    },
+    {
+      "obligationId": "obligation.items.read-inventory.lifecycle",
+      "capabilityId": "capability.items.read-inventory",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены выбранные normal/wide и исторические форматы ядром. Полная матрица старых серверов остаётся открытой."
+    },
+    {
+      "obligationId": "obligation.items.read-inventory.wire",
+      "capabilityId": "capability.items.read-inventory",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены выбранные normal/wide и исторические форматы ядром. Полная матрица старых серверов остаётся открытой."
+    },
+    {
+      "obligationId": "obligation.items.read-inventory.input",
+      "capabilityId": "capability.items.read-inventory",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены выбранные normal/wide и исторические форматы ядром. Полная матрица старых серверов остаётся открытой."
+    },
+    {
+      "obligationId": "obligation.items.read-inventory.allocation-checks",
+      "capabilityId": "capability.items.read-inventory",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены выбранные normal/wide и исторические форматы ядром. Полная матрица старых серверов остаётся открытой."
+    },
+    {
+      "obligationId": "obligation.items.read-equipment.result",
+      "capabilityId": "capability.items.read-equipment",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Сервер экипировал кинжал через do_cmd_wield. Equipment принял новую строку и сохранился при resize и смене фокуса. Проверены старые defaults в ядре. Caller финального просмотра относится к C032."
+    },
+    {
+      "obligationId": "obligation.items.read-equipment.lifecycle",
+      "capabilityId": "capability.items.read-equipment",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены старые defaults в ядре. Caller финального просмотра относится к C032."
+    },
+    {
+      "obligationId": "obligation.items.read-equipment.wire",
+      "capabilityId": "capability.items.read-equipment",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены старые defaults в ядре. Caller финального просмотра относится к C032."
+    },
+    {
+      "obligationId": "obligation.items.read-equipment.input",
+      "capabilityId": "capability.items.read-equipment",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены старые defaults в ядре. Caller финального просмотра относится к C032."
+    },
+    {
+      "obligationId": "obligation.items.read-equipment.allocation-checks",
+      "capabilityId": "capability.items.read-equipment",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены старые defaults в ядре. Caller финального просмотра относится к C032."
+    },
+    {
+      "obligationId": "obligation.items.read-bag.result",
+      "capabilityId": "capability.items.read-bag",
+      "ticket": "SV-C021-001",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Из Browse открыта настоящая сумка. Сервер поменял число предметов в открытой сумке, Escape вернул исходный список. Проверена реальная сумка текущего сервера и ingress раньше родителя в ядре."
+    },
+    {
+      "obligationId": "obligation.items.read-bag.lifecycle",
+      "capabilityId": "capability.items.read-bag",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверена реальная сумка текущего сервера и ingress раньше родителя в ядре."
+    },
+    {
+      "obligationId": "obligation.items.read-bag.wire",
+      "capabilityId": "capability.items.read-bag",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверена реальная сумка текущего сервера и ingress раньше родителя в ядре."
+    },
+    {
+      "obligationId": "obligation.items.read-bag.input",
+      "capabilityId": "capability.items.read-bag",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверена реальная сумка текущего сервера и ingress раньше родителя в ядре."
+    },
+    {
+      "obligationId": "obligation.items.read-bag.allocation-checks",
+      "capabilityId": "capability.items.read-bag",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверена реальная сумка текущего сервера и ingress раньше родителя в ядре."
+    },
+    {
+      "obligationId": "obligation.items.read-floor.result",
+      "capabilityId": "capability.items.read-floor",
+      "ticket": "SV-C021-001",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Появилось underfoot-сообщение в общей ленте. Та же стопка подобрана с карты и появилась в рюкзаке. Неоднозначный FLOOR(0) и следующий предмет стопки проверены в ядре. Решение отображения принято в questions.md."
+    },
+    {
+      "obligationId": "obligation.items.read-floor.lifecycle",
+      "capabilityId": "capability.items.read-floor",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Неоднозначный FLOOR(0) и следующий предмет стопки проверены в ядре. Решение отображения принято в questions.md."
+    },
+    {
+      "obligationId": "obligation.items.read-floor.wire",
+      "capabilityId": "capability.items.read-floor",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Неоднозначный FLOOR(0) и следующий предмет стопки проверены в ядре. Решение отображения принято в questions.md."
+    },
+    {
+      "obligationId": "obligation.items.read-floor.input",
+      "capabilityId": "capability.items.read-floor",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Неоднозначный FLOOR(0) и следующий предмет стопки проверены в ядре. Решение отображения принято в questions.md."
+    },
+    {
+      "obligationId": "obligation.items.read-floor.allocation-checks",
+      "capabilityId": "capability.items.read-floor",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Неоднозначный FLOOR(0) и следующий предмет стопки проверены в ядре. Решение отображения принято в questions.md."
+    },
+    {
+      "obligationId": "obligation.items.select-slot.result",
+      "capabilityId": "capability.items.select-slot",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Выбор буквой через /new и исходный slot ID при живом запросе идентификации. Теги, rune и bag ID проверены в ядре. В полном наборе callers остаются C022/C025/C026/C027. Полные пользовательские макросы принадлежат C053."
+    },
+    {
+      "obligationId": "obligation.items.select-slot.lifecycle",
+      "capabilityId": "capability.items.select-slot",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "В полном наборе callers остаются C022/C025/C026/C027. Полные пользовательские макросы принадлежат C053."
+    },
+    {
+      "obligationId": "obligation.items.select-slot.input",
+      "capabilityId": "capability.items.select-slot",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "В полном наборе callers остаются C022/C025/C026/C027. Полные пользовательские макросы принадлежат C053."
+    },
+    {
+      "obligationId": "obligation.items.select-slot.option-regression-rogue-like-commands",
+      "capabilityId": "capability.items.select-slot",
+      "ticket": "SV-C021-003",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10"
+      ],
+      "observedScope": "Оба keyset прошли один сценарий, включая отдельный Browse с карты."
+    },
+    {
+      "obligationId": "obligation.items.select-slot.option-regression-safe-macros",
+      "capabilityId": "capability.items.select-slot",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены отмена и повторная проверка слота. Полное исполнение произвольных хвостов макросов принадлежит C053."
+    },
+    {
+      "obligationId": "obligation.items.select-slot.option-regression-show-weights",
+      "capabilityId": "capability.items.select-slot",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Включённые веса наблюдались на кадрах обоих прогонов. Отдельный живой сценарий переключения настройки не выполнялся."
+    },
+    {
+      "obligationId": "obligation.items.select-name.result",
+      "capabilityId": "capability.items.select-name",
+      "ticket": "SV-C021-003",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Поиск @ по Cure Light Wounds завершил реальную идентификацию. В trace ушёл только идентификатор слота. Проверены /new и идентификация; остальные предметные callers проверяются у их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.select-name.lifecycle",
+      "capabilityId": "capability.items.select-name",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены /new и идентификация; остальные предметные callers проверяются у их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.select-name.input",
+      "capabilityId": "capability.items.select-name",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены /new и идентификация; остальные предметные callers проверяются у их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.cancel-selection.result",
+      "capabilityId": "capability.items.cancel-selection",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Escape закрывает реальный запрос. Сервер сохранил состояние ожидания идентификации. Верификация и stale слот проверены в ядре. Сценарии произвольных макросов принадлежат C053."
+    },
+    {
+      "obligationId": "obligation.items.cancel-selection.lifecycle",
+      "capabilityId": "capability.items.cancel-selection",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Верификация и stale слот проверены в ядре. Сценарии произвольных макросов принадлежат C053."
+    },
+    {
+      "obligationId": "obligation.items.cancel-selection.input",
+      "capabilityId": "capability.items.cancel-selection",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Верификация и stale слот проверены в ядре. Сценарии произвольных макросов принадлежат C053."
+    },
+    {
+      "obligationId": "obligation.items.toggle-selection-list.result",
+      "capabilityId": "capability.items.toggle-selection-list",
+      "ticket": "SV-C021-003",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Список скрыт и показан внутри одного живого запроса, затем селектор отменён. Все варианты профильных комбинаций и поступление ingress одновременно с toggle отдельно не пройдены."
+    },
+    {
+      "obligationId": "obligation.items.toggle-selection-list.lifecycle",
+      "capabilityId": "capability.items.toggle-selection-list",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Все варианты профильных комбинаций и поступление ingress одновременно с toggle отдельно не пройдены."
+    },
+    {
+      "obligationId": "obligation.items.toggle-selection-list.input",
+      "capabilityId": "capability.items.toggle-selection-list",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Все варианты профильных комбинаций и поступление ingress одновременно с toggle отдельно не пройдены."
+    },
+    {
+      "obligationId": "obligation.items.read-newest.result",
+      "capabilityId": "capability.items.read-newest",
+      "ticket": "SV-C021-001",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "После подбора newest указывал на полученную стопку. Затем проверены локальное присвоение и смена источника newest. Две метки, stale slot и историческая форма проверены в ядре; старый живой сервер отсутствует в этом прогоне."
+    },
+    {
+      "obligationId": "obligation.items.read-newest.lifecycle",
+      "capabilityId": "capability.items.read-newest",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Две метки, stale slot и историческая форма проверены в ядре; старый живой сервер отсутствует в этом прогоне."
+    },
+    {
+      "obligationId": "obligation.items.read-newest.wire",
+      "capabilityId": "capability.items.read-newest",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Две метки, stale slot и историческая форма проверены в ядре; старый живой сервер отсутствует в этом прогоне."
+    },
+    {
+      "obligationId": "obligation.items.read-newest.input",
+      "capabilityId": "capability.items.read-newest",
+      "ticket": "SV-C021-001",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Две метки, stale slot и историческая форма проверены в ядре; старый живой сервер отсутствует в этом прогоне."
+    },
+    {
+      "obligationId": "obligation.items.assign-newest.result",
+      "capabilityId": "capability.items.assign-newest",
+      "ticket": "SV-C021-003",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Команда /new набрана штатным SDL-вводом, строка выбрана локально без ответа PKT_ITEM. Проверены bare /new и форма с аргументом в ядре. Полный slash composer относится к C028/C044."
+    },
+    {
+      "obligationId": "obligation.items.assign-newest.lifecycle",
+      "capabilityId": "capability.items.assign-newest",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены bare /new и форма с аргументом в ядре. Полный slash composer относится к C028/C044."
+    },
+    {
+      "obligationId": "obligation.items.assign-newest.input",
+      "capabilityId": "capability.items.assign-newest",
+      "ticket": "SV-C021-003",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены bare /new и форма с аргументом в ядре. Полный slash composer относится к C028/C044."
+    },
+    {
+      "obligationId": "obligation.items.server-item-answer.result",
+      "capabilityId": "capability.items.server-item-answer",
+      "ticket": "SV-C021-004",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "После запроса и @-выбора отправлен i16 слота 2. Сервер идентифицировал этот предмет. Показаны ID локального сервера, химический bag ID, rune и старый формат в ядре. Остальные игровые caller/filter комбинации остаются в их этапах."
+    },
+    {
+      "obligationId": "obligation.items.server-item-answer.lifecycle",
+      "capabilityId": "capability.items.server-item-answer",
+      "ticket": "SV-C021-004",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показаны ID локального сервера, химический bag ID, rune и старый формат в ядре. Остальные игровые caller/filter комбинации остаются в их этапах."
+    },
+    {
+      "obligationId": "obligation.items.server-item-answer.wire",
+      "capabilityId": "capability.items.server-item-answer",
+      "ticket": "SV-C021-004",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "После запроса и @-выбора отправлен i16 слота 2. Сервер идентифицировал этот предмет. Показаны ID локального сервера, химический bag ID, rune и старый формат в ядре. Остальные игровые caller/filter комбинации остаются в их этапах."
+    },
+    {
+      "obligationId": "obligation.items.server-item-answer.input",
+      "capabilityId": "capability.items.server-item-answer",
+      "ticket": "SV-C021-004",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показаны ID локального сервера, химический bag ID, rune и старый формат в ядре. Остальные игровые caller/filter комбинации остаются в их этапах."
+    },
+    {
+      "obligationId": "obligation.items.server-item-cancel.result",
+      "capabilityId": "capability.items.server-item-cancel",
+      "ticket": "SV-C021-004",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Escape отправил ноль ответов PKT_ITEM. Сервер всё ещё ожидал выбор. Отмена реального ID и независимость generic ABORT подтверждены. Остальные игровые caller/filter комбинации остаются в их этапах."
+    },
+    {
+      "obligationId": "obligation.items.server-item-cancel.lifecycle",
+      "capabilityId": "capability.items.server-item-cancel",
+      "ticket": "SV-C021-004",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Отмена реального ID и независимость generic ABORT подтверждены. Остальные игровые caller/filter комбинации остаются в их этапах."
+    },
+    {
+      "obligationId": "obligation.items.server-item-cancel.wire",
+      "capabilityId": "capability.items.server-item-cancel",
+      "ticket": "SV-C021-004",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Escape отправил ноль ответов PKT_ITEM. Сервер всё ещё ожидал выбор. Отмена реального ID и независимость generic ABORT подтверждены. Остальные игровые caller/filter комбинации остаются в их этапах."
+    },
+    {
+      "obligationId": "obligation.items.server-item-cancel.input",
+      "capabilityId": "capability.items.server-item-cancel",
+      "ticket": "SV-C021-004",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Отмена реального ID и независимость generic ABORT подтверждены. Остальные игровые caller/filter комбинации остаются в их этапах."
+    },
+    {
+      "obligationId": "obligation.items.autoinscribe-on-update.result",
+      "capabilityId": "capability.items.autoinscribe-on-update",
+      "ticket": "SV-C021-002",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Профиль Born.ins применён при подборе по реальному серверному запросу. Сервер получил c021:tag. Проверены профиль, актуальность до identity, REV/ACK, i16 и повтор при заполнении буфера. Полная историческая матрица покрыта частично."
+    },
+    {
+      "obligationId": "obligation.items.autoinscribe-on-update.lifecycle",
+      "capabilityId": "capability.items.autoinscribe-on-update",
+      "ticket": "SV-C021-002",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены профиль, актуальность до identity, REV/ACK, i16 и повтор при заполнении буфера. Полная историческая матрица покрыта частично."
+    },
+    {
+      "obligationId": "obligation.items.autoinscribe-on-update.wire",
+      "capabilityId": "capability.items.autoinscribe-on-update",
+      "ticket": "SV-C021-002",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены профиль, актуальность до identity, REV/ACK, i16 и повтор при заполнении буфера. Полная историческая матрица покрыта частично."
+    },
+    {
+      "obligationId": "obligation.items.autoinscribe-on-update.input",
+      "capabilityId": "capability.items.autoinscribe-on-update",
+      "ticket": "SV-C021-002",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены профиль, актуальность до identity, REV/ACK, i16 и повтор при заполнении буфера. Полная историческая матрица покрыта частично."
+    },
+    {
+      "obligationId": "obligation.items.autoinscribe-on-update.allocation-checks",
+      "capabilityId": "capability.items.autoinscribe-on-update",
+      "ticket": "SV-C021-002",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Проверены профиль, актуальность до identity, REV/ACK, i16 и повтор при заполнении буфера. Полная историческая матрица покрыта частично."
+    },
+    {
+      "obligationId": "obligation.items.autoinscribe-on-update.startup-ins",
+      "capabilityId": "capability.items.autoinscribe-on-update",
+      "ticket": "SV-C021-002",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Профиль Born.ins проверен на сервере. Ранний запрос и ревизия слота до готовности профиля проверены в ядре."
+    },
+    {
+      "obligationId": "obligation.items.details-read.result",
+      "capabilityId": "capability.items.details-read",
+      "ticket": "SV-C021-006",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Серверный do_cmd_observe дал заголовок и строки реального артефакта через SPECIAL_FILE_OTHER. OTHER проверен на текущем сервере. Исторический конфликт формата SPECIAL_LINE зафиксирован в SV-IMP-033."
+    },
+    {
+      "obligationId": "obligation.items.details-read.lifecycle",
+      "capabilityId": "capability.items.details-read",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core",
+        "document-viewport"
+      ],
+      "observedScope": "OTHER проверен на текущем сервере. Исторический конфликт формата SPECIAL_LINE зафиксирован в SV-IMP-033."
+    },
+    {
+      "obligationId": "obligation.items.details-read.wire",
+      "capabilityId": "capability.items.details-read",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "OTHER проверен на текущем сервере. Исторический конфликт формата SPECIAL_LINE зафиксирован в SV-IMP-033."
+    },
+    {
+      "obligationId": "obligation.items.details-read.input",
+      "capabilityId": "capability.items.details-read",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core",
+        "document-viewport"
+      ],
+      "observedScope": "OTHER проверен на текущем сервере. Исторический конфликт формата SPECIAL_LINE зафиксирован в SV-IMP-033."
+    },
+    {
+      "obligationId": "obligation.items.details-navigate.result",
+      "capabilityId": "capability.items.details-navigate",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "G и g загрузили соответствующие страницы. Кадр при 1024×768 показывает последние строки и счётчик 13–46 / 46. Малый viewport также проверен SDL-пробой с колесом. Исторические версии не участвовали в живом прогоне."
+    },
+    {
+      "obligationId": "obligation.items.details-navigate.lifecycle",
+      "capabilityId": "capability.items.details-navigate",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core",
+        "document-viewport"
+      ],
+      "observedScope": "Малый viewport также проверен SDL-пробой с колесом. Исторические версии не участвовали в живом прогоне."
+    },
+    {
+      "obligationId": "obligation.items.details-navigate.wire",
+      "capabilityId": "capability.items.details-navigate",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Малый viewport также проверен SDL-пробой с колесом. Исторические версии не участвовали в живом прогоне."
+    },
+    {
+      "obligationId": "obligation.items.details-navigate.input",
+      "capabilityId": "capability.items.details-navigate",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core",
+        "document-viewport"
+      ],
+      "observedScope": "Малый viewport также проверен SDL-пробой с колесом. Исторические версии не участвовали в живом прогоне."
+    },
+    {
+      "obligationId": "obligation.items.details-search.result",
+      "capabilityId": "capability.items.details-search",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Запрос speed вернул позицию и выделенную строку. Regexp, обратный marker и отмену редактора проверяет ядро. Живой сервер проверен для текстового поиска. Обратный поиск и regexp пропущены через production-сериализацию ядра."
+    },
+    {
+      "obligationId": "obligation.items.details-search.lifecycle",
+      "capabilityId": "capability.items.details-search",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core",
+        "document-viewport"
+      ],
+      "observedScope": "Живой сервер проверен для текстового поиска. Обратный поиск и regexp пропущены через production-сериализацию ядра."
+    },
+    {
+      "obligationId": "obligation.items.details-search.wire",
+      "capabilityId": "capability.items.details-search",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Живой сервер проверен для текстового поиска. Обратный поиск и regexp пропущены через production-сериализацию ядра."
+    },
+    {
+      "obligationId": "obligation.items.details-search.input",
+      "capabilityId": "capability.items.details-search",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core",
+        "document-viewport"
+      ],
+      "observedScope": "Живой сервер проверен для текстового поиска. Обратный поиск и regexp пропущены через production-сериализацию ядра."
+    },
+    {
+      "obligationId": "obligation.items.details-close.result",
+      "capabilityId": "capability.items.details-close",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Отправлен ровно один SPECIAL_FILE_NONE, Inventory восстановился. Проверен возврат в Inventory и поздний POS в ядре. Кнопки запуска Inspect и Store Examine относятся к C022/C027."
+    },
+    {
+      "obligationId": "obligation.items.details-close.lifecycle",
+      "capabilityId": "capability.items.details-close",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core",
+        "document-viewport"
+      ],
+      "observedScope": "Проверен возврат в Inventory и поздний POS в ядре. Кнопки запуска Inspect и Store Examine относятся к C022/C027."
+    },
+    {
+      "obligationId": "obligation.items.details-close.wire",
+      "capabilityId": "capability.items.details-close",
+      "ticket": "SV-C021-006",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Отправлен ровно один SPECIAL_FILE_NONE, Inventory восстановился. Проверен возврат в Inventory и поздний POS в ядре. Кнопки запуска Inspect и Store Examine относятся к C022/C027."
+    },
+    {
+      "obligationId": "obligation.items.details-close.input",
+      "capabilityId": "capability.items.details-close",
+      "ticket": "SV-C021-006",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core",
+        "document-viewport"
+      ],
+      "observedScope": "Проверен возврат в Inventory и поздний POS в ядре. Кнопки запуска Inspect и Store Examine относятся к C022/C027."
+    },
+    {
+      "obligationId": "obligation.items.close-inventory.result",
+      "capabilityId": "capability.items.close-inventory",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Escape с карты, возврат из Bag и восстановление того же Inventory после закрытия серверного документа. Показана игровая поверхность. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.close-inventory.lifecycle",
+      "capabilityId": "capability.items.close-inventory",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показана игровая поверхность. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.close-inventory.input",
+      "capabilityId": "capability.items.close-inventory",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показана игровая поверхность. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.close-inventory.allocation-checks",
+      "capabilityId": "capability.items.close-inventory",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показана игровая поверхность. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.paste-inventory.result",
+      "capabilityId": "capability.items.paste-inventory",
+      "ticket": "SV-C021-005",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Shift-буква отправила цвет, имя и c021::tag. Сервер отобразил c021:tag в живом чате. Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне production-сериализации ядра."
+    },
+    {
+      "obligationId": "obligation.items.paste-inventory.lifecycle",
+      "capabilityId": "capability.items.paste-inventory",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне production-сериализации ядра."
+    },
+    {
+      "obligationId": "obligation.items.paste-inventory.wire",
+      "capabilityId": "capability.items.paste-inventory",
+      "ticket": "SV-C021-005",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Shift-буква отправила цвет, имя и c021::tag. Сервер отобразил c021:tag в живом чате. Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне production-сериализации ядра."
+    },
+    {
+      "obligationId": "obligation.items.paste-inventory.input",
+      "capabilityId": "capability.items.paste-inventory",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне production-сериализации ядра."
+    },
+    {
+      "obligationId": "obligation.items.close-equipment.result",
+      "capabilityId": "capability.items.close-equipment",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "После resize и смены фокуса Equipment закрыт через Close, а также после вставки занятого и пустого слотов. Показана игровая поверхность. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.close-equipment.lifecycle",
+      "capabilityId": "capability.items.close-equipment",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показана игровая поверхность. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.close-equipment.input",
+      "capabilityId": "capability.items.close-equipment",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показана игровая поверхность. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.close-equipment.allocation-checks",
+      "capabilityId": "capability.items.close-equipment",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показана игровая поверхность. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.paste-equipment.result",
+      "capabilityId": "capability.items.paste-equipment",
+      "ticket": "SV-C021-005",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Shift-буква дала серверное эхо занятого слота. Пустой слот закрыл список без эха. Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне общего production-сериализатора."
+    },
+    {
+      "obligationId": "obligation.items.paste-equipment.lifecycle",
+      "capabilityId": "capability.items.paste-equipment",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне общего production-сериализатора."
+    },
+    {
+      "obligationId": "obligation.items.paste-equipment.wire",
+      "capabilityId": "capability.items.paste-equipment",
+      "ticket": "SV-C021-005",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Shift-буква дала серверное эхо занятого слота. Пустой слот закрыл список без эха. Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне общего production-сериализатора."
+    },
+    {
+      "obligationId": "obligation.items.paste-equipment.input",
+      "capabilityId": "capability.items.paste-equipment",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне общего production-сериализатора."
+    },
+    {
+      "obligationId": "obligation.items.close-bag.result",
+      "capabilityId": "capability.items.close-bag",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Escape вернул Inventory после отправки в чат и живого обновления дочернего слота. Показан родитель Inventory. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.close-bag.lifecycle",
+      "capabilityId": "capability.items.close-bag",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показан родитель Inventory. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.close-bag.input",
+      "capabilityId": "capability.items.close-bag",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показан родитель Inventory. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.close-bag.allocation-checks",
+      "capabilityId": "capability.items.close-bag",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Показан родитель Inventory. Магазин C027 и финальный просмотр C032 требуют подключения их владельцев."
+    },
+    {
+      "obligationId": "obligation.items.paste-bag.result",
+      "capabilityId": "capability.items.paste-bag",
+      "ticket": "SV-C021-005",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Shift-буква дала серверное эхо из сумки, сумка осталась открыта. Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне общего production-сериализатора."
+    },
+    {
+      "obligationId": "obligation.items.paste-bag.lifecycle",
+      "capabilityId": "capability.items.paste-bag",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне общего production-сериализатора."
+    },
+    {
+      "obligationId": "obligation.items.paste-bag.wire",
+      "capabilityId": "capability.items.paste-bag",
+      "ticket": "SV-C021-005",
+      "status": "scoped-evidence-recorded",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Shift-буква дала серверное эхо из сумки, сумка осталась открыта. Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне общего production-сериализатора."
+    },
+    {
+      "obligationId": "obligation.items.paste-bag.input",
+      "capabilityId": "capability.items.paste-bag",
+      "ticket": "SV-C021-005",
+      "status": "partial-evidence",
+      "evidence": [
+        "native-r9-r10",
+        "core"
+      ],
+      "observedScope": "Реальный сервер подтвердил общий чат. Party и SIPD проверены на уровне общего production-сериализатора."
+    }
+  ]
+}

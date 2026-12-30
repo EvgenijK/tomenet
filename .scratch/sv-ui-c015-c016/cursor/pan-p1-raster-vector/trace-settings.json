@@ -1,0 +1,10 @@
+{
+  "hierarchical": "stacked",
+  "mode": "spline",
+  "filter_speckle": 12,
+  "color_precision": 7,
+  "gradient_step": 4,
+  "simplify": 0.8,
+  "path_precision": 2,
+  "optimize": 2
+}

@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "stage": "C025",
+  "date": "2026-12-10",
+  "status": "accepted-scoped-linux",
+  "userAcceptance": {
+    "status": "accepted",
+    "date": "2026-12-11",
+    "platform": "Linux",
+    "decision": "../../sv-stage-c025-acceptance.md",
+    "nativeBinarySha256": "aa8bff4bd0c973503d6917dc99b4906ef096932501b3938b403e82f0ebfd2443",
+    "tasks": [
+      "SV-C025-001",
+      "SV-C025-002",
+      "SV-C025-003",
+      "SV-C025-004",
+      "SV-C025-005"
+    ],
+    "evidenceStatusesPreserved": true,
+    "note": "Explicit user acceptance after manual launch. PKT_SPELL follows legacy client behavior; server functionality is not completed. Canonical and scoped evidence statuses are preserved."
+  },
+  "canonicalStatusesChanged": false,
+  "canonicalSha256": {
+    "stages.json": "26a384682eb1256750bb6f4839fb82259530121b7c70cc9773b60fc468b16c00",
+    "manifest.json": "53b7a84a0b2992aeb0a17c22ff7af9bc750b05a1019f5825bb7e767899f6fbd1",
+    "native-coverage.json": "b9439800209dd79848268440c22e86f11dfd13c3fd83a15df4ddeda6e41dc624",
+    "reconciliation.json": "33aeb7b710e17ae4f28d53386a78073dc772e12b0efb3b6b4bd9afa064f9f27a"
+  },
+  "capabilityCount": 6,
+  "obligationCount": 24,
+  "commands": [
+    {
+      "id": "build",
+      "result": "passed",
+      "command": "make -C src -f makefile.sv -j4 tomenet-sv sv-map-ingress-check sv-spells-check",
+      "evidence": ".scratch/sv-c025-implementation/build-final.log"
+    },
+    {
+      "id": "core-items",
+      "result": "passed",
+      "command": "python3 tests/sv_test_display.py --mode headless -- stdbuf -oL src/.sv-build/linux/595b203c6b2795200717/checks/map-ingress",
+      "evidence": ".scratch/sv-c025-implementation/core-items-final.log"
+    },
+    {
+      "id": "core-spells",
+      "result": "passed",
+      "command": "python3 tests/sv_test_display.py --mode headless -- src/.sv-build/linux/595b203c6b2795200717/checks/spells",
+      "evidence": ".scratch/sv-c025-implementation/core-spells-final.log"
+    },
+    {
+      "id": "native-r9",
+      "result": "passed",
+      "evidence": ".scratch/sv-c025-implementation/live/r9/results.json",
+      "metadata": ".scratch/sv-c025-implementation/live/r9/command.json",
+      "build": ".scratch/sv-c025-implementation/live/r9/build.json",
+      "clientLog": ".scratch/sv-c025-implementation/live/r9/client-stderr.log",
+      "renderer": "software",
+      "roguelike": false,
+      "productionSha256": "aa8bff4bd0c973503d6917dc99b4906ef096932501b3938b403e82f0ebfd2443",
+      "observerSha256": "12ec84266c3c43c659a1f967799e28795bfe68197999dfc2c8e25f7ff8d8c656",
+      "sourceDrift": [],
+      "resourceDrift": [],
+      "serverStopped": true
+    },
+    {
+      "id": "native-r8",
+      "result": "passed",
+      "evidence": ".scratch/sv-c025-implementation/live/r8/results.json",
+      "metadata": ".scratch/sv-c025-implementation/live/r8/command.json",
+      "build": ".scratch/sv-c025-implementation/live/r8/build.json",
+      "clientLog": ".scratch/sv-c025-implementation/live/r8/client-stderr.log",
+      "renderer": "opengl",
+      "roguelike": true,
+      "productionSha256": "aa8bff4bd0c973503d6917dc99b4906ef096932501b3938b403e82f0ebfd2443",
+      "observerSha256": "2e8f5cbb2eb76a2b597a4272989e1af50e13d900fdd534b8607a002a76c5f4c8",
+      "sourceDrift": [],
+      "resourceDrift": [],
+      "serverStopped": true
+    }
+  ],
+  "coverage": [
+    {
+      "capabilityId": "capability.items.activate",
+      "primaryTicket": "SV-C025-001",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c025_dispatch",
+        "c025_item_actions",
+        "c025_async_item_macro"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.activate.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage."
+        },
+        {
+          "id": "obligation.items.activate.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage."
+        },
+        {
+          "id": "obligation.items.activate.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage."
+        },
+        {
+          "id": "obligation.items.activate.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage."
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.items.cancel-activate",
+      "primaryTicket": "SV-C025-001",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c025_dispatch",
+        "c025_item_actions",
+        "c025_async_item_macro"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.cancel-activate.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage."
+        },
+        {
+          "id": "obligation.items.cancel-activate.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage."
+        },
+        {
+          "id": "obligation.items.cancel-activate.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage."
+        },
+        {
+          "id": "obligation.items.cancel-activate.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage."
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.items.server-spell-answer",
+      "primaryTicket": "SV-C025-003",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "server_spell_wire",
+        "school_and_runes",
+        "app_school_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.server-spell-answer.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. PKT_SPELL native input is fixture-origin compatibility evidence. The existing server caller/continuation remains unfinished and is neither implemented nor claimed as a gameplay roundtrip, by user decision Q1."
+        },
+        {
+          "id": "obligation.items.server-spell-answer.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. PKT_SPELL native input is fixture-origin compatibility evidence. The existing server caller/continuation remains unfinished and is neither implemented nor claimed as a gameplay roundtrip, by user decision Q1."
+        },
+        {
+          "id": "obligation.items.server-spell-answer.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. PKT_SPELL native input is fixture-origin compatibility evidence. The existing server caller/continuation remains unfinished and is neither implemented nor claimed as a gameplay roundtrip, by user decision Q1."
+        },
+        {
+          "id": "obligation.items.server-spell-answer.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. PKT_SPELL native input is fixture-origin compatibility evidence. The existing server caller/continuation remains unfinished and is neither implemented nor claimed as a gameplay roundtrip, by user decision Q1."
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.items.server-spell-cancel",
+      "primaryTicket": "SV-C025-003",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "server_spell_wire",
+        "school_and_runes",
+        "app_school_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.server-spell-cancel.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. PKT_SPELL native input is fixture-origin compatibility evidence. The existing server caller/continuation remains unfinished and is neither implemented nor claimed as a gameplay roundtrip, by user decision Q1."
+        },
+        {
+          "id": "obligation.items.server-spell-cancel.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. PKT_SPELL native input is fixture-origin compatibility evidence. The existing server caller/continuation remains unfinished and is neither implemented nor claimed as a gameplay roundtrip, by user decision Q1."
+        },
+        {
+          "id": "obligation.items.server-spell-cancel.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. PKT_SPELL native input is fixture-origin compatibility evidence. The existing server caller/continuation remains unfinished and is neither implemented nor claimed as a gameplay roundtrip, by user decision Q1."
+        },
+        {
+          "id": "obligation.items.server-spell-cancel.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. PKT_SPELL native input is fixture-origin compatibility evidence. The existing server caller/continuation remains unfinished and is neither implemented nor claimed as a gameplay roundtrip, by user decision Q1."
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.items.use-selected",
+      "primaryTicket": "SV-C025-002",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c025_dispatch",
+        "c025_item_actions",
+        "c025_async_item_macro",
+        "generic_and_techniques",
+        "school_and_runes",
+        "app_school_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.use-selected.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. Trap supplied-kit/load and exact send are C025 caller evidence; full C024 trap acceptance is not repeated."
+        },
+        {
+          "id": "obligation.items.use-selected.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. Trap supplied-kit/load and exact send are C025 caller evidence; full C024 trap acceptance is not repeated."
+        },
+        {
+          "id": "obligation.items.use-selected.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. Trap supplied-kit/load and exact send are C025 caller evidence; full C024 trap acceptance is not repeated."
+        },
+        {
+          "id": "obligation.items.use-selected.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. Trap supplied-kit/load and exact send are C025 caller evidence; full C024 trap acceptance is not repeated."
+        }
+      ]
+    },
+    {
+      "capabilityId": "capability.items.cancel-use-selected",
+      "primaryTicket": "SV-C025-002",
+      "implementation": "implemented",
+      "evidenceStatus": "scoped-linux-passed",
+      "coreCases": [
+        "c025_dispatch",
+        "c025_item_actions",
+        "c025_async_item_macro",
+        "generic_and_techniques",
+        "school_and_runes",
+        "app_school_integration"
+      ],
+      "evidenceObligations": [
+        {
+          "id": "obligation.items.cancel-use-selected.result",
+          "kind": "result",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. Trap supplied-kit/load and exact send are C025 caller evidence; full C024 trap acceptance is not repeated."
+        },
+        {
+          "id": "obligation.items.cancel-use-selected.lifecycle",
+          "kind": "lifecycle",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. Trap supplied-kit/load and exact send are C025 caller evidence; full C024 trap acceptance is not repeated."
+        },
+        {
+          "id": "obligation.items.cancel-use-selected.wire",
+          "kind": "wire",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. Trap supplied-kit/load and exact send are C025 caller evidence; full C024 trap acceptance is not repeated."
+        },
+        {
+          "id": "obligation.items.cancel-use-selected.input",
+          "kind": "input",
+          "status": "scoped-evidence",
+          "evidenceIds": [
+            "core-items",
+            "core-spells",
+            "native-r9",
+            "native-r8"
+          ],
+          "limitation": "Scoped production core and named native journeys; the full inherited generic obligation matrix is not claimed complete. Windows is deferred; arbitrary C053 playback is outside this stage. Trap supplied-kit/load and exact send are C025 caller evidence; full C024 trap acceptance is not repeated."
+        }
+      ]
+    }
+  ],
+  "report": "docs/sv-c025-evidence.md",
+  "visualReview": "docs/tasks/c025/visual-review.md",
+  "sourceReview": ".scratch/sv-c025-implementation/final-source-review.md",
+  "nativeReport": ".scratch/sv-c025-implementation/live-report.md",
+  "coreArtifactsSha256": {
+    "build-final.log": "045ff67977d519a332292f9481257df13d32d0cfbc2fb96e74423735b2a06551",
+    "core-items-final.log": "9d95acdd39dc1b8acfab5618e9c6ee43729cf2f27a52e12dadda81e187ca272c",
+    "core-spells-final.log": "6d8c5bf62c8ae5c1c675cb0f2887d70fc4be69222dd98ab96119afa809a31993",
+    "core-results.json": "af398ad27c158870cdd6a03769dc8db3ad7fcd874a22472dcb760e40aa7c3582"
+  },
+  "limitations": [
+    "Linux scope; Windows/MinGW/Wine deferred.",
+    "Native SDL uses Xvfb, not physical desktop/Wayland/DPI/GPU acceptance.",
+    "Server PKT_SPELL feature is not completed; client behavior follows legacy.",
+    "No broad suite or general C053 executor acceptance."
+  ]
+}

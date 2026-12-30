@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><title>TomeNET SV / V3 metallic amber sector / frame 38</title><desc>Selected V3, same sector silhouette and timing. Two metal planes, a narrow ridge and bevelled ends. No glow. Artwork only.</desc><defs>
+<linearGradient id="face" x1="0" y1="0" x2="1" y2=".55">
+ <stop stop-color="#f4f2e6" /><stop offset=".24" stop-color="#b7bbb0" />
+ <stop offset=".48" stop-color="#e2e2d7" /><stop offset=".72" stop-color="#91998e" />
+ <stop offset="1" stop-color="#e8e9df" />
+</linearGradient>
+<linearGradient id="upper" x1=".25" y1="1" x2=".75" y2="0">
+ <stop stop-color="#dfe1d6" /><stop offset=".18" stop-color="#b6bdb2" />
+ <stop offset=".48" stop-color="#747f75" /><stop offset=".76" stop-color="#b3bab0" />
+ <stop offset="1" stop-color="#f3f1e5" />
+</linearGradient>
+<linearGradient id="lower" x1=".3" y1="0" x2=".7" y2="1">
+ <stop stop-color="#384a40" /><stop offset=".47" stop-color="#647369" />
+ <stop offset=".82" stop-color="#8e998c" /><stop offset="1" stop-color="#b8c0b0" />
+</linearGradient>
+<linearGradient id="bevel" x1="0" y1="0" x2="1" y2="0">
+ <stop stop-color="#5d6b5e" /><stop offset=".45" stop-color="#9ba594" />
+ <stop offset=".82" stop-color="#e8e9d9" /><stop offset="1" stop-color="#fbf8e9" />
+</linearGradient>
+<linearGradient id="groove" x1="0" y1="0" x2="1" y2="0">
+ <stop stop-color="#d4d9c9" /><stop offset=".45" stop-color="#687867" />
+ <stop offset=".76" stop-color="#7a8977" /><stop offset="1" stop-color="#c0c8b7" />
+</linearGradient>
+<linearGradient id="backing" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="34" y2="36"><stop offset="0" stop-color="#243125" /><stop offset=".5" stop-color="#17241b" /><stop offset="1" stop-color="#101d15" /></linearGradient><linearGradient id="backing-rim" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="34" y2="36"><stop offset="0" stop-color="#7b8871" /><stop offset=".45" stop-color="#4e6049" /><stop offset="1" stop-color="#273e2c" /></linearGradient><linearGradient id="outer-bevel" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="34" y2="36"><stop offset="0" stop-color="#9ca990" /><stop offset=".32" stop-color="#71836b" /><stop offset=".75" stop-color="#3c5039" /><stop offset="1" stop-color="#647b58" /></linearGradient><linearGradient id="ring-face" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="34" y2="36"><stop offset="0" stop-color="#536a4c" /><stop offset=".35" stop-color="#4b6244" /><stop offset=".7" stop-color="#3f583b" /><stop offset="1" stop-color="#56714d" /></linearGradient><linearGradient id="inner-bevel" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="34" y2="36"><stop offset="0" stop-color="#253d29" /><stop offset=".55" stop-color="#395738" /><stop offset="1" stop-color="#607f52" /></linearGradient><linearGradient id="amber-bevel" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="34" y2="36"><stop offset="0" stop-color="#fff1c8" /><stop offset=".26" stop-color="#f0d08b" /><stop offset=".5" stop-color="#c99d4e" /><stop offset=".72" stop-color="#f3ce80" /><stop offset="1" stop-color="#d1a24d" /></linearGradient><linearGradient id="metal-outer-plane" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="34" y2="36"><stop offset="0" stop-color="#fff0c0" /><stop offset=".3" stop-color="#f5d58f" /><stop offset=".58" stop-color="#dfb862" /><stop offset=".76" stop-color="#f3d18b" /><stop offset="1" stop-color="#e5bb65" /></linearGradient><linearGradient id="metal-inner-plane" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="34" y2="36"><stop offset="0" stop-color="#eed18a" /><stop offset=".3" stop-color="#d5ae62" /><stop offset=".6" stop-color="#c49c50" /><stop offset=".78" stop-color="#e8c67c" /><stop offset="1" stop-color="#d8b265" /></linearGradient><linearGradient id="metal-ridge" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="34" y2="36"><stop offset="0" stop-color="#fff5d3" /><stop offset=".45" stop-color="#fff0bc" /><stop offset="1" stop-color="#ffe0a0" /></linearGradient><clipPath id="marker-front-clip"><path d="M20.949091 25.803887 A7.385 7.385 0 0 1 26.426771 20.784518 A0.835 0.835 0 0 1 26.782531 22.416185 A5.715 5.715 0 0 0 22.543542 26.300503 A0.835 0.835 0 0 1 20.949091 25.803887 Z" /></clipPath></defs>
+<g id="steel-head">
+ <path id="silhouette" d="M4 3 L29.95 18 L16.55 21.45 L8.15 29.9 Z" fill="#35473c" />
+ <path id="left-plane" d="M4.12 3.2 L16.85 17.25 L16.35 21.15 L8.3 29.35 Z" fill="url(#face)" />
+ <path id="upper-plane" d="M4.12 3.2 L29.6 17.95 L16.85 17.25 Z" fill="url(#upper)" />
+ <path id="lower-plane" d="M16.85 17.25 L29.6 17.95 L16.4 21.2 L8.3 29.35 Z" fill="url(#lower)" />
+ <path id="left-bevel" d="M4.12 3.2 L8.3 29.35 L9.12 27.22 L5.18 6.4 Z" fill="url(#bevel)" />
+ <path id="lower-bevel" d="M8.3 29.35 L16.4 21.2 L29.6 17.95 L16.57 21.48 L8.15 29.9 Z" fill="#869382" />
+ <path id="top-bevel" d="M4.12 3.2 L29.6 17.95 L28.65 17.55 L5.13 4.23 Z" fill="#e9e9dc" />
+ <path id="ridge" d="M4.12 3.2 L16.85 17.25 L29.6 17.95 L16.7 17.49 L5.31 4.88 Z" fill="#f3f2e5" />
+ <path id="forged-groove" d="M8.4 9.45 C10.05 11.72 12.15 14.47 13.75 17.3 C13.96 17.95 12.69 19.8 11.58 21.28 C12.3 19.33 12.79 17.95 12.45 17.1 C11.51 14.61 9.88 11.59 8.4 9.45 Z" fill="url(#groove)" />
+ <path id="groove-edge" d="M8.4 9.45 C10.05 11.72 12.15 14.47 13.75 17.3 C13.96 17.95 12.69 19.8 11.58 21.28" fill="none" stroke="#e4e6d8" stroke-width=".09" opacity=".7" />
+</g>
+<g id="busy-ring"><circle id="backing-body" cx="28" cy="28" r="8.6" fill="url(#backing)" stroke="#0c170f" stroke-width=".65" /><path id="backing-lip" d="M19.73 28 a8.27 8.27 0 1 0 16.54 0 a8.27 8.27 0 1 0 -16.54 0 Z M20.009999999999998 28 a7.99 7.99 0 1 0 15.98 0 a7.99 7.99 0 1 0 -15.98 0 Z" fill="url(#backing-rim)" fill-rule="evenodd" /><path id="ring-keyline" d="M20.14 28 a7.86 7.86 0 1 0 15.72 0 a7.86 7.86 0 1 0 -15.72 0 Z M22.78 28 a5.22 5.22 0 1 0 10.44 0 a5.22 5.22 0 1 0 -10.44 0 Z" fill="#0e1b12" fill-rule="evenodd" /><path id="ring-outer-bevel" d="M20.45 28 a7.55 7.55 0 1 0 15.1 0 a7.55 7.55 0 1 0 -15.1 0 Z M22.45 28 a5.55 5.55 0 1 0 11.1 0 a5.55 5.55 0 1 0 -11.1 0 Z" fill="url(#outer-bevel)" fill-rule="evenodd" /><path id="ring-inner-bevel" d="M21.97 28 a6.03 6.03 0 1 0 12.06 0 a6.03 6.03 0 1 0 -12.06 0 Z M22.45 28 a5.55 5.55 0 1 0 11.1 0 a5.55 5.55 0 1 0 -11.1 0 Z" fill="url(#inner-bevel)" fill-rule="evenodd" /><path id="ring-front" d="M20.82 28 a7.18 7.18 0 1 0 14.36 0 a7.18 7.18 0 1 0 -14.36 0 Z M21.97 28 a6.03 6.03 0 1 0 12.06 0 a6.03 6.03 0 1 0 -12.06 0 Z" fill="url(#ring-face)" fill-rule="evenodd" /><path id="marker-keyline" d="M20.296742 25.935918 A7.975 7.975 0 0 1 26.615156 20.146158 A1.425 1.425 0 0 1 27.110053 22.952860 A5.125 5.125 0 0 0 23.049630 26.673552 A1.425 1.425 0 0 1 20.296742 25.935918 Z" fill="#172016" /><path id="marker-bevel" d="M20.538223 26.000623 A7.725 7.725 0 0 1 26.658568 20.392360 A1.175 1.175 0 0 1 27.066641 22.706658 A5.375 5.375 0 0 0 22.808149 26.608848 A1.175 1.175 0 0 1 20.538223 26.000623 Z" fill="url(#amber-bevel)" /><g id="marker-front" clip-path="url(#marker-front-clip)"><circle id="marker-inner-plane" cx="28" cy="28" r="7.6" fill="url(#metal-inner-plane)" /><path id="marker-outer-plane" d="M20.4 28 a7.6 7.6 0 1 0 15.2 0 a7.6 7.6 0 1 0 -15.2 0 Z M21.38 28 a6.62 6.62 0 1 0 13.24 0 a6.62 6.62 0 1 0 -13.24 0 Z" fill="url(#metal-outer-plane)" fill-rule="evenodd" /><path id="marker-ridge" d="M21.28 28 a6.72 6.72 0 1 0 13.44 0 a6.72 6.72 0 1 0 -13.44 0 Z M21.44 28 a6.56 6.56 0 1 0 13.12 0 a6.56 6.56 0 1 0 -13.12 0 Z" fill="url(#metal-ridge)" fill-rule="evenodd" /></g></g></svg>

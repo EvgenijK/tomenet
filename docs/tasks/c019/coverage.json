@@ -1,0 +1,406 @@
+{
+  "schemaVersion": 1,
+  "stage": "C019",
+  "status": "planned",
+  "snapshotKind": "local-planning-only",
+  "snapshotDate": "2026-12-02",
+  "canonicalSha256": {
+    "stages.json": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21",
+    "manifest.json": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+    "native-coverage.json": "2d7d5ae3e5f5739c93ba512e756f86ba1960dcb9109e5a46b77717e76f103cab",
+    "reconciliation.json": "f44cd0e34c60a291574df42a619ae8f7ea7a5ae58afad3895818700be85743f0"
+  },
+  "reviewedCapabilityCount": 6,
+  "reviewedObligationCount": 16,
+  "ownedCapabilityIds": [
+    "capability.direction.choose-direction",
+    "capability.direction.use-acquired",
+    "capability.direction.choose-target",
+    "capability.direction.cancel",
+    "capability.direction.answer-server",
+    "capability.direction.cancel-server"
+  ],
+  "ticketOwnership": {
+    "capability.direction.choose-direction": "SV-C019-001",
+    "capability.direction.use-acquired": "SV-C019-001",
+    "capability.direction.choose-target": "SV-C019-002",
+    "capability.direction.cancel": "SV-C019-001",
+    "capability.direction.answer-server": "SV-C019-003",
+    "capability.direction.cancel-server": "SV-C019-003"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.direction.choose-direction",
+      "acceptanceStage": "C019",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-direction",
+          "source.baseline.session-target",
+          "source.baseline.session-keymap",
+          "source.policy.session",
+          "source.allocation-b.s061"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Return mapped direction 1..9 to its caller; supplied command_dir bypasses prompt without reading another key. Full outcome allocation: stage C019. B: cmd_walk/run/tunnel/open/close/bash/disarm вызывают get_dir; направления и его target child нужны движению уже в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.direction.choose-direction.result",
+          "description": "Return mapped direction 1..9 to its caller; supplied command_dir bypasses prompt without reading another key. B allocation covers navigation prerequisites. Item/spell/skill callers have separate C obligations; this primitive cannot certify them.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.choose-direction.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.choose-direction.allocation-checks",
+          "description": "command_dir bypass; mapped1..9/5, -→10/+→11, * target success/cancel; каждый movement caller без packet при отказе. Точный проверяемый результат: Return mapped direction 1..9 to its caller; supplied command_dir bypasses prompt without reading another key.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session",
+            "source.allocation-b.s061"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.direction.use-acquired",
+      "acceptanceStage": "C019",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-direction",
+          "source.baseline.session-target",
+          "source.baseline.session-keymap",
+          "source.policy.session",
+          "source.allocation-b.s061"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Minus returns code 10, plus code 11, ordinary 5 returns 5; do not conflate target-required, acquired/manual and self-capable routes. Full outcome allocation: stage C019. B: cmd_walk/run/tunnel/open/close/bash/disarm вызывают get_dir; направления и его target child нужны движению уже в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.direction.use-acquired.result",
+          "description": "Minus returns code 10, plus code 11, ordinary 5 returns 5; do not conflate target-required, acquired/manual and self-capable routes. B allocation covers navigation prerequisites. Item/spell/skill callers have separate C obligations; this primitive cannot certify them.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.use-acquired.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.use-acquired.allocation-checks",
+          "description": "command_dir bypass; mapped1..9/5, -→10/+→11, * target success/cancel; каждый movement caller без packet при отказе. Точный проверяемый результат: Minus returns code 10, plus code 11, ordinary 5 returns 5; do not conflate target-required, acquired/manual and self-capable routes.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session",
+            "source.allocation-b.s061"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.direction.choose-target",
+      "acceptanceStage": "C019",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.text-edit",
+        "capability.target.cancel",
+        "capability.target.read-description",
+        "capability.target.select-hostile",
+        "capability.target.select-position"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-direction",
+          "source.baseline.session-target",
+          "source.baseline.session-keymap",
+          "source.policy.session",
+          "source.allocation-b.s061"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Star opens hostile target child; successful selection returns 5, child cancellation returns no direction and caller must not send its action. Full outcome allocation: stage C019. B: cmd_walk/run/tunnel/open/close/bash/disarm вызывают get_dir; направления и его target child нужны движению уже в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.direction.choose-target.result",
+          "description": "Star opens hostile target child; successful selection returns 5, child cancellation returns no direction and caller must not send its action. B allocation covers navigation prerequisites. Item/spell/skill callers have separate C obligations; this primitive cannot certify them.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.choose-target.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.choose-target.allocation-checks",
+          "description": "command_dir bypass; mapped1..9/5, -→10/+→11, * target success/cancel; каждый movement caller без packet при отказе. Точный проверяемый результат: Star opens hostile target child; successful selection returns 5, child cancellation returns no direction and caller must not send its action.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session",
+            "source.allocation-b.s061"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.direction.cancel",
+      "acceptanceStage": "C019",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-direction",
+          "source.baseline.session-target",
+          "source.baseline.session-keymap",
+          "source.policy.session",
+          "source.allocation-b.s061"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Escape/invalid direction returns false, with no enclosing action packet; parent owner decides whether to retry or exit. Full outcome allocation: stage C019. B: cmd_walk/run/tunnel/open/close/bash/disarm вызывают get_dir; направления и его target child нужны движению уже в B."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.direction.cancel.result",
+          "description": "Escape/invalid direction returns false, with no enclosing action packet; parent owner decides whether to retry or exit. B allocation covers navigation prerequisites. Item/spell/skill callers have separate C obligations; this primitive cannot certify them.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.cancel.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.cancel.allocation-checks",
+          "description": "command_dir bypass; mapped1..9/5, -→10/+→11, * target success/cancel; каждый movement caller без packet при отказе. Точный проверяемый результат: Escape/invalid direction returns false, with no enclosing action packet; parent owner decides whether to retry or exit.",
+          "sources": [
+            "source.baseline.session-direction",
+            "source.baseline.session-target",
+            "source.baseline.session-keymap",
+            "source.policy.session",
+            "source.allocation-b.s061"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.direction.answer-server",
+      "acceptanceStage": "C019",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit",
+        "capability.session.enter-game"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-direction-request",
+          "source.baseline.session-direction",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. PKT_DIRECTION waits while screen/topline/store is busy, then returns selected direction once; keep this owner distinct from generic key requests."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.direction.answer-server.result",
+          "description": "PKT_DIRECTION waits while screen/topline/store is busy, then returns selected direction once; keep this owner distinct from generic key requests.",
+          "sources": [
+            "source.baseline.session-direction-request",
+            "source.baseline.session-direction",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.answer-server.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-direction-request",
+            "source.baseline.session-direction",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.direction.cancel-server",
+      "acceptanceStage": "C019",
+      "prerequisites": [
+        "capability.input.confirm",
+        "capability.input.keymap",
+        "capability.input.quantity",
+        "capability.input.text-edit"
+      ],
+      "conditions": {
+        "sources": [
+          "source.baseline.session-direction-request",
+          "source.baseline.session-direction",
+          "source.policy.session"
+        ],
+        "serverVersions": [
+          "All supported baseline servers; server-owned availability and rejection remain authoritative."
+        ],
+        "builds": [
+          "Supported SDL3/X11 behavior baseline; normal and roguelike keysets and ordered user macro overrides."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 08 allocation only. Canceled Receive_direction returns without a direction reply; preserve busy-request queue and parent restoration rather than sending generic key zero."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.direction.cancel-server.result",
+          "description": "Canceled Receive_direction returns without a direction reply; preserve busy-request queue and parent restoration rather than sending generic key zero.",
+          "sources": [
+            "source.baseline.session-direction-request",
+            "source.baseline.session-direction",
+            "source.policy.session"
+          ]
+        },
+        {
+          "id": "obligation.direction.cancel-server.lifecycle",
+          "description": "Exercise this exact owner through native production input/model/rendering with success or rejection as applicable, resize and focus changes, and disconnect during the flow. Restore its parent and macro policy; stale session input must not submit. Record actual Linux software/accelerated and Windows 10/11 results; Wine alone is intermediate evidence. No synthetic Stage A result certifies this flow.",
+          "sources": [
+            "source.baseline.session-direction-request",
+            "source.baseline.session-direction",
+            "source.policy.session"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native flow; no implementation or evidence imported by registry population.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    }
+  ]
+}

@@ -1,0 +1,565 @@
+{
+  "schemaVersion": 1,
+  "stage": "C016",
+  "status": "planned",
+  "snapshotKind": "local-planning-only",
+  "snapshotDate": "2026-11-27",
+  "canonicalSha256": {
+    "stages.json": "e17967e945c425053f8cbe9f4730d5d919fe6fc9598dbf8d694673741b7dcf21",
+    "manifest.json": "68efed03ecade79974e62b9f69a084a47cfa9262952b30b6436a2f2ac5b0b222",
+    "native-coverage.json": "2d7d5ae3e5f5739c93ba512e756f86ba1960dcb9109e5a46b77717e76f103cab",
+    "reconciliation.json": "f44cd0e34c60a291574df42a619ae8f7ea7a5ae58afad3895818700be85743f0"
+  },
+  "reviewedCapabilityCount": 9,
+  "reviewedObligationCount": 28,
+  "ownedCapabilityIds": [
+    "capability.messages.recall-read",
+    "capability.messages.recall-navigate",
+    "capability.messages.recall-search",
+    "capability.messages.recall-close",
+    "capability.messages.important-read",
+    "capability.messages.important-navigate",
+    "capability.messages.important-search",
+    "capability.messages.important-close",
+    "capability.messages.read-live"
+  ],
+  "ticketOwnership": {
+    "capability.messages.recall-read": "SV-C016-005",
+    "capability.messages.recall-navigate": "SV-C016-005",
+    "capability.messages.recall-search": "SV-C016-006",
+    "capability.messages.recall-close": "SV-C016-005",
+    "capability.messages.important-read": "SV-C016-005",
+    "capability.messages.important-navigate": "SV-C016-005",
+    "capability.messages.important-search": "SV-C016-006",
+    "capability.messages.important-close": "SV-C016-005",
+    "capability.messages.read-live": "SV-C016-004"
+  },
+  "coverage": [
+    {
+      "capabilityId": "capability.messages.recall-read",
+      "acceptanceStage": "C016",
+      "prerequisites": [
+        "capability.messages.read-occurrences"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-do-cmd-messages",
+          "source.acceptance.information-allocation",
+          "source.acceptance.items-allocation",
+          "source.baseline.session-shutdown"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Read recall message history with original ordering, channel/control markers and owner-specific filtering/bundling; do not replace stored occurrences with the display projection. Full outcome allocation: stage C016. B: live chat/message routing и c_close_game → do_cmd_messages[_important] требуют history и возврат к текущему owner."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.messages.recall-read.result",
+          "description": "Read recall message history with original ordering, channel/control markers and owner-specific filtering/bundling; do not replace stored occurrences with the display projection.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.recall-read.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.recall-read.allocation-checks",
+          "description": "Exact order/control/channel/filter/bundling, navigation/search+REGEX_SEARCH, cancel/failed search, updates while open и return live/final owner. Точный проверяемый результат: Read recall message history with original ordering, channel/control markers and owner-specific filtering/bundling; do not replace stored occurrences with the display projection.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.items-allocation",
+            "source.baseline.session-shutdown"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.messages.recall-navigate",
+      "acceptanceStage": "C016",
+      "prerequisites": [
+        "capability.messages.read-occurrences"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-do-cmd-messages",
+          "source.acceptance.information-allocation",
+          "source.acceptance.items-allocation",
+          "source.baseline.session-shutdown"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Navigate recall recall by line/page/top/bottom and horizontal offset while retaining the current history position and updates. Full outcome allocation: stage C016. B: live chat/message routing и c_close_game → do_cmd_messages[_important] требуют history и возврат к текущему owner."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.messages.recall-navigate.result",
+          "description": "Navigate recall recall by line/page/top/bottom and horizontal offset while retaining the current history position and updates.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.recall-navigate.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.recall-navigate.allocation-checks",
+          "description": "Exact order/control/channel/filter/bundling, navigation/search+REGEX_SEARCH, cancel/failed search, updates while open и return live/final owner. Точный проверяемый результат: Navigate recall recall by line/page/top/bottom and horizontal offset while retaining the current history position and updates.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.items-allocation",
+            "source.baseline.session-shutdown"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.messages.recall-search",
+      "acceptanceStage": "C016",
+      "prerequisites": [
+        "capability.messages.read-occurrences"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-do-cmd-messages",
+          "source.acceptance.information-allocation",
+          "source.acceptance.items-allocation",
+          "source.baseline.session-shutdown"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Search/highlight recall recall with the exact case/direction and optional REGEX_SEARCH rules; failed or canceled search preserves the recall owner. Full outcome allocation: stage C016. B: live chat/message routing и c_close_game → do_cmd_messages[_important] требуют history и возврат к текущему owner."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.messages.recall-search.result",
+          "description": "Search/highlight recall recall with the exact case/direction and optional REGEX_SEARCH rules; failed or canceled search preserves the recall owner.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.recall-search.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.recall-search.allocation-checks",
+          "description": "Exact order/control/channel/filter/bundling, navigation/search+REGEX_SEARCH, cancel/failed search, updates while open и return live/final owner. Точный проверяемый результат: Search/highlight recall recall with the exact case/direction and optional REGEX_SEARCH rules; failed or canceled search preserves the recall owner.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.items-allocation",
+            "source.baseline.session-shutdown"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.messages.recall-close",
+      "acceptanceStage": "C016",
+      "prerequisites": [
+        "capability.messages.read-occurrences"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-do-cmd-messages",
+          "source.acceptance.information-allocation",
+          "source.acceptance.items-allocation",
+          "source.baseline.session-shutdown"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Close recall recall and restore gameplay or final-review caller and its queue policy. Full outcome allocation: stage C016. B: live chat/message routing и c_close_game → do_cmd_messages[_important] требуют history и возврат к текущему owner."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.messages.recall-close.result",
+          "description": "Close recall recall and restore gameplay or final-review caller and its queue policy.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.recall-close.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.recall-close.allocation-checks",
+          "description": "Exact order/control/channel/filter/bundling, navigation/search+REGEX_SEARCH, cancel/failed search, updates while open и return live/final owner. Точный проверяемый результат: Close recall recall and restore gameplay or final-review caller and its queue policy.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages",
+            "source.acceptance.items-allocation",
+            "source.baseline.session-shutdown"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.messages.important-read",
+      "acceptanceStage": "C016",
+      "prerequisites": [
+        "capability.messages.read-occurrences"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-do-cmd-messages-important",
+          "source.acceptance.information-allocation",
+          "source.acceptance.items-allocation",
+          "source.baseline.session-shutdown"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Read important message history with original ordering, channel/control markers and owner-specific filtering/bundling; do not replace stored occurrences with the display projection. Full outcome allocation: stage C016. B: live chat/message routing и c_close_game → do_cmd_messages[_important] требуют history и возврат к текущему owner."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.messages.important-read.result",
+          "description": "Read important message history with original ordering, channel/control markers and owner-specific filtering/bundling; do not replace stored occurrences with the display projection.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.important-read.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.important-read.allocation-checks",
+          "description": "Exact order/control/channel/filter/bundling, navigation/search+REGEX_SEARCH, cancel/failed search, updates while open и return live/final owner. Точный проверяемый результат: Read important message history with original ordering, channel/control markers and owner-specific filtering/bundling; do not replace stored occurrences with the display projection.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.items-allocation",
+            "source.baseline.session-shutdown"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.messages.important-navigate",
+      "acceptanceStage": "C016",
+      "prerequisites": [
+        "capability.messages.read-occurrences"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-do-cmd-messages-important",
+          "source.acceptance.information-allocation",
+          "source.acceptance.items-allocation",
+          "source.baseline.session-shutdown"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Navigate important recall by line/page/top/bottom and horizontal offset while retaining the current history position and updates. Full outcome allocation: stage C016. B: live chat/message routing и c_close_game → do_cmd_messages[_important] требуют history и возврат к текущему owner."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.messages.important-navigate.result",
+          "description": "Navigate important recall by line/page/top/bottom and horizontal offset while retaining the current history position and updates.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.important-navigate.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.important-navigate.allocation-checks",
+          "description": "Exact order/control/channel/filter/bundling, navigation/search+REGEX_SEARCH, cancel/failed search, updates while open и return live/final owner. Точный проверяемый результат: Navigate important recall by line/page/top/bottom and horizontal offset while retaining the current history position and updates.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.items-allocation",
+            "source.baseline.session-shutdown"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.messages.important-search",
+      "acceptanceStage": "C016",
+      "prerequisites": [
+        "capability.messages.read-occurrences"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-do-cmd-messages-important",
+          "source.acceptance.information-allocation",
+          "source.acceptance.items-allocation",
+          "source.baseline.session-shutdown"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Search/highlight important recall with the exact case/direction and optional REGEX_SEARCH rules; failed or canceled search preserves the recall owner. Full outcome allocation: stage C016. B: live chat/message routing и c_close_game → do_cmd_messages[_important] требуют history и возврат к текущему owner."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.messages.important-search.result",
+          "description": "Search/highlight important recall with the exact case/direction and optional REGEX_SEARCH rules; failed or canceled search preserves the recall owner.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.important-search.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.important-search.allocation-checks",
+          "description": "Exact order/control/channel/filter/bundling, navigation/search+REGEX_SEARCH, cancel/failed search, updates while open и return live/final owner. Точный проверяемый результат: Search/highlight important recall with the exact case/direction and optional REGEX_SEARCH rules; failed or canceled search preserves the recall owner.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.items-allocation",
+            "source.baseline.session-shutdown"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.messages.important-close",
+      "acceptanceStage": "C016",
+      "prerequisites": [
+        "capability.messages.read-occurrences"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-do-cmd-messages-important",
+          "source.acceptance.information-allocation",
+          "source.acceptance.items-allocation",
+          "source.baseline.session-shutdown"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Close important recall and restore gameplay or final-review caller and its queue policy. Full outcome allocation: stage C016. B: live chat/message routing и c_close_game → do_cmd_messages[_important] требуют history и возврат к текущему owner."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.messages.important-close.result",
+          "description": "Close important recall and restore gameplay or final-review caller and its queue policy.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.important-close.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.important-close.allocation-checks",
+          "description": "Exact order/control/channel/filter/bundling, navigation/search+REGEX_SEARCH, cancel/failed search, updates while open и return live/final owner. Точный проверяемый результат: Close important recall and restore gameplay or final-review caller and its queue policy.",
+          "sources": [
+            "source.behavior.information-do-cmd-messages-important",
+            "source.acceptance.items-allocation",
+            "source.baseline.session-shutdown"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    },
+    {
+      "capabilityId": "capability.messages.read-live",
+      "acceptanceStage": "C016",
+      "prerequisites": [
+        "capability.messages.read-occurrences"
+      ],
+      "conditions": {
+        "sources": [
+          "source.behavior.information-receive-message",
+          "source.protocol.information-receive-message",
+          "source.acceptance.information-allocation",
+          "source.baseline.messages",
+          "source.acceptance.items-allocation",
+          "source.baseline.session-shutdown"
+        ],
+        "serverVersions": [
+          "All supported versions at the pinned owner and serializer; exact incoming wire branches mapped in information-reconciliation.md."
+        ],
+        "builds": [
+          "Linux amd64 / Windows i686 SV; normal and roguelike keys. Preserve per-owner REGEX_SEARCH, ENABLE_GO_GAME, ENABLE_ITEM_ORDER, USE_GRAPHICS, TEST_RAWPICT, ANIM_SLOT_SPINALL, USE_SOUND_2010 and admin/DM/runtime privilege gates where applicable; disabled branches do not certify enabled behavior."
+        ],
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "scope": "Ticket 10 planning allocation. Read real-session messages with original channel/colour/control markers, clear-topline, live feed and full-history routing; identical incoming occurrences remain distinct even if recall bundles display. This B outcome needs live decode-to-view evidence beyond the synthetic A occurrence slice. Full outcome allocation: stage C016. B: live chat/message routing и c_close_game → do_cmd_messages[_important] требуют history и возврат к текущему owner."
+      },
+      "evidenceObligations": [
+        {
+          "id": "obligation.messages.read-live.result",
+          "description": "Read real-session messages with original channel/colour/control markers, clear-topline, live feed and full-history routing; identical incoming occurrences remain distinct even if recall bundles display. This B outcome needs live decode-to-view evidence beyond the synthetic A occurrence slice.",
+          "sources": [
+            "source.behavior.information-receive-message",
+            "source.protocol.information-receive-message",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.read-live.lifecycle",
+          "description": "Exercise this exact caller in native production paths, including every selection step, invalid/unavailable input and server rejection. Verify cancellation at each step against the owner (no universal cancel reply), busy deferral, applicable server abort/kick, disconnect and stale generation. Network updates continue during input, resize/focus/redraw do not repeat effects, and completion/cancellation restores the actual gameplay, item, spell or store parent and its macro queue policy. Linux software/accelerated and Windows results remain separately recorded; Wine is intermediate. Synthetic key-request evidence does not certify this outcome.",
+          "sources": [
+            "source.behavior.information-receive-message",
+            "source.protocol.information-receive-message",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.read-live.wire",
+          "description": "Capture the exact Receive_message bytes and resulting server-owned state, including all version branches of the pinned serializer and corresponding receiver. Split incoming packets and append a known sentinel; incomplete decode publishes no partial state or response, complete packets apply once in order. Verify field signedness, original colour/control bytes, absent-field defaults, rejection and queue exhaustion. Server authority is not replaced by optimistic client success.",
+          "sources": [
+            "source.behavior.information-receive-message",
+            "source.protocol.information-receive-message",
+            "source.acceptance.information-allocation"
+          ]
+        },
+        {
+          "id": "obligation.messages.read-live.allocation-checks",
+          "description": "Exact order/control/channel/filter/bundling, navigation/search+REGEX_SEARCH, cancel/failed search, updates while open и return live/final owner. Точный проверяемый результат: Read real-session messages with original channel/colour/control markers, clear-topline, live feed and full-history routing; identical incoming occurrences remain distinct even if recall bundles display. This B outcome needs live decode-to-view evidence beyond the synthetic A occurrence slice.",
+          "sources": [
+            "source.baseline.messages",
+            "source.acceptance.items-allocation",
+            "source.baseline.session-shutdown"
+          ]
+        }
+      ],
+      "implementation": "pending",
+      "reason": "Future native outcome; source reconciliation is not implementation or runtime evidence.",
+      "evidenceStatus": "pending",
+      "evidenceIds": []
+    }
+  ]
+}

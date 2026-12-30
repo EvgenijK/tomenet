@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+<title>TomeNET SV — T1 smooth steel text pointer</title>
+<desc>Continuous curved shoulders with blended steel shading. Canvas 40, hotspot 20,20. Vector prototype.</desc>
+<defs>
+ <linearGradient id="cap" gradientUnits="userSpaceOnUse" x1="13" y1="0" x2="27" y2="0">
+  <stop stop-color="#b8c3b3"/><stop offset=".24" stop-color="#ecebdd"/><stop offset=".52" stop-color="#c9d0c1"/><stop offset=".77" stop-color="#9ca995"/><stop offset="1" stop-color="#d4d9cb"/>
+ </linearGradient>
+ <linearGradient id="shaft" gradientUnits="userSpaceOnUse" x1="18.4" y1="0" x2="21.6" y2="0">
+  <stop stop-color="#91a28d"/><stop offset=".23" stop-color="#e9eadd"/><stop offset=".42" stop-color="#f5f3e7"/><stop offset=".62" stop-color="#c2c9ba"/><stop offset=".84" stop-color="#849184"/><stop offset="1" stop-color="#60755e"/>
+ </linearGradient>
+ <linearGradient id="blend" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="34">
+  <stop stop-color="black"/><stop offset=".07" stop-color="black"/><stop offset=".12" stop-color="#151515"/>
+  <stop offset=".18" stop-color="#777"/><stop offset=".24" stop-color="#ddd"/><stop offset=".3" stop-color="white"/>
+  <stop offset=".7" stop-color="white"/><stop offset=".76" stop-color="#ddd"/><stop offset=".82" stop-color="#777"/>
+  <stop offset=".88" stop-color="#151515"/><stop offset=".93" stop-color="black"/><stop offset="1" stop-color="black"/>
+ </linearGradient>
+ <mask id="shaft-blend" maskUnits="userSpaceOnUse" x="12" y="5" width="16" height="30"><rect x="12" y="5" width="16" height="30" fill="url(#blend)"/></mask>
+ <path id="body" d="M13.75 6.5 H26.25 Q26.5 6.5 26.5 6.75 V8.55 C23.7 8.98 21.15 9.45 21.15 12.4 V27.6 C21.15 30.55 23.7 31.02 26.5 31.45 V33.25 Q26.5 33.5 26.25 33.5 H13.75 Q13.5 33.5 13.5 33.25 V31.45 C16.3 31.02 18.85 30.55 18.85 27.6 V12.4 C18.85 9.45 16.3 8.98 13.5 8.55 V6.75 Q13.5 6.5 13.75 6.5 Z"/>
+ <clipPath id="body-clip"><use href="#body"/></clipPath>
+</defs>
+<path id="silhouette" d="M13.6 6 H26.4 Q27 6 27 6.6 V9 C24.2 9.4 21.6 9.5 21.6 12.4 V27.6 C21.6 30.5 24.2 30.6 27 31 V33.4 Q27 34 26.4 34 H13.6 Q13 34 13 33.4 V31 C15.8 30.6 18.4 30.5 18.4 27.6 V12.4 C18.4 9.5 15.8 9.4 13 9 V6.6 Q13 6 13.6 6 Z" fill="#34483a"/>
+<use href="#body" fill="url(#cap)"/>
+<g clip-path="url(#body-clip)"><rect x="12" y="6" width="16" height="28" fill="url(#shaft)" mask="url(#shaft-blend)"/></g>
+<path id="left-edge" d="M13.75 6.67 H26.2 M13.65 8.53 C16.37 8.99 19.05 9.42 19.05 12.4 V27.6 C19.05 30.58 16.37 31.01 13.65 31.47" fill="none" stroke="#eef0df" stroke-width=".23" stroke-linecap="round"/>
+<path id="right-edge" d="M26.35 8.53 C23.63 8.99 20.95 9.42 20.95 12.4 V27.6 C20.95 30.58 23.63 31.01 26.35 31.47" fill="none" stroke="#758b73" stroke-width=".2" stroke-linecap="round"/>
+<path id="bottom-lip" d="M13.7 33.15 H26.3" fill="none" stroke="#758970" stroke-width=".3"/>
+</svg>

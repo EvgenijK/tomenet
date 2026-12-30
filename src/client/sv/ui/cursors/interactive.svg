@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><title>TomeNET SV interactive — w2-amber-bronze</title><desc>2026-11-26. Warm metal hover proposal. Same head-only silhouette and NW apex. No white glow, animation, extra symbol or production integration.</desc><defs>
+<linearGradient id="face" x1="0" y1="0" x2="1" y2=".55">
+ <stop stop-color="#f1cc8d" /><stop offset=".24" stop-color="#c88f43" />
+ <stop offset=".48" stop-color="#e7b86b" /><stop offset=".72" stop-color="#bb803a" />
+ <stop offset="1" stop-color="#edc383" />
+</linearGradient>
+<linearGradient id="upper" x1=".25" y1="1" x2=".75" y2="0">
+ <stop stop-color="#ce984e" /><stop offset=".18" stop-color="#9b642d" />
+ <stop offset=".48" stop-color="#c68b3f" /><stop offset=".76" stop-color="#dcaa5b" />
+ <stop offset="1" stop-color="#edc17d" />
+</linearGradient>
+<linearGradient id="lower" x1=".3" y1="0" x2=".7" y2="1">
+ <stop stop-color="#614128" /><stop offset=".47" stop-color="#8e5b2b" />
+ <stop offset=".82" stop-color="#b77e3b" /><stop offset="1" stop-color="#d7a45c" />
+</linearGradient>
+<linearGradient id="bevel" x1="0" y1="0" x2="1" y2="0">
+ <stop stop-color="#a27236" /><stop offset=".45" stop-color="#dfac62" />
+ <stop offset=".82" stop-color="#f4d197" /><stop offset="1" stop-color="#f0cb8f" />
+</linearGradient>
+<linearGradient id="groove" x1="0" y1="0" x2="1" y2="0">
+ <stop stop-color="#dbb56c" /><stop offset=".45" stop-color="#7e512b" />
+ <stop offset=".76" stop-color="#a56e31" /><stop offset="1" stop-color="#d7a55b" />
+</linearGradient>
+<clipPath id="steel-clip"><path d="M4 3 L29.95 18 L16.55 21.45 L8.15 29.9 Z" /></clipPath>
+</defs>
+<g id="steel-head">
+ <path id="silhouette" d="M4 3 L29.95 18 L16.55 21.45 L8.15 29.9 Z" fill="#35271b" />
+ <path id="left-plane" d="M4.12 3.2 L16.85 17.25 L16.35 21.15 L8.3 29.35 Z" fill="url(#face)" />
+ <path id="upper-plane" d="M4.12 3.2 L29.6 17.95 L16.85 17.25 Z" fill="url(#upper)" />
+ <path id="lower-plane" d="M16.85 17.25 L29.6 17.95 L16.4 21.2 L8.3 29.35 Z" fill="url(#lower)" />
+ <path id="left-bevel" d="M4.12 3.2 L8.3 29.35 L9.12 27.22 L5.18 6.4 Z" fill="url(#bevel)" />
+ <path id="lower-bevel" d="M8.3 29.35 L16.4 21.2 L29.6 17.95 L16.57 21.48 L8.15 29.9 Z" fill="#f5d49a" />
+ <path id="top-bevel" d="M4.12 3.2 L29.6 17.95 L28.65 17.55 L5.13 4.23 Z" fill="#f5d49a" />
+ <path id="ridge" d="M4.12 3.2 L16.85 17.25 L29.6 17.95 L16.7 17.49 L5.31 4.88 Z" fill="#f5d49a" />
+ <path id="forged-groove" d="M8.4 9.45 C10.05 11.72 12.15 14.47 13.75 17.3 C13.96 17.95 12.69 19.8 11.58 21.28 C12.3 19.33 12.79 17.95 12.45 17.1 C11.51 14.61 9.88 11.59 8.4 9.45 Z" fill="url(#groove)" />
+ <path id="groove-edge" d="M8.4 9.45 C10.05 11.72 12.15 14.47 13.75 17.3 C13.96 17.95 12.69 19.8 11.58 21.28" fill="none" stroke="#f5d49a" stroke-width=".22" opacity=".7" />
+<path id="facet-seam" d="M16.85 17.25 L28.6 17.9" fill="none" stroke="#86582d" stroke-width=".15" /></g>
+<g id="contrast-edge" clip-path="url(#steel-clip)"><path d="M4 3 L29.95 18 L16.55 21.45 L8.15 29.9 Z" fill="none" stroke="#35271b" stroke-width=".95" stroke-linejoin="round" /></g></svg>

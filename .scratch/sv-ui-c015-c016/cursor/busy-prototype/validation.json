@@ -1,0 +1,137 @@
+{
+  "frames": 24,
+  "frame_ms": 80,
+  "loop_ms": 1920,
+  "native_animation": "not implemented",
+  "assets": {
+    "B1": {
+      "hotspot40": [
+        20,
+        20
+      ],
+      "pngs": {
+        "32": {
+          "hotspot": [
+            16,
+            16
+          ],
+          "all_frames_have_margin": true
+        },
+        "40": {
+          "hotspot": [
+            20,
+            20
+          ],
+          "all_frames_have_margin": true
+        },
+        "48": {
+          "hotspot": [
+            24,
+            24
+          ],
+          "all_frames_have_margin": true
+        },
+        "64": {
+          "hotspot": [
+            32,
+            32
+          ],
+          "all_frames_have_margin": true
+        },
+        "160": {
+          "hotspot": [
+            80,
+            80
+          ],
+          "all_frames_have_margin": true
+        }
+      }
+    },
+    "B2": {
+      "hotspot40": [
+        20,
+        20
+      ],
+      "pngs": {
+        "32": {
+          "hotspot": [
+            16,
+            16
+          ],
+          "all_frames_have_margin": true
+        },
+        "40": {
+          "hotspot": [
+            20,
+            20
+          ],
+          "all_frames_have_margin": true
+        },
+        "48": {
+          "hotspot": [
+            24,
+            24
+          ],
+          "all_frames_have_margin": true
+        },
+        "64": {
+          "hotspot": [
+            32,
+            32
+          ],
+          "all_frames_have_margin": true
+        },
+        "160": {
+          "hotspot": [
+            80,
+            80
+          ],
+          "all_frames_have_margin": true
+        }
+      }
+    },
+    "B3": {
+      "hotspot40": [
+        4,
+        3
+      ],
+      "pngs": {
+        "32": {
+          "hotspot": [
+            3,
+            2
+          ],
+          "all_frames_have_margin": true
+        },
+        "40": {
+          "hotspot": [
+            4,
+            3
+          ],
+          "all_frames_have_margin": true
+        },
+        "48": {
+          "hotspot": [
+            5,
+            4
+          ],
+          "all_frames_have_margin": true
+        },
+        "64": {
+          "hotspot": [
+            6,
+            5
+          ],
+          "all_frames_have_margin": true
+        },
+        "160": {
+          "hotspot": [
+            16,
+            12
+          ],
+          "all_frames_have_margin": true
+        }
+      }
+    }
+  }
+}
