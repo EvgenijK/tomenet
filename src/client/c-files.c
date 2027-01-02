@@ -819,6 +819,7 @@ void init_file_paths(char *path) {
 
 	/* Hack -- save the main directory */
 	ANGBAND_DIR = string_make(path);
+	i18n_client_init(ANGBAND_DIR);
 
 	/* Prepare to append to the Base Path */
 	tail = path + strlen(path);

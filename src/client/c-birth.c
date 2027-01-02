@@ -59,6 +59,37 @@
 #define WINDOWS_USE_TEMP
 
 
+/* Translate presentation only. Lua and player files still use the server title.
+ * Canonical names form keys like ui.title.half_elf, independent of server build
+ * options that may affect the order of races, classes and traits. */
+cptr ui_title(cptr title) {
+	char key[LOCALE_KEY] = "ui.title.";
+	size_t i = sizeof("ui.title.") - 1;
+	cptr p;
+
+	if (!title) return "";
+	for (p = title; *p; p++) {
+		if (i + 1 >= sizeof(key)) return title;
+		if (*p >= 'A' && *p <= 'Z') key[i++] = *p - 'A' + 'a';
+		else if (*p >= 'a' && *p <= 'z') key[i++] = *p;
+		else if (*p == ' ' || *p == '-' || *p == '/') key[i++] = '_';
+		else return title;
+	}
+	key[i] = 0;
+	return tr(key, title);
+}
+
+cptr ui_stat_name(int stat, bool reduced) {
+	switch (stat) {
+	case A_STR: return reduced ? tr("ui.stat.str_low", "Str") : tr("ui.stat.str", "STR");
+	case A_INT: return reduced ? tr("ui.stat.int_low", "Int") : tr("ui.stat.int", "INT");
+	case A_WIS: return reduced ? tr("ui.stat.wis_low", "Wis") : tr("ui.stat.wis", "WIS");
+	case A_DEX: return reduced ? tr("ui.stat.dex_low", "Dex") : tr("ui.stat.dex", "DEX");
+	case A_CON: return reduced ? tr("ui.stat.con_low", "Con") : tr("ui.stat.con", "CON");
+	case A_CHR: return reduced ? tr("ui.stat.chr_low", "Chr") : tr("ui.stat.chr", "CHR");
+	default: return "";
+	}
+}
 
 /*
  * Choose the character's name
@@ -68,15 +99,15 @@ static void choose_name(void) {
 
 	/* Prompt and ask */
 #ifndef SIMPLE_LOGIN
-	c_put_str(TERM_SLATE, "If you are new to TomeNET, read this:", 7, 2);
+	c_put_str(TERM_SLATE, tr("ui.login.intro", "If you are new to TomeNET, read this:"), 7, 2);
 	prt("https://www.tomenet.eu/guide.php", 8, 2);
-	c_put_str(TERM_SLATE, "*** Logging in with an account ***", 12, 2);
-	prt("In order to play, you need to create an account.", 14, 2);
-	prt("Your account can hold a maximum of 7 different characters to play with!", 15, 2);
-	prt("If you don't have an account yet, just enter one of your choice and make sure", 16, 2);
-	prt("that you remember its name and password. Each player should have not more", 17, 2);
-	prt("than 1 account. Ask a server administrator to 'validate' your account!", 18, 2);
-	prt("If an account is not validated, it has certain restrictions to prevent abuse.", 19, 2);
+	c_put_str(TERM_SLATE, tr("ui.login.account", "*** Logging in with an account ***"), 12, 2);
+	prt(tr("ui.login.create", "In order to play, you need to create an account."), 14, 2);
+	prt(tr("ui.login.limit", "Your account can hold a maximum of 7 different characters to play with!"), 15, 2);
+	prt(tr("ui.login.new", "If you don't have an account yet, just enter one of your choice and make sure"), 16, 2);
+	prt(tr("ui.login.remember", "that you remember its name and password. Each player should have not more"), 17, 2);
+	prt(tr("ui.login.validate", "than 1 account. Ask a server administrator to 'validate' your account!"), 18, 2);
+	prt(tr("ui.login.restricted", "If an account is not validated, it has certain restrictions to prevent abuse."), 19, 2);
 #else
  #ifdef ATMOSPHERIC_INTRO /* ascii-art in the top area */
 	char introline[6][MAX_CHARS] = { 0 };
@@ -179,15 +210,15 @@ static void choose_name(void) {
 			c_put_str(introline_col[y], introline[y], LOGO_ROW + y, 0);
 	}
  #endif
-	c_put_str(TERM_SLATE, "Welcome! In order to play, you need to create an account.", LOGIN_ROW, 2);
-	c_put_str(TERM_SLATE, "If you don't have an account yet, just enter one of your choice. Remember", LOGIN_ROW + 1, 2);
-	c_put_str(TERM_SLATE, "your name and password. Players may only own one account each at a time.", LOGIN_ROW + 2, 2);
+	c_put_str(TERM_SLATE, tr("ui.login.welcome", "Welcome! In order to play, you need to create an account."), LOGIN_ROW, 2);
+	c_put_str(TERM_SLATE, tr("ui.login.register", "If you don't have an account yet, just enter one of your choice. Remember"), LOGIN_ROW + 1, 2);
+	c_put_str(TERM_SLATE, tr("ui.login.single", "your name and password. Players may only own one account each at a time."), LOGIN_ROW + 2, 2);
 
-	c_put_str(TERM_SLATE, "If you are new to TomeNET, this guide may prove useful:", LOGIN_ROW + 10, 2);
+	c_put_str(TERM_SLATE, tr("ui.login.guide", "If you are new to TomeNET, this guide may prove useful:"), LOGIN_ROW + 10, 2);
 	prt("https://www.tomenet.eu/guide.php", LOGIN_ROW + 11, 2);
 #endif
 #ifndef SIMPLE_LOGIN
-	prt("Enter your account name above.", 21, 2);
+	prt(tr("ui.login.enter_name", "Enter your account name above."), 21, 2);
 #endif
 
 	enter_name:
@@ -268,7 +299,7 @@ static bool enter_password(void) {
 
 #ifndef SIMPLE_LOGIN
 	/* Prompt and ask */
-	prt("Enter your password above.", 21, 2);
+	prt(tr("ui.login.enter_password", "Enter your password above."), 21, 2);
 #endif
 
 	/* Default */
@@ -323,12 +354,12 @@ static bool choose_sex(void) {
 	/* Note: 'sex' also contains all 'mode' information. This is split up and processed on server-side. */
 	sex = 0x0000;
 
-	put_str("m) Male", 21, parity ? 2 : 17);
-	put_str("f) Female", 21, parity ? 17 : 2);
+	put_str(tr("ui.birth.male_choice", "m) Male"), 21, parity ? 2 : 17);
+	put_str(tr("ui.birth.female_choice", "f) Female"), 21, parity ? 17 : 2);
 	put_str("      ", 4, CHAR_COL);
 	if (valid_dna) {
-		if (dna_sex & MODE_MALE) c_put_str(TERM_SLATE, "Male", 4, CHAR_COL);
-		else c_put_str(TERM_SLATE, "Female", 4, CHAR_COL);
+		if (dna_sex & MODE_MALE) c_put_str(TERM_SLATE, tr("ui.birth.male", "Male"), 4, CHAR_COL);
+		else c_put_str(TERM_SLATE, tr("ui.birth.female", "Female"), 4, CHAR_COL);
 	}
 
 	if (auto_reincarnation) {
@@ -341,8 +372,8 @@ static bool choose_sex(void) {
 #endif
 
 	while (1) {
-		if (valid_dna) c_put_str(TERM_SLATE, "Choose sex (* for random, \377B#\377s/\377B%\377s to reincarnate, Q to quit): ", 20, 0);
-		else c_put_str(TERM_SLATE, "Choose sex (* for random, Q to quit): ", 20, 0);
+		if (valid_dna) c_put_str(TERM_SLATE, (i18n_is_ru() ? format("%s ", tr("ui.birth.sex_prev", "Choose sex (* for random, #/% to reincarnate, Q to quit):")) : "Choose sex (* for random, \377B#\377s/\377B%\377s to reincarnate, Q to quit): "), 20, 0);
+		else c_put_str(TERM_SLATE, format("%s ", tr("ui.birth.sex", "Choose sex (* for random, Q to quit):")), 20, 0);
 
 		Term->scr->cx = Term->wid;
 		Term->scr->cu = 1;
@@ -356,11 +387,11 @@ static bool choose_sex(void) {
 		if (c == 'm') {
 			sex |= MODE_MALE;
 			put_str("      ", 4, CHAR_COL);
-			c_put_str(TERM_L_BLUE, "Male", 4, CHAR_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.birth.male", "Male"), 4, CHAR_COL);
 			break;
 		} else if (c == 'f') {
 			put_str("      ", 4, CHAR_COL);
-			c_put_str(TERM_L_BLUE, "Female", 4, CHAR_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.birth.female", "Female"), 4, CHAR_COL);
 			break;
 		} else if (c == '?') {
 			/*do_cmd_help("help.hlp");*/
@@ -435,10 +466,10 @@ static bool choose_race(void) {
 		/* Redraw proper class name */
  #ifndef CLASS_BEFORE_RACE
 		c_put_str(TERM_L_BLUE, "                    ", 7, CHAR_COL);
-		c_put_str(TERM_L_BLUE, (char*)p_ptr->cp_ptr->title, 7, CHAR_COL);
+		c_put_str(TERM_L_BLUE, ui_title(p_ptr->cp_ptr->title), 7, CHAR_COL);
  #else
 		c_put_str(TERM_L_BLUE, "                    ", 5, CHAR_COL);
-		c_put_str(TERM_L_BLUE, (char*)p_ptr->cp_ptr->title, 5, CHAR_COL);
+		c_put_str(TERM_L_BLUE, ui_title(p_ptr->cp_ptr->title), 5, CHAR_COL);
  #endif
 	}
 
@@ -451,7 +482,7 @@ race_redraw:
 
 	for (j = 0; j < Setup.max_race; j++) {
 		rp_ptr = &race_info[j];
-		sprintf(out_val, "%c) %s", I2A(j), rp_ptr->title);
+		snprintf(out_val, sizeof(out_val), "%c) %s", I2A(j), ui_title(rp_ptr->title));
 
 #ifdef CLASS_BEFORE_RACE
 		if (!(rp_ptr->choice & BITS(class))) {
@@ -472,10 +503,10 @@ race_redraw:
 	}
 #ifndef CLASS_BEFORE_RACE
 	c_put_str(TERM_L_BLUE, "                    ", 5, CHAR_COL);
-	if (valid_dna && (dna_race >= 0 && dna_race < Setup.max_race)) c_put_str(TERM_SLATE, race_info[dna_race].title, 5, CHAR_COL);
+	if (valid_dna && (dna_race >= 0 && dna_race < Setup.max_race)) c_put_str(TERM_SLATE, ui_title(race_info[dna_race].title), 5, CHAR_COL);
 #else
 	c_put_str(TERM_L_BLUE, "                    ", 6, CHAR_COL);
-	if (valid_dna && (dna_race >= 0 && dna_race < Setup.max_race)) c_put_str(TERM_SLATE, race_info[dna_race].title, 6, CHAR_COL);
+	if (valid_dna && (dna_race >= 0 && dna_race < Setup.max_race)) c_put_str(TERM_SLATE, ui_title(race_info[dna_race].title), 6, CHAR_COL);
 #endif
 
 	if (auto_reincarnation) {
@@ -488,8 +519,8 @@ race_redraw:
 #endif
 
 	while (1) {
-		if (valid_dna) c_put_str(TERM_SLATE, "Choose race (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide):", n, 0);
-		else c_put_str(TERM_SLATE, "Choose race (* random, Q quit, BACKSPACE back, 2/4/6/8, ? guide):", n, 0);
+		if (valid_dna) c_put_str(TERM_SLATE, (i18n_is_ru() ? tr("ui.birth.race_prev", "Choose race (* random, #/% reincarnate, Q quit, BACKSPACE back, ? guide):") : "Choose race (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide):"), n, 0);
+		else c_put_str(TERM_SLATE, tr("ui.birth.race", "Choose race (* random, Q quit, BACKSPACE back, 2/4/6/8, ? guide):"), n, 0);
 		display_race_diz(sel);
 
 		Term->scr->cx = Term->wid;
@@ -578,10 +609,10 @@ race_redraw:
 				/* Redraw proper class name */
  #ifndef CLASS_BEFORE_RACE
 				c_put_str(TERM_L_BLUE, "                    ", 7, CHAR_COL);
-				c_put_str(TERM_L_BLUE, (char*)p_ptr->cp_ptr->title, 7, CHAR_COL);
+				c_put_str(TERM_L_BLUE, ui_title(p_ptr->cp_ptr->title), 7, CHAR_COL);
  #else
 				c_put_str(TERM_L_BLUE, "                    ", 5, CHAR_COL);
-				c_put_str(TERM_L_BLUE, (char*)p_ptr->cp_ptr->title, 5, CHAR_COL);
+				c_put_str(TERM_L_BLUE, ui_title(p_ptr->cp_ptr->title), 5, CHAR_COL);
  #endif
 			}
 			else {
@@ -590,10 +621,10 @@ race_redraw:
 				   race than Vampire.. */
  #ifndef CLASS_BEFORE_RACE
 				c_put_str(TERM_L_BLUE, "                    ", 7, CHAR_COL);
-				c_put_str(TERM_L_BLUE, (char*)class_info[class].title, 7, CHAR_COL);
+				c_put_str(TERM_L_BLUE, ui_title(class_info[class].title), 7, CHAR_COL);
  #else
 				c_put_str(TERM_L_BLUE, "                    ", 5, CHAR_COL);
-				c_put_str(TERM_L_BLUE, (char*)class_info[class].title, 5, CHAR_COL);
+				c_put_str(TERM_L_BLUE, ui_title(class_info[class].title), 5, CHAR_COL);
  #endif
 			}
 #endif
@@ -601,10 +632,10 @@ race_redraw:
 			race = j;
 #ifndef CLASS_BEFORE_RACE
 			c_put_str(TERM_L_BLUE, "                    ", 5, CHAR_COL);
-			c_put_str(TERM_L_BLUE, (char*)rp_ptr->title, 5, CHAR_COL);
+			c_put_str(TERM_L_BLUE, ui_title(rp_ptr->title), 5, CHAR_COL);
 #else
 			c_put_str(TERM_L_BLUE, "                    ", 6, CHAR_COL);
-			c_put_str(TERM_L_BLUE, (char*)rp_ptr->title, 6, CHAR_COL);
+			c_put_str(TERM_L_BLUE, ui_title(rp_ptr->title), 6, CHAR_COL);
 #endif
 
 			//Clear any dna Draconian trait being displayed
@@ -689,11 +720,11 @@ static bool choose_trait(void) {
 	if (trait_info[0].choice & BITS(race)) {
 #ifndef HIDE_UNAVAILABLE_TRAIT
  #ifdef CLASS_BEFORE_RACE
-		put_str("Trait :                               ", 7, 1);
-		c_put_str(TERM_L_BLUE, trait_info[0].title, 7, CHAR_COL);
+		put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 7, 1);
+		c_put_str(TERM_L_BLUE, ui_title(trait_info[0].title), 7, CHAR_COL);
  #else
-		put_str("Trait :                               ", 6, 1);
-		c_put_str(TERM_L_BLUE, trait_info[0].title, 6, CHAR_COL);
+		put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 6, 1);
+		c_put_str(TERM_L_BLUE, ui_title(trait_info[0].title), 6, CHAR_COL);
  #endif
 #endif
 		return(TRUE);
@@ -701,11 +732,11 @@ static bool choose_trait(void) {
 
 	/* If we have traits available for the race chose, prepare to display them */
 #ifdef CLASS_BEFORE_RACE
-	put_str("Trait :                               ", 7, 1);
-	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) c_put_str(TERM_SLATE, trait_info[dna_trait].title, 7, CHAR_COL);
+	put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 7, 1);
+	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 7, CHAR_COL);
 #else
-	put_str("Trait :                               ", 6, 1);
-	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) c_put_str(TERM_SLATE, trait_info[dna_trait].title, 6, CHAR_COL);
+	put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 6, 1);
+	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 6, CHAR_COL);
 #endif
 
 	for (i = 18; i < 24; i++) Term_erase(1, i, 255);
@@ -728,7 +759,7 @@ trait_redraw:
 			continue;
 		}
 
-		sprintf(out_val, "%c) %s", I2A(i), tp_ptr->title);
+		snprintf(out_val, sizeof(out_val), "%c) %s", I2A(i), ui_title(tp_ptr->title));
 		if (j == sel + sel_offset) c_put_str(TERM_YELLOW, out_val, m, l);
 		else c_put_str(TERM_WHITE, out_val, m, l);
 		i++;
@@ -751,8 +782,8 @@ trait_redraw:
 
 	/* Get a trait */
 	while (1) {
-		if (valid_dna) c_put_str(TERM_SLATE, "Choose trait (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide):", n, 0);
-		else c_put_str(TERM_SLATE, "Choose trait (* for random, Q to quit, BACKSPACE to go back, 2/4/6/8, ? guide):", n, 0);
+		if (valid_dna) c_put_str(TERM_SLATE, (i18n_is_ru() ? tr("ui.birth.trait_prev", "Choose trait (* random, #/% reincarnate, Q quit, BACKSPACE back, ? guide):") : "Choose trait (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide):"), n, 0);
+		else c_put_str(TERM_SLATE, tr("ui.birth.trait", "Choose trait (* for random, Q to quit, BACKSPACE to go back, 2/4/6/8, ? guide):"), n, 0);
 		display_trait_diz(sel);
 
 		Term->scr->cx = Term->wid;
@@ -777,14 +808,14 @@ trait_redraw:
 #ifdef CLASS_BEFORE_RACE
 			put_str("                                            ", 7, 1);
 			if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) {
-				put_str("Trait :                               ", 7, 1);
-				c_put_str(TERM_SLATE, trait_info[dna_trait].title, 7, CHAR_COL);
+				put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 7, 1);
+				c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 7, CHAR_COL);
 			}
 #else
 			put_str("                                            ", 6, 1);
 			if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) {
-				put_str("Trait :                               ", 6, 1);
-				c_put_str(TERM_SLATE, trait_info[dna_trait].title, 6, CHAR_COL);
+				put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 6, 1);
+				c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 6, CHAR_COL);
 			}
 #endif
 			return(FALSE);
@@ -857,11 +888,11 @@ trait_redraw:
 	/* hack: Draw this _after_ clear_diz(), because lineage
 	   titles are too long -_- */
 #ifndef CLASS_BEFORE_RACE
-	put_str("Trait :                               ", 6, 1);
-	c_put_str(TERM_L_BLUE, (char*)trait_info[trait].title, 6, CHAR_COL);
+	put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 6, 1);
+	c_put_str(TERM_L_BLUE, ui_title(trait_info[trait].title), 6, CHAR_COL);
 #else
-	put_str("Trait :                               ", 7, 1);
-	c_put_str(TERM_L_BLUE, (char*)trait_info[trait].title, 7, CHAR_COL);
+	put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 7, 1);
+	c_put_str(TERM_L_BLUE, ui_title(trait_info[trait].title), 7, CHAR_COL);
 #endif
 	clear_from(n);
 
@@ -917,9 +948,9 @@ static bool choose_class(void) {
 	m = 22 - (Setup.max_class - 1) / 5;
 	n = m - 1;
 
-	c_put_str(TERM_GREEN, "Close-combat classes (especially warrior) are recommended for beginners.", n - 4, 2);
-	c_put_str(TERM_ORANGE, "Ranged-combat classes are harder for beginners: \377sArcher and Ranger.", n - 3, 2);
-	c_put_str(TERM_RED, "Not recommended for beginners: \377sIstar, Priest, Adventurer, Shaman, Runemaster.", n - 2, 2);
+	c_put_str(TERM_GREEN, tr("ui.birth.melee", "Close-combat classes (especially warrior) are recommended for beginners."), n - 4, 2);
+	c_put_str(TERM_ORANGE, (i18n_is_ru() ? tr("ui.birth.ranged", "Ranged-combat classes are harder for beginners: Archer and Ranger.") : "Ranged-combat classes are harder for beginners: \377sArcher and Ranger."), n - 3, 2);
+	c_put_str(TERM_RED, (i18n_is_ru() ? tr("ui.birth.advanced", "Not recommended for beginners: Istar, Priest, Adventurer, Shaman, Runemaster.") : "Not recommended for beginners: \377sIstar, Priest, Adventurer, Shaman, Runemaster."), n - 2, 2);
 
 	for (i = 18; i < 24; i++) Term_erase(1, i, 255);
 
@@ -931,7 +962,7 @@ class_redraw:
 	/* Display the legal choices */
 	for (j = 0; j < Setup.max_class; j++) {
 		cp_ptr = &class_info[cmap[j]];
-		sprintf(out_val, "%c) %s", I2A(j), cp_ptr->title);
+		snprintf(out_val, sizeof(out_val), "%c) %s", I2A(j), ui_title(cp_ptr->title));
 
 #ifndef CLASS_BEFORE_RACE
 		if (!(rp_ptr->choice & BITS(cmap[j]))) {
@@ -955,10 +986,10 @@ class_redraw:
 	}
 #ifndef CLASS_BEFORE_RACE
 	c_put_str(TERM_L_BLUE, "                    ", 7, CHAR_COL);
-	if (valid_dna && (dna_class >= 0 && dna_class < Setup.max_class + hidden)) c_put_str(TERM_SLATE, dna_class_title, 7, CHAR_COL);
+	if (valid_dna && (dna_class >= 0 && dna_class < Setup.max_class + hidden)) c_put_str(TERM_SLATE, ui_title(dna_class_title), 7, CHAR_COL);
 #else
 	c_put_str(TERM_L_BLUE, "                    ", 5, CHAR_COL);
-	if (valid_dna && (dna_class >= 0 && dna_class < Setup.max_class + hidden)) c_put_str(TERM_SLATE, dna_class_title, 5, CHAR_COL);
+	if (valid_dna && (dna_class >= 0 && dna_class < Setup.max_class + hidden)) c_put_str(TERM_SLATE, ui_title(dna_class_title), 5, CHAR_COL);
 #endif
 
 	if (auto_reincarnation) {
@@ -972,8 +1003,8 @@ class_redraw:
 
 	/* Get a class */
 	while (1) {
-		if (valid_dna) c_put_str(TERM_SLATE, "Choose class (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide):", n, 0);
-		else c_put_str(TERM_SLATE, "Choose class (* for random, Q to quit, BACKSPACE to go back, 2/4/6/8, ? guide):", n, 0);
+		if (valid_dna) c_put_str(TERM_SLATE, (i18n_is_ru() ? tr("ui.birth.class_prev", "Choose class (* random, #/% reincarnate, Q quit, BACKSPACE back, ? guide):") : "Choose class (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide):"), n, 0);
+		else c_put_str(TERM_SLATE, tr("ui.birth.class", "Choose class (* for random, Q to quit, BACKSPACE to go back, 2/4/6/8, ? guide):"), n, 0);
 		display_class_diz(sel);
 
 		Term->scr->cx = Term->wid;
@@ -1102,10 +1133,10 @@ class_redraw:
 			cp_ptr = &class_info[class];
 #ifndef CLASS_BEFORE_RACE
 			c_put_str(TERM_L_BLUE, "                    ", 7, CHAR_COL);
-			c_put_str(TERM_L_BLUE, (char*)cp_ptr->title, 7, CHAR_COL);
+			c_put_str(TERM_L_BLUE, ui_title(cp_ptr->title), 7, CHAR_COL);
 #else
 			c_put_str(TERM_L_BLUE, "                    ", 5, CHAR_COL);
-			c_put_str(TERM_L_BLUE, (char*)cp_ptr->title, 5, CHAR_COL);
+			c_put_str(TERM_L_BLUE, ui_title(cp_ptr->title), 5, CHAR_COL);
 #endif
 			break;
 		} else if (c == '?') {
@@ -1129,7 +1160,8 @@ class_redraw:
 static bool choose_stat_order(void) {
 	int i, j, k, avail[6], crb, maxed_stats = 0;
 	char c = '\0';
-	char out_val[160], stats[6][4], buf[8], buf2[8], buf3[8];
+	cptr stats[C_ATTRIBUTES];
+	char out_val[160], buf[8], buf2[8], buf3[8];
 	bool hazard = FALSE;
 	s16b stat_order_tmp[6];
 
@@ -1152,12 +1184,11 @@ static bool choose_stat_order(void) {
 	/* Character stats are randomly rolled (1 time): */
 	if (char_creation_flags == 0) {
 
-		put_str("Stat order  :", 11, 1);
+		put_str(tr("ui.birth.order", "Stat order  :"), 11, 1);
 
 		/* All stats are initially available */
 		for (i = 0; i < C_ATTRIBUTES; i++) {
-			strncpy(stats[i], stat_names[i], 3);
-			stats[i][3] = '\0';
+			stats[i] = ui_stat_name(i, FALSE);
 			avail[i] = 1;
 		}
 
@@ -1170,7 +1201,7 @@ static bool choose_stat_order(void) {
 			for (k = 0; k < C_ATTRIBUTES; k++) {
 				/* Check for availability */
 				if (avail[k]) {
-					sprintf(out_val, "%c) %s", I2A(k), stats[k]);
+					snprintf(out_val, sizeof(out_val), "%c) %s", I2A(k), stats[k]);
 					put_str(out_val, 21, k * 9);
 				}
 			}
@@ -1185,7 +1216,7 @@ static bool choose_stat_order(void) {
 
 			/* Get a stat */
 			while (1) {
-				put_str("Choose your stat order (* for random, Q to quit): ", 20, 0);
+				put_str(format("%s ", tr("ui.birth.choose_order", "Choose your stat order (* for random, Q to quit):")), 20, 0);
 				if (hazard) {
 					j = rand_int(C_ATTRIBUTES);
 				} else {
@@ -1269,18 +1300,18 @@ static bool choose_stat_order(void) {
 
 		clear_from(14);
 
-		c_put_str(TERM_SLATE, "Distribute your attribute points (\377ouse them all!\377s):", rowA, col1);
+		c_put_str(TERM_SLATE, (i18n_is_ru() ? tr("ui.birth.spend", "Distribute your attribute points (use them all!):") : "Distribute your attribute points (\377ouse them all!\377s):"), rowA, col1);
 		c_put_str(TERM_L_GREEN, format("%2d", k), rowA, col3);
-		c_put_str(TERM_SLATE, "If any values are shown under 'recommended minimum', try to reach those.", rowA + 1, col1);
-		if (valid_dna) c_put_str(TERM_SLATE, "Current:   (Base) (Prev) Recommended min:", 15, col2);
+		c_put_str(TERM_SLATE, tr("ui.birth.minimum", "If any values are shown under 'recommended minimum', try to reach those."), rowA + 1, col1);
+		if (valid_dna) c_put_str(TERM_SLATE, tr("ui.birth.stats_prev", "Current:   (Base) (Prev) Recommended min:"), 15, col2);
 #ifndef SHOW_BPR
-		else c_put_str(TERM_SLATE, "Current:   (Base)        Recommended min:", 15, col2);
+		else c_put_str(TERM_SLATE, tr("ui.birth.stats", "Current:   (Base)        Recommended min:"), 15, col2);
 #else
-		else c_put_str(TERM_L_WHITE, "Current:   (Base)        Recommended min:", 15, col2);
+		else c_put_str(TERM_L_WHITE, tr("ui.birth.stats", "Current:   (Base)        Recommended min:"), 15, col2);
 #endif
 
 		//if (valid_dna) c_put_str(TERM_SLATE, "Press \377B#\377s/\377B%\377s to reincarnate.", 15, col1);
-		if (valid_dna) c_put_str(TERM_SLATE, "Press \377B#\377s/\377B%\377s to reincarnate.", 16, col1);
+		if (valid_dna) c_put_str(TERM_SLATE, (i18n_is_ru() ? tr("ui.birth.reincarnate", "Press #/% to reincarnate.") : "Press \377B#\377s/\377B%\377s to reincarnate."), 16, col1);
 #if 0
 		c_put_str(TERM_SLATE, "Use keys '+', '-', 'RETURN'", 16, col1);
 		c_put_str(TERM_SLATE, "or 8/2/4/6 or arrow keys to", 17, col1);
@@ -1289,33 +1320,32 @@ static bool choose_stat_order(void) {
 		c_put_str(TERM_SLATE, "points, press ESC to proceed.", 20, col1);
 		c_put_str(TERM_SLATE, "'Q' = quit, BACKSPACE = back.", 21, col1);
 #else
-		c_put_str(TERM_WHITE, "\377w8\377s/\377w2\377s/\377wUp\377s/\377wDown\377s: Select a stat.", 17, col1);
+		c_put_str(TERM_WHITE, (i18n_is_ru() ? tr("ui.birth.select_stat", "8/2/Up/Down: Select a stat.") : "\377w8\377s/\377w2\377s/\377wUp\377s/\377wDown\377s: Select a stat."), 17, col1);
 		//c_put_str(TERM_SLATE, " Select a stat.", 17, col1);
-		c_put_str(TERM_WHITE, "-\377s/\377w+\377s/\377w4\377s/\377w6\377s/\377wLeft\377s/\377wRight\377s: Modify.", 18, col1);
+		c_put_str(TERM_WHITE, (i18n_is_ru() ? tr("ui.birth.modify_stat", "-/+/4/6/Left/Right: Modify.") : "-\377s/\377w+\377s/\377w4\377s/\377w6\377s/\377wLeft\377s/\377wRight\377s: Modify."), 18, col1);
 		//c_put_str(TERM_SLATE, " Modify the selected stat.", 19, col1);
-		c_put_str(TERM_WHITE, "RETURN\377s/\377wESC\377s: Proceed when done.", 19, col1);
-		c_put_str(TERM_WHITE, "Q\377s quit, \377wBACKSPC\377s back, \377w?\377s guide.", 20, col1);
+		c_put_str(TERM_WHITE, (i18n_is_ru() ? tr("ui.birth.proceed", "RETURN/ESC: Proceed when done.") : "RETURN\377s/\377wESC\377s: Proceed when done."), 19, col1);
+		c_put_str(TERM_WHITE, (i18n_is_ru() ? tr("ui.birth.back", "Q quit, BACKSPC back, ? guide.") : "Q\377s quit, \377wBACKSPC\377s back, \377w?\377s guide."), 20, col1);
 #endif
 
 #ifndef SHOW_BPR
-		c_put_str(TERM_SLATE, "No more than 1 attribute out of the 6 is allowed to be maximised.", 23, col1);
+		c_put_str(TERM_SLATE, tr("ui.birth.max_stat", "No more than 1 attribute out of the 6 is allowed to be maximised."), 23, col1);
 #else
-		c_put_str(TERM_SLATE, "No more than 1 attribute out of the 6 is allowed to be maximised.", 14, col1);
+		c_put_str(TERM_SLATE, tr("ui.birth.max_stat", "No more than 1 attribute out of the 6 is allowed to be maximised."), 14, col1);
  #if 0 /* Just query best weapon type? */
-		if (show_bpr) c_put_str(TERM_L_WHITE, "BpR this character gets with extremely light weapons (up to 3.0 lbs):", 23, col1);
+		if (show_bpr) c_put_str(TERM_L_WHITE, tr("ui.birth.bpr_light", "BpR this character gets with extremely light weapons (up to 3.0 lbs):"), 23, col1);
  #else /* Actually query and display ALL four weapon types */
-		if (show_bpr) c_put_str(TERM_L_WHITE, "BpR this character gets with lightest sword/blunt/axe/polearm:", 23, col1 - 1);
+		if (show_bpr) c_put_str(TERM_L_WHITE, tr("ui.birth.bpr", "BpR this character gets with lightest sword/blunt/axe/polearm:"), 23, col1 - 1);
  #endif
 #endif
 
 		/* Start with displaying Strength diz */
-		c_put_str(TERM_L_UMBER,format("   - %s -    ", attribute_name[0]), DIZ_ROW, 30);
+		c_put_str(TERM_L_UMBER,format("   - %s -    ", ui_title(attribute_name[0])), DIZ_ROW, 30);
 		for (i = 0; i < 8; i++) c_put_str(TERM_YELLOW, attribute_diz[0][i], DIZ_ROW + 1 + i, 30);
 
 		for (i = 0; i < C_ATTRIBUTES; i++) {
 			stat_order[i] = STAT_MOD_BASE;
-			strncpy(stats[i], stat_names[i], 3);
-			stats[i][3] = '\0';
+			stats[i] = ui_stat_name(i, FALSE);
 			if (valid_dna) {
 				if (dna_stat_order[i] >= STAT_MOD_MIN && dna_stat_order[i] <= STAT_MOD_MAX) {
 					sprintf(buf3, "(%2d)", dna_stat_order[i]);
@@ -1382,13 +1412,13 @@ static bool choose_stat_order(void) {
 				if (crb > 18) crb = 18 + (crb - 18) * 10;
 				cnv_stat(crb, buf);
 				sprintf(buf2, "%2d", stat_order[i]);
-				sprintf(out_val, "%s: %s (%s)", stats[i], buf, buf2);
+				snprintf(out_val, sizeof(out_val), "%s: %s (%s)", stats[i], buf, buf2);
 
 				tmp_stat = cp_ptr->min_recommend[i];
 				if (tmp_stat >= 100) {
 					/* indicate it's a main stat of this class */
 					tmp_stat -= 100;
-					c_put_str(TERM_GREEN, "(main)", 16 + i, col2 + 26 + 8);
+					c_put_str(TERM_GREEN, tr("ui.birth.primary", "(main)"), 16 + i, col2 + 26 + 8);
 				}
 				if (tmp_stat) {
 					if (tmp_stat > 18) tmp_stat = 18 + (tmp_stat - 18) * 10;
@@ -1476,7 +1506,7 @@ static bool choose_stat_order(void) {
 			if (c == '2' || c == 'j') j = (j + 1) % 6;
 			if (c == '8' || c == 'k') j = (j + 5) % 6;
 			if (c == '2' || c == '8' || c == 'j' || c == 'k') {
-				c_put_str(TERM_L_UMBER,format("   - %s -    ", attribute_name[j]), DIZ_ROW, 30);
+				c_put_str(TERM_L_UMBER,format("   - %s -    ", ui_title(attribute_name[j])), DIZ_ROW, 30);
 				for (i = 0; i < 8; i++) c_put_str(TERM_YELLOW, attribute_diz[j][i], DIZ_ROW + 1 + i, 30);
 			}
 			if (c == '\e' || c == '\r') {
@@ -1538,34 +1568,34 @@ static bool choose_mode(void) {
 	/* specialty: slot-exclusive-mode char? */
 	if (dedicated) {
 		if (create_character_ok_iddc) {
-			put_str("i) Ironman Deep Dive Challenge", 16, 2);
-			c_put_str(TERM_SLATE, "(Unworldly - one life only.)", 16, 33);
-			put_str("s) Ironman Deep Dive Challenge Soloist", 17, 2);
-			c_put_str(TERM_SLATE, "(Cannot trade with other players)", 17, 41);
-			put_str("H) Hellish Ironman Deep Dive Challenge", 18, 2);
-			c_put_str(TERM_SLATE, "(Extra hard, sort of ridiculous)", 18, 41);
+			put_str(tr("ui.birth.iddc", "i) Ironman Deep Dive Challenge"), 16, 2);
+			c_put_str(TERM_SLATE, tr("ui.birth.iddc_life", "(Unworldly - one life only.)"), 16, 33);
+			put_str(tr("ui.birth.iddc_solo", "s) Ironman Deep Dive Challenge Soloist"), 17, 2);
+			c_put_str(TERM_SLATE, tr("ui.birth.iddc_trade", "(Cannot trade with other players)"), 17, 41);
+			put_str(tr("ui.birth.iddc_hell", "H) Hellish Ironman Deep Dive Challenge"), 18, 2);
+			c_put_str(TERM_SLATE, tr("ui.birth.iddc_difficulty", "(Extra hard, sort of ridiculous)"), 18, 41);
 		}
 		if (create_character_ok_pvp) {
 			if (!s_RPG) {
 				put_str("p) PvP", 19, 2);
-				c_put_str(TERM_SLATE, "(Can't beat the game, instead special 'player vs player' rules apply)", 19, 9);
+				c_put_str(TERM_SLATE, tr("ui.birth.pvp_hint", "(Can't beat the game, instead special 'player vs player' rules apply)"), 19, 9);
 			}
 		}
 
 		c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
 		if (valid_dna) {
 #if 1
-			if (((dna_sex & MODE_HARD) == MODE_HARD) && ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST)) c_put_str(TERM_SLATE, "Hellish", 9, CHAR_COL);
-			else if (((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) && ((dna_sex & MODE_SOLO) == MODE_SOLO)) c_put_str(TERM_SLATE, "Soloist", 9, CHAR_COL);
-			else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) c_put_str(TERM_SLATE, "No Ghost", 9, CHAR_COL);// -- redundant wording, instead:
-			else if ((dna_sex & MODE_EVERLASTING) == MODE_EVERLASTING) c_put_str(TERM_SLATE, "Everlasting", 9, CHAR_COL);
+			if (((dna_sex & MODE_HARD) == MODE_HARD) && ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST)) c_put_str(TERM_SLATE, tr("ui.birth.hell", "Hellish"), 9, CHAR_COL);
+			else if (((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) && ((dna_sex & MODE_SOLO) == MODE_SOLO)) c_put_str(TERM_SLATE, tr("ui.birth.solo", "Soloist"), 9, CHAR_COL);
+			else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) c_put_str(TERM_SLATE, tr("ui.birth.ghost", "No Ghost"), 9, CHAR_COL);// -- redundant wording, instead:
+			else if ((dna_sex & MODE_EVERLASTING) == MODE_EVERLASTING) c_put_str(TERM_SLATE, tr("ui.birth.eternal", "Everlasting"), 9, CHAR_COL);
 			else if ((dna_sex & MODE_PVP) == MODE_PVP) c_put_str(TERM_SLATE, "PvP", 9, CHAR_COL);
-			else c_put_str(TERM_SLATE, "Normal", 9, CHAR_COL);
+			else c_put_str(TERM_SLATE, tr("ui.birth.normal", "Normal"), 9, CHAR_COL);
 #else
 			if (dna_sex & MODE_DED_IDDC) {
-				if (((dna_sex & MODE_HARD) == MODE_HARD) && ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST)) c_put_str(TERM_SLATE, "Hellish", 9, CHAR_COL);
-				else if (((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) && ((dna_sex & MODE_SOLO) == MODE_SOLO)) c_put_str(TERM_SLATE, "Soloist", 9, CHAR_COL);
-				else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) c_put_str(TERM_SLATE, "No Ghost", 9, CHAR_COL);// -- redundant wording, instead:
+				if (((dna_sex & MODE_HARD) == MODE_HARD) && ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST)) c_put_str(TERM_SLATE, tr("ui.birth.hell", "Hellish"), 9, CHAR_COL);
+				else if (((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) && ((dna_sex & MODE_SOLO) == MODE_SOLO)) c_put_str(TERM_SLATE, tr("ui.birth.solo", "Soloist"), 9, CHAR_COL);
+				else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) c_put_str(TERM_SLATE, tr("ui.birth.ghost", "No Ghost"), 9, CHAR_COL);// -- redundant wording, instead:
 				else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) c_put_str(TERM_SLATE, "IDDC", 9, CHAR_COL);
 				//invalid -- else if ((dna_sex & MODE_EVERLASTING) == MODE_EVERLASTING) c_put_str(TERM_SLATE, "Everlasting", 9, CHAR_COL);
 				//invalid -- must be in ded-pvp bracket below -- else if ((dna_sex & MODE_PVP) == MODE_PVP) c_put_str(TERM_SLATE, "PvP", 9, CHAR_COL);
@@ -1587,8 +1617,8 @@ static bool choose_mode(void) {
 #endif
 
 		while (1) {
-			if (valid_dna) c_put_str(TERM_SLATE, "Choose mode (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide): ", 15, 0);
-			else c_put_str(TERM_SLATE, "Choose mode (* for random, Q to quit, BACKSPACE to go back, ? guide): ", 15, 0);
+			if (valid_dna) c_put_str(TERM_SLATE, (i18n_is_ru() ? format("%s ", tr("ui.birth.mode_prev", "Choose mode (* random, #/% reincarnate, Q quit, BACKSPACE back, ? guide):")) : "Choose mode (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide): "), 15, 0);
+			else c_put_str(TERM_SLATE, format("%s ", tr("ui.birth.mode", "Choose mode (* for random, Q to quit, BACKSPACE to go back, ? guide):")), 15, 0);
 
 			Term->scr->cx = Term->wid;
 			Term->scr->cu = 1;
@@ -1625,7 +1655,7 @@ static bool choose_mode(void) {
 				}
 				sex |= MODE_NO_GHOST | MODE_DED_IDDC;
 				c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
-				c_put_str(TERM_L_BLUE, "No Ghost", 9, CHAR_COL);
+				c_put_str(TERM_L_BLUE, tr("ui.birth.ghost", "No Ghost"), 9, CHAR_COL);
 				break;
 			} else if (c == 'H') {
 				if (!create_character_ok_iddc) {
@@ -1634,7 +1664,7 @@ static bool choose_mode(void) {
 				}
 				sex |= (MODE_NO_GHOST | MODE_HARD | MODE_DED_IDDC);
 				c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
-				c_put_str(TERM_L_BLUE, "Hellish", 9, CHAR_COL);
+				c_put_str(TERM_L_BLUE, tr("ui.birth.hell", "Hellish"), 9, CHAR_COL);
 				break;
 			} else if (c == 's') {
 				if (!create_character_ok_iddc) {
@@ -1643,7 +1673,7 @@ static bool choose_mode(void) {
 				}
 				sex |= (MODE_NO_GHOST | MODE_SOLO | MODE_DED_IDDC);
 				c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
-				c_put_str(TERM_L_BLUE, "Soloist", 9, CHAR_COL);
+				c_put_str(TERM_L_BLUE, tr("ui.birth.solo", "Soloist"), 9, CHAR_COL);
 				break;
 			} else if (c == '?') {
 				/*do_cmd_help("help.hlp");*/
@@ -1731,37 +1761,37 @@ static bool choose_mode(void) {
 	}
 
 	if (!s_RPG) {
-		put_str("n) Normal", 16, 2);
-		c_put_str(TERM_SLATE, "(3 lives)", 16, 12);
+		put_str(tr("ui.birth.normal_choice", "n) Normal"), 16, 2);
+		c_put_str(TERM_SLATE, tr("ui.birth.normal_hint", "(3 lives)"), 16, 12);
 	}
-	put_str("g) No Ghost", 17, 2);
-	c_put_str(TERM_SLATE, "('Unworldly' - One life only. The traditional rogue-like way)", 17, 14);
-	put_str("s) Soloist", 18, 2);
-	c_put_str(TERM_SLATE, "(Like No-Ghost but can't trade gold/items or join parties/guilds)", 18, 14);
+	put_str(tr("ui.birth.ghost_choice", "g) No Ghost"), 17, 2);
+	c_put_str(TERM_SLATE, tr("ui.birth.ghost_hint", "('Unworldly' - One life only. The traditional rogue-like way)"), 17, 14);
+	put_str(tr("ui.birth.solo_choice", "s) Soloist"), 18, 2);
+	c_put_str(TERM_SLATE, tr("ui.birth.solo_hint", "(Like No-Ghost but can't trade gold/items or join parties/guilds)"), 18, 14);
 	if (!s_RPG) {
-		put_str("e) Everlasting", 19, 2);
-		c_put_str(TERM_SLATE, "(You may resurrect infinite times but cannot enter highscore)", 19, 17);
+		put_str(tr("ui.birth.eternal_choice", "e) Everlasting"), 19, 2);
+		c_put_str(TERM_SLATE, tr("ui.birth.eternal_hint", "(You may resurrect infinite times but cannot enter highscore)"), 19, 17);
 	}
 	/* hack: no weird modi on first client startup!
 	   To find out whether it's 1st or not we check firstrun and # of existing characters.
 	   However, we just don't display the choices, they're still choosable except for firstrun! */
 	if (!firstrun || existing_characters) {
-		put_str("H) Hellish", 20, 2);
-		c_put_str(TERM_SLATE, "(Like 'Unworldly' mode but extra hard - sort of ridiculous)", 20, 13);
+		put_str(tr("ui.birth.hell_choice", "H) Hellish"), 20, 2);
+		c_put_str(TERM_SLATE, tr("ui.birth.hell_hint", "(Like 'Unworldly' mode but extra hard - sort of ridiculous)"), 20, 13);
 		if (!s_RPG) {
 			put_str("p) PvP", 21, 2);
-			c_put_str(TERM_SLATE, "(Can't beat the game, instead special 'player vs player' rules apply)", 21, 9);
+			c_put_str(TERM_SLATE, tr("ui.birth.pvp_hint", "(Can't beat the game, instead special 'player vs player' rules apply)"), 21, 9);
 		}
 	}
 
 	c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
 	if (valid_dna) {
-		if (((dna_sex & MODE_HARD) == MODE_HARD) && ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST)) c_put_str(TERM_SLATE, "Hellish", 9, CHAR_COL);
-		else if (((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) && ((dna_sex & MODE_SOLO) == MODE_SOLO)) c_put_str(TERM_SLATE, "Soloist", 9, CHAR_COL);
-		else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) c_put_str(TERM_SLATE, "No Ghost", 9, CHAR_COL);
-		else if ((dna_sex & MODE_EVERLASTING) == MODE_EVERLASTING && !s_RPG) c_put_str(TERM_SLATE, "Everlasting", 9, CHAR_COL);
+		if (((dna_sex & MODE_HARD) == MODE_HARD) && ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST)) c_put_str(TERM_SLATE, tr("ui.birth.hell", "Hellish"), 9, CHAR_COL);
+		else if (((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) && ((dna_sex & MODE_SOLO) == MODE_SOLO)) c_put_str(TERM_SLATE, tr("ui.birth.solo", "Soloist"), 9, CHAR_COL);
+		else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) c_put_str(TERM_SLATE, tr("ui.birth.ghost", "No Ghost"), 9, CHAR_COL);
+		else if ((dna_sex & MODE_EVERLASTING) == MODE_EVERLASTING && !s_RPG) c_put_str(TERM_SLATE, tr("ui.birth.eternal", "Everlasting"), 9, CHAR_COL);
 		else if ((dna_sex & MODE_PVP) == MODE_PVP && !s_RPG) c_put_str(TERM_SLATE, "PvP", 9, CHAR_COL);
-		else if (!s_RPG) c_put_str(TERM_SLATE, "Normal", 9, CHAR_COL);
+		else if (!s_RPG) c_put_str(TERM_SLATE, tr("ui.birth.normal", "Normal"), 9, CHAR_COL);
 	}
 
 	if (auto_reincarnation) {
@@ -1774,8 +1804,8 @@ static bool choose_mode(void) {
 #endif
 
 	while (1) {
-		if (valid_dna) c_put_str(TERM_SLATE, "Choose mode (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide): ", 15, 0);
-		else c_put_str(TERM_SLATE, "Choose mode (* for random, Q to quit, BACKSPACE to go back, ? guide): ", 15, 0);
+		if (valid_dna) c_put_str(TERM_SLATE, (i18n_is_ru() ? format("%s ", tr("ui.birth.mode_prev", "Choose mode (* random, #/% reincarnate, Q quit, BACKSPACE back, ? guide):")) : "Choose mode (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPACE back, ? guide): "), 15, 0);
+		else c_put_str(TERM_SLATE, format("%s ", tr("ui.birth.mode", "Choose mode (* for random, Q to quit, BACKSPACE to go back, ? guide):")), 15, 0);
 
 		Term->scr->cx = Term->wid;
 		Term->scr->cu = 1;
@@ -1812,28 +1842,28 @@ static bool choose_mode(void) {
 			break;
 		} else if (c == 'n') {
 			c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
-			c_put_str(TERM_L_BLUE, "Normal", 9, CHAR_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.birth.normal", "Normal"), 9, CHAR_COL);
 			break;
 		} else if (c == 'g') {
 			sex |= MODE_NO_GHOST;
 			c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
-			c_put_str(TERM_L_BLUE, "No Ghost", 9, CHAR_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.birth.ghost", "No Ghost"), 9, CHAR_COL);
 			break;
 		} else if (c == 's') {
 			sex |= MODE_NO_GHOST | MODE_SOLO;
 			c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
-			c_put_str(TERM_L_BLUE, "Soloist", 9, CHAR_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.birth.solo", "Soloist"), 9, CHAR_COL);
 			break;
 		}
 		else if (c == 'H' && !firstrun) {
 			sex |= (MODE_NO_GHOST | MODE_HARD);
 			c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
-			c_put_str(TERM_L_BLUE, "Hellish", 9, CHAR_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.birth.hell", "Hellish"), 9, CHAR_COL);
 			break;
 		} else if (c == 'e') {
 			sex |= MODE_EVERLASTING;
 			c_put_str(TERM_L_BLUE, "                    ", 9, CHAR_COL);
-			c_put_str(TERM_L_BLUE, "Everlasting", 9, CHAR_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.birth.eternal", "Everlasting"), 9, CHAR_COL);
 			break;
 		} else if (c == '?') {
 			/*do_cmd_help("help.hlp");*/
@@ -1903,25 +1933,25 @@ static bool choose_body_modification(void) {
 	/* normal mode is the default */
 	sex &= ~MODE_FRUIT_BAT;
 
-	put_str("n) Normal body", 20, 2);
+	put_str(tr("ui.birth.body_choice", "n) Normal body"), 20, 2);
 	/* hack: no weird modi on first client startup!
 	   To find out whether it's 1st or not we check firstrun and # of existing characters.
 	   However, we just don't display the choices, they're still choosable except on firstrun! */
 	if (!firstrun || existing_characters) {
-		put_str("f) Fruit bat", 21, 2);
+		put_str(tr("ui.birth.bat_choice", "f) Fruit bat"), 21, 2);
 		if (class == CLASS_ARCHER) {
-			c_put_str(TERM_L_DARK, "f) Fruit bat", 21, 2);
-			c_put_str(TERM_L_RED, "(WARNING: Do not pick this as Archer, as bats cannot use bows!)", 21, 15);
+			c_put_str(TERM_L_DARK, tr("ui.birth.bat_choice", "f) Fruit bat"), 21, 2);
+			c_put_str(TERM_L_RED, tr("ui.birth.bat_archer", "(WARNING: Do not pick this as Archer, as bats cannot use bows!)"), 21, 15);
 		} else if (class == CLASS_MIMIC || class == CLASS_DRUID || class == CLASS_SHAMAN)
-			c_put_str(TERM_RED, "(NOT recommended for shapeshifters: Mimics, Druids, Shamans!)", 21, 15);
+			c_put_str(TERM_RED, tr("ui.birth.bat_druid", "(NOT recommended for shapeshifters: Mimics, Druids, Shamans!)"), 21, 15);
 		else
-			c_put_str(TERM_SLATE, "(Bats are faster and vampiric, but can't wear certain items)", 21, 15);
+			c_put_str(TERM_SLATE, tr("ui.birth.bat_hint", "(Bats are faster and vampiric, but can't wear certain items)"), 21, 15);
 	}
 
 	c_put_str(TERM_L_BLUE, "                    ", 8, CHAR_COL);
 	if (valid_dna) {
-		if ((dna_sex & MODE_FRUIT_BAT) == MODE_FRUIT_BAT) c_put_str(TERM_SLATE, "Fruit bat", 8, CHAR_COL);
-		else c_put_str(TERM_SLATE, "Normal body", 8, CHAR_COL);
+		if ((dna_sex & MODE_FRUIT_BAT) == MODE_FRUIT_BAT) c_put_str(TERM_SLATE, tr("ui.birth.bat", "Fruit bat"), 8, CHAR_COL);
+		else c_put_str(TERM_SLATE, tr("ui.birth.body", "Normal body"), 8, CHAR_COL);
 	}
 
 	if (auto_reincarnation) {
@@ -1934,8 +1964,8 @@ static bool choose_body_modification(void) {
 #endif
 
 	while (1) {
-		if (valid_dna) c_put_str(TERM_SLATE, "Choose body mod (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPC back, ? guide):", 19, 0);
-		else c_put_str(TERM_SLATE, "Choose body modification (* for random, Q quit, BACKSPACE to go back, ? guide): ", 19, 0);
+		if (valid_dna) c_put_str(TERM_SLATE, (i18n_is_ru() ? tr("ui.birth.body_prev", "Choose body mod (* random, #/% reincarnate, Q quit, BACKSPC back, ? guide):") : "Choose body mod (* random, \377B#\377s/\377B%\377s reincarnate, Q quit, BACKSPC back, ? guide):"), 19, 0);
+		else c_put_str(TERM_SLATE, format("%s ", tr("ui.birth.body_prompt", "Choose body modification (* for random, Q quit, BACKSPACE to go back, ? guide):")), 19, 0);
 
 		Term->scr->cx = Term->wid;
 		Term->scr->cu = 1;
@@ -1960,11 +1990,11 @@ static bool choose_body_modification(void) {
 		else if (c == 'f' && !firstrun) {
 			sex |= MODE_FRUIT_BAT;
 			c_put_str(TERM_L_BLUE, "                    ", 8, CHAR_COL);
-			c_put_str(TERM_L_BLUE, "Fruit bat", 8, CHAR_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.birth.bat", "Fruit bat"), 8, CHAR_COL);
 			break;
 		} else if (c == 'n') {
 			c_put_str(TERM_L_BLUE, "                    ", 8, CHAR_COL);
-			c_put_str(TERM_L_BLUE, "Normal body", 8, CHAR_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.birth.body", "Normal body"), 8, CHAR_COL);
 			break;
 		} else if (c == '?') {
 			/*do_cmd_help("help.hlp");*/
@@ -2024,14 +2054,14 @@ void get_char_name(void) {
 
 	/* Title everything */
 #ifndef SIMPLE_LOGIN
-	put_str("Name        :", 2, 1);
-	put_str("Password    :", 3, 1);
-	c_put_str(TERM_SLATE, "Make sure you enter letters in correct upper/lower case!", 5, 3);
+	put_str(tr("ui.login.name", "Name        :"), 2, 1);
+	put_str(tr("ui.login.password", "Password    :"), 3, 1);
+	c_put_str(TERM_SLATE, tr("ui.login.case", "Make sure you enter letters in correct upper/lower case!"), 5, 3);
 #else
-	put_str("Name        :", LOGIN_ROW + 4, 1);
-	put_str("Password    :", LOGIN_ROW + 5, 1);
-	c_put_str(TERM_SLATE, "Name and password are case-sensitive! Name must start on upper-case letter.", LOGIN_ROW + 7, 2);
-	c_put_str(TERM_SLATE, "The name may also contain numbers, spaces and these symbols: .,-'&_$%~#", LOGIN_ROW + 8, 2);
+	put_str(tr("ui.login.name", "Name        :"), LOGIN_ROW + 4, 1);
+	put_str(tr("ui.login.password", "Password    :"), LOGIN_ROW + 5, 1);
+	c_put_str(TERM_SLATE, tr("ui.login.upper", "Name and password are case-sensitive! Name must start on upper-case letter."), LOGIN_ROW + 7, 2);
+	c_put_str(TERM_SLATE, tr("ui.login.symbols", "The name may also contain numbers, spaces and these symbols: .,-'&_$%~#"), LOGIN_ROW + 8, 2);
 #endif
 	/* Dump the default name */
 #ifndef SIMPLE_LOGIN
@@ -2060,7 +2090,7 @@ void get_char_name(void) {
 #endif
 
 	/* Message */
-	put_str("Connecting to server....", 22, 1);
+	put_str(tr("ui.login.connecting", "Connecting to server...."), 22, 1);
 
 	/* Make sure the message is shown */
 	Term_fresh();
@@ -2093,7 +2123,7 @@ void get_char_info(void) {
 	sex &= ~(MODE_DED_PVP | MODE_DED_IDDC);
 
 	/* Hack -- display the nick */
-	put_str("Name  :", 2, 1);
+	put_str(tr("ui.birth.name_label", "Name  :"), 2, 1);
 	c_put_str(TERM_WHITE, cname, 2, CHAR_COL);
 
 	/* Load tables from LUA into memory --
@@ -2126,65 +2156,65 @@ void get_char_info(void) {
 	load_birth_file(cname); //valid_dna if we have a valid one
 
 	/* Title everything */
-	put_str("Sex   :", 4, 1);
+	put_str(tr("ui.birth.sex_label", "Sex   :"), 4, 1);
 	if (valid_dna) {
-		if (dna_sex & MODE_MALE) c_put_str(TERM_SLATE, "Male", 4, CHAR_COL);
-		else c_put_str(TERM_SLATE, "Female", 4, CHAR_COL);
+		if (dna_sex & MODE_MALE) c_put_str(TERM_SLATE, tr("ui.birth.male", "Male"), 4, CHAR_COL);
+		else c_put_str(TERM_SLATE, tr("ui.birth.female", "Female"), 4, CHAR_COL);
 	}
 #ifndef CLASS_BEFORE_RACE
-	put_str("Race  :", 5, 1);
-	if (valid_dna && (dna_race >= 0 && dna_race < Setup.max_race)) c_put_str(TERM_SLATE, race_info[dna_race].title, 5, CHAR_COL);
+	put_str(tr("ui.birth.race_label", "Race  :"), 5, 1);
+	if (valid_dna && (dna_race >= 0 && dna_race < Setup.max_race)) c_put_str(TERM_SLATE, ui_title(race_info[dna_race].title), 5, CHAR_COL);
  #ifndef HIDE_UNAVAILABLE_TRAIT
 	/* If server doesn't support traits, or we only have the dummy
 	   'N/A' trait available, we don't want to display traits at all */
-	put_str("Trait :                               ", 6, 1);
-	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) c_put_str(TERM_SLATE, trait_info[dna_trait].title, 6, CHAR_COL);
+	put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 6, 1);
+	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 6, CHAR_COL);
  #else
 	//Show the trait if we previously selected draconian
 	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) {
-		put_str("Trait :                               ", 6, 1);
-		c_put_str(TERM_SLATE, trait_info[dna_trait].title, 6, CHAR_COL);
+		put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 6, 1);
+		c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 6, CHAR_COL);
 	}
  #endif
-	put_str("Class :", 7, 1);
-	if (valid_dna && (dna_class >= 0 && dna_class < Setup.max_class)) c_put_str(TERM_SLATE, dna_class_title, 7, CHAR_COL);
-	put_str("Body  :", 8, 1);
+	put_str(tr("ui.birth.class_label", "Class :"), 7, 1);
+	if (valid_dna && (dna_class >= 0 && dna_class < Setup.max_class)) c_put_str(TERM_SLATE, ui_title(dna_class_title), 7, CHAR_COL);
+	put_str(tr("ui.birth.body_label", "Body  :"), 8, 1);
 	if (valid_dna) {
-		if ((dna_sex & MODE_FRUIT_BAT) == MODE_FRUIT_BAT) c_put_str(TERM_SLATE, "Fruit bat", 8, CHAR_COL);
-		else c_put_str(TERM_SLATE, "Normal body", 8, CHAR_COL);
+		if ((dna_sex & MODE_FRUIT_BAT) == MODE_FRUIT_BAT) c_put_str(TERM_SLATE, tr("ui.birth.bat", "Fruit bat"), 8, CHAR_COL);
+		else c_put_str(TERM_SLATE, tr("ui.birth.body", "Normal body"), 8, CHAR_COL);
 	}
 #else
-	put_str("Class :", 5, 1);
-	if (valid_dna && (dna_class >= 0 && dna_class < Setup.max_class)) c_put_str(TERM_SLATE, dna_class_title, 5, CHAR_COL);
-	put_str("Race  :", 6, 1);
-	if (valid_dna && (dna_race >= 0 && dna_race < Setup.max_race)) c_put_str(TERM_SLATE, race_info[dna_race].title, 6, CHAR_COL);
+	put_str(tr("ui.birth.class_label", "Class :"), 5, 1);
+	if (valid_dna && (dna_class >= 0 && dna_class < Setup.max_class)) c_put_str(TERM_SLATE, ui_title(dna_class_title), 5, CHAR_COL);
+	put_str(tr("ui.birth.race_label", "Race  :"), 6, 1);
+	if (valid_dna && (dna_race >= 0 && dna_race < Setup.max_race)) c_put_str(TERM_SLATE, ui_title(race_info[dna_race].title), 6, CHAR_COL);
  #ifndef HIDE_UNAVAILABLE_TRAIT
 	/* If server doesn't support traits, or we only have the dummy
 	   'N/A' trait available, we don't want to display traits at all */
-	put_str("Trait :                               ", 7, 1);
-	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) c_put_str(TERM_SLATE, trait_info[dna_trait].title, 7, CHAR_COL);
+	put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 7, 1);
+	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 7, CHAR_COL);
  #else
 	//Show the trait if we previously selected draconian
 	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) {
-		put_str("Trait :                               ", 7, 1);
-		c_put_str(TERM_SLATE, trait_info[dna_trait].title, 7, CHAR_COL);
+		put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 7, 1);
+		c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 7, CHAR_COL);
 	}
  #endif
-	put_str("Body  :", 8, 1);
+	put_str(tr("ui.birth.body_label", "Body  :"), 8, 1);
 	if (valid_dna) {
-		if ((dna_sex & MODE_FRUIT_BAT) == MODE_FRUIT_BAT) c_put_str(TERM_SLATE, "Fruit bat", 8, CHAR_COL);
-		else c_put_str(TERM_SLATE, "Normal body", 8, CHAR_COL);
+		if ((dna_sex & MODE_FRUIT_BAT) == MODE_FRUIT_BAT) c_put_str(TERM_SLATE, tr("ui.birth.bat", "Fruit bat"), 8, CHAR_COL);
+		else c_put_str(TERM_SLATE, tr("ui.birth.body", "Normal body"), 8, CHAR_COL);
 	}
 #endif
-	put_str("Mode  :", 9, 1);
+	put_str(tr("ui.birth.mode_label", "Mode  :"), 9, 1);
 	if (valid_dna) {
-		if (((dna_sex & MODE_HARD) == MODE_HARD) && ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST)) c_put_str(TERM_SLATE, "Hellish", 9, CHAR_COL);
-		else if ((dna_sex & MODE_HARD) == MODE_HARD) c_put_str(TERM_SLATE, "Hard", 9, CHAR_COL);
-		else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST && (dna_sex & MODE_SOLO) == MODE_SOLO) c_put_str(TERM_SLATE, "Soloist", 9, CHAR_COL);
-		else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) c_put_str(TERM_SLATE, "No Ghost", 9, CHAR_COL);
-		else if ((dna_sex & MODE_EVERLASTING) == MODE_EVERLASTING) c_put_str(TERM_SLATE, "Everlasting", 9, CHAR_COL);
+		if (((dna_sex & MODE_HARD) == MODE_HARD) && ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST)) c_put_str(TERM_SLATE, tr("ui.birth.hell", "Hellish"), 9, CHAR_COL);
+		else if ((dna_sex & MODE_HARD) == MODE_HARD) c_put_str(TERM_SLATE, tr("ui.birth.hard", "Hard"), 9, CHAR_COL);
+		else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST && (dna_sex & MODE_SOLO) == MODE_SOLO) c_put_str(TERM_SLATE, tr("ui.birth.solo", "Soloist"), 9, CHAR_COL);
+		else if ((dna_sex & MODE_NO_GHOST) == MODE_NO_GHOST) c_put_str(TERM_SLATE, tr("ui.birth.ghost", "No Ghost"), 9, CHAR_COL);
+		else if ((dna_sex & MODE_EVERLASTING) == MODE_EVERLASTING) c_put_str(TERM_SLATE, tr("ui.birth.eternal", "Everlasting"), 9, CHAR_COL);
 		else if ((dna_sex & MODE_PVP) == MODE_PVP) c_put_str(TERM_SLATE, "PvP", 9, CHAR_COL);
-		else c_put_str(TERM_SLATE, "Normal", 9, CHAR_COL);
+		else c_put_str(TERM_SLATE, tr("ui.birth.normal", "Normal"), 9, CHAR_COL);
 	}
 	/* Clear bottom of screen */
 	clear_from(20);
@@ -2219,8 +2249,8 @@ crace:
 	/* Choose a race */
 	//Show the trait if we previously selected draconian
 	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) {
-		put_str("Trait :                               ", 6, 1);
-		c_put_str(TERM_SLATE, trait_info[dna_trait].title, 6, CHAR_COL);
+		put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 6, 1);
+		c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 6, CHAR_COL);
 	} else put_str("             ", 6, 1);
 	if (!choose_race()) goto csex;
 ctrait:
@@ -2268,8 +2298,8 @@ crace:
 	/* Choose a race */
 	//Show the trait if we previously selected draconian
 	if (valid_dna && (dna_trait > 0 && dna_trait < Setup.max_trait)) {
-		put_str("Trait :                               ", 7, 1);
-		c_put_str(TERM_SLATE, trait_info[dna_trait].title, 7, CHAR_COL);
+		put_str(format("%s                               ", tr("ui.birth.trait_label", "Trait :")), 7, 1);
+		c_put_str(TERM_SLATE, ui_title(trait_info[dna_trait].title), 7, CHAR_COL);
 	} else put_str("             ", 7, 1);
 	if (!choose_race()) goto cclass;
 ctrait:
@@ -2345,7 +2375,7 @@ cstats:
 	save_birth_file(cname, FALSE);
 
 	/* Message */
-	put_str("Entering game...  [Hit any key]", 21, 1);
+	put_str(tr("ui.birth.entering", "Entering game...  [Hit any key]"), 21, 1);
 
 	/* Wait for key */
 	i = inkey();
@@ -2368,15 +2398,15 @@ static bool enter_server_name(void) {
 	/* Clear screen */
 	Term_clear();
 
-	prt("Enter a server's hostname or IP address you want to connect to,", 1, 1);
-	prt(" or instead press ESCAPE to quit: ", 2, 1);
+	prt(tr("ui.login.host", "Enter a server's hostname or IP address you want to connect to,"), 1, 1);
+	prt(format("%s ", tr("ui.login.quit", " or instead press ESCAPE to quit:")), 2, 1);
 
 	/* Message */
-	Term_putstr(0, 6, -1, TERM_L_BLUE, "In case the meta server seems unreachable or reports no servers, you can try");
-	Term_putstr(0, 7, -1, TERM_L_BLUE, "looking in your TomeNET folder for the script files named '\377RTomeNET-direct-xxxx\377B'");
-	Term_putstr(0, 8, -1, TERM_L_BLUE, "where xxxx denote the region of each script, ie \377oEU\377B for europe, \377oNA\377B for north");
-	Term_putstr(0, 9, -1, TERM_L_BLUE, "america, \377oAPAC\377B for asia-pacific, and double-click one of them to connect directly");
-	Term_putstr(0, 10, -1, TERM_L_BLUE, "to a TomeNET server of the region of your choice, bypassing DNS and meta server.");
+	c_put_str(TERM_L_BLUE, tr("ui.login.direct", "In case the meta server seems unreachable or reports no servers, you can try"), 6, 0);
+	c_put_str(TERM_L_BLUE, (i18n_is_ru() ? tr("ui.login.script", "looking in your TomeNET folder for the script files named 'TomeNET-direct-xxxx'") : "looking in your TomeNET folder for the script files named '\377RTomeNET-direct-xxxx\377B'"), 7, 0);
+	c_put_str(TERM_L_BLUE, (i18n_is_ru() ? tr("ui.login.regions", "where xxxx denote the region of each script, ie EU for europe, NA for north") : "where xxxx denote the region of each script, ie \377oEU\377B for europe, \377oNA\377B for north"), 8, 0);
+	c_put_str(TERM_L_BLUE, (i18n_is_ru() ? tr("ui.login.connect_direct", "america, APAC for asia-pacific, and double-click one of them to connect directly") : "america, \377oAPAC\377B for asia-pacific, and double-click one of them to connect directly"), 9, 0);
+	c_put_str(TERM_L_BLUE, tr("ui.login.bypass", "to a TomeNET server of the region of your choice, bypassing DNS and meta server."), 10, 0);
 
 	/* Move cursor */
 	move_cursor(4, 3);
@@ -2441,8 +2471,8 @@ bool meta_connect(void) {
 	if (meta_socket == -1) {
 		Term_erase(0, 0, 80);
 		Term_erase(1, 0, 80);
-		prt("Failed to connect to user-specified meta server.", 0, 0);
-		prt("Trying to connect to default metaserver instead....", 1, 0);
+		prt(tr("ui.login.meta_custom", "Failed to connect to user-specified meta server."), 0, 0);
+		prt(tr("ui.login.meta_default", "Trying to connect to default metaserver instead...."), 1, 0);
 
 		/* Connect to metaserver */
 		meta_socket = CreateClientSocket(META_ADDRESS, 8801);
@@ -2453,8 +2483,8 @@ bool meta_connect(void) {
 	if (meta_socket == -1) {
 		Term_erase(0, 0, 80);
 		Term_erase(1, 0, 80);
-		prt("Failed to connect to meta server.", 0, 0);
-		prt("Trying to connect to default alternate metaserver instead....", 1, 0);
+		prt(tr("ui.login.meta_failed", "Failed to connect to meta server."), 0, 0);
+		prt(tr("ui.login.meta_retry", "Trying to connect to default alternate metaserver instead...."), 1, 0);
 		/* Hack -- Connect to metaserver #2 */
 		meta_socket = CreateClientSocket(META_ADDRESS_2, 8801);
 	}
@@ -2464,7 +2494,7 @@ bool meta_connect(void) {
 	if (meta_socket == -1) {
 		Term_erase(0, 0, 80);
 		Term_erase(1, 0, 80);
-		prt("Failed to connect to meta server.", 0, 0);
+		prt(tr("ui.login.meta_failed", "Failed to connect to meta server."), 0, 0);
 		return(FALSE);
 	}
 
@@ -2511,7 +2541,7 @@ bool get_server_name(void) {
 	init_lua();
 
 	/* Message */
-	prt("Connecting to metaserver for server list....", 0, 0);
+	prt(tr("ui.login.meta_list", "Connecting to metaserver for server list...."), 0, 0);
 	/* Make sure message is shown */
 	Term_fresh();
 

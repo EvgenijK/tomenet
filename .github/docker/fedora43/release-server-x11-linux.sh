@@ -23,7 +23,7 @@ mkdir -p "$RELEASE_OUTDIR"
 cp -a "${SRC_DIR}/tomenet.server" "$ROOT_DIR/"
 cp -a "${REPO_ROOT}/COPYING" "${REPO_ROOT}/README.md" "${REPO_ROOT}/TomeNET-Guide.txt" "$ROOT_DIR/"
 cp -a "${REPO_ROOT}/server_portals.sh" "$ROOT_DIR/"
-cp -a "${REPO_ROOT}/lib/config" "${REPO_ROOT}/lib/data" "${REPO_ROOT}/lib/game" "${REPO_ROOT}/lib/modules" "${REPO_ROOT}/lib/scpt" "${REPO_ROOT}/lib/text" "${ROOT_DIR}/lib/"
+cp -a "${REPO_ROOT}/lib/config" "${REPO_ROOT}/lib/data" "${REPO_ROOT}/lib/game" "${REPO_ROOT}/lib/locale" "${REPO_ROOT}/lib/modules" "${REPO_ROOT}/lib/scpt" "${REPO_ROOT}/lib/text" "${ROOT_DIR}/lib/"
 mkdir -p "${ROOT_DIR}/lib/save"
 
 copy_linux_deps_recursive "${SRC_DIR}/tomenet.server" "$ROOT_DIR"

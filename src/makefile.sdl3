@@ -50,11 +50,11 @@
 CLI_OBJS := \
   common/z-util.o common/z-virt.o common/z-form.o common/z-rand.o \
   common/net-sdl3.o common/sockbuf.o common/common.o \
-  client/z-term.o client/c-util.o client/c-cmd.o client/c-inven.o \
+  client/z-term.o client/c-util.o client/c-cmd.o client/c-inven.o common/item-locale.o \
   client/c-files.o client/c-tables.o client/c-store.o client/c-init.o \
   client/variable.o client/main-sdl3.o client/nclient.o client/client.o \
   client/c-birth.o client/c-xtra1.o client/c-xtra2.o client/c-spell.o \
-  client/skills.o common/files.o common/SFMT.o client/snd-sdl3.o \
+  client/skills.o common/i18n.o common/files.o common/SFMT.o client/snd-sdl3.o \
   client/graphics_common.o \
   common/tables.o common/md5.o
 

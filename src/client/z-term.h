@@ -202,6 +202,8 @@ struct term {
 	errr (*pict_hook)(int x, int y, byte a, char32_t c);
 	errr (*rawpict_hook)(int x, int y, int c);
 	errr (*text_hook)(int x, int y, int n, byte a, cptr s);
+	/* Optional. n counts grid cells, s is a NUL-terminated UTF-8 run. */
+	errr (*utf8_hook)(int x, int y, int n, byte a, cptr s);
 #ifdef GRAPHICS_BG_MASK
 	errr (*pict_hook_2mask)(int x, int y, byte a, char32_t c, byte a_back, char32_t c_back);
 #endif
@@ -247,6 +249,11 @@ struct term {
 #define TERM_XTRA_LEVEL 12	/* Change the "soft" level (optional) */
 #define TERM_XTRA_DELAY 13	/* Delay some milliseconds (optional) */
 
+#define TERM_XTRA_CHAT 14	/* Start or stop chat text input */
+
+extern bool term_chat_input;
+extern void Term_chat_key(unsigned cp);
+
 #define DEFAULT_TERM_WID 80
 #define DEFAULT_TERM_HGT 24
 
@@ -272,7 +279,7 @@ extern errr Term_draw_2mask(int x, int y, byte a, char32_t c, byte a_back, char3
 extern errr Term_addch(byte a, char c);
 extern errr Term_addstr(int n, byte a, cptr s);
 extern errr Term_putch(int x, int y, byte a, char c);
-extern errr Term_putstr(int x, int y, int n, byte a, char *s);
+extern errr Term_putstr(int x, int y, int n, byte a, cptr s);
 extern errr Term_erase(int x, int y, int n);
 extern errr Term_clear(void);
 extern errr Term_redraw(void);

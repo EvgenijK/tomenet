@@ -124,6 +124,19 @@ static void copy_to_clipboard_multiline(char message_array[MAX_WINDOW_HGT][MSG_L
 }
 #endif
 
+static cptr skip_message_cells(cptr msg, int count) {
+	while (*msg && count > 0) {
+		if (*msg == '\377' && msg[1]) {
+			if (msg[1] == '\377') count--;
+			msg += 2;
+		} else {
+			utf8_next(&msg);
+			count--;
+		}
+	}
+	return msg;
+}
+
 /*
  * Show previous messages to the user   -BEN-
  *
@@ -237,11 +250,11 @@ void do_cmd_messages(void) {
 			if (k) break;
 
 			/* Apply horizontal scroll */
-			msg3 = ((int) strlen(msg) >= q) ? (msg + q) : "";
+			msg3 = skip_message_cells(msg, q);
 
 			/* For horizontal scrolling: Parse correct colour code that we might have skipped */
 			if (q) {
-				for (p = 0; p < q; p++) {
+				for (p = 0; msg + p < msg3 && msg[p + 1]; p++) {
 					if (msg[p] != '\377') continue;
 					if (msg[p + 1] == '.') a = ap;
 					else if (isalpha(msg[p + 1]) || isdigit(msg[p + 1])) {
@@ -315,15 +328,15 @@ void do_cmd_messages(void) {
 
 			/* For bundling of subsequent identical lines:
 			   Remember length of the actual line that has possibly also been vertically-scrolled */
-			t = strlen(msg3);
+			t = utf8_cells(msg3);
 		}
 
 		/* Display header XXX XXX XXX */
-		prt(format("Message Recall (%d-%d of %d), Offset %d",
-		    i, i + j - 1, n, q), 0, 0);
+		prt(format("%s (%d-%d %s %d), %s %d", tr("ui.history.normal", "Message Recall"),
+		    i, i + j - 1, tr("ui.history.of", "of"), n, tr("ui.history.offset", "Offset"), q), 0, 0);
 
 		/* Display prompt (not very informative) */
-		prt("[p/n/g/G/# navi, f file, CTRL+K copy last line, / search, r regexp, = mark, ESC]", 23 + HGT_PLUS, 0);
+		prt(tr("ui.history.regex", "[p/n/g/G/# navi, f file, CTRL+K copy last line, / search, r regexp, = mark, ESC]"), 23 + HGT_PLUS, 0);
 
 		/* Get a command */
 		k = inkey();
@@ -655,11 +668,11 @@ void do_cmd_messages_important(void) {
 			/* Note: msg2 is not used in this function as we don't do bundling of identical subsequent lines here unlike in do_cmd_messages(). */
 
 			/* Apply horizontal scroll */
-			msg3 = ((int) strlen(msg) >= q) ? (msg + q) : "";
+			msg3 = skip_message_cells(msg, q);
 
 			/* For horizontal scrolling: Parse correct colour code that we might have skipped */
 			if (q) {
-				for (p = 0; p < q; p++) {
+				for (p = 0; msg + p < msg3 && msg[p + 1]; p++) {
 					if (msg[p] != '\377') continue;
 					if (msg[p + 1] == '.') a = ap;
 					else if (isalpha(msg[p + 1]) || isdigit(msg[p + 1])) {
@@ -733,14 +746,14 @@ void do_cmd_messages_important(void) {
 		}
 
 		/* Display header XXX XXX XXX */
-		prt(format("Important-Message Recall (%d-%d of %d), Offset %d",
-		    i, i + j - 1, n, q), 0, 0);
+		prt(format("%s (%d-%d %s %d), %s %d", tr("ui.history.important", "Important-Message Recall"),
+		    i, i + j - 1, tr("ui.history.of", "of"), n, tr("ui.history.offset", "Offset"), q), 0, 0);
 
 		/* Display prompt (not very informative) */
 #ifdef REGEX_SEARCH
-		prt("[p/n/g/G/# navi, f file, CTRL+K copy last line, / search, r regexp, = mark, ESC]", 23 + HGT_PLUS, 0);
+		prt(tr("ui.history.regex", "[p/n/g/G/# navi, f file, CTRL+K copy last line, / search, r regexp, = mark, ESC]"), 23 + HGT_PLUS, 0);
 #else
-		prt("[p/n/g/G/# navi, f file, CTRL+K copy last line, / search, = mark, ESC]", 23 + HGT_PLUS, 0);
+		prt(tr("ui.history.nav", "[p/n/g/G/# navi, f file, CTRL+K copy last line, / search, = mark, ESC]"), 23 + HGT_PLUS, 0);
 #endif
 
 		/* Get a command */

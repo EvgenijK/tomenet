@@ -13,6 +13,8 @@
 
 #define SERVER
 #include "angband.h"
+#include "monster-locale.h"
+#include "../common/item-locale.h"
 
 /*
  * A warlock could easily beat the game by scumming & genociding vaults;
@@ -66,7 +68,7 @@ void divine_vengeance(int Ind, int power) {
 	if (p_ptr->ptrait == TRAIT_ENLIGHTENED) {
 		int i;
 
-		msg_print(Ind, "You invoke a divine summoning.");
+		msg_colored(Ind, "msg.fx.spell.invoke_divine_summoning", "You invoke a divine summoning.");
 
 		/* players TELE_TO */
 		if (p_ptr->party) {
@@ -103,7 +105,7 @@ void divine_vengeance(int Ind, int power) {
 					(void)summon_specific(&p_ptr->wpos, p_ptr->py, p_ptr->px, getlevel(&p_ptr->wpos), 100, SUMMON_MONSTER, 0, 100);
 #endif
 
-				msg_print(i, "You are called by a divine summoning.");
+				msg_colored(i, "msg.fx.spell.called_by_divine_summoning", "You are called by a divine summoning.");
 				teleport_player_to(i, p_ptr->py, p_ptr->px, FALSE);
 			}
 		}
@@ -123,12 +125,12 @@ int py_create_gateway(int Ind) {
 	struct dun_level *l_ptr = getfloor(wpos);
 
 	if (!wpos->wz || !(zcave = getcave(wpos)) || !cave_clean_bold(zcave, p_ptr->py, p_ptr->px)) {
-		msg_format(Ind, "\377wThis spell has no effect here.");
+		msg_colored(Ind, "spell.here", "\377wThis spell has no effect here.");
 		return(0);
 	}
 
 	if ((l_ptr->flags1 & LF1_CUSTOM_GATEWAY)) {
-		msg_print(Ind, "\377yThe presence of another active gateway spell is disturbing your attempt.");
+		msg_colored(Ind, "gate.interfere", "\377yThe presence of another active gateway spell is disturbing your attempt.");
 		return(0);
 	}
 
@@ -142,7 +144,7 @@ int py_create_gateway(int Ind) {
 			p_ptr->voidy = 0;
 
 			p_ptr->redraw |= (PR_MAP);
-			msg_format(Ind, "\377vYou successfully create a gateway between the two points!");
+			msg_colored(Ind, "gate.success", "\377vYou successfully create a gateway between the two points!");
 			msg_format_near(Ind, "\377v%s has successfully created a gateway!", p_ptr->name);
 		}
 		/* completed the spell successfully */
@@ -152,7 +154,7 @@ int py_create_gateway(int Ind) {
 	// Let's not have this in towns/houses; OK everywhere else
 	if (!allow_terraforming(wpos, FEAT_TREE)) return(0);
 
-	msg_format(Ind, "\377vYou set your mind to create a gateway here.");
+	msg_colored(Ind, "gate.prepare", "\377vYou set your mind to create a gateway here.");
 
 	p_ptr->voidx = p_ptr->px;
 	p_ptr->voidy = p_ptr->py;
@@ -173,14 +175,14 @@ void divine_gateway(int Ind) {
 
 		//XXX call set_recall ?
 		if (istown(&p_ptr->wpos) || !p_ptr->wpos.wz) {
-			msg_format(Ind, "\377wThis spell has no effect here.");
+			msg_colored(Ind, "spell.here", "\377wThis spell has no effect here.");
 			return;
 		}
 
 		// Send some audio feedback
 		//Send_beep(Ind);
 
-		msg_print(Ind, "\377oYou invoke astral recall..");
+		msg_colored(Ind, "recall.astral", "\377oYou invoke astral recall..");
 		set_recall_timer(Ind, 1);
 
 		for (i = 1; i <= NumPlayers; i++) {
@@ -194,7 +196,7 @@ void divine_gateway(int Ind) {
 			/* must be in the same party */
 			if (!Players[i]->party || p_ptr->party != Players[i]->party) continue;
 
-			msg_print(i, "\377oYou are imbued by an astral recall..");
+			msg_colored(i, "msg.fx.spell.imbued_by_astral_recall", "\377oYou are imbued by an astral recall..");
 			set_recall_timer(i, 1);
 		}
 
@@ -218,7 +220,7 @@ void do_autokinesis_to(int Ind, int dis) {
 	int i;
 
 	if (p_ptr->party == 0) {
-		msg_print(Ind, "You can only teleport to party members.");
+		msg_localized(Ind, "teleport.party", "You can only teleport to party members.");
 		return;
 	}
 
@@ -242,13 +244,13 @@ void do_autokinesis_to(int Ind, int dis) {
 		if (distance(p_ptr->py, p_ptr->px, q_ptr->py, q_ptr->px) > dis) continue;
 
 		/* success */
-		msg_print(Ind, "You reach an allied mind!");
+		msg_colored(Ind, "msg.fx.spell.reach_allied_mind", "You reach an allied mind!");
 		teleport_player_to(Ind, q_ptr->py, q_ptr->px, FALSE);
 		return;
 	}
 
 	/* fail */
-	msg_print(Ind, "\377yYou couldn't make out any destination within your mental reach.");
+	msg_colored(Ind, "gate.no.target", "\377yYou couldn't make out any destination within your mental reach.");
 }
 
 /*
@@ -361,7 +363,7 @@ bool create_garden(int Ind, int chance) {
 	} //height
 
 	/* Message */
-	msg_print(Ind, "You see raw power escaping from the rocks!");
+	msg_colored(Ind, "msg.fx.spell.see_raw_power_escaping_from", "You see raw power escaping from the rocks!");
 	msg_print_near(Ind, "You see raw power escaping from the rocks!");
 	return(TRUE);
 }//garden
@@ -388,7 +390,7 @@ bool do_focus(int Ind, int p, int v) {
 			default:
 				msg_format_near(Ind, "%s's arm movements turn blurry!", p_ptr->name);
 			}
-			msg_print(Ind, "Your arms feel... dexterous!");
+			msg_colored(Ind, "msg.fx.spell.arms_dexterous", "Your arms feel... dexterous!");
 			notice = TRUE;
 		}
 		p_ptr->focus_time = v;
@@ -406,7 +408,7 @@ bool do_focus(int Ind, int p, int v) {
 			default:
 				msg_format_near(Ind, "You can see %s's arms again.", p_ptr->name);
 			}
-			msg_print(Ind, "Your feel your arms turn into lead.");
+			msg_colored(Ind, "msg.fx.spell.arms_turn_into_lead", "Your feel your arms turn into lead.");
 			notice = TRUE;
 			p_ptr->focus_time = 0;
 		}
@@ -445,7 +447,7 @@ bool do_xtra_stats(int Ind, int s, int p, int v, bool demonic) {
 	bool notice = (FALSE);
 
 	if (p_ptr->suscep_evil && demonic) {
-		msg_print(Ind, "\375\377yDemonic Strength has no effect while using a good-aligned form!");
+		msg_colored(Ind, "msg.fx.spell.demonic_strength_no_effect_while", "\375\377yDemonic Strength has no effect while using a good-aligned form!");
 		return(FALSE);
 	}
 
@@ -456,7 +458,7 @@ bool do_xtra_stats(int Ind, int s, int p, int v, bool demonic) {
 	if (v) {
 		if (!p_ptr->xtrastat_tim || p_ptr->xtrastat_pow < p) {
 			msg_format_near(Ind, "%s seems to be more powerful!", p_ptr->name);
-			msg_print(Ind, "You feel... powerful!");
+			msg_colored(Ind, "msg.fx.spell.powerful", "You feel... powerful!");
 
 			p_ptr->xtrastat_pow = p;
 			p_ptr->xtrastat_which = s;
@@ -468,7 +470,7 @@ bool do_xtra_stats(int Ind, int s, int p, int v, bool demonic) {
 	else {
 		if (p_ptr->xtrastat_tim) {
 			msg_format_near(Ind, "%s returns to %s normal self.", p_ptr->name, (p_ptr->male ? "his" : "her"));
-			msg_print(Ind, "You somehow feel weak.");
+			msg_colored(Ind, "msg.fx.spell.somehow_weak", "You somehow feel weak.");
 
 			p_ptr->xtrastat_pow = 0;
 			p_ptr->xtrastat_which = 0;
@@ -536,19 +538,19 @@ bool do_banish_animals(int Ind, int chance) {
 		}
 	}
 	if (j < 5) {
-		msg_print(Ind, "\377gA few here long for their gardens.");
+		msg_colored(Ind, "msg.fx.spell.few_here_long_gardens", "\377gA few here long for their gardens.");
 		msg_format_near(Ind, "\377g%s tries hard but alas can only convert a few animals.", p_ptr->name);
 	} else if (j < 10) {
-		msg_print(Ind, "\377gA handful here longs for their gardens.");
+		msg_colored(Ind, "msg.fx.spell.handful_here_longs_gardens", "\377gA handful here longs for their gardens.");
 		msg_format_near(Ind, "\377g%s tries hard but alas can only convert a handful of animals.", p_ptr->name);
 	} else if (j < 20) {
-		msg_print(Ind, "\377gA pack here abandoned evil to retire in their gardens.");
+		msg_colored(Ind, "msg.fx.spell.pack_here_abandoned_evil_retire", "\377gA pack here abandoned evil to retire in their gardens.");
 		msg_format_near(Ind, "\377g%s tries hard and you notice animals going away.", p_ptr->name);
 	} else if (j < 50) {
-		msg_print(Ind, "\377gIt's a near-miracle!");
+		msg_colored(Ind, "msg.fx.spell.near_miracle", "\377gIt's a near-miracle!");
 		msg_format_near(Ind, "\377g%s banishes animals with conviction.", p_ptr->name);
 	} else {
-		msg_print(Ind, "\377gThe Day of Returning is here!.");
+		msg_colored(Ind, "msg.fx.spell.day_returning_here", "\377gThe Day of Returning is here!.");
 		/* lol */
 		switch (p_ptr->name[strlen(p_ptr->name) - 1]) {
 		case 's': case 'x': case 'z':
@@ -677,7 +679,7 @@ bool do_shadow_gate(int Ind, int range) {
 		midx = idx;
 	}
 	if (tx == -1) {
-		msg_print(Ind, "There is no adversary close enough to you.");
+		msg_localized(Ind, "attack.distance", "There is no adversary close enough to you.");
 		/* Refund some energy */
 		p_ptr->energy += level_speed(&p_ptr->wpos) / 2;
 		return(FALSE);
@@ -715,7 +717,7 @@ s16b hp_player(int Ind, int num, bool quiet, bool autoeffect) {
 #ifdef AUTO_RET_NEW /* for drain life etc */
 	/* Don't allow phase/teleport for auto-retaliation methods */
 	if (p_ptr->auto_retaliaty && !autoeffect) { /* note: healing by drain-life-autoret is possible with this */
-		msg_print(Ind, "\377yYou cannot use means of healing for auto-retaliation.");
+		msg_colored(Ind, "heal.auto", "\377yYou cannot use means of healing for auto-retaliation.");
 		return(FALSE);
 	}
 #endif
@@ -775,15 +777,15 @@ s16b hp_player(int Ind, int num, bool quiet, bool autoeffect) {
 #if 0
 		num = num / 5;
 		if (num < 3) {
-			if (num == 0) msg_print(Ind, "You feel a little better.");
-			else msg_print(Ind, "You feel better.");
+			if (num == 0) msg_colored(Ind, "msg.fx.spell.little_better", "You feel a little better.");
+			else msg_colored(Ind, "msg.fx.spell.better", "You feel better.");
 		} else {
-			if (num < 7) msg_print(Ind, "You feel much better.");
-			else msg_print(Ind, "You feel very good.");
+			if (num < 7) msg_colored(Ind, "msg.fx.spell.much_better", "You feel much better.");
+			else msg_colored(Ind, "msg.fx.spell.very_good", "You feel very good.");
 		}
 #else
 		/* Give actual healing numbers */
-		msg_format(Ind, "\377gYou are healed for %d hit points.", num);
+		msg_colored_int(Ind, "hp.heal", num, "\377gYou are healed for {n} hit points.");
 #endif
 	}
 
@@ -793,7 +795,7 @@ s16b hp_player(int Ind, int num, bool quiet, bool autoeffect) {
 
 void flash_bomb(int Ind) {
 	player_type *p_ptr = Players[Ind];
-	msg_print(Ind, "You throw down a blinding flash bomb!");
+	msg_colored(Ind, "msg.fx.spell.throw_down_blinding_flash_bomb", "You throw down a blinding flash bomb!");
 	msg_format_near(Ind, "%s throws a blinding flash bomb!", p_ptr->name);
 
 #ifdef USE_SOUND_2010
@@ -817,7 +819,7 @@ void warding_glyph(int Ind) {
 	if (!allow_terraforming(&p_ptr->wpos, FEAT_GLYPH) && !is_admin(p_ptr)) return;
 	if ((f_info[zcave[p_ptr->py][p_ptr->px].feat].flags2 & FF2_NO_TFORM) || (zcave[p_ptr->py][p_ptr->px].info & CAVE_NO_TFORM) ||
 	    !cave_set_feat_live(&p_ptr->wpos, p_ptr->py, p_ptr->px, FEAT_GLYPH))
-		msg_print(Ind, "\377yThe glyph fails to get placed here!");
+		msg_colored(Ind, "glyph.fail", "\377yThe glyph fails to get placed here!");
 }
 
 
@@ -1189,14 +1191,14 @@ void wizard_lock(int Ind, int dir) {
 	c_ptr = &zcave[dy][dx];
 	if (c_ptr->feat >= FEAT_DOOR_HEAD && c_ptr->feat < (FEAT_DOOR_HEAD + 7)) {
 		if (c_ptr->feat == FEAT_DOOR_HEAD) {
-			msg_print(Ind, "The door locks!");
+			msg_colored(Ind, "msg.fx.spell.door_locks", "The door locks!");
 			c_ptr->info2 |= CAVE2_MAGELOCK;
-		} else msg_print(Ind, "The door appears stronger!");
+		} else msg_colored(Ind, "msg.fx.spell.door_appears_stronger", "The door appears stronger!");
 		c_ptr->feat++;
 	} else if (c_ptr->feat != (FEAT_DOOR_HEAD + 7))
-		msg_print(Ind, "You see no lockable door there");
+		msg_colored(Ind, "msg.fx.spell.see_no_lockable_door_there", "You see no lockable door there");
 	else
-		msg_print(Ind, "The door is locked fast already!");
+		msg_colored(Ind, "msg.fx.spell.door_locked_fast_already", "The door is locked fast already!");
 }
 
 /*
@@ -1224,7 +1226,7 @@ int remove_curse_aux(int Ind, int all, int pInd) {
 	u32b f1, f2, f3, f4, f5, f6, esp;
 
 #ifdef NEW_REMOVE_CURSE
-	if (pInd) msg_format(Ind, "%s recites some holy words..", Players[pInd]->name);
+	if (pInd) msg_composed(Ind, "msg.fx.spell.recites_some_holy_words", (struct locale_args){.name = Players[pInd]->name}, format("%s recites some holy words..", Players[pInd]->name));
 #endif
 
 	for (j = 0; j < INVEN_TOTAL; j++) {
@@ -1373,7 +1375,7 @@ bool restore_level(int Ind) {
 	/* Restore experience */
 	if (p_ptr->exp < p_ptr->max_exp) {
 		/* Message */
-		msg_print(Ind, "You feel your life energies returning.");
+		msg_localized(Ind, "restore.life", "You feel your life energies returning.");
 
 		/* Restore the experience */
 		p_ptr->exp = p_ptr->max_exp;
@@ -2518,7 +2520,7 @@ bool detect_invisible(int Ind) {
 	/* Describe result, and clean up */
 	if (flag) {
 		/* Describe, and wait for acknowledgement */
-		msg_print(Ind, "You sense the presence of invisible creatures!");
+		msg_localized(Ind, "sense.invisible", "You sense the presence of invisible creatures!");
 		msg_print(Ind, NULL);
 
 #if 0 /* this is #if 0'd to produce old behaviour w/o the pause - mikaelh */
@@ -2531,7 +2533,7 @@ bool detect_invisible(int Ind) {
 #endif
 	} else {
 #ifdef DETECT_ABSENCE
-		msg_print(Ind, "You sense the absence of invisible creatures.");
+		msg_localized(Ind, "sense.invisible.none", "You sense the absence of invisible creatures.");
 		msg_print(Ind, NULL);
 #endif
 	}
@@ -2676,7 +2678,7 @@ bool detect_creatures(int Ind) {
 	/* Describe and clean up */
 	if (flag) {
 		/* Describe, and wait for acknowledgement */
-		msg_print(Ind, "You sense the presence of creatures!");
+		msg_localized(Ind, "sense.creatures", "You sense the presence of creatures!");
 		msg_print(Ind, NULL);
 
 #if 0 /* this is #if 0'd to produce old behaviour w/o the pause - mikaelh */
@@ -2689,7 +2691,7 @@ bool detect_creatures(int Ind) {
 #endif
 	} else {
 #ifdef DETECT_ABSENCE
-		msg_print(Ind, "You sense the absence of creatures.");
+		msg_localized(Ind, "sense.creatures.none", "You sense the absence of creatures.");
 		msg_print(Ind, NULL);
 #endif
 	}
@@ -2829,7 +2831,7 @@ bool detect_noise(int Ind) {
 	/* Describe and clean up */
 	if (flag) {
 		/* Describe, and wait for acknowledgement */
-		msg_print(Ind, "You perceive some revealing sounds!");
+		msg_colored(Ind, "msg.fx.spell.perceive_some_revealing_sounds", "You perceive some revealing sounds!");
 		msg_print(Ind, NULL);
 
 #if 0 /* this is #if 0'd to produce old behaviour w/o the pause - mikaelh */
@@ -2842,7 +2844,7 @@ bool detect_noise(int Ind) {
 #endif
 	} else {
 //#ifdef DETECT_ABSENCE
-		msg_print(Ind, "You cannot hear anything revealing.");
+		msg_colored(Ind, "msg.fx.spell.cannot_hear_anything_revealing", "You cannot hear anything revealing.");
 		msg_print(Ind, NULL);
 //#endif
 	}
@@ -2977,7 +2979,7 @@ bool detect_living(int Ind) {
 	/* Describe and clean up */
 	if (flag) {
 		/* Describe, and wait for acknowledgement */
-		msg_print(Ind, "You sense life force nearby!");
+		msg_localized(Ind, "sense.life", "You sense life force nearby!");
 		msg_print(Ind, NULL);
 
 #if 0 /* this is #if 0'd to produce old behaviour w/o the pause - mikaelh */
@@ -2990,7 +2992,7 @@ bool detect_living(int Ind) {
 #endif
 	} else {
 //#ifdef DETECT_ABSENCE
-		msg_print(Ind, "You cannot sense any life force nearby.");
+		msg_localized(Ind, "sense.life.none", "You cannot sense any life force nearby.");
 		msg_print(Ind, NULL);
 //#endif
 	}
@@ -3139,7 +3141,7 @@ void detect_bounty(int Ind) {
 			    && p_ptr->obj_vis[c_ptr->o_idx] && o_ptr->pval
 			    && !object_known_p(Ind, o_ptr) && magik(chance)) {
 				/* Message =-p */
-				msg_print(Ind, "You have discovered a trap on the chest!");
+				msg_event(Ind, "find.chest.trap", "You have discovered a trap on the chest!");
 				/* Know the trap */
 				object_known(o_ptr);
 				/* Notice it -- reenabled this disturb() call as it was annoying as a rogue when you explicitely try to handle chests */
@@ -3526,10 +3528,10 @@ bool detect_trap(int Ind, int rad) {
 	}
 
 	if (detect) {
-		msg_print(Ind, "You have detected new traps.");
+		msg_localized(Ind, "sense.traps", "You have detected new traps.");
 	} else {
 #ifdef DETECT_ABSENCE
-		msg_print(Ind, "You have detected no new traps.");
+		msg_localized(Ind, "sense.traps.none", "You have detected no new traps.");
 #endif
 	}
 
@@ -3654,10 +3656,10 @@ void stair_creation(int Ind) {
 	c_ptr = &zcave[p_ptr->py][p_ptr->px];
 
 	if ((f_info[c_ptr->feat].flags2 & FF2_NO_TFORM) || (c_ptr->info & CAVE_NO_TFORM)) {
-		msg_print(Ind, "The floor resists the spell.");
+		msg_localized(Ind, "spell.floor", "The floor resists the spell.");
 		return;
 	} else if (!cave_valid_bold(zcave, p_ptr->py, p_ptr->px)) {
-		msg_print(Ind, "The object resists the spell.");
+		msg_localized(Ind, "spell.object", "The object resists the spell.");
 		return;
 	}
 
@@ -3814,7 +3816,7 @@ bool enchant(int Ind, object_type *o_ptr, int n, int eflag) {
 				    (!(f3 & TR3_PERMA_CURSE)) &&
 				    //(o_ptr->to_h >= 0) && (rand_int(100) < 25))
 				    (rand_int(100) < 10 + 10 * o_ptr->to_h)) {
-					msg_print(Ind, "The curse is broken!");
+					msg_localized(Ind, "spell.curse", "The curse is broken!");
 
 #ifdef VAMPIRES_INV_CURSED
 					if (eflag & ENCH_EQUIP) {
@@ -3858,7 +3860,7 @@ bool enchant(int Ind, object_type *o_ptr, int n, int eflag) {
 				    (!(f3 & TR3_PERMA_CURSE)) &&
 				    //(o_ptr->to_d >= 0) && (rand_int(100) < 25))
 				    (rand_int(100) < 10 + 10 * o_ptr->to_d)) {
-					msg_print(Ind, "The curse is broken!");
+					msg_localized(Ind, "spell.curse", "The curse is broken!");
 
 #ifdef VAMPIRES_INV_CURSED
 					if (eflag & ENCH_EQUIP) {
@@ -3902,7 +3904,7 @@ bool enchant(int Ind, object_type *o_ptr, int n, int eflag) {
 				    (!(f3 & TR3_PERMA_CURSE)) &&
 				    //(o_ptr->to_a >= 0) && (rand_int(100) < 25)) {
 				    (rand_int(100) < 10 + 10 * o_ptr->to_a)) {
-					msg_print(Ind, "The curse is broken!");
+					msg_localized(Ind, "spell.curse", "The curse is broken!");
 
 #ifdef VAMPIRES_INV_CURSED
 					if (eflag & ENCH_EQUIP) {
@@ -3982,17 +3984,17 @@ bool create_artifact_aux(int Ind, int item) {
 	if (((o_ptr->tval == TV_SOFT_ARMOR && o_ptr->sval == SV_SHIRT) ||
 	    (o_ptr->tval == TV_SPECIAL)) /* <- must be checked here, not in randart_make() due to seals, see randart_make(). */
 	     && !is_admin(p_ptr)) {
-		msg_print(Ind, "\376\377yThe item appears unchanged!");
+		msg_colored(Ind, "msg.fx.spell.item_appears_unchanged", "\376\377yThe item appears unchanged!");
 		s_printf("ART_CREATION failed: %s (1): %s\n", p_ptr->name, o_name);
 		return(FALSE);
 	}
 	if (o_ptr->name1) {
-		msg_print(Ind, "\376\377yThe creation fails due to the powerful magic of the target object!");
+		msg_colored(Ind, "msg.fx.spell.creation_fails_due_powerful_magic", "\376\377yThe creation fails due to the powerful magic of the target object!");
 		s_printf("ART_CREATION failed: %s (2): %s\n", p_ptr->name, o_name);
 		return(FALSE);
 	}
 	if (o_ptr->name2 || o_ptr->name2b) {
-		msg_print(Ind, "\376\377yThe creation fails due to the strong magic of the target object!");
+		msg_colored(Ind, "msg.fx.spell.creation_fails_due_strong_magic", "\376\377yThe creation fails due to the strong magic of the target object!");
 		s_printf("ART_CREATION failed: %s (3): %s\n", p_ptr->name, o_name);
 		return(FALSE);
 		//o_ptr->name2 = 0;
@@ -4003,7 +4005,7 @@ bool create_artifact_aux(int Ind, int item) {
 		/*msg_print(Ind, "The creation fails because the magic is split to multiple targets!");
 		return(FALSE);*/
 		o_ptr->number = 1;
-		msg_print(Ind, "The stack of objects magically dissolves, leaving only a single item!");
+		msg_colored(Ind, "msg.fx.spell.stack_objects_magically_dissolves_leavin", "The stack of objects magically dissolves, leaving only a single item!");
 	}
 
 	/* Describe */
@@ -4029,7 +4031,7 @@ bool create_artifact_aux(int Ind, int item) {
 			o_ptr->name1 = 0;
 			o_ptr->name3 = 0L;
 
-			msg_print(Ind, "The item appears unchanged!");
+			msg_colored(Ind, "msg.fx.spell.item_appears_unchanged", "The item appears unchanged!");
 			s_printf("ART_CREATION failed: %s (4): %s\n", p_ptr->name, o_name);
 			return(FALSE);
 		}
@@ -4105,7 +4107,7 @@ bool curse_spell_aux(int Ind, int item) {
 	object_desc(Ind, o_name, o_ptr, FALSE, 0);
 
 	if (artifact_p(o_ptr) && (randint(10) < 8)) {
-		msg_print(Ind, "The artifact resists your attempts.");
+		msg_colored(Ind, "msg.fx.spell.artifact_resists_attempts", "The artifact resists your attempts.");
 		return(FALSE);
 	}
 
@@ -4118,7 +4120,7 @@ bool curse_spell_aux(int Ind, int item) {
 		switch (o_ptr->tval) {
 			case TV_RING:
 			default:
-				msg_print(Ind, "You cannot curse that item!");
+				msg_colored(Ind, "msg.fx.spell.cannot_curse_item", "You cannot curse that item!");
 				return(FALSE);
 		}
 	}
@@ -4198,7 +4200,7 @@ bool enchant_spell_aux(int Ind, int item, int num_hit, int num_dam, int num_ac, 
 	if (num_ac) item_tester_hook = item_tester_hook_armour;
 
 	if (!item_tester_hook(o_ptr) || !is_enchantable_kind(o_ptr)) {
-		msg_print(Ind, "Sorry, you cannot enchant that item.");
+		msg_colored(Ind, "msg.fx.spell.sorry_cannot_enchant_item", "Sorry, you cannot enchant that item.");
 #ifndef NEW_SHIELDS_NO_AC
 		get_item(Ind, num_ac ? ITH_ENCH_AC : ITH_ENCH_WEAP);
 #else
@@ -4225,7 +4227,7 @@ bool enchant_spell_aux(int Ind, int item, int num_hit, int num_dam, int num_ac, 
 	//if (artifact_p(o_ptr)) msg_format(Ind, "Your %s %s unaffected.",o_name,((o_ptr->number != 1) ? "are" : "is"));
 
 	/* Failure */
-	if (!okay) msg_print(Ind, "The enchantment failed.");
+	if (!okay) msg_localized(Ind, "spell.enchant", "The enchantment failed.");
 	else { /* Success */
 		o_ptr->got_enchanted++;
 		Send_item_newest_2nd(Ind, item);
@@ -4305,6 +4307,53 @@ bool ident_spell(int Ind) {
 	return(TRUE);
 }
 
+/* Both identification spells must keep the original English slot label
+ * (including heavy wielding) and the literal inscription. */
+static void identified_item(int Ind, int item, const object_type *obj, const char *visible) {
+	static const struct { const char *action, *key; } uses[] = {
+		{"In your pack", "msg.fx.identify.pack"},
+		{"attacking enemies with", "msg.fx.identify.wield"},
+		{"shooting missiles with", "msg.fx.identify.shoot"},
+		{"wearing on your left hand", "msg.fx.identify.left"},
+		{"wearing on your right hand", "msg.fx.identify.right"},
+		{"wearing around your neck", "msg.fx.identify.neck"},
+		{"using to light the way", "msg.fx.identify.light"},
+		{"wearing on your body", "msg.fx.identify.body"},
+		{"wearing on your back", "msg.fx.identify.back"},
+		{"wielding in off-hand", "msg.fx.identify.offhand"},
+		{"wearing on your head", "msg.fx.identify.head"},
+		{"wearing on your hands", "msg.fx.identify.hands"},
+		{"wearing on your feet", "msg.fx.identify.feet"},
+		{"carrying in your pack", "msg.fx.identify.carry"},
+		{"just lifting", "msg.fx.identify.lift"},
+		{"just holding", "msg.fx.identify.hold"},
+	};
+	char display[ITEM_DISPLAY_BYTES], label[8];
+	const char *use = "In your pack", *ru = NULL;
+
+	if (item < 0) {
+		msg_item(Ind, "msg.fx.spell.ground", obj, visible, 0, format("On the ground: %s.", visible));
+		return;
+	}
+#ifdef ENABLE_SUBINVEN
+	if (item >= SUBINVEN_INVEN_MUL)
+		snprintf(label, sizeof(label), "(%c)(%c)", index_to_label(item / SUBINVEN_INVEN_MUL - 1), index_to_label(item));
+	else
+#endif
+	{
+		if (item >= INVEN_WIELD) use = describe_use(Ind, item);
+		snprintf(label, sizeof(label), "(%c)", index_to_label(item));
+	}
+	for (size_t i = 0; i < sizeof(uses) / sizeof(*uses); i++) {
+		if (strcmp(use, uses[i].action)) continue;
+		ru = locale_server_text(LANG_RU, uses[i].key, NULL);
+		break;
+	}
+	display_item_ru(display, obj, visible);
+	msg_composed(Ind, "msg.fx.identify.item", (struct locale_args){.actor = ru, .name = display, .extra = label},
+	    format("%^s: %s %s.", use, visible, label));
+}
+
 /*
  * Identify an object in the inventory (or on the floor)
  * This routine does *not* automatically combine objects.
@@ -4334,17 +4383,7 @@ bool ident_spell_aux(int Ind, int item) {
 	/* Description */
 	object_desc(Ind, o_name, o_ptr, TRUE, 3);
 
-	/* Describe */
-#ifdef ENABLE_SUBINVEN
-	if (item >= SUBINVEN_INVEN_MUL)
-		msg_format(Ind, "In your pack: %s (%c)(%c).", o_name, index_to_label(item / SUBINVEN_INVEN_MUL - 1), index_to_label(item));
-#endif
-	else if (item >= INVEN_WIELD)
-		msg_format(Ind, "%^s: %s (%c).", describe_use(Ind, item), o_name, index_to_label(item));
-	else if (item >= 0)
-		msg_format(Ind, "In your pack: %s (%c).", o_name, index_to_label(item));
-	else
-		msg_format(Ind, "On the ground: %s.", o_name);
+	identified_item(Ind, item, o_ptr, o_name);
 
 	/* Recalculate boni */
 	p_ptr->update |= (PU_BONUS);
@@ -4387,7 +4426,7 @@ bool ident_spell_aux(int Ind, int item) {
 	    (o_ptr->tval == TV_RING || o_ptr->tval == TV_AMULET)// || o_ptr->tval == TV_WAND || o_ptr->tval == TV_STAFF || o_ptr->tval == TV_ROD)
 	    //&& *(k_text + k_info[o_ptr->k_idx].text) /* not this, it disables all 'basic' items such as sustain rings or example */
 	    ) {
-		msg_print(Ind, "\374\377yHINT: You can press '\377oShift+i\377y' to try and inspect an unknown item!");
+		msg_colored(Ind, "msg.fx.spell.hint_press_shift_i_try", "\374\377yHINT: You can press '\377oShift+i\377y' to try and inspect an unknown item!");
 		s_printf("warning_inspect: (id) %s\n", p_ptr->name);
 		p_ptr->warning_inspect = 1;
 	}
@@ -4480,17 +4519,7 @@ bool identify_fully_item(int Ind, int item) {
 	/* Description */
 	object_desc(Ind, o_name, o_ptr, TRUE, 3);
 
-	/* Describe */
-#ifdef ENABLE_SUBINVEN
-	if (item >= SUBINVEN_INVEN_MUL)
-		msg_format(Ind, "In your pack: %s (%c)(%c).", o_name, index_to_label(item / SUBINVEN_INVEN_MUL - 1), index_to_label(item));
-#endif
-	else if (item >= INVEN_WIELD)
-		msg_format(Ind, "%^s: %s (%c).", describe_use(Ind, item), o_name, index_to_label(item));
-	else if (item >= 0)
-		msg_format(Ind, "In your pack: %s (%c).", o_name, index_to_label(item));
-	else
-		msg_format(Ind, "On the ground: %s.", o_name);
+	identified_item(Ind, item, o_ptr, o_name);
 
 	/* Describe it fully */
 	(void)identify_fully_aux(Ind, o_ptr, FALSE, item, 0);
@@ -4602,7 +4631,7 @@ static bool recharge_antiriad(int Ind, int item, int num) {
 	if (!get_inven_item(Ind, item, &o_ptr)) return(FALSE);
 
 	if (o_ptr->name1 != ART_ANTIRIAD && o_ptr->name1 != ART_ANTIRIAD_DEPLETED) {
-		msg_print(Ind, "You cannot recharge that item.");
+		msg_localized(Ind, "spell.recharge", "You cannot recharge that item.");
 		get_item(Ind, ITH_NONE);
 		return(FALSE);
 	}
@@ -4610,7 +4639,7 @@ static bool recharge_antiriad(int Ind, int item, int num) {
 	if (p_ptr->using_up_item < 0) return(FALSE); //paranoia
 	if (p_ptr->inventory[p_ptr->using_up_item].tval != TV_JUNK || p_ptr->inventory[p_ptr->using_up_item].sval != SV_ENERGY_CELL) return(FALSE); //paranoia?
 
-	msg_print(Ind, "The Sacred Armour of Antiriad is reenergized!");
+	msg_colored(Ind, "msg.fx.spell.sacred_armour_antiriad_reenergized", "The Sacred Armour of Antiriad is reenergized!");
 	inven_item_increase(Ind, p_ptr->using_up_item, -1);
 	inven_item_describe(Ind, p_ptr->using_up_item);
 	inven_item_optimize(Ind, p_ptr->using_up_item);
@@ -4708,7 +4737,7 @@ bool recharge(int Ind, int num, int item) {
 				return(TRUE);
 			}
 			/* Failure? Don't ask for item but abort reading the scroll basically. */
-			msg_print(Ind, "\377ySpecified item was not found.");
+			msg_colored(Ind, "item.notfound", "\377ySpecified item was not found.");
 			return(FALSE);
 		}
 	}
@@ -4776,7 +4805,7 @@ bool recharge_aux(int Ind, int item, int pow) {
 	item_tester_hook = item_tester_hook_recharge;
 
 	if (!item_tester_hook(o_ptr)) {
-		msg_print(Ind, "You cannot recharge that item.");
+		msg_localized(Ind, "spell.recharge", "You cannot recharge that item.");
 #ifdef MSTAFF_MDEV_COMBO
 		/* Allow outdated clients to still recharge the mage staff - so we need to lift the restriction completely */
 		if (is_older_than(&p_ptr->version, 4, 9, 2, 1, 0, 1)) get_item(Ind, ITH_NONE);
@@ -4807,10 +4836,10 @@ bool recharge_aux(int Ind, int item, int pow) {
 		if (pow <= 60) { /* not possible with scrolls of recharging */
 #ifdef MSTAFF_MDEV_COMBO
 			if (o_ptr->tval == TV_MSTAFF && o_ptr->xtra3)
-				msg_print(Ind, "The flow of mana seems not powerful enough to recharge the staff.");
+				msg_colored(Ind, "msg.fx.spell.flow_mana_seems_not_powerful", "The flow of mana seems not powerful enough to recharge the staff.");
 			else
 #endif
-			msg_print(Ind, "The flow of mana seems not powerful enough to recharge a rod.");
+			msg_colored(Ind, "msg.fx.spell.flow_mana_seems_not_powerful_2", "The flow of mana seems not powerful enough to recharge a rod.");
 			return(TRUE);
 		}
 
@@ -4824,7 +4853,7 @@ bool recharge_aux(int Ind, int item, int pow) {
 		if (rand_int(i) == 0) {
 			/* Hack -- backfire */
 			//msg_print(Ind, "The recharge backfires, draining the rod further!");
-			msg_print(Ind, "There is a static discharge.");
+			msg_colored(Ind, "msg.fx.spell.there_static_discharge", "There is a static discharge.");
 
 			/* Hack -- decharge the rod */
 			if (o_ptr->pval < 550) discharge_rod(o_ptr, 550 + rand_int(101));
@@ -4857,7 +4886,7 @@ bool recharge_aux(int Ind, int item, int pow) {
 		if (rand_int(i) == 0) {
 			/* a chance to just discharge it instead of destroying it */
 			if (rand_int(in_irondeepdive(&p_ptr->wpos) ? 6 : 2)) {
-				msg_print(Ind, "There is a static discharge.");
+				msg_colored(Ind, "msg.fx.spell.there_static_discharge", "There is a static discharge.");
 				o_ptr->pval = 0;
 				o_ptr->ident |= ID_EMPTY;
 				note_toggle_empty(o_ptr, TRUE);
@@ -4865,7 +4894,7 @@ bool recharge_aux(int Ind, int item, int pow) {
 				int amt = 3 + rand_int(o_ptr->number - 2); /* destroy at least 3 items */
 
 				/* Dangerous Hack -- Destroy the item */
-				msg_print(Ind, "There is a bright flash of light.");
+				msg_colored(Ind, "msg.fx.spell.there_bright_flash_light", "There is a bright flash of light.");
 #ifdef MSTAFF_MDEV_COMBO
 				if (o_ptr->tval == TV_MSTAFF)
 					/* Keep the mage staff, just clear out the absorbed device power */
@@ -4902,7 +4931,7 @@ bool recharge_aux(int Ind, int item, int pow) {
 		    || (o_ptr->tval == TV_MSTAFF && o_ptr->xtra2 - 1 == SV_WAND_POLYMORPH)
 #endif
 		    )) {
-			msg_print(Ind, "There is a static discharge.");
+			msg_colored(Ind, "msg.fx.spell.there_static_discharge", "There is a static discharge.");
 			o_ptr->pval = 0;
 			o_ptr->ident |= ID_EMPTY;
 			note_toggle_empty(o_ptr, TRUE);
@@ -5412,10 +5441,10 @@ void aggravate_monsters(int Ind, int who) {
 	/* Messages */
 	/* the_sandman: added _near so other players can hear too */
 	if (speed) {
-		msg_print(Ind, "You feel a sudden stirring nearby!");
+		msg_colored(Ind, "msg.fx.spell.sudden_stirring_nearby", "You feel a sudden stirring nearby!");
 		msg_print_near(Ind, "You feel a sudden stirring nearby!");
 	} else if (sleep) {
-		msg_print(Ind, "You hear a sudden stirring in the distance!");
+		msg_colored(Ind, "msg.fx.spell.hear_sudden_stirring_distance", "You hear a sudden stirring in the distance!");
 		msg_print_near(Ind, "You hear a sudden stirring in the distance!");
 	}
 }
@@ -5460,7 +5489,7 @@ void wakeup_monsters(int Ind, int who) {
 	/* Messages */
 	/* the_sandman: added _near so other players can hear too */
 	if (sleep) {
-		msg_print(Ind, "You hear a sudden stirring in the distance!");
+		msg_colored(Ind, "msg.fx.spell.hear_sudden_stirring_distance", "You hear a sudden stirring in the distance!");
 		msg_print_near(Ind, "You hear a sudden stirring in the distance!");
 	}
 }
@@ -5507,7 +5536,7 @@ void wakeup_monsters_somewhat(int Ind, int who) {
 	/* Messages */
 	/* the_sandman: added _near so other players can hear too */
 	if (sleep) {
-		msg_print(Ind, "You hear a sudden stirring in the distance!");
+		msg_colored(Ind, "msg.fx.spell.hear_sudden_stirring_distance", "You hear a sudden stirring in the distance!");
 		msg_print_near(Ind, "You hear a sudden stirring in the distance!");
 	}
 #endif
@@ -5522,10 +5551,10 @@ static void throw_dirt_aux(int Ind, int m_idx) {
 	/* Our target is another (hostile) player? */
 	if (m_idx < 0) {
 		q_ptr = Players[-m_idx];
-		if (q_ptr->resist_blind) msg_format(-m_idx, "%s throws dirt at your eyes but you are unaffected!", p_ptr->name);
-		else if (rand_int(125 + p_ptr->lev) < q_ptr->skill_sav) msg_format(-m_idx, "%s throws dirt at your eyes but you resist the effects!", p_ptr->name);
+		if (q_ptr->resist_blind) msg_composed(-m_idx, "msg.fx.spell.throws_dirt_at_eyes_but", (struct locale_args){.name = p_ptr->name}, format("%s throws dirt at your eyes but you are unaffected!", p_ptr->name));
+		else if (rand_int(125 + p_ptr->lev) < q_ptr->skill_sav) msg_composed(-m_idx, "msg.fx.spell.throws_dirt_at_eyes_but_2", (struct locale_args){.name = p_ptr->name}, format("%s throws dirt at your eyes but you resist the effects!", p_ptr->name));
 		else if (!q_ptr->blind) {
-			msg_format(-m_idx, "%s throws dirt at your eyes!", p_ptr->name);
+			msg_composed(-m_idx, "msg.fx.spell.throws_dirt_at_eyes", (struct locale_args){.name = p_ptr->name}, format("%s throws dirt at your eyes!", p_ptr->name));
 			(void)set_blind(-m_idx, 4);
 		}
 		return;
@@ -5543,16 +5572,19 @@ static void throw_dirt_aux(int Ind, int m_idx) {
 
 	/* Monster is unaffected? */
 	if (!blindable_monster(r_ptr)) {
-		msg_format(Ind, "You throw dirt, but %s is unaffected.", m_name);
+		msg_composed(Ind, "msg.fx.spell.throw_dirt_but_unaffected", (struct locale_args){.name = locale_noun_form(monster_display_forms(m_ptr, m_name), 0)},
+		    format("You throw dirt, but %s is unaffected.", m_name));
 		msg_format_near(Ind, "%s throws dirt, but %s is unaffected.", p_ptr->name, m_name);
 		return;
 	} else if (!blindable_monster_chance(r_ptr)) {
-		msg_format(Ind, "You throw dirt, but %s resists the effect.", m_name);
+		msg_composed(Ind, "msg.fx.spell.throw_dirt_but_resists_effect", (struct locale_args){.name = locale_noun_form(monster_display_forms(m_ptr, m_name), 0)},
+		    format("You throw dirt, but %s resists the effect.", m_name));
 		msg_format_near(Ind, "%s throws dirt, but %s resists the effect.", p_ptr->name, m_name);
 		return;
 	}
 
-	msg_format(Ind, "You throw dirt at the face of %s.", m_name);
+	msg_composed(Ind, "msg.fx.spell.throw_dirt_at_face", (struct locale_args){.name = locale_noun_form(monster_display_forms(m_ptr, m_name), 0)},
+	    format("You throw dirt at the face of %s.", m_name));
 	msg_format_near(Ind, "%s throws dirt at the face of %s.", p_ptr->name, m_name);
 
 	/* Not too confused yet? */
@@ -5582,7 +5614,7 @@ void throw_dirt(int Ind) {
 #endif
 
 	if (CANNOT_OPERATE_SPECTRAL) {
-		msg_print(Ind, "You cannot throw sand without a material body!");
+		msg_colored(Ind, "msg.fx.spell.cannot_throw_sand_without_material", "You cannot throw sand without a material body!");
 		if (!is_admin(p_ptr)) return;
 	}
 
@@ -5655,7 +5687,7 @@ void distract_monsters(int Ind) {
 
 	if (!(zcave = getcave(&p_ptr->wpos))) return;
 
-	msg_print(Ind, "You make yourself look less threatening than your team mates.");
+	msg_colored(Ind, "msg.fx.spell.make_yourself_look_less_threatening", "You make yourself look less threatening than your team mates.");
 	msg_format_near(Ind, "%s pretends you're more threatening than him.", p_ptr->name);
 	break_cloaking(Ind, 0);
 	break_shadow_running(Ind);
@@ -5722,7 +5754,7 @@ void taunt_monsters(int Ind) {
 	int i;
 	bool sleep = FALSE, tauntable;
 
-	msg_print(Ind, "You call out a taunt!");
+	msg_colored(Ind, "msg.fx.spell.call_out_taunt", "You call out a taunt!");
 	msg_format_near(Ind, "%s calls out a taunt!", p_ptr->name);
 	break_cloaking(Ind, 0);
 	stop_precision(Ind);
@@ -5804,7 +5836,7 @@ void taunt_monsters(int Ind) {
 	}
 
 	if (sleep) {
-		msg_print(Ind, "You hear a sudden stirring in the distance!");
+		msg_colored(Ind, "msg.fx.spell.hear_sudden_stirring_distance", "You hear a sudden stirring in the distance!");
 		msg_print_near(Ind, "You hear a sudden stirring in the distance!");
 	}
 }
@@ -5938,12 +5970,12 @@ void wake_minions(int Ind, int who) {
 //	if (speed) msg_print(Ind, "You feel a sudden stirring nearby!");
 //	else if (sleep) msg_print(Ind, "You hear a sudden stirring in the distance!");
 	if ((r_ptr->flags2 & RF2_EMPTY_MIND) || (r_ptr->flags3 & RF3_NONLIVING)) ;
-	else if (r_ptr->flags3 & RF3_DRAGON) msg_format(Ind, "%s roars loudly!", mw_name);
-	else if (r_ptr->flags3 & RF3_UNDEAD) msg_format(Ind, "%s moans loudly!", mw_name);
-	else if (r_ptr->flags3 & RF3_ANIMAL) msg_format(Ind, "%s makes an alerting sound!", mw_name);
+	else if (r_ptr->flags3 & RF3_DRAGON) msg_composed(Ind, "msg.fx.spell.roars_loudly", (struct locale_args){.name = mw_name}, format("%s roars loudly!", mw_name));
+	else if (r_ptr->flags3 & RF3_UNDEAD) msg_composed(Ind, "msg.fx.spell.moans_loudly", (struct locale_args){.name = mw_name}, format("%s moans loudly!", mw_name));
+	else if (r_ptr->flags3 & RF3_ANIMAL) msg_composed(Ind, "msg.fx.spell.makes_alerting_sound", (struct locale_args){.name = mw_name}, format("%s makes an alerting sound!", mw_name));
 	else if ((r_ptr->flags3 & (RF3_ORC | RF3_TROLL | RF3_GIANT | RF3_DEMON | RF3_DRAGONRIDER)) ||
 	    (strchr("AhHJkpPtyn", r_ptr->d_char))) {
-		msg_format(Ind, "%s shouts a command!", mw_name);
+		msg_composed(Ind, "msg.fx.spell.shouts_command", (struct locale_args){.name = mw_name}, format("%s shouts a command!", mw_name));
 		msg_format_near(Ind, "%s shouts a command!", mw_name);
 	}
 }
@@ -6248,7 +6280,7 @@ bool probing(int Ind) {
 			int j;
 
 			/* Start the message */
-			if (!probe) msg_print(Ind, "Probing...");
+			if (!probe) msg_colored(Ind, "msg.fx.spell.probing", "Probing...");
 
 			/* Get "the monster" or "something" */
 			monster_desc(Ind, m_name, i, 0x04);
@@ -6295,7 +6327,7 @@ bool probing(int Ind) {
 	}
 
 	/* Done */
-	if (probe) msg_print(Ind, "That's all.");
+	if (probe) msg_colored(Ind, "msg.fx.spell.all", "That's all.");
 
 	/* Result */
 	return(probe);
@@ -6364,7 +6396,7 @@ void destroy_area(struct worldpos *wpos, int y1, int x1, int r, bool full, u16b 
 				p_ptr = Players[Ind];
 
 				/* Message */
-				msg_print(Ind, "\377oThere is a searing blast of light and a terrible shockwave!");
+				msg_colored(Ind, "shockwave", "\377oThere is a searing blast of light and a terrible shockwave!");
 #ifdef USE_SOUND_2010
 				//sound(Ind, "destruction", NULL, SFX_TYPE_MISC, FALSE);
 #endif
@@ -6488,7 +6520,7 @@ void destroy_area(struct worldpos *wpos, int y1, int x1, int r, bool full, u16b 
 		p_ptr = Players[k];
 		t = distance(y1, x1, p_ptr->py, p_ptr->px);
 		if (!is_admin(p_ptr) && inarea(wpos, &p_ptr->wpos) && t > r) {
-			msg_print(k, "\377oYou are hit by a terrible shockwave!");
+			msg_colored(k, "msg.fx.spell.hit_by_terrible_shockwave", "\377oYou are hit by a terrible shockwave!");
 #if 0 /* will prevent k.o. */
 			(void)set_stun(k, stun - (t - r) / 3);
 #else /* keep k.o.'ing */
@@ -6649,13 +6681,13 @@ void earthquake(struct worldpos *wpos, int cy, int cx, int r) {
 				/* Random message */
 				switch (randint(3)) {
 				case 1:
-					msg_print(Ind, "The cave ceiling collapses!");
+					msg_colored(Ind, "msg.fx.spell.cave_ceiling_collapses", "The cave ceiling collapses!");
 					break;
 				case 2:
-					msg_print(Ind, "The cave floor twists in an unnatural way!");
+					msg_colored(Ind, "msg.fx.spell.cave_floor_twists_unnatural_way", "The cave floor twists in an unnatural way!");
 					break;
 				default:
-					msg_print(Ind, "The cave quakes! You are pummeled with debris!");
+					msg_colored(Ind, "msg.fx.spell.cave_quakes_pummeled_debris", "The cave quakes! You are pummeled with debris!");
 					break;
 				}
 
@@ -6669,7 +6701,7 @@ void earthquake(struct worldpos *wpos, int cy, int cx, int r) {
 					if (damage + p_ptr->total_damage > 300)
 						damage = 300 - p_ptr->total_damage;
 					if (damage)
-						msg_format(Ind, "You are severely crushed for \377o%d\377w damage!", damage);
+						msg_composed(Ind, "msg.fx.spell.severely_crushed_damage", (struct locale_args){.number = damage}, format("You are severely crushed for \377o%d\377w damage!", damage));
 
 					/* Stun only once - mikaelh */
 					if (p_ptr->total_damage == 0) {
@@ -6686,7 +6718,7 @@ void earthquake(struct worldpos *wpos, int cy, int cx, int r) {
 						case 0:
 						case 1:
 							damage = 0;
-							msg_format(Ind, "\377%cYou nimbly dodge the blast and take no damage!", COLOUR_DODGE_GOOD);
+							msg_composed(Ind, "msg.fx.spell.nimbly_dodge_blast_take_no", (struct locale_args){0}, format("\377%cYou nimbly dodge the blast and take no damage!", COLOUR_DODGE_GOOD));
 							break;
 						case 2:
 							damage = damroll(10, 6);
@@ -6696,7 +6728,7 @@ void earthquake(struct worldpos *wpos, int cy, int cx, int r) {
 							if (damage + p_ptr->total_damage > 300)
 								damage = 300 - p_ptr->total_damage;
 							if (damage)
-								msg_format(Ind, "You are bashed by rubble for \377o%d\377w damage!", damage);
+								msg_composed(Ind, "msg.fx.spell.bashed_by_rubble_damage", (struct locale_args){.number = damage}, format("You are bashed by rubble for \377o%d\377w damage!", damage));
 
 							/* Stun only once - mikaelh */
 							if (p_ptr->total_damage == 0) {
@@ -6712,7 +6744,7 @@ void earthquake(struct worldpos *wpos, int cy, int cx, int r) {
 							if (damage + p_ptr->total_damage > 300)
 								damage = 300 - p_ptr->total_damage;
 							if (damage)
-								msg_format(Ind, "You are crushed between the floor and ceiling for \377o%d\377w damage!", damage);
+								msg_composed(Ind, "msg.fx.spell.crushed_between_floor_ceiling_damage", (struct locale_args){.number = damage}, format("You are crushed between the floor and ceiling for \377o%d\377w damage!", damage));
 
 							/* Stun only once - mikaelh */
 							if (p_ptr->total_damage == 0) {
@@ -7185,7 +7217,8 @@ static void cave_temp_room_lite(int Ind) {
 					monster_desc(Ind, m_name, c_ptr->m_idx, 0);
 
 					/* Dump a message */
-					msg_format(Ind, "%^s wakes up.", m_name);
+					msg_composed(Ind, "msg.fx.spell.wakes_up", (struct locale_args){.name = locale_noun_form(monster_display_forms(m_ptr, m_name), 0)},
+					    format("%^s wakes up.", m_name));
 				}
 			}
 		}
@@ -7577,7 +7610,7 @@ bool lite_area(int Ind, int dam, int rad) {
 
 	/* Hack -- Message */
 	if (!p_ptr->blind)
-		msg_print(Ind, "You are surrounded by a white light.");
+		msg_localized(Ind, "spell.light", "You are surrounded by a white light.");
 
 	/* Hook into the "project()" function */
 	(void)project(0 - Ind, rad, &p_ptr->wpos, p_ptr->py, p_ptr->px, dam, GF_LITE_WEAK, flg, "");
@@ -7599,7 +7632,7 @@ bool unlite_area(int Ind, bool player, int dam, int rad) {
 	int flg = PROJECT_NORF | PROJECT_GRID | PROJECT_KILL | PROJECT_NODO | PROJECT_NODF;
 
 	/* Hack -- Message */
-	if (!p_ptr->blind) msg_print(Ind, "Darkness surrounds you.");
+	if (!p_ptr->blind) msg_localized(Ind, "spell.darkness", "Darkness surrounds you.");
 
 	if (player) { /* cast by a player? */
 		/* WRAITHFORM reduces damage/effect! */
@@ -8883,7 +8916,7 @@ bool destroy_traps_touch(int Ind, int rad) {
 		/* Identify */
 		object_known(o_ptr);
 		/* Notify and observe */
-		msg_print(Ind, "Click!");
+		msg_localized(Ind, "trigger.click", "Click!");
 		seen = TRUE;
 	}
 	return(seen +
@@ -8911,7 +8944,7 @@ bool destroy_traps_doors_touch(int Ind, int rad) {
 		/* Identify */
 		object_known(o_ptr);
 		/* Notify and observe */
-		msg_print(Ind, "Click!");
+		msg_localized(Ind, "trigger.click", "Click!");
 		seen = TRUE;
 		p_ptr->window |= PW_INVEN;
 	}
@@ -9032,7 +9065,7 @@ static bool poly_build(int Ind, char *args) {
 	if (!curr) {			/* new builder */
 #ifdef MAX_BUILDERS
 		if (num_build == MAX_BUILDERS) {
-			msg_print(Ind, "The builders are on strike!");
+			msg_colored(Ind, "msg.fx.spell.builders_strike", "The builders are on strike!");
 			return(FALSE);
 		}
 #endif
@@ -9064,7 +9097,7 @@ static bool poly_build(int Ind, char *args) {
 #if 0	/* not necessary? - evileye */
 			zcave[curr->sy][curr->sx].special.sc.ptr = NULL;
 #endif
-			msg_print(Ind, "Your foundations were laid insecurely");
+			msg_colored(Ind, "msg.fx.spell.foundations_were_laid_insecurely", "Your foundations were laid insecurely");
 			KILL(curr->dna, struct dna_type);
 			C_KILL(curr->vert, MAXCOORD, char);
 			p_ptr->master_move_hook = NULL;
@@ -9158,10 +9191,10 @@ static bool poly_build(int Ind, char *args) {
 			houses[num_houses].flags |= HF_SELFBUILT;
 			curr->dna->price = area * area * 400; //initial_house_price(&houses[num_houses])
 			wild_add_uhouse(&houses[num_houses]);
-			msg_print(Ind, "You have completed your house");
+			msg_colored(Ind, "msg.fx.spell.completed_house", "You have completed your house");
 			num_houses++;
 		} else {
-			msg_print(Ind, "Your house was built unsoundly");
+			msg_colored(Ind, "msg.fx.spell.house_was_built_unsoundly", "Your house was built unsoundly");
 			if (curr->vert) C_KILL(curr->vert, MAXCOORD, char);
 			KILL(curr->dna, struct dna_type);
 		}
@@ -9177,7 +9210,7 @@ static bool poly_build(int Ind, char *args) {
 		if (curr->cvert < MAXCOORD && (--curr->moves) > 0) return(TRUE);
 		p_ptr->update |= PU_VIEW;
 	}
-	msg_print(Ind, "Your house building attempt has failed");
+	msg_colored(Ind, "msg.fx.spell.house_building_attempt_failed", "Your house building attempt has failed");
 	cs_erase(&zcave[curr->sy][curr->sx], curr->cs);
 	KILL(curr->dna, struct dna_type);
 	C_KILL(curr->vert, MAXCOORD, char);
@@ -9196,11 +9229,11 @@ void house_creation(int Ind, bool floor, bool jail) {
 
 	/* No building in town */
 	if (wpos->wz) {
-		msg_print(Ind, "\376\377yYou must build on the world surface.");
+		msg_colored(Ind, "msg.fx.spell.must_build_world_surface", "\376\377yYou must build on the world surface.");
 		return;
 	}
 	if (istownarea(wpos, MAX_TOWNAREA)) {
-		msg_print(Ind, "\376\377yYou cannot build within a town area.");
+		msg_colored(Ind, "msg.fx.spell.cannot_build_within_town_area", "\376\377yYou cannot build within a town area.");
 		if (!is_admin(p_ptr)) return;
 	}
 	if (house_alloc - num_houses < 32) {
@@ -9592,7 +9625,7 @@ void golem_creation(int Ind, int max) {
 	}
 
 	if (g_cnt >= max) {
-		msg_print(Ind, "You cannot create more golems.");
+		msg_colored(Ind, "msg.fx.spell.cannot_create_more_golems", "You cannot create more golems.");
 		return;
 	}
 
@@ -9614,7 +9647,7 @@ void golem_creation(int Ind, int max) {
 		}
 
 	if (!okay) {
-		msg_print(Ind, "You don't have sufficient space to create a golem.");
+		msg_colored(Ind, "msg.fx.spell.don_t_sufficient_space_create", "You don't have sufficient space to create a golem.");
 		return;
 	}
 
@@ -9632,7 +9665,7 @@ void golem_creation(int Ind, int max) {
 		return;
 	}
 
-	msg_print(Ind, "Some of your items begins to consume in roaring flames.");
+	msg_colored(Ind, "msg.fx.spell.some_items_begins_consume_roaring", "Some of your items begins to consume in roaring flames.");
 
 	/* Find items used for "golemification" */
 	for (i = 0; i < INVEN_WIELD; i++) {
@@ -9687,7 +9720,7 @@ void golem_creation(int Ind, int max) {
 	/* Ahah FAIL !!! */
 	if (golem_type == -1 || golem_m_legs < 2) {
 		s_printf("GOLEM_CREATION_FAIL: type %d, legs %d.\n", golem_type, golem_m_legs);
-		msg_print(Ind, "The spell fails! You lose all your material.");
+		msg_colored(Ind, "msg.fx.spell.spell_fails_lose_all_material", "The spell fails! You lose all your material.");
 		delete_monster_idx(c_ptr->m_idx, TRUE);
 		return;
 	}
@@ -9906,7 +9939,7 @@ bool heal_insanity(int Ind, int val) {
 		if (p_ptr->csane + val > max_msane) {
 			val = max_msane - p_ptr->csane;
 			if (val <= 0) {
-				msg_print(Ind, "The restoring magic touches your mind but is too weak to cure you further.");
+				msg_colored(Ind, "msg.fx.spell.restoring_magic_touches_mind_but", "The restoring magic touches your mind but is too weak to cure you further.");
 				return(TRUE); //welll... should be FALSE as we didn't 'notice' an effect, but then we just saw above message -_-
 			}
 		}
@@ -9925,10 +9958,10 @@ bool heal_insanity(int Ind, int val) {
 		p_ptr->redraw |= PR_SANITY;
 		p_ptr->window |= (PW_PLAYER);
 
-		if (val < (p_ptr->msane / 8)) msg_print(Ind, "You feel a little saner.");
-		else if (val < (p_ptr->msane / 4)) msg_print(Ind, "You feel saner.");
-		else if (val < (p_ptr->msane / 2)) msg_print(Ind, "You feel much saner.");
-		else msg_print(Ind, "You feel very sane.");
+		if (val < (p_ptr->msane / 8)) msg_colored(Ind, "msg.fx.spell.little_saner", "You feel a little saner.");
+		else if (val < (p_ptr->msane / 4)) msg_colored(Ind, "msg.fx.spell.saner", "You feel saner.");
+		else if (val < (p_ptr->msane / 2)) msg_colored(Ind, "msg.fx.spell.much_saner", "You feel much saner.");
+		else msg_colored(Ind, "msg.fx.spell.very_sane", "You feel very sane.");
 
 		return(TRUE);
 	}
@@ -9941,7 +9974,7 @@ bool do_vermin_control(int Ind) {
 
 	if (l_ptr && !(l_ptr->flags1 & LF1_NO_MULTIPLY)) {
 		l_ptr->flags1 |= LF1_NO_MULTIPLY;
-		msg_print(Ind, "You feel less itchy.");
+		msg_colored(Ind, "msg.fx.spell.less_itchy", "You feel less itchy.");
 		return(TRUE);
 	}
 	return(FALSE);
@@ -9988,7 +10021,7 @@ void tome_creation_aux(int Ind, int item) {
 	/* severe error: custom book no longer there */
 	if (o_ptr->tval != TV_BOOK || !is_custom_tome(o_ptr->sval)) {
 		/* completely start from scratch (have to re-'activate') */
-		msg_print(Ind, "A book's inventory location has changed, please retry!");
+		msg_colored(Ind, "msg.fx.spell.book_inventory_location_changed_please", "A book's inventory location has changed, please retry!");
 		clear_current(Ind); /* <- not required actually */
 		return;
 	}
@@ -10018,14 +10051,14 @@ void tome_creation_aux(int Ind, int item) {
 	}
 	if (!okay) {
 		/* completely start from scratch (have to re-'activate') */
-		msg_print(Ind, "That book has no blank pages left!");
+		msg_colored(Ind, "msg.fx.spell.book_no_blank_pages_left", "That book has no blank pages left!");
 		clear_current(Ind); /* <- not required actually */
 		return;
 	}
 #endif
 
 	if (o2_ptr->tval != TV_BOOK || o2_ptr->sval != SV_SPELLBOOK) {
-		msg_print(Ind, "You can only transcribe a spell scroll!");
+		msg_colored(Ind, "msg.fx.spell.only_transcribe_spell_scroll", "You can only transcribe a spell scroll!");
 		/* restore silyl hack.. */
 		p_ptr->using_up_item = item;
 		/* try again */
@@ -10038,7 +10071,7 @@ void tome_creation_aux(int Ind, int item) {
 
 	/* need to actually be able to cast the spell in order to transcribe it! */
 	if (exec_lua(Ind, format("return get_level(%d, %d, 50, -50)", Ind, o2_ptr->pval)) < 1) {
-		msg_print(Ind, "Your knowledge of that spell is insufficient!");
+		msg_colored(Ind, "msg.fx.spell.knowledge_spell_insufficient", "Your knowledge of that spell is insufficient!");
 		if (!is_admin(p_ptr)) {
 			/* restore silyl hack.. */
 			p_ptr->using_up_item = item;
@@ -10058,7 +10091,7 @@ void tome_creation_aux(int Ind, int item) {
 	    o_ptr->xtra7 == o2_ptr->pval + 1 ||
 	    o_ptr->xtra8 == o2_ptr->pval + 1 ||
 	    o_ptr->xtra9 == o2_ptr->pval + 1) {
-		msg_print(Ind, "The book already contains that spell!");
+		msg_colored(Ind, "msg.fx.spell.book_already_contains_spell", "The book already contains that spell!");
 		/* restore silyl hack.. */
 		p_ptr->using_up_item = item;
 		/* try again */
@@ -10067,7 +10100,7 @@ void tome_creation_aux(int Ind, int item) {
 	}
 
 	if (check_guard_inscription(o2_ptr->note, 'k')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	}
 
@@ -10117,7 +10150,7 @@ void tome_creation_aux(int Ind, int item) {
 		*xtra = 0;
 
 		/* Message */
-		msg_print(Ind, "You unstack your book.");
+		msg_colored(Ind, "msg.fx.spell.unstack_book", "You unstack your book.");
 
 		/* Unstack the used item */
 		o_ptr->number--;
@@ -10168,13 +10201,13 @@ void mstaff_absorb_aux(int Ind, int item) {
 	/* severe error: custom book no longer there */
 	if (!(o_ptr->tval == TV_MSTAFF && !o_ptr->name2 && !o_ptr->name2b && !o_ptr->name1 && !o_ptr->xtra1 && !o_ptr->xtra2 && !o_ptr->xtra3)) {
 		/* completely start from scratch (have to re-'activate') */
-		msg_print(Ind, "\377yYou can only use a basic mage staff, please retry!");
+		msg_colored(Ind, "msg.fx.spell.only_use_basic_mage_staff", "\377yYou can only use a basic mage staff, please retry!");
 		clear_current(Ind); /* <- not required actually */
 		return;
 	}
 
 	if (!is_magic_device(o2_ptr->tval)) {
-		msg_print(Ind, "\377yYou can only absorb a magic device!");
+		msg_colored(Ind, "msg.fx.spell.only_absorb_magic_device", "\377yYou can only absorb a magic device!");
 		/* restore silyl hack.. */
 		p_ptr->using_up_item = item;
 		/* try again */
@@ -10183,7 +10216,7 @@ void mstaff_absorb_aux(int Ind, int item) {
 	}
 
 	if (check_guard_inscription(o2_ptr->note, 'k')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	}
 
@@ -10242,7 +10275,7 @@ void mstaff_absorb_aux(int Ind, int item) {
 		o_ptr->xtra1 = o_ptr->xtra2 = o_ptr->xtra3 = o_ptr->pval = 0;
 
 		/* Message */
-		msg_print(Ind, "You unstack your mage staff.");
+		msg_colored(Ind, "msg.fx.spell.unstack_mage_staff", "You unstack your mage staff.");
 
 		/* Unstack the used item */
 		o_ptr->number--;
@@ -10361,7 +10394,7 @@ static int mixingred_to_ingredient(int Ind, object_type *o_ptr, int tval, int sv
 		object_type *ox_ptr = &Players[Ind]->inventory[INVEN_LITE];
 
 		if (!ox_ptr->k_idx || ox_ptr->sval == SV_LITE_FEANORIAN) {
-			msg_print(Ind, "You need to equip a fire-based light source to process this.");
+			msg_colored(Ind, "msg.fx.spell.need_equip_fire_based_light", "You need to equip a fire-based light source to process this.");
 			return(-1);
 		}
 		return(CI_AC); /* Success - we created acid */
@@ -10405,7 +10438,7 @@ static int mixmix_to_ingredient(int Ind, object_type *o_ptr, object_type *o2_ptr
 		object_type *ox_ptr = &Players[Ind]->inventory[INVEN_LITE];
 
 		if (!ox_ptr->k_idx || ox_ptr->sval == SV_LITE_FEANORIAN) {
-			msg_print(Ind, "You need to equip a fire-based light source to process this.");
+			msg_colored(Ind, "msg.fx.spell.need_equip_fire_based_light", "You need to equip a fire-based light source to process this.");
 			return(-1);
 		}
 		return(CI_AC); /* Success - we created acid */
@@ -10505,7 +10538,7 @@ s16b mix_chemicals(int Ind, int item) {
 	switch (o2_ptr->tval) {
 	case TV_SCROLL:
 		if (o2_ptr->sval != SV_SCROLL_LIGHT && o2_ptr->sval != SV_SCROLL_FIRE) {
-			msg_print(Ind, "Only scrolls of light or of fire can be used for ignition.");
+			msg_colored(Ind, "msg.fx.spell.only_scrolls_light_or_fire", "Only scrolls of light or of fire can be used for ignition.");
 			return(-1);
 		}
 	case TV_CHEMICAL: case TV_POTION: case TV_FLASK: break;
@@ -10518,7 +10551,7 @@ s16b mix_chemicals(int Ind, int item) {
  #if 0
 	if (item == p_ptr->current_activation) {
 		if (o_ptr->sval != SV_MIXTURE) {
-			msg_print(Ind, "You can only activate mixtures with themselves. It will then get finished into a blast charge, if the mixture is working.");
+			msg_colored(Ind, "msg.fx.spell.only_activate_mixtures_themselves_will", "You can only activate mixtures with themselves. It will then get finished into a blast charge, if the mixture is working.");
 			return(-1);
 		}
  #else
@@ -10648,13 +10681,13 @@ s16b mix_chemicals(int Ind, int item) {
  #endif
 
 		if (!q_ptr->sval) {
-			msg_print(Ind, "That is not an appropriate mixture for making a blast charge.");
+			msg_colored(Ind, "msg.fx.spell.not_appropriate_mixture_making_blast", "That is not an appropriate mixture for making a blast charge.");
 			return(-1);
 		} else {
 			q_ptr->tval = TV_CHARGE;
-			msg_format(Ind, "\377WYou assemble a blast charge...");
+			msg_colored(Ind, "msg.fx.spell.assemble_blast_charge", "\377WYou assemble a blast charge...");
 			if (!p_ptr->warning_blastcharge) {
-				msg_print(Ind, "\374\374wHint: Inscribe charges \377y!Fn\377w with n from 1 to 15 to set the fuse time in seconds!");
+				msg_colored(Ind, "msg.fx.spell.whint_inscribe_charges_fn_n", "\374\374wHint: Inscribe charges \377y!Fn\377w with n from 1 to 15 to set the fuse time in seconds!");
 				p_ptr->warning_blastcharge = 1;
 				s_printf("warning_blastcharge: %s\n", p_ptr->name);
 			}
@@ -10693,7 +10726,7 @@ s16b mix_chemicals(int Ind, int item) {
 				else q_ptr->xtra1 = rand_int(3); //random size
 				q_ptr->xtra2 = rand_int(FIREWORK_COLOURS); //random colour for now
 				q_ptr->level = 1;
-				msg_print(Ind, "\377WYou create harmless fireworks from the flash bomb mixture...");
+				msg_colored(Ind, "msg.fx.spell.create_harmless_fireworks_from_flash", "\377WYou create harmless fireworks from the flash bomb mixture...");
 				i = -2;
 			} else {
 				/* Lose mixture and scroll */
@@ -10708,8 +10741,8 @@ s16b mix_chemicals(int Ind, int item) {
 					inven_item_optimize(Ind, item);
 					inven_item_optimize(Ind, p_ptr->current_activation);
 				}
-				msg_print(Ind, "\377oThe scroll is soaked!");
-				msg_print(Ind, "Only flash bomb mixtures can be used to create fireworks.");
+				msg_colored(Ind, "scroll.wet", "\377oThe scroll is soaked!");
+				msg_colored(Ind, "msg.fx.spell.only_flash_bomb_mixtures_used", "Only flash bomb mixtures can be used to create fireworks.");
 				return(-1);
 			}
 		}
@@ -10740,7 +10773,7 @@ s16b mix_chemicals(int Ind, int item) {
 		/* catch failure because of already saturated mixture - meaning that these two items just cannot be combined, no matter what */
 		if (i == -1) {
 			/* When we reach maximum amount of a specific ingredient that we can put into mixtures in general.. (atm 3) */
-			msg_print(Ind, "The mixture is already saturated of that particular ingredient.");
+			msg_colored(Ind, "msg.fx.spell.mixture_already_saturated_particular_ing", "The mixture is already saturated of that particular ingredient.");
 			return(-1);
 		}
 
@@ -10778,7 +10811,7 @@ s16b mix_chemicals(int Ind, int item) {
 			if (onp == NULL + 4) onp = o_name;
 			on2p = strstr(o2_name, " of ") + 4;
 			if (on2p == NULL + 4) on2p = o_name;
-			msg_format(Ind, "\377WYou create a new ingredient from %s and %s...", onp, on2p);
+			msg_composed(Ind, "msg.fx.spell.create_new_ingredient_from", (struct locale_args){.name = onp, .extra = on2p}, format("\377WYou create a new ingredient from %s and %s...", onp, on2p));
 			o_ptr->number = num_old; //unhack
 			o2_ptr->number = num2_old;
 		}
@@ -10817,7 +10850,7 @@ s16b mix_chemicals(int Ind, int item) {
 			/* catch failure because of already saturated mixture - meaning that these two items just cannot be combined, no matter what */
 			if (!i) {
 				/* When we reach maximum amount of a specific ingredient that we can put into mixtures in general.. (atm 3) */
-				msg_print(Ind, "The mixture is already saturated of that particular ingredient.");
+				msg_colored(Ind, "msg.fx.spell.mixture_already_saturated_particular_ing", "The mixture is already saturated of that particular ingredient.");
 				return(-1);
 			}
 
@@ -10831,7 +10864,7 @@ s16b mix_chemicals(int Ind, int item) {
 			if (onp == NULL + 4) onp = o_name;
 			on2p = strstr(o2_name, " of ") + 4;
 			if (on2p == NULL + 4) on2p = o_name;
-			msg_format(Ind, "\377WYou mix %s and %s...", onp, on2p);
+			msg_composed(Ind, "msg.fx.spell.mix", (struct locale_args){.name = onp, .extra = on2p}, format("\377WYou mix %s and %s...", onp, on2p));
 			o_ptr->number = num_old; //unhack
 			o2_ptr->number = num2_old;
 
@@ -10932,7 +10965,7 @@ s16b mix_chemicals(int Ind, int item) {
 		/* Reflect final inventory slot, where the charge/item may have stacked with pre-existing ones */
 		get_inven_item(Ind, i, &q_ptr);
 		object_desc(Ind, o_name, q_ptr, TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(i));
+		msg_inventory(Ind, "You have", q_ptr, o_name, index_to_label(i), 0);
 	}
 	return(i);
 }
@@ -11079,7 +11112,7 @@ static void grind_chemicals_aux(int Ind, int amt, object_type *q_ptr, object_typ
 	q_ptr->find_special = 12004;
 
 	object_desc(Ind, o_name, q_ptr, TRUE, 3);
-	msg_format(Ind, "\377WThere is a yield of %s.", o_name);
+	msg_item(Ind, "msg.fx.spell.there_yield", q_ptr, o_name, 0, format("\377WThere is a yield of %s.", o_name));
 
 #if 0
 	/* Give us the result */
@@ -11089,7 +11122,7 @@ static void grind_chemicals_aux(int Ind, int amt, object_type *q_ptr, object_typ
 	slot = inven_carry(Ind, q_ptr);
 	if (slot != -1) {
 		object_desc(Ind, o_name, &forge, TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+		msg_inventory(Ind, "You have", &forge, o_name, index_to_label(slot), 0);
 	}
 #else
 	slot = inven_carry(Ind, q_ptr);
@@ -11114,7 +11147,7 @@ static void grind_chemicals_aux(int Ind, int amt, object_type *q_ptr, object_typ
 		/* Reflect final inventory slot, where the charge/item may have stacked with pre-existing ones */
 		get_inven_item(Ind, slot, &q_ptr);
 		object_desc(Ind, o_name, q_ptr, TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+		msg_inventory(Ind, "You have", q_ptr, o_name, index_to_label(slot), 0);
 	}
 #endif
 }
@@ -11133,20 +11166,20 @@ void grind_chemicals(int Ind, int item) {
 
 	/* Safety mechanism in case we're crafing via inscriptions and make a..mistake */
 	if (item >= INVEN_WIELD && item < SUBINVEN_INVEN_MUL) {
-		msg_print(Ind, "\377yThe item must be in your inventory in order to dismantle it.");
+		msg_colored(Ind, "grind.inventory", "\377yThe item must be in your inventory in order to dismantle it.");
 		return;
 	}
 
 	object_desc(Ind, o_name, o_ptr, FALSE, 0);
 	if (check_guard_inscription(o_ptr->note, 'k')) {
-		msg_print(Ind, "\377yThe item's inscription prevents grinding it.");
+		msg_colored(Ind, "grind.note", "\377yThe item's inscription prevents grinding it.");
 		return;
 	}
 	if (artifact_p(o_ptr)) {
 		/* Same relevation as on attempting to cmd_destroy() an artifact: */
 		cptr feel = "special";
 
-		msg_print(Ind, "\377yArtifacts cannot be ground.");
+		msg_colored(Ind, "grind.artifact", "\377yArtifacts cannot be ground.");
 
 		if (cursed_p(o_ptr) || broken_p(o_ptr)) feel = "terrible";
 		o_ptr->note = quark_add(feel);
@@ -11156,14 +11189,14 @@ void grind_chemicals(int Ind, int item) {
 		return;
 	}
 	if (o_ptr->tval == TV_CHEST && o_ptr->pval > 0) {
-		msg_print(Ind, "\377yYou have to open the chest in order to dismantle it first.");
+		msg_colored(Ind, "grind.chest", "\377yYou have to open the chest in order to dismantle it first.");
 		return;
 	}
 
 	metal = contains_significant_reactive_metal(o_ptr);
 	wood = contains_significant_wood(o_ptr);
 	if (!metal && !wood) {
-		msg_format(Ind, "\377yYour %s will yield neither reactive metal powder nor wood chips.", o_name);
+		msg_item(Ind, "msg.fx.spell.will_yield_neither_reactive_metal", o_ptr, o_name, 0, format("\377yYour %s will yield neither reactive metal powder nor wood chips.", o_name));
 		return;
 	}
 
@@ -11171,14 +11204,14 @@ void grind_chemicals(int Ind, int item) {
 	if (is_ammo(o_ptr->tval) || o_ptr->tval == TV_SPIKE) {
 		amt_dec = 10;
 		if (o_ptr->number < amt_dec) {
-			msg_format(Ind, "\377yThat item is too small and must be ground in chunks of %d at least.", amt_dec);
+			msg_composed(Ind, "msg.fx.spell.item_too_small_must_ground", (struct locale_args){.number = amt_dec}, format("\377yThat item is too small and must be ground in chunks of %d at least.", amt_dec));
 			return;
 		}
 	}
 
-	if (!wood) msg_format(Ind, "You grind the metal off of your %s ..", o_name);
-	else if (!metal) msg_format(Ind, "You grind the wood off of your %s ..", o_name);
-	else msg_format(Ind, "You carefully grind the metal and wood off of your %s ..", o_name);
+	if (!wood) msg_item(Ind, "msg.fx.spell.grind_metal_off", o_ptr, o_name, 0, format("You grind the metal off of your %s ..", o_name));
+	else if (!metal) msg_item(Ind, "msg.fx.spell.grind_wood_off", o_ptr, o_name, 0, format("You grind the wood off of your %s ..", o_name));
+	else msg_item(Ind, "msg.fx.spell.carefully_grind_metal_wood_off", o_ptr, o_name, 0, format("You carefully grind the metal and wood off of your %s ..", o_name));
 	s_printf("GRINDING: %s : %s\n", Players[Ind]->name, o_name);
 
  #ifdef USE_SOUND_2010
@@ -11257,23 +11290,23 @@ bool arm_charge_conditions(int Ind, object_type *o_ptr, bool thrown) {
 
 
 	if (o_ptr->owner != p_ptr->id) {
-		msg_print(Ind, "\377yYou must own the charge in order to arm it.");
+		msg_colored(Ind, "msg.fx.spell.must_own_charge_order_arm", "\377yYou must own the charge in order to arm it.");
 		return(FALSE);
 	}
 
 	if (!thrown) {
 		if (p_ptr->blind) {
-			msg_print(Ind, "\377yYou can't see anything.");
+			msg_colored(Ind, "sight.none", "\377yYou can't see anything.");
 			return(FALSE);
 	}
 		if (no_lite(Ind)) {
-			msg_print(Ind, "\377yYou don't dare to set a charge in the darkness.");
+			msg_colored(Ind, "msg.fx.spell.don_t_dare_set_charge", "\377yYou don't dare to set a charge in the darkness.");
 			return(FALSE);
 		}
 	}
 
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377yYou are too confused!");
+		msg_colored(Ind, "confusion.severe", "\377yYou are too confused!");
 		return(FALSE);
 	}
 #if 1 /* need something fiery to light the fuse with? */
@@ -11284,7 +11317,7 @@ bool arm_charge_conditions(int Ind, object_type *o_ptr, bool thrown) {
 			object_type *ox2_ptr = &Players[Ind]->inventory[INVEN_TOOL];
 
 			if (!ox2_ptr->k_idx || ox2_ptr->sval != SV_TOOL_FLINT) {
-				msg_print(Ind, "\377yYou need to equip a fire-based light source or a flint to light the fuse.");
+				msg_colored(Ind, "msg.fx.spell.need_equip_fire_based_light_2", "\377yYou need to equip a fire-based light source or a flint to light the fuse.");
 				return(FALSE);
 			}
 		}
@@ -11294,14 +11327,14 @@ bool arm_charge_conditions(int Ind, object_type *o_ptr, bool thrown) {
 #ifdef DEMOLITIONIST_BLAST_IDDC_ONLY
 	/* for debugging/testing purpose */
 	if (!in_irondeepdive(wpos)) {
-		msg_print(Ind, "\377yYou may arm charges only inside the IDDC.");
+		msg_colored(Ind, "msg.fx.spell.may_arm_charges_only_inside", "\377yYou may arm charges only inside the IDDC.");
 		return(FALSE);
 	}
 #endif
 
 	//if (!thrown) {   -- don't allow terraforming in town!
 		if (istownarea(wpos, MAX_TOWNAREA)) {
-			msg_print(Ind, "\377yYou may not arm charges in town.");
+			msg_colored(Ind, "msg.fx.spell.may_not_arm_charges_town", "\377yYou may not arm charges in town.");
 			return(FALSE);
 		}
 	//}
@@ -11309,8 +11342,8 @@ bool arm_charge_conditions(int Ind, object_type *o_ptr, bool thrown) {
 	if ((f_info[c_ptr->feat].flags1 & FF1_PROTECTED) || (c_ptr->info & CAVE_PROT) ||
 	    (f_info[c_ptr->feat].flags2 & FF2_NO_TFORM) || (c_ptr->info & CAVE_NO_TFORM) // allow_terraforming(wpos, FEAT_NONE) ||
 	    ) {
-		if (!thrown) msg_print(Ind, "\377yYou cannot arm charges while on this special floor.");
-		else msg_print(Ind, "\377yThe charge cannot get armed on that special floor.");
+		if (!thrown) msg_colored(Ind, "msg.fx.spell.cannot_arm_charges_while_special", "\377yYou cannot arm charges while on this special floor.");
+		else msg_colored(Ind, "msg.fx.spell.charge_cannot_get_armed_special", "\377yThe charge cannot get armed on that special floor.");
 		return(FALSE);
 	}
 
@@ -11319,14 +11352,14 @@ bool arm_charge_conditions(int Ind, object_type *o_ptr, bool thrown) {
 		if (!cave_clean_bold(zcave, py, px) ||
 		    !cave_set_feat_live_ok(&p_ptr->wpos, py, px, FEAT_MON_TRAP) ||
 		    c_ptr->special) {
-			msg_print(Ind, "\377yYou cannot place a charge here.");
+			msg_colored(Ind, "msg.fx.spell.cannot_place_charge_here", "\377yYou cannot place a charge here.");
 			return(FALSE);
 		}
 	}
 
 	/* If in water, fuse is extinguished, if in cold, sometimes extinguish */
 	if (thrown && feat_is_water(c_ptr->feat)) {
-		msg_print(Ind, "\377y*Splash!* The fuse is extinguished by the water.");
+		msg_colored(Ind, "msg.fx.spell.splash_fuse_extinguished_by_water", "\377y*Splash!* The fuse is extinguished by the water.");
 		return(FALSE);
 	}
 
@@ -11391,13 +11424,13 @@ void arm_charge(int Ind, int item, int dir) {
 	    !cave_set_feat_live_ok(&p_ptr->wpos, py, px, FEAT_MON_TRAP) ||
 	    c_ptr->special) {
 	//if ((f_info[c_ptr->feat].flags2 & FF2_NO_TFORM) || (c_ptr->info & CAVE_NO_TFORM)) { // || !allow_terraforming(wpos, FEAT_NONE)) {
-		msg_print(Ind, "\377yYou cannot set a charge here.");
+		msg_colored(Ind, "msg.fx.spell.cannot_set_charge_here", "\377yYou cannot set a charge here.");
 		return;
 	}
 
 	/* Hack: We just abuse monster traps for charges too and place a montrap/rune-like glyph on the floor.. */
 	if (!(cs_ptr = AddCS(c_ptr, CS_MON_TRAP))) {
-		msg_print(Ind, "\377yYou cannot set a charge here.");
+		msg_colored(Ind, "msg.fx.spell.cannot_set_charge_here", "\377yYou cannot set a charge here.");
 		return;
 	}
 
@@ -11405,13 +11438,13 @@ void arm_charge(int Ind, int item, int dir) {
 
 	o2_idx = o_pop();
 	if (!o2_idx) { //shouldn't happen
-		msg_print(Ind, "\377yIt's not possible to arm charges right now.");
+		msg_colored(Ind, "msg.fx.spell.not_possible_arm_charges_right", "\377yIt's not possible to arm charges right now.");
 		cs_erase(c_ptr, cs_ptr);
 		return;
 	}
 
 	object_desc(Ind, o_name, o_ptr, FALSE, 256);
-	msg_format(Ind, "You place the %s and arm it..", o_name);
+	msg_item(Ind, "msg.fx.spell.place_arm", o_ptr, o_name, 0, format("You place the %s and arm it..", o_name));
  #ifdef USE_SOUND_2010
 	sound_near_site(p_ptr->py, p_ptr->px, wpos, 0, "item_rune", NULL, SFX_TYPE_MISC, FALSE);
  #endif
@@ -11447,7 +11480,7 @@ void arm_charge(int Ind, int item, int dir) {
 
 	/* Actually set the 'trap' */
 	if (!cave_set_feat_live(&p_ptr->wpos, py, px, FEAT_MON_TRAP)) {
-		msg_print(Ind, "\377yYou cannot set a charge here.");
+		msg_colored(Ind, "msg.fx.spell.cannot_set_charge_here", "\377yYou cannot set a charge here.");
 		cs_erase(c_ptr, cs_ptr);
 		delete_object_idx(o2_idx, FALSE, FALSE);
 		return;
@@ -11710,11 +11743,11 @@ void wrap_gift(int Ind, int item) {
 	if ((money = check_guard_inscription(ow_ptr->note, '$')) > 0) {
 		money--;
 		if (money <= 0) {
-			msg_print(Ind, "\377yIf you want to gift gold, the amount must be greater than zero.");
+			msg_colored(Ind, "gift.gold", "\377yIf you want to gift gold, the amount must be greater than zero.");
 			return;
 		}
 		if (money > p_ptr->au) {
-			msg_print(Ind, "\377yYou don't carry that much money in your purse.");
+			msg_colored(Ind, "purse.short", "\377yYou don't carry that much money in your purse.");
 			return;
 		}
 		msg_format(Ind, "You wrap an mount of \377y%ld\377w gold pieces.", money);
@@ -11728,7 +11761,7 @@ void wrap_gift(int Ind, int item) {
 	} else if (!get_inven_item(Ind, item, &o_ptr)) return;
 
 	if (o_ptr->questor || ow_ptr->questor) {
-		msg_print(Ind, "\377yYou cannot use questor items for gift wrapping.");
+		msg_colored(Ind, "msg.fx.spell.cannot_use_questor_items_gift", "\377yYou cannot use questor items for gift wrapping.");
 		clear_current(Ind); /* <- not required actually */
 		s_printf("..failed(1)\n");
 		return;
@@ -11737,7 +11770,7 @@ void wrap_gift(int Ind, int item) {
 	/* Most items with live-timeouts cannot be wrapped */
 	if ((o_ptr->tval == TV_GAME && o_ptr->sval == SV_SNOWBALL) ||
 	    (o_ptr->tval == TV_POTION && o_ptr->sval == SV_POTION_BLOOD)) {
-		msg_print(Ind, "\377yFor sanitary reasons, perishable goods may not be gift-wrapped."); //>,>'
+		msg_colored(Ind, "msg.fx.spell.sanitary_reasons_perishable_goods_may", "\377yFor sanitary reasons, perishable goods may not be gift-wrapped."); //>,>'
 		clear_current(Ind); /* <- not required actually */
 		s_printf("..failed(2)\n");
 		return;
@@ -11746,21 +11779,21 @@ void wrap_gift(int Ind, int item) {
 	/* severe error: gift wrapping no longer there */
 	if (ow_ptr->tval != TV_JUNK || ow_ptr->sval < SV_GIFT_WRAPPING_START || ow_ptr->sval > SV_GIFT_WRAPPING_END) {
 		/* completely start from scratch (have to re-'activate') */
-		msg_print(Ind, "\377yThe gift wrapping's inventory location was changed, please retry!");
+		msg_colored(Ind, "msg.fx.spell.gift_wrapping_inventory_location_was", "\377yThe gift wrapping's inventory location was changed, please retry!");
 		clear_current(Ind); /* <- not required actually */
 		s_printf("..failed(3)\n");
 		return;
 	}
 
 	if (!o_ptr->level) {
-		msg_print(Ind, "\377yYou cannot wrap zero-level items.");
+		msg_colored(Ind, "gift.zero", "\377yYou cannot wrap zero-level items.");
 		clear_current(Ind); /* <- not required actually */
 		s_printf("..failed(4)\n");
 		return;
 	}
 
 	if (cursed_p(o_ptr)) {
-		msg_print(Ind, "\377yOops, the item accidentally ripped the gift wrapping."); //=p
+		msg_colored(Ind, "gift.rip", "\377yOops, the item accidentally ripped the gift wrapping."); //=p
 		/* One gift wrapping gone */
 		inven_item_increase(Ind, p_ptr->current_activation, -1);
 		inven_item_describe(Ind, p_ptr->current_activation);
@@ -11775,17 +11808,17 @@ void wrap_gift(int Ind, int item) {
 	if (o_ptr->tval == TV_SPECIAL) {
 		/* maybe just forbid all TV_SPECIAL items */
 		if (o_ptr->sval == SV_SEAL) {
-			msg_print(Ind, "Sorry, you cannot wrap magic seals.");
+			msg_colored(Ind, "msg.fx.spell.sorry_cannot_wrap_magic_seals", "Sorry, you cannot wrap magic seals.");
 			clear_current(Ind); /* <- not required actually */
 			s_printf("..failed(5)\n");
 			return;
 		} else if (o_ptr->sval == SV_CUSTOM_OBJECT) {
-			msg_print(Ind, "Sorry, you cannot wrap custom objects.");
+			msg_colored(Ind, "msg.fx.spell.sorry_cannot_wrap_custom_objects", "Sorry, you cannot wrap custom objects.");
 			clear_current(Ind); /* <- not required actually */
 			s_printf("..failed(5)\n");
 			return;
 		} else if (o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END) {
-			msg_print(Ind, "Sorry, you cannot wrap already wrapped gifts.");
+			msg_colored(Ind, "msg.fx.spell.sorry_cannot_wrap_already_wrapped", "Sorry, you cannot wrap already wrapped gifts.");
 			clear_current(Ind); /* <- not required actually */
 			s_printf("..failed(6)\n");
 			return;
@@ -11795,7 +11828,7 @@ void wrap_gift(int Ind, int item) {
 #if 0
 	/* Don't use the wrapping on itself */
 	if (empty) {
-		msg_print(Ind, "\377yYou cannot create empty gifts.");
+		msg_colored(Ind, "gift.empty", "\377yYou cannot create empty gifts.");
 		clear_current(Ind); /* <- not required actually */
 		s_printf("..failed(0)\n");
 		return;
@@ -11803,8 +11836,8 @@ void wrap_gift(int Ind, int item) {
 #else
 	/* Create an empty gift D: */
 	if (empty) {
-		if (o_ptr->number == 1) msg_print(Ind, "You make an empty gift.");
-		else msg_print(Ind, "You take one gift wrapping and wrap the remaining ones with it.");
+		if (o_ptr->number == 1) msg_colored(Ind, "msg.fx.spell.make_empty_gift", "You make an empty gift.");
+		else msg_colored(Ind, "msg.fx.spell.take_one_gift_wrapping_wrap", "You take one gift wrapping and wrap the remaining ones with it.");
 		s_printf("..success (empty)\n");
 
 		forge = *o_ptr;
@@ -11843,7 +11876,7 @@ void wrap_gift(int Ind, int item) {
 			char o_name[ONAME_LEN];
 
 			object_desc(Ind, o_name, &forge, TRUE, 3);
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item));
+			msg_inventory(Ind, "You have", &forge, o_name, index_to_label(item), 0);
 			s_printf("..success (%s)\n", o_name);
 		} else { //paranoia
 			char o_name[ONAME_LEN];
@@ -11903,7 +11936,7 @@ void wrap_gift(int Ind, int item) {
 		char o_name[ONAME_LEN];
 
 		object_desc(Ind, o_name, &forge, TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item));
+		msg_inventory(Ind, "You have", &forge, o_name, index_to_label(item), 0);
 		s_printf("..success (%s)\n", o_name);
 	} else { //paranoia
 		char o_name[ONAME_LEN];
@@ -11934,7 +11967,7 @@ void unwrap_gift(int Ind, int item) {
 	/* Handle empty gifts */
 	if (!forge.number2) {
 		s_printf("GIFTUNWRAPPING: %s: empty\n", p_ptr->name);
-		msg_print(Ind, " it was empty.");
+		msg_colored(Ind, "msg.fx.spell.was_empty", " it was empty.");
 		p_ptr->window |= PW_INVEN;
 		handle_stuff(Ind);
 		return;
@@ -11968,7 +12001,7 @@ void unwrap_gift(int Ind, int item) {
 		char o_name[ONAME_LEN];
 
 		object_desc(Ind, o_name, &forge, TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item));
+		msg_inventory(Ind, "You have", &forge, o_name, index_to_label(item), 0);
 		s_printf("GIFTUNWRAPPING: %s: %s\n", p_ptr->name, o_name);
 	} else { //paranoia
 		char o_name[ONAME_LEN];
@@ -12023,7 +12056,7 @@ bool do_mstopcharm(int Ind) {
 		notice = TRUE;
 	}
 
-	if (notice) msg_print(Ind, "Your charm spell breaks!");
+	if (notice) msg_event(Ind, "charm.end", "Your charm spell breaks!");
 	return(notice);
 }
 

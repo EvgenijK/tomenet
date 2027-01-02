@@ -591,6 +591,20 @@ static void init_monster_list(void) {
 
 	my_fclose(fff);
 }
+
+/* Keep the English names used for spell selection, search and chat intact.
+ * A local r_info file from another version may reuse a race number. */
+const char *monster_display_name(int i) {
+	char key[LOCALE_KEY];
+	const char *english = monster_list_name[i], *source, *name;
+	if (!i18n_is_ru()) return english;
+	snprintf(key, sizeof(key), "monster.name.%d", monster_list_code[i]);
+	source = locale_source(key);
+	if (!source || strcmp(source, english)) return english;
+	name = locale_noun_form(locale_monster(LANG_RU, key), 0);
+	return name && *name && strlen(name) <= 120 && utf8_cells(name) <= 50 ? name : english;
+}
+
 void monster_lore_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool to_chat) {
 	char buf[1024], *p1, *p2;
 	FILE *fff;
@@ -636,7 +650,7 @@ void monster_lore_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool t
 		//Term_putstr(5, 5, -1, TERM_YELLOW, p2 + 1);
 		if (Client_setup.r_char[monster_list_code[rlidx]] && (to_chat == FALSE)) {
 			strcpy(paste_lines[++pl], format("\377y%s (\377%c%c\377y/\377%c%c\377y, L%d, %d) ", /* need 1 space at the end to overwrite 'search result' */
-				 monster_list_name[rlidx],
+				 to_chat ? monster_list_name[rlidx] : monster_display_name(rlidx),
 				 monster_list_symbol[rlidx][0],
 				 monster_list_symbol[rlidx][1],
 				 monster_list_symbol[rlidx][0],
@@ -645,7 +659,7 @@ void monster_lore_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool t
 				 ridx));
 		} else {
 			strcpy(paste_lines[++pl], format("\377y%s (\377%c%c\377y, L%d, %d) ", /* need 1 space at the end to overwrite 'search result' */
-				 monster_list_name[rlidx],
+				 to_chat ? monster_list_name[rlidx] : monster_display_name(rlidx),
 				 monster_list_symbol[rlidx][0],
 				 monster_list_symbol[rlidx][1],
 				 monster_list_level[rlidx],
@@ -654,7 +668,21 @@ void monster_lore_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool t
 		Term_putstr(5, 5, -1, TERM_YELLOW, paste_lines[pl] + 2); /* no need for \377y */
 		/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 		if (Client_setup.r_char[monster_list_code[rlidx]] && !to_chat && !c_cfg.ascii_monsters && !(monster_list_unique[rlidx] && c_cfg.ascii_uniques))
-			Term_draw(5 + (strchr(paste_lines[pl] + 2, '(') - (paste_lines[pl] + 2)) + 3, 5, color_char_to_attr(monster_list_symbol[rlidx][0]), Client_setup.r_char[monster_list_code[rlidx]]);
+			Term_draw(5 + utf8_cells(monster_display_name(rlidx)) + 4, 5, color_char_to_attr(monster_list_symbol[rlidx][0]), Client_setup.r_char[monster_list_code[rlidx]]);
+
+		/* Only substitute entries already available in the local bestiary. */
+		if (!to_chat && i18n_is_ru() && monster_display_name(rlidx) != monster_list_name[rlidx]) {
+			char key[LOCALE_KEY], line[MSG_LEN];
+			snprintf(key, sizeof(key), "monster.lore.%d", ridx);
+			const char *description = locale_monster(LANG_RU, key);
+			if (description) {
+				while (*description && l < 15) {
+					description = locale_line(line, sizeof(line), 78, description);
+					Term_putstr(1, 7 + l++, -1, TERM_UMBER, line);
+				}
+				break;
+			}
+		}
 
 		/* fetch diz */
 		lpp = 1;
@@ -802,6 +830,85 @@ static void mon_highlight_flags(char *info) {
 		}
 	}
 }
+/* The four summary rows also feed English chat paste. Translate only
+ * their fixed labels at display time, preserving numbers and colours.
+ * Attack codes, flags and spells have their own layout and stay literal. */
+static void monster_stat_line(int row, byte attr, char *line, bool to_chat) {
+	static const struct { const char *label, *key; } labels[] = {
+		{"Usable limbs (mimicry users)", "ui.bestiary.limbs"},
+		{"Nothing or any item", "ui.bestiary.random"},
+		{"Sleeps lightly", "ui.bestiary.light_sleep"},
+		{"Sleeps deeply", "ui.bestiary.deep_sleep"},
+		{"Level (depth)", "ui.bestiary.level"},
+		{"Less common", "ui.bestiary.uncommon"},
+		{"Super-heavy", "ui.bestiary.heaviest"},
+		{"Usual drops", "ui.bestiary.drops"},
+		{"magic items", "ui.bestiary.magic"},
+		{"Unfindable", "ui.bestiary.never"},
+		{"Tentacles", "ui.bestiary.tentacles"},
+		{"treasure", "ui.bestiary.treasure"},
+		{"Fingers", "ui.bestiary.fingers"},
+		{"Normal", "ui.bestiary.normal"},
+		{"Radius", "ui.bestiary.radius"},
+		{"Sleeps", "ui.bestiary.sleep"},
+		{"Common", "ui.bestiary.common"},
+		{"Medium", "ui.bestiary.medium"},
+		{"Finger", "ui.bestiary.finger"},
+		{"combat", "ui.bestiary.combat"},
+		{"Speed", "ui.bestiary.speed"},
+		{"Awake", "ui.bestiary.awake"},
+		{"Light", "ui.bestiary.light"},
+		{"Heavy", "ui.bestiary.heavy"},
+		{"Hands", "ui.bestiary.hands"},
+		{"Torso", "ui.bestiary.torso"},
+		{"Claws", "ui.bestiary.claws"},
+		{"Heads", "ui.bestiary.heads"},
+		{"tools", "ui.bestiary.tools"},
+		{"Slow", "ui.bestiary.slow"},
+		{"Fast", "ui.bestiary.fast"},
+		{"Rare", "ui.bestiary.rare"},
+		{"Arms", "ui.bestiary.arms"},
+		{"Claw", "ui.bestiary.claw"},
+		{"Head", "ui.bestiary.head"},
+		{"Legs", "ui.bestiary.legs"},
+		{"Hand", "ui.bestiary.hand"},
+		{"None", "ui.bestiary.empty"},
+		{"junk", "ui.bestiary.junk"},
+		{"Arm", "ui.bestiary.arm"},
+		{"Leg", "ui.bestiary.leg"},
+		{"HP", "ui.bestiary.hp"},
+		{"AC", "ui.bestiary.ac"},
+		{"XP", "ui.bestiary.xp"},
+		{"lb", "ui.bestiary.pounds"},
+	};
+	char out[MSG_LEN];
+	size_t used = 0;
+	if (!to_chat && i18n_is_ru()) {
+		for (const char *p = line; *p;) {
+			const char *piece = p;
+			size_t step = (unsigned char)*p == 255 && p[1] ? 2 : 1, bytes = step;
+			if (isalpha((unsigned char)*p)) {
+				for (size_t i = 0; i < sizeof(labels) / sizeof(labels[0]); i++) {
+					size_t len = strlen(labels[i].label);
+					if (strncasecmp(p, labels[i].label, len) || isalpha((unsigned char)p[len])) continue;
+					piece = tr(labels[i].key, labels[i].label);
+					step = len;
+					bytes = strlen(piece);
+					break;
+				}
+			}
+			if (used + bytes >= sizeof(out)) goto display;
+			memcpy(out + used, piece, bytes);
+			used += bytes;
+			p += step;
+		}
+		out[used] = 0;
+		if (utf8_cells(out) <= MAX_CHARS - 1) line = out;
+	}
+display:
+	Term_putstr(1, row, -1, attr, line);
+}
+
 void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool to_chat) {
 	char buf[1024], *p1, *p2, info[MSG_LEN], info_tmp[MSG_LEN];
 	FILE *fff;
@@ -856,7 +963,7 @@ void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool 
 		//Term_putstr(5, 5, -1, TERM_YELLOW, p2 + 1);
 		if (Client_setup.r_char[monster_list_code[rlidx]] && (to_chat == FALSE)) {
 			strcpy(paste_lines[++pl], format("\377y%s (\377%c%c\377y/\377%c%c\377y, L%d, %d) ", /* need 1 space at the end to overwrite 'search result' */
-				 monster_list_name[rlidx],
+				 to_chat ? monster_list_name[rlidx] : monster_display_name(rlidx),
 				 monster_list_symbol[rlidx][0],
 				 monster_list_symbol[rlidx][1],
 				 monster_list_symbol[rlidx][0],
@@ -865,7 +972,7 @@ void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool 
 				 ridx));
 		} else {
 			strcpy(paste_lines[++pl], format("\377y%s (\377%c%c\377y, L%d, %d) ", /* need 1 space at the end to overwrite 'search result' */
-				 monster_list_name[rlidx],
+				 to_chat ? monster_list_name[rlidx] : monster_display_name(rlidx),
 				 monster_list_symbol[rlidx][0],
 				 monster_list_symbol[rlidx][1],
 				 monster_list_level[rlidx],
@@ -874,7 +981,7 @@ void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool 
 		Term_putstr(5, 5, -1, TERM_YELLOW, paste_lines[pl] + 2); /* no need for \377y */
 		/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 		if (Client_setup.r_char[monster_list_code[rlidx]] && !to_chat && !c_cfg.ascii_monsters && !(monster_list_unique[rlidx] && c_cfg.ascii_uniques))
-			Term_draw(5 + (strchr(paste_lines[pl] + 2, '(') - (paste_lines[pl] + 2)) + 3, 5, color_char_to_attr(monster_list_symbol[rlidx][0]), Client_setup.r_char[monster_list_code[rlidx]]);
+			Term_draw(5 + utf8_cells(monster_display_name(rlidx)) + 4, 5, color_char_to_attr(monster_list_symbol[rlidx][0]), Client_setup.r_char[monster_list_code[rlidx]]);
 
 		/* specialty: tentacles count as finger-limbs (for rings) + hand-limbs (for weapon-wielding) + arm-limbs (shields)
 		   (but cannot wear gloves!). So we only need to mention them once (under 'hands' above) */
@@ -972,7 +1079,7 @@ void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool 
 			    /* all done, display: */
 				strcpy(paste_lines[++pl], format("\377%c", a_key));
 				strcat(paste_lines[pl], info);
-				Term_putstr(1, 7 + (l++), -1, ta_key, info);
+				monster_stat_line(7 + l++, ta_key, info, to_chat);
 				break;
 			case 'W': /* depth, rarity, weight, exp */
 				/* only process 1st definition we find (for $..$/! stuff): */
@@ -1023,7 +1130,7 @@ void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool 
 			    /* all done, display: */
 				sprintf(paste_lines[++pl], "\377%c", a_key);
 				strcat(paste_lines[pl], info_tmp);
-				Term_putstr(1, 7 + (l++), -1, ta_key, info);
+				monster_stat_line(7 + l++, ta_key, info, to_chat);
 				break;
 			case 'E': /* weapons, torso, arms, fingers, head, legs */
 				any_except_fingers = FALSE;
@@ -1105,7 +1212,7 @@ void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool 
 				sprintf(paste_lines[++pl], "\377%cLimbs (mimicry): \377%c", a_key, a_val);
 				strcat(paste_lines[pl], info_tmp);
 				strcat(info, info_tmp);
-				Term_putstr(1, 7 + (l++), -1, ta_key, info);
+				monster_stat_line(7 + l++, ta_key, info, to_chat);
 				break;
 			case 'O': /* treasure, combat, magic, tool */
 				strcpy(info, "Usual drops: ");
@@ -1170,11 +1277,11 @@ void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool 
 				strcat(info_tmp, ".");
 				strcat(info, ".");
 				strcpy(paste_lines[++pl], info_tmp);
-				Term_putstr(1, 7 + (l++), -1, ta_key, info);
+				monster_stat_line(7 + l++, ta_key, info, to_chat);
 				break;
 			case 'B': /* attack method, attack effect, attack damage */
 				if (!got_B_lines) {
-					Term_putstr(1, 7 + (l++), -1, ta_key, "Melee attacks (see guide for explanation):");
+					c_put_str(ta_key, to_chat ? "Melee attacks (see guide for explanation):" : tr("ui.bestiary.melee", "Melee attacks (see guide for explanation):"), 7 + (l++), 1);
 					strcpy(paste_lines[++pl], format("\377%c", a_atk));
 				}
 				got_B_lines++;
@@ -1188,13 +1295,13 @@ void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool 
 				if (!got_F_lines) {
 					/* hack: monster doesn't have melee attacks! */
 					if (!got_B_lines) {
-						Term_putstr(1, 7 + l, -1, ta_key, "No melee attacks.");
+						c_put_str(ta_key, to_chat ? "No melee attacks." : tr("ui.bestiary.none", "No melee attacks."), 7 + l, 1);
 						got_B_lines = 1;
 					}
 
 					/* fix missing newline from 'B:' lines */
 					l++;
-					Term_putstr(1, 7 + l, -1, ta_key, "Flags:");
+					c_put_str(ta_key, to_chat ? "Flags:" : tr("ui.bestiary.flags", "Flags:"), 7 + l, 1);
 					strcpy(paste_lines[++pl], format("\377%cFlags: \377%c", a_key, a_flag));
 					f_col = 8;
 					got_F_lines = TRUE;
@@ -1440,9 +1547,18 @@ void monster_stats_aux(int ridx, int rlidx, char paste_lines[18][MSG_LEN], bool 
 					/* evaluate spell frequency right away - assume 'S:1_IN_...' exact format */
 					info_val = atoi(info + 5);
 					sprintf(info_tmp, "Abilities (~1 in %d turns): \377%c", info_val, a_val);
+					if (!to_chat && i18n_is_ru()) {
+						const char *pattern = tr("ui.bestiary.abilities", NULL);
+						char label[LOCALE_TEXT];
+						if (pattern && strstr(pattern, "{n}")) {
+							locale_render(label, pattern, info_val);
+							if (utf8_cells(label) <= 28 && strlen(label) < sizeof(info_tmp) - 4)
+								sprintf(info_tmp, "%s \377%c", label, a_val);
+						}
+					}
 					sprintf(paste_lines[++pl], "\377%cAbilities (1 in %d): \377%c", a_key, info_val, a_val);
 					Term_putstr(1, 7 + l, -1, ta_key, info_tmp);
-					f_col = 1 + strlen(info_tmp) - 2; /* -2 for colour code! */
+					f_col = 1 + utf8_cells(info_tmp);
 
 					/* advance to first actual flag (if any in this line) */
 					sprintf(info_tmp, "%d", info_val);
@@ -3266,9 +3382,9 @@ static void Input_loop(void) {
  * Display a message on screen.
  */
 static void display_message(cptr msg, cptr title) {
-	char buf[80];
-	cptr tmp, newline;
-	int i, len, prt_len, row = 0;
+	char buf[4 * 79 + 1];
+	int row = 0;
+	const char *cursor = msg;
 
 	/* Save the screen */
 	Term_save();
@@ -3283,37 +3399,17 @@ static void display_message(cptr msg, cptr title) {
 	/* Leave the second line empty */
 	Term_erase(0, row++, 255);
 
-	tmp = msg;
-
-	/* Simple support for multiple lines separated by '\n' */
-	while ((newline = strchr(tmp, '\n'))) {
-		/* Length of the line in the input string */
-		len = newline - tmp;
-
-		/* Split lines that are over 79 characters long */
-		for (i = 0; i < len; i += prt_len) {
-			prt_len = MIN(len - i, sizeof(buf) - 1);
-			strncpy(buf, tmp + i, prt_len);
-			buf[prt_len] = '\0';
-
-			/* Print the line */
+	/* Split at cell boundaries, keeping complete UTF-8 characters. */
+	while (*cursor) {
+		const char *start = cursor;
+		for (int cells = 0; cells < 79 && *cursor && *cursor != '\n'; cells++)
+			utf8_next(&cursor);
+		if (cursor != start) {
+			memcpy(buf, start, cursor - start);
+			buf[cursor - start] = 0;
 			c_prt(TERM_WHITE, buf, row++, 0);
 		}
-
-		/* Next line in the input string */
-		tmp = newline + 1;
-	}
-
-	len = strlen(tmp);
-
-	/* Split long lines */
-	for (i = 0; i < len; i += prt_len) {
-		prt_len = MIN(len - i, sizeof(buf) - 1);
-		strncpy(buf, tmp + i, prt_len);
-		buf[prt_len] = '\0';
-
-		/* Print the line */
-		c_prt(TERM_WHITE, buf, row++, 0);
+		if (*cursor == '\n') cursor++;
 	}
 
 	/* One empty line */
@@ -3331,7 +3427,7 @@ static void display_message(cptr msg, cptr title) {
 
 	if (!quit_no_prompt) {
 		/* Print the good old "Press any key to continue..." message */
-		c_prt(TERM_L_BLUE, "Press any key to continue...", row++, 0);
+		c_prt(TERM_L_BLUE, tr("ui.notice.continue", "Press any key to continue..."), row++, 0);
 
 		/* Wait for the key */
 		(void)inkey();
@@ -3441,7 +3537,7 @@ static void quit_hook(cptr s) {
 	c_quit = 1;
 
 	/* Display the quit reason */
-	if (s && *s) display_message(s, "Quitting");
+	if (s && *s) display_message(s, tr("ui.notice.quit", "Quitting"));
 
 	if (save_chat != 3 && message_num() && (res || (!quit_no_prompt && (res = get_3way("Save chat log/all messages?", TRUE)))))
 		do_save_chat(res, !save_chat && !quit_no_prompt);
@@ -3504,7 +3600,10 @@ static void init_sound(void) {
 	int i;
 
 	/* One-time popup dialogue, to inform and instruct user of audio capabilities */
-	if (sound_hint) plog("*******************************************\nTomeNET supports music and sound effects!\nTo enable those, you need to have audio packs installed,\nsee http://www.tomenet.eu/ forum and downloads.\n*******************************************\n");
+	if (sound_hint) plog(format("*******************************************\n%s\n%s\n%s\n*******************************************\n",
+		tr("ui.audio.intro", "TomeNET supports music and sound effects!"),
+		tr("ui.audio.install", "To enable those, you need to have audio packs installed,"),
+		tr("ui.audio.site", "see http://www.tomenet.eu/ forum and downloads.")));
 
 	/* Initialise this even if we don't use sound, just for its visual effect */
 	thunder_sound_idx = exec_lua(0, "return get_sound_index(\"thunder\")");
@@ -3626,7 +3725,7 @@ int re_init_sound(void) {
  */
 static void plog_hook(cptr s) {
 	/* Display a warning */
-	if (s) display_message(s, "Warning");
+	if (s) display_message(s, tr("ui.notice.warning", "Warning"));
 }
 
 #if 0
@@ -3831,7 +3930,7 @@ void client_init(char *argv1, bool skip) {
 	nick[0] = toupper(nick[0]);
 
 	/* Give a message so user doesn't think we just froze up (especially with Lanczos interpolation) */
-	prt(format("Connecting to game server %s on port %d....", server_name, cfg_game_port), 0, 0);
+	prt(format("%s %s %s %d....", tr("ui.login.server", "Connecting to game server"), server_name, tr("ui.login.port", "on port"), cfg_game_port), 0, 0);
 	Term_fresh();
 
 	/* Create the net socket and make the TCP connection */
@@ -4290,38 +4389,38 @@ again:
 		/* The server didn't like us.... */
 		switch (status) {
 		case E_VERSION_OLD:
-			quit("Your client is outdated. Please get the latest one from http://www.tomenet.eu/");
+			quit(tr("ui.connect.version_old", "Your client is outdated. Please get the latest one from http://www.tomenet.eu/"));
 			break;
 		case E_VERSION_UNKNOWN:
-			quit("Server responds 'Unknown client version'. Server might be outdated or client is invalid. Latest client is at http://www.tomenet.eu/");
+			quit(tr("ui.connect.version_unknown", "Server responds 'Unknown client version'. Server might be outdated or client is invalid. Latest client is at http://www.tomenet.eu/"));
 			break;
 		case E_GAME_FULL:
-			quit("Sorry, the game is full.  Try again later.");
+			quit(tr("ui.connect.game_full", "Sorry, the game is full.  Try again later."));
 			break;
 		case E_IN_USE:
-			quit("Login not possible because you are still logged in from another IP address.");
+			quit(tr("ui.connect.in_use", "Login not possible because you are still logged in from another IP address."));
 			break;
 		case E_IN_USE_PC:
-			quit("You are still logged in by another PC user. Please wait 30 seconds and try again.");
+			quit(tr("ui.connect.in_use_pc", "You are still logged in by another PC user. Please wait 30 seconds and try again."));
 			break;
 		case E_IN_USE_DUP:
-			quit("You are already logging in from another instance of the game.");
+			quit(tr("ui.connect.in_use_dup", "You are already logging in from another instance of the game."));
 			break;
 		case E_INVAL:
-			quit("The server didn't like your nickname, realname, or hostname.");
+			quit(tr("ui.connect.inval", "The server didn't like your nickname, realname, or hostname."));
 			//note: not a good case for RETRY_LOGIN, since a name or even the hostname might be asian/cyrillic or so.. not easily solvable maybe
 			break;
 		case E_TWO_PLAYERS:
-			quit("There is already another character from this user/machine on the server.");
+			quit(tr("ui.connect.two_players", "There is already another character from this user/machine on the server."));
 			break;
 		case E_INVITE:
-			quit("Sorry, the server is for members only.  Please retry with name 'guest'.");
+			quit(tr("ui.connect.invite", "Sorry, the server is for members only.  Please retry with name 'guest'."));
 			break;
 		case E_BANNED:
-			quit("You are temporarily banned from connecting to this server!");
+			quit(tr("ui.connect.banned", "You are temporarily banned from connecting to this server!"));
 			break;
 		case E_CLOSED:
-			quit("Server is closed for pending shutdown, please try again after it restarted.");
+			quit(tr("ui.connect.closed", "Server is closed for pending shutdown, please try again after it restarted."));
 			break;
 		default:
 			quit(format("Connection failed with status %d.", status));
@@ -4451,7 +4550,7 @@ again:
 
 #if 0 /* moved to get_char_info(), because of CHAR_COL */
 	/* Hack -- display the nick */
-	prt(format("Name        : %s", cname), 2, 1);
+	prt(format("%s %s", tr("ui.login.name", "Name        :"), cname), 2, 1);
 #endif
 
 #ifndef GLOBAL_BIG_MAP
@@ -4554,7 +4653,19 @@ again:
 #endif
 	fp = fopen(buf, "r");
 	hist_chat_end = 0;
-	while (fp && hist_chat_end < MSG_HISTORY_MAX && my_fgets(fp, message_history_chat[hist_chat_end], MSG_LEN) == 0) hist_chat_end++;
+	hist_chat_looped = FALSE;
+	/* my_fgets filters bytes with isprint(), which discards UTF-8. */
+	while (fp && hist_chat_end < MSG_HISTORY_MAX && fgets(buf, sizeof(buf), fp)) {
+		size_t bytes = strcspn(buf, "\r\n");
+		if (!buf[bytes] && !feof(fp)) {
+			int ch;
+			while ((ch = fgetc(fp)) != EOF && ch != '\n') {}
+			continue;
+		}
+		buf[bytes] = 0;
+		if (bytes < MSG_LEN && locale_text_valid(buf))
+			memcpy(message_history_chat[hist_chat_end++], buf, bytes + 1);
+	}
 	if (fp) fclose(fp);
 	if (hist_chat_end == MSG_HISTORY_MAX) {
 		hist_chat_end = 0;
@@ -4675,11 +4786,11 @@ bool ask_for_bigmap_generic(void) {
 	bool ok;
 
 	Term_clear();
-	Term_putstr(8, 3, -1, TERM_ORANGE, "Do you want \377Gdouble window size\377o aka 'big_map' option?");
-	Term_putstr(8, 5, -1, TERM_YELLOW, "It is recommended to do this on desktops and normal laptops");
-	Term_putstr(8, 6, -1, TERM_YELLOW, "but it may not fit on small netbook screens. You can change");
-	Term_putstr(8, 7, -1, TERM_YELLOW, "this later in-game, in the options menu by pressing \377o= b\377y .");
-	Term_putstr(8, 9, -1, TERM_ORANGE, "Press '\377Gy\377o' to double the screen size now, '\377Rn\377o' to not enable.");
+	c_put_str(TERM_ORANGE, (i18n_is_ru() ? tr("ui.setup.big", "Do you want double window size aka 'big_map' option?") : "Do you want \377Gdouble window size\377o aka 'big_map' option?"), 3, 8);
+	c_put_str(TERM_YELLOW, tr("ui.setup.big_hint", "It is recommended to do this on desktops and normal laptops"), 5, 8);
+	c_put_str(TERM_YELLOW, tr("ui.setup.big_size", "but it may not fit on small netbook screens. You can change"), 6, 8);
+	c_put_str(TERM_YELLOW, (i18n_is_ru() ? tr("ui.setup.big_later", "this later in-game, in the options menu by pressing = b .") : "this later in-game, in the options menu by pressing \377o= b\377y ."), 7, 8);
+	c_put_str(TERM_ORANGE, (i18n_is_ru() ? tr("ui.setup.big_keys", "Press 'y' to double the screen size now, 'n' to not enable.") : "Press '\377Gy\377o' to double the screen size now, '\377Rn\377o' to not enable."), 9, 8);
 
 	while (TRUE) {
 		ch = inkey();
@@ -4709,9 +4820,9 @@ bool ask_for_bigmap_generic(void) {
 }
 void ask_for_graphics_generic(void) {
 	Term_clear();
-	Term_putstr(8, 3, -1, TERM_YELLOW, "This game originally uses letters, numbers and symbols for 'graphics'.");
-	Term_putstr(8, 4, -1, TERM_YELLOW, "But if you prefer a true graphical representation, after logging");
-	Term_putstr(8, 5, -1, TERM_YELLOW, "in, press  \377o=  g\377y  and then  \377ov\377y  to enable a graphical tileset!");
+	c_put_str(TERM_YELLOW, tr("ui.setup.text", "This game originally uses letters, numbers and symbols for 'graphics'."), 3, 8);
+	c_put_str(TERM_YELLOW, tr("ui.setup.graphics", "But if you prefer a true graphical representation, after logging"), 4, 8);
+	c_put_str(TERM_YELLOW, (i18n_is_ru() ? tr("ui.setup.graphics_keys", "in, press  =  g  and then  v  to enable a graphical tileset!") : "in, press  \377o=  g\377y  and then  \377ov\377y  to enable a graphical tileset!"), 5, 8);
 
 	//Term_putstr(8, 6, -1, TERM_YELLOW, "In terminal/commandline mode, graphics are not available though.");
 
@@ -4720,8 +4831,8 @@ void ask_for_graphics_generic(void) {
 	if (use_graphics == UG_NONE) {
  #if 1 /* 0 this if we are called before we connected to a server (which in turn is currently 0'ed as it sucks), because not even the visual module would be initialized at this point in that case */
 		if (is_older_than(&server_version, 4, 8, 1, 0, 0, 0)) {
-			Term_putstr(8, 7, -1, TERM_YELLOW, "The server you connected to doesn't support graphics though,");
-			Term_putstr(8, 8, -1, TERM_YELLOW, "so for now graphics are turned off and ASCII characters are used.");
+			c_put_str(TERM_YELLOW, tr("ui.setup.unsupported", "The server you connected to doesn't support graphics though,"), 7, 8);
+			c_put_str(TERM_YELLOW, tr("ui.setup.ascii", "so for now graphics are turned off and ASCII characters are used."), 8, 8);
 			Term_putstr(8, 10, -1, TERM_YELLOW, "<Press any key to continue>");
 			(void)inkey();
 		} else
@@ -4729,8 +4840,8 @@ void ask_for_graphics_generic(void) {
 		{
 			int ch;
 
-			Term_putstr(8, 7, -1, TERM_YELLOW, "If you want to \377Genable graphics immediately\377y right now, press '\377Gy\377y'.");
-			Term_putstr(8, 8, -1, TERM_YELLOW, "To continue with \377roriginal ASCII (text symbol)\377y visuals, press '\377rn\377y'.");
+			c_put_str(TERM_YELLOW, (i18n_is_ru() ? tr("ui.setup.graphics_yes", "If you want to enable graphics immediately right now, press 'y'.") : "If you want to \377Genable graphics immediately\377y right now, press '\377Gy\377y'."), 7, 8);
+			c_put_str(TERM_YELLOW, (i18n_is_ru() ? tr("ui.setup.graphics_no", "To continue with original ASCII (text symbol) visuals, press 'n'.") : "To continue with \377roriginal ASCII (text symbol)\377y visuals, press '\377rn\377y'."), 8, 8);
 			//Term_putstr(8, 9, -1, TERM_YELLOW, "(You can switch/disable that later anytime in-game via \377o= g\377y menu.)");
 			while (TRUE) {
 				ch = inkey();
@@ -4743,10 +4854,10 @@ void ask_for_graphics_generic(void) {
 					char *args[] = { "tomenet", "-G", format("-l%s", nick), pass, server_name, NULL };
  #endif
 
-					Term_putstr(8, 10, -1, TERM_GREEN, "Switching to graphics mode...");
+					c_put_str(TERM_GREEN, tr("ui.setup.switching", "Switching to graphics mode..."), 10, 8);
 					execv(argv0, args);
 					my_memfrob(pass, strlen(pass));
-					Term_putstr(8, 11, -1, TERM_RED, "Switching to graphics mode failed. Please press = g in-game to try again.");
+					c_put_str(TERM_RED, tr("ui.setup.failed", "Switching to graphics mode failed. Please press = g in-game to try again."), 11, 8);
 					break;
 				} else if (ch == 'n' || ch == 'N') break;
 			}

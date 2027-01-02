@@ -14,6 +14,9 @@
 #define SERVER
 
 #include "angband.h"
+#include "trap-locale.h"
+#include "pvp-locale.h"
+#include "monster-locale.h"
 
 
 /* Disallow ghost-travelling to other towns? */
@@ -188,19 +191,19 @@ s16b critical_shot(int Ind, int weight, int plus, int dam, int o_crit, bool prec
 		}
 
 		if (k < 350) {
-			if (Ind > 0) msg_print(Ind, "It was a good hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.good", "It was a good hit!");
 			dam = (4 * dam) / 3 + 5;
 		} else if (k < 650) {
-			if (Ind > 0) msg_print(Ind, "It was a great hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.great", "It was a great hit!");
 			dam = (5 * dam) / 3 + 10;
 		} else if (k < 900) {
-			if (Ind > 0) msg_print(Ind, "It was a superb hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.superb", "It was a superb hit!");
 			dam = (6 * dam) / 3 + 10;
 		} else if (k < 1100) {
-			if (Ind > 0) msg_print(Ind, "It was a *GREAT* hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.greatest", "It was a *GREAT* hit!");
 			dam = (7 * dam) / 3 + 10;
 		} else {
-			if (Ind > 0) msg_print(Ind, "It was a *SUPERB* hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.best", "It was a *SUPERB* hit!");
 			dam = (8 * dam) / 3 + 15;
 		}
 	}
@@ -245,19 +248,19 @@ s16b critical_throw(int Ind, int weight, int plus, int dam, int o_crit) {
 		if (Ind > 0) k += get_skill_scale(p_ptr, SKILL_MASTERY, 100) + randint(600 - (12000 / (BOOST_CRIT(p_ptr->xtra_crit + o_crit) + 20)));
 
 		if (k < 350) {
-			if (Ind > 0) msg_print(Ind, "It was a good hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.good", "It was a good hit!");
 			dam = (4 * dam) / 3 + 5;
 		} else if (k < 650) {
-			if (Ind > 0) msg_print(Ind, "It was a great hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.great", "It was a great hit!");
 			dam = (5 * dam) / 3 + 10;
 		} else if (k < 900) {
-			if (Ind > 0) msg_print(Ind, "It was a superb hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.superb", "It was a superb hit!");
 			dam = (6 * dam) / 3 + 10;
 		} else if (k < 1100) {
-			if (Ind > 0) msg_print(Ind, "It was a *GREAT* hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.greatest", "It was a *GREAT* hit!");
 			dam = (7 * dam) / 3 + 10;
 		} else {
-			if (Ind > 0) msg_print(Ind, "It was a *SUPERB* hit!");
+			if (Ind > 0) msg_event(Ind, "combat.critical.best", "It was a *SUPERB* hit!");
 			dam = (8 * dam) / 3 + 15;
 		}
 	}
@@ -302,19 +305,19 @@ s16b critical_melee(int Ind, int weight, int plus, int dam, int o_crit, bool all
 		if (allow_skill_crit) k += randint(get_skill_scale(p_ptr, SKILL_CRITS, 900));
 
 		if (k < 400) {
-			msg_print(Ind, "It was a good hit!");
+			msg_event(Ind, "combat.critical.good", "It was a good hit!");
 			dam = ((4 * dam) / 3) + 5;
 		} else if (k < 700) {
-			msg_print(Ind, "It was a great hit!");
+			msg_event(Ind, "combat.critical.great", "It was a great hit!");
 			dam = ((5 * dam) / 3) + 10;
 		} else if (k < 900) {
-			msg_print(Ind, "It was a superb hit!");
+			msg_event(Ind, "combat.critical.superb", "It was a superb hit!");
 			dam = ((6 * dam) / 3) + 15;
 		} else if (k < 1300) {
-			msg_print(Ind, "It was a *GREAT* hit!");
+			msg_event(Ind, "combat.critical.greatest", "It was a *GREAT* hit!");
 			dam = ((7 * dam) / 3) + 20;
 		} else {
-			msg_print(Ind, "It was a *SUPERB* hit!");
+			msg_event(Ind, "combat.critical.best", "It was a *SUPERB* hit!");
 			dam = ((8 * dam) / 3) + 25;
 		}
 	}
@@ -1514,7 +1517,7 @@ void search(int Ind) {
 			if (c_ptr->feat == FEAT_SECRET) {
 #endif
 				/* Message */
-				msg_print(Ind, "You have found a secret door.");
+				msg_event(Ind, "find.door", "You have found a secret door.");
 				/* Pick a door XXX XXX XXX */
 				cave_force_feat_live(wpos, y, x, FEAT_DOOR_HEAD + 0x00); // add random 'lockage'? ' + (!rand_int(4) ? rand_int(8) : 0) ' -- not just here but whereever secret doors are un-secreted
 				/* Clear mimic feature */
@@ -1547,7 +1550,7 @@ void search(int Ind) {
 					lite_spot(Ind, y, x);
 				}
 				/* Message */
-				msg_print(Ind, "You have found a trap.");
+				msg_event(Ind, "find.trap", "You have found a trap.");
 				/* Disturb */
 				disturb(Ind, 0, 0);
 #ifdef NO_COMBO_FINDINGS
@@ -1561,7 +1564,7 @@ void search(int Ind) {
 			    && !object_known_p(Ind, o_ptr) && o_ptr->pval) {
 #endif
 				/* Message */
-				msg_print(Ind, "You have discovered a trap on the chest!");
+				msg_event(Ind, "find.chest.trap", "You have discovered a trap on the chest!");
 				/* Know the trap */
 				object_known(o_ptr);
 				/* Notice it */
@@ -1606,7 +1609,7 @@ void whats_under_your_feet(int Ind, bool force) {
 	object_desc(Ind, o_name, o_ptr, TRUE, 3);
 
 	if (is_atleast(&p_ptr->version, 4, 7, 3, 3, 0, 0)) {
-		Send_whats_under_you_feet(Ind, o_name, !exceptionally_shareable_item(o_ptr) && compat_pomode(Ind, o_ptr), p_ptr->blind || no_lite(Ind), o_ptr->next_o_idx > 0);
+		Send_whats_under_you_feet(Ind, o_ptr, o_name, !exceptionally_shareable_item(o_ptr) && compat_pomode(Ind, o_ptr), p_ptr->blind || no_lite(Ind), o_ptr->next_o_idx > 0);
 	} else {
 		if (!exceptionally_shareable_item(o_ptr) && compat_pomode(Ind, o_ptr)) {
 			if (p_ptr->blind || no_lite(Ind))
@@ -1868,12 +1871,12 @@ void handle_pickup_item(int Ind, object_type *o_ptr, u32b cave_info) {
 
 		/* Some events don't allow transactions before they begin. Extend this to no_soloist-event-drops (Santa Claus). */
 		if (o_ptr->no_soloist && !p_ptr->max_exp && !in_irondeepdive(wpos) && !in_hallsofmandos(wpos)) {
-			msg_print(Ind, "Due to the item's origin you gain a tiny bit of experience from picking it up.");
+			msg_colored(Ind, "msg.world.cmd1.due.item.from.picking.up", "Due to the item's origin you gain a tiny bit of experience from picking it up.");
 			gain_exp(Ind, 1);
 		}
 		/* Prevent IDDC cheeze */
 		else if (wpos->wz && !p_ptr->max_exp && !in_irondeepdive(wpos) && !in_hallsofmandos(wpos)) {
-			msg_print(Ind, "You gain a tiny bit of experience from picking up your first item in a dungeon.");
+			msg_colored(Ind, "msg.world.cmd1.gain.tiny.first.item.dungeon", "You gain a tiny bit of experience from picking up your first item in a dungeon.");
 			gain_exp(Ind, 1);
 		}
 	}
@@ -1935,7 +1938,7 @@ s_printf("bugtracking: name1=%d, owner=%d(%s), carrier=%d, p-id=%d(%s)\n", o_ptr
 
 		/* Some events don't allow transactions before they begins */
 		if (!p_ptr->max_exp && !in_irondeepdive(wpos) && !in_hallsofmandos(wpos)) {
-			msg_print(Ind, "You gain a tiny bit of experience from trading an item.");
+			msg_colored(Ind, "msg.world.cmd1.gain.tiny.bit.experience.from.trading.item", "You gain a tiny bit of experience from trading an item.");
 			gain_exp(Ind, 1);
 		}
 	}
@@ -2025,7 +2028,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 	if (p_ptr->ghost && !is_admin(p_ptr)) {
 		if (pickup) {
 			//anti-spam? p_ptr->energy -= level_speed(&p_ptr->wpos) / 2;
-			msg_print(Ind, "\377yGhosts cannot pick up things. You need to get resurrected first.");
+			msg_colored(Ind, "pickup.ghost", "\377yGhosts cannot pick up things. You need to get resurrected first.");
 		}
 		/* Don't even do the "You see/feel ... here" messages */
 		return;
@@ -2095,7 +2098,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		   we don't pickup gold except if the player really wants to */
 		if (((p_ptr->cloaked == 1 || p_ptr->shadow_running) && !pickup) || forbidden || (p_ptr->ghost && !p_ptr->admin_dm)) {
 			if (is_atleast(&p_ptr->version, 4, 7, 3, 3, 0, 0)) {
-				Send_whats_under_you_feet(Ind, o_name, compat_pomode(Ind, o_ptr), p_ptr->blind || no_lite(Ind), o_ptr->next_o_idx);
+				Send_whats_under_you_feet(Ind, o_ptr, o_name, compat_pomode(Ind, o_ptr), p_ptr->blind || no_lite(Ind), o_ptr->next_o_idx);
 			} else {
 				if (compat_pomode(Ind, o_ptr)) {
 					if (p_ptr->blind || no_lite(Ind))
@@ -2114,21 +2117,21 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		}
 
 		if (p_ptr->IDDC_logscum && !o_ptr->owner) {//o_ptr->owner != p_ptr->id) {
-			msg_print(Ind, "\377oThis floor has become stale, take a staircase to move on!");
+			msg_colored(Ind, "floor.stale", "\377oThis floor has become stale, take a staircase to move on!");
 			return;
 		}
 
 		if (p_ptr->mode & MODE_SOLO) {
 			if (o_ptr->owner && o_ptr->owner != p_ptr->id) {
-				msg_print(Ind, "\377yYou cannot exchange goods or money with other players.");
+				msg_colored(Ind, "trade.forbidden", "\377yYou cannot exchange goods or money with other players.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (!o_ptr->owner && o_ptr->killer && o_ptr->killer != p_ptr->id) {
-				msg_print(Ind, "\377yYou cannot take loot that does not belong to you.");
+				msg_colored(Ind, "loot.other", "\377yYou cannot take loot that does not belong to you.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (o_ptr->no_soloist) {
-				msg_print(Ind, "\377yDue to its origin this item is not eligible for Soloists.");
+				msg_colored(Ind, "solo.origin", "\377yDue to its origin this item is not eligible for Soloists.");
 				if (!is_admin(p_ptr)) return;
 			}
 		}
@@ -2136,7 +2139,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		if (in_irondeepdive(wpos) && o_ptr->owner && o_ptr->owner != p_ptr->id
 		    //&& (!p_ptr->party || lookup_player_party(o_ptr->owner) != p_ptr->party)) {
 		    && o_ptr->iron_trade != p_ptr->iron_trade) {
-			msg_print(Ind, "\377yYou cannot pick up money from outsiders.");
+			msg_colored(Ind, "loot.outside", "\377yYou cannot pick up money from outsiders.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -2144,13 +2147,13 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		if (p_ptr->party && (parties[p_ptr->party].mode & PA_IRONTEAM) && o_ptr->owner && o_ptr->owner != p_ptr->id
 		    //&& lookup_player_party(o_ptr->owner) != p_ptr->party) {
 		    && o_ptr->iron_trade != p_ptr->iron_trade) {
-			msg_print(Ind, "\377yYou cannot pick up money from outsiders.");
+			msg_colored(Ind, "loot.outside", "\377yYou cannot pick up money from outsiders.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
 #ifdef IDDC_RESTRICTED_TRADING
 		if (o_ptr->owner && o_ptr->owner != p_ptr->id && in_irondeepdive(&p_ptr->wpos) && !o_ptr->xtra3) { //xtra3: money from chests is exempt
-			msg_print(Ind, "\377yYou cannot transfer money in the Ironman Deep Dive Challenge.");
+			msg_colored(Ind, "iddc.gold", "\377yYou cannot transfer money in the Ironman Deep Dive Challenge.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -2159,13 +2162,13 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		/* Avoid people picking up things that they cannot drop again? */
 		if (in_bree(wpos) &&
 		    p_ptr->max_plv < cfg.newbies_cannot_drop && o_ptr->owner && p_ptr->id != o_ptr->owner) {
-			msg_format(Ind, "You cannot take gold from other people in Bree until you are level %d.", cfg.newbies_cannot_drop);
+			msg_event_int(Ind, "bree.money", cfg.newbies_cannot_drop, "You cannot take gold from other people in Bree until you are level {n}.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
 
 		if (p_ptr->inval && o_ptr->owner && p_ptr->id != o_ptr->owner) {
-			msg_print(Ind, "\377oYou cannot take gold of other players without a valid account.");
+			msg_colored(Ind, "gold.validate", "\377oYou cannot take gold of other players without a valid account.");
 			return;
 		}
 
@@ -2179,7 +2182,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		    && !in_hallsofmandos(&p_ptr->wpos)
 #endif
 		    && o_ptr->owner && o_ptr->owner != p_ptr->id) {
-			msg_print(Ind, "\377yYou cannot pick up someone else's money or your life would be forfeit.");
+			msg_colored(Ind, "loot.life", "\377yYou cannot pick up someone else's money or your life would be forfeit.");
 			return;
 		}
 #ifdef EVENT_TOWNIE_GOLD_LIMIT
@@ -2200,7 +2203,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			/* Paranoia-check on ourself, rough 'worst case' estimate.
 			   If we don't pass, we don't touch the gold at all and hence won't distribute it either */
 			if (PY_MAX_GOLD - amount / 2 < p_ptr->au) {
-				msg_format(Ind, "\377yYou cannot carry more than %d gold!", PY_MAX_GOLD);
+				msg_colored_int(Ind, "gold.limit", PY_MAX_GOLD, "\377yYou cannot carry more than {n} gold!");
 				return;
 			}
 
@@ -2240,7 +2243,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 					for (i = 0; i < p; i++) {
 						(void)gain_au(PInd[i], amount_dist, FALSE, TRUE);
  #if 1 /* hm, spammy? */
-						msg_format(PInd[i], "You have gained a share of %d gold pieces worth of %s.", amount_dist, o_name);
+						msg_item(PInd[i], "msg.share", o_ptr, o_name, amount_dist, format("You have gained a share of %d gold pieces worth of %s.", amount_dist, o_name));
  #endif
  #ifdef USE_SOUND_2010
 						sound(PInd[i], "pickup_gold", NULL, SFX_TYPE_COMMAND, FALSE);
@@ -2257,14 +2260,14 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		if (!gain_au(Ind, amount, FALSE, p_ptr->id == o_ptr->owner)) return;
 
 		/* Message */
-		msg_format(Ind, "You have found %d gold pieces worth of %s.", amount, o_name);
+		msg_item(Ind, "msg.found", o_ptr, o_name, amount, format("You have found %d gold pieces worth of %s.", amount, o_name));
 #ifdef USE_SOUND_2010
 		sound(Ind, "pickup_gold", NULL, SFX_TYPE_COMMAND, FALSE);
 		inven_carried = TRUE;
 #endif
 		if ((c_ptr->info2 & CAVE2_MINED) && !p_ptr->warning_tunnel_hidden) {
-			msg_print(Ind, "\374\377yHINT: Mining hidden veins yields more than the right away spottable ones!");
-			msg_print(Ind, "\374\377y      Use 'Treasure Location' magic near a vein to find hidden veins nearby!");
+			msg_colored(Ind, "msg.world.cmd1.hint.mining.away.spottable.ones", "\374\377yHINT: Mining hidden veins yields more than the right away spottable ones!");
+			msg_colored(Ind, "msg.world.cmd1.use.treasure.hidden.veins.nearby", "\374\377y      Use 'Treasure Location' magic near a vein to find hidden veins nearby!");
 			c_ptr->info2 &= ~CAVE2_MINED;
 			p_ptr->warning_tunnel_hidden = 1;
 			s_printf("warning_tunnel_hidden: %s\n", p_ptr->name);
@@ -2313,7 +2316,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
  #endif
 				/* Some events don't allow transactions before they begin */
 				if (!p_ptr->max_exp && !in_irondeepdive(wpos) && !in_hallsofmandos(wpos)) {
-					msg_print(Ind, "You gain a tiny bit of experience from exchanging money.");
+					msg_colored(Ind, "msg.world.cmd1.gain.tiny.from.exchanging.money", "You gain a tiny bit of experience from exchanging money.");
 					gain_exp(Ind, 1);
 				}
 			}
@@ -2377,7 +2380,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 
 			if (is_atleast(&p_ptr->version, 4, 7, 3, 3, 0, 0)) {
 				strcat(o_name, pseudoid);
-				Send_whats_under_you_feet(Ind, o_name, compat_pomode(Ind, o_ptr), p_ptr->blind || no_lite(Ind), o_ptr->next_o_idx);
+				Send_whats_under_you_feet(Ind, o_ptr, o_name, compat_pomode(Ind, o_ptr), p_ptr->blind || no_lite(Ind), o_ptr->next_o_idx);
 			} else {
 				if (compat_pomode(Ind, o_ptr)) {
 					if (p_ptr->blind || no_lite(Ind))
@@ -2399,21 +2402,21 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 //#endif
 
 		if (p_ptr->IDDC_logscum && !o_ptr->owner) {//o_ptr->owner != p_ptr->id) {
-			msg_print(Ind, "\377oThis floor has become stale, take a staircase to move on!");
+			msg_colored(Ind, "floor.stale", "\377oThis floor has become stale, take a staircase to move on!");
 			if (!is_admin(p_ptr)) return;
 		}
 
 		if (p_ptr->mode & MODE_SOLO) {
 			if (o_ptr->owner && o_ptr->owner != p_ptr->id) {
-				msg_print(Ind, "\377yYou cannot exchange goods or money with other players.");
+				msg_colored(Ind, "trade.forbidden", "\377yYou cannot exchange goods or money with other players.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (!o_ptr->owner && o_ptr->killer && o_ptr->killer != p_ptr->id) {
-				msg_print(Ind, "\377yYou cannot take loot that does not belong to you.");
+				msg_colored(Ind, "loot.other", "\377yYou cannot take loot that does not belong to you.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (o_ptr->no_soloist) {
-				msg_print(Ind, "\377yDue to its origin this item is not eligible for Soloists.");
+				msg_colored(Ind, "solo.origin", "\377yDue to its origin this item is not eligible for Soloists.");
 				if (!is_admin(p_ptr)) return;
 			}
 		}
@@ -2425,7 +2428,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		if (in_irondeepdive(wpos) && o_ptr->owner && o_ptr->owner != p_ptr->id
 		    //&& (!p_ptr->party || lookup_player_party(o_ptr->owner) != p_ptr->party)) {
 		    && o_ptr->iron_trade != p_ptr->iron_trade) {
-			msg_print(Ind, "\377yYou cannot pick up starter items or items from outsiders.");
+			msg_colored(Ind, "pickup.starter", "\377yYou cannot pick up starter items or items from outsiders.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -2433,7 +2436,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		if (p_ptr->party && (parties[p_ptr->party].mode & PA_IRONTEAM) && o_ptr->owner && o_ptr->owner != p_ptr->id
 		    //&& lookup_player_party(o_ptr->owner) != p_ptr->party) {
 		    && o_ptr->iron_trade != p_ptr->iron_trade) {
-			msg_print(Ind, "\377yYou cannot pick up starter items or items from outsiders.");
+			msg_colored(Ind, "pickup.starter", "\377yYou cannot pick up starter items or items from outsiders.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -2444,37 +2447,37 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			else
  #endif
 			if (p_ptr->IDDC_logscum) {//todo: DED_IDDC_MANDOS
-				msg_print(Ind, "\377yYou cannot take items on stale floors.");
+				msg_colored(Ind, "pickup.stale", "\377yYou cannot take items on stale floors.");
 				if (!is_admin(p_ptr)) return;
 			}
 			else if (!o_ptr->iron_trade || !o_ptr->iron_turn) { /* includes the extra items every character who enters the IDDC gains as a starter bonus */
-				msg_print(Ind, "\377yYou cannot trade items that haven't been found in the IDDC.");
+				msg_colored(Ind, "trade.iddc", "\377yYou cannot trade items that haven't been found in the IDDC.");
 				if (!is_admin(p_ptr)) return;
 			}
 			else if (!p_ptr->party) {
-				msg_print(Ind, "\377yYou cannot take items from anyone not in your party.");
+				msg_colored(Ind, "trade.party", "\377yYou cannot take items from anyone not in your party.");
 				if (!is_admin(p_ptr)) return;
 			}
 			else if (p_ptr->iron_trade != o_ptr->iron_trade) {
 				if (lookup_player_party(o_ptr->owner) != p_ptr->party)
-					msg_print(Ind, "\377yYou cannot take items from outsiders.");
+					msg_colored(Ind, "pickup.outside", "\377yYou cannot take items from outsiders.");
 				else
  #ifdef TEST_SERVER /* debug */
 					msg_format(Ind, "\377yOwner found this before joining party (%d, %d, %d, %d).", p_ptr->iron_trade, o_ptr->iron_trade, p_ptr->iron_turn, o_ptr->iron_turn);
  #else
-					msg_print(Ind, "\377yYou cannot take items whose owner found them before joining the party.");
+					msg_colored(Ind, "trade.before", "\377yYou cannot take items whose owner found them before joining the party.");
  #endif
 				if (!is_admin(p_ptr)) return;
 			}
 			else if (o_ptr->iron_turn == -1) {
-				msg_print(Ind, "\377yYou cannot take this item as it was bought or stolen from a shop.");
+				msg_colored(Ind, "trade.shop", "\377yYou cannot take this item as it was bought or stolen from a shop.");
 				if (!is_admin(p_ptr)) return;
 			}
 			else if (p_ptr->iron_turn > o_ptr->iron_turn) {
  #ifdef TEST_SERVER /* debug */
 					msg_format(Ind, "\377yPredates you joining party (%d, %d, %d, %d).", p_ptr->iron_trade, o_ptr->iron_trade, p_ptr->iron_turn, o_ptr->iron_turn);
  #else
-				msg_print(Ind, "\377yYou cannot take this item as it predates you joining the party.");
+				msg_colored(Ind, "trade.old", "\377yYou cannot take this item as it predates you joining the party.");
  #endif
 				if (!is_admin(p_ptr)) return;
 			}
@@ -2490,7 +2493,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 				qo_ptr = &p_ptr->inventory[i];
 				if (!qo_ptr->k_idx || !qo_ptr->questor) continue;
 				if (qo_ptr->quest != o_ptr->quest || qo_ptr->questor_idx != o_ptr->questor_idx) continue;
-				msg_print(Ind, "\377yYou cannot carry more than one object of this type!");
+				msg_colored(Ind, "carry.single", "\377yYou cannot carry more than one object of this type!");
 				return;
 			}
 		}
@@ -2501,7 +2504,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		    p_ptr->max_plv < cfg.newbies_cannot_drop && o_ptr->owner && p_ptr->id != o_ptr->owner
 		    && p_ptr->max_plv < o_ptr->level /* added this to allow giving revived level 1 newbies basic items which they lost, to avoid suicide */
 		    ) {
-			msg_format(Ind, "You cannot take items from other people in Bree until you are level %d.", cfg.newbies_cannot_drop);
+			msg_colored_int(Ind, "msg.world.cmd1.cannot.take.bree.until.level", cfg.newbies_cannot_drop, "You cannot take items from other people in Bree until you are level {n}.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -2515,7 +2518,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 					o_ptr->mode = p_ptr->mode;
 				}
 			} else {
-				msg_print(Ind, "\377oYou cannot take items of other players without a valid account.");
+				msg_colored(Ind, "items.validate", "\377oYou cannot take items of other players without a valid account.");
 				return;
 			}
 		}
@@ -2548,7 +2551,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		/* prevent winners picking up true arts accidentally */
 		if (true_artifact_p(o_ptr) && !winner_artifact_p(o_ptr) &&
 		    p_ptr->total_winner && cfg.kings_etiquette) {
-			msg_print(Ind, "Royalties may not own true artifacts!");
+			msg_localized(Ind, "royal.artifact", "Royalties may not own true artifacts!");
 			if (!is_admin(p_ptr)) return;
 		}
 
@@ -2558,15 +2561,15 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 #endif
 		    ) {
 			if (o_ptr->owner && o_ptr->owner != p_ptr->id) {
-				msg_print(Ind, "\377yYou cannot pick up someone else's goods or your life would be forfeit.");
+				msg_colored(Ind, "pickup.life", "\377yYou cannot pick up someone else's goods or your life would be forfeit.");
 				return;
 			}
 			if (!o_ptr->owner && o_ptr->killer && o_ptr->killer != p_ptr->id) {
-				msg_print(Ind, "\377yYou cannot take loot that does not belong to you.");
+				msg_colored(Ind, "loot.other", "\377yYou cannot take loot that does not belong to you.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (o_ptr->no_soloist) {
-				msg_print(Ind, "\377yDue to its origin you cannot pick up this item.");
+				msg_colored(Ind, "pickup.origin", "\377yDue to its origin you cannot pick up this item.");
 				return;
 			}
 		}
@@ -2578,20 +2581,20 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		    !p_ptr->total_winner
 #endif
 		    ) {
-			msg_print(Ind, "Only royalties are powerful enough to pick up that item!");
+			msg_localized(Ind, "pickup.royal", "Only royalties are powerful enough to pick up that item!");
 			if (!is_admin(p_ptr)) return;
 		}
 
 		/* Wrapped gifts: Totally enforce level restrictions */
 		if (o_ptr->tval == TV_SPECIAL && o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END
 		    && o_ptr->owner && o_ptr->owner != p_ptr->id && p_ptr->lev < o_ptr->level) {
-			msg_print(Ind, "Your level must at least be the same as the gift in order to pick it up.");
+			msg_localized(Ind, "gift.level", "Your level must at least be the same as the gift in order to pick it up.");
 			if (!is_admin(p_ptr)) return;
 		}
 
 #ifdef ENABLE_DEMOLITIONIST
 		if (o_ptr->tval == TV_CHARGE && o_ptr->timeout) {
-			msg_print(Ind, "\377yYou must disarm the charge before picking it up!");
+			msg_colored(Ind, "pickup.explosive", "\377yYou must disarm the charge before picking it up!");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -2615,33 +2618,33 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 		    ) {
 			if (cfg.anti_cheeze_pickup) {
 				if (o_ptr->level) {
-					msg_format(Ind, "You must be level %d or higher to pick up that item!", o_ptr->level);
+					msg_event_int(Ind, "pickup.item.level", o_ptr->level, "You must be level {n} or higher to pick up that item!");
 					if (!is_admin(p_ptr)) return;
 				} else { /* doesn't matter probably? Food exchange was already done above. */
-					msg_print(Ind, "You cannot pick up a zero-level item that doesn't belong to you.");
+					msg_localized(Ind, "pickup.zero", "You cannot pick up a zero-level item that doesn't belong to you.");
 					if (!is_admin(p_ptr)) return;
 				}
 			}
 			/* new: this is to prevent newbies to pick up all nearby stuff with their
 			   level 1 char aimlessly without being able to drop it again despite being unable to use them. */
 			else if (o_ptr->level && p_ptr->max_plv < cfg.newbies_cannot_drop) {
-				msg_format(Ind, "You must at least be level %d to pick up items above your level.", cfg.newbies_cannot_drop);
+				msg_event_int(Ind, "pickup.higher.level", cfg.newbies_cannot_drop, "You must at least be level {n} to pick up items above your level.");
 				if (!is_admin(p_ptr)) return;
 			}
 			/* this is for a similar purpose: in the inn, don't allow picking up items that we can't immediately use */
 			else if (o_ptr->level && (f_info[c_ptr->feat].flags1 & FF1_PROTECTED)) {
-				msg_print(Ind, "Inside an inn you cannot pick up items that are higher level than you.");
+				msg_localized(Ind, "pickup.inn", "Inside an inn you cannot pick up items that are higher level than you.");
 				if (!is_admin(p_ptr)) return;
 			}
 			else if (true_artifact_p(o_ptr) && cfg.anti_arts_pickup)
 			//else if (artifact_p(o_ptr) && cfg.anti_arts_pickup)
 			{
-				if (o_ptr->level == 0) msg_print(Ind, "You cannot pick up a zero-level artifact that you don't own.");
-				else msg_format(Ind, "You must be level %d or higher to pick up that artifact!", o_ptr->level);
+				if (o_ptr->level == 0) msg_localized(Ind, "pickup.zero.artifact", "You cannot pick up a zero-level artifact that you don't own.");
+				else msg_event_int(Ind, "pickup.artifact.level", o_ptr->level, "You must be level {n} or higher to pick up that artifact!");
 				if (!is_admin(p_ptr)) return;
 			}
 			else if (o_ptr->tval == TV_JUNK && o_ptr->sval == SV_GLASS_SHARD) {
-				msg_print(Ind, "You cannot seem to grasp the shard.");
+				msg_localized(Ind, "pickup.shard", "You cannot seem to grasp the shard.");
 				if (!is_admin(p_ptr)) return;
 			}
 		}
@@ -2700,7 +2703,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			//note: 'pick_one' is not implemented here!
 			int slot = INVEN_AMMO, num = o_ptr->number;
 
-			msg_print(Ind, "You add the ammo to your quiver.");
+			msg_event(Ind, "ammo.add", "You add the ammo to your quiver.");
 
 			/* Check whether this item was requested by an item-retrieval quest */
 			if (p_ptr->quest_any_r_within_target) quest_check_goal_r(Ind, o_ptr);
@@ -2717,7 +2720,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			o_ptr->marked2 = ITEM_REMOVAL_NORMAL;
 
 			/* Message */
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+			msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(slot), 0);
 
 			/* Delete original */
 			//delete_object(wpos, p_ptr->py, p_ptr->px, FALSE);
@@ -2749,7 +2752,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 
 			object_flags(o_ptr, &f1, &f2, &f3, &f4, &f5, &f6, &esp);
 
-			msg_print(Ind, "You put the ammo into your quiver.");
+			msg_event(Ind, "ammo.ready", "You put the ammo into your quiver.");
 
 			o_ptr->marked = 0;
 			o_ptr->marked2 = ITEM_REMOVAL_NORMAL;
@@ -2776,7 +2779,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 #endif
 				if (cursed_p(o_ptr)) { //in case INVERSE_CURSED_RANDARTS triggered
 					/* Warn the player */
-					msg_print(Ind, "Oops! It feels deathly cold!");
+					msg_event(Ind, "item.cursed", "Oops! It feels deathly cold!");
 					/* Note the curse */
 					o_ptr->ident |= ID_SENSE | ID_SENSED_ONCE;
 
@@ -2809,7 +2812,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			o_ptr->marked2 = ITEM_REMOVAL_NORMAL;
 
 			/* Message */
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+			msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(slot), 0);
 
 			/* Delete original */
 			//delete_object(wpos, p_ptr->py, p_ptr->px, FALSE);
@@ -2836,7 +2839,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			int slot = INVEN_BOW;
 
 			object_flags(o_ptr, &f1, &f2, &f3, &f4, &f5, &f6, &esp);
-			msg_print(Ind, "You ready the boomerang.");
+			msg_colored(Ind, "msg.world.cmd1.ready.boomerang", "You ready the boomerang.");
 
 			o_ptr->marked = 0;
 			o_ptr->marked2 = ITEM_REMOVAL_NORMAL;
@@ -2863,7 +2866,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 #endif
 				if (cursed_p(o_ptr)) { //in case INVERSE_CURSED_RANDARTS triggered
 					/* Warn the player */
-					msg_print(Ind, "Oops! It feels deathly cold!");
+					msg_event(Ind, "item.cursed", "Oops! It feels deathly cold!");
 					/* Note the curse */
 					o_ptr->ident |= ID_SENSE | ID_SENSED_ONCE;
 
@@ -2902,7 +2905,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			o_ptr->marked2 = ITEM_REMOVAL_NORMAL;
 
 			/* Message */
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+			msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(slot), 0);
 
 			/* Delete original */
 			//delete_object(wpos, p_ptr->py, p_ptr->px, FALSE);
@@ -2967,7 +2970,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 
 			/* Note that the pack is too full - here we check for !Gn inscription for specific amount, via 0x20 tolerance marker */
 			if (!(pick_some = inven_carry_okay(Ind, o_ptr, (pickup == 2) ? 0x20 : 0x0))) {
-				msg_format(Ind, "You have no room for %s.", o_name);
+				msg_item(Ind, "msg.full", o_ptr, o_name, 0, format("You have no room for %s.", o_name));
 				Send_floor(Ind, o_ptr->tval);
 
 				/* Restore old inscription */
@@ -2990,7 +2993,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			/* Actually ensure that there is at least one slot left in case we filled the whole inventory with CURSE_NO_DROP items */
 			if (pick_some == -1 && !inven_carry_cursed_okay(Ind, o_ptr, 0x0)) {
 				/* Give a somewhat misleading message, to not spoil him that he actually was protected */
-				msg_print(Ind, "A divine force stops you from picking up that item!");
+				msg_colored(Ind, "msg.world.cmd1.divine.force.stops.from.picking.up.item", "A divine force stops you from picking up that item!");
 				s_printf("NO_PICKUP_CURSE_NO_DROP: Player '%s', item '%s'.\n", p_ptr->name, o_name);
 				Send_floor(Ind, o_ptr->tval);
 
@@ -3079,13 +3082,13 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 
 			if (!remember_sense(Ind, slot, o_ptr)) {
 				/* Just standard message */
-				msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+				msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(slot), 0);
 			}
 
 			if (!p_ptr->warning_lamp_oil && o_ptr->tval == TV_LITE && o_ptr->sval == SV_LITE_LANTERN
 			    && p_ptr->inventory[INVEN_LITE].tval == TV_LITE && p_ptr->inventory[INVEN_LITE].sval == SV_LITE_LANTERN) {
-				msg_print(Ind, "\374\377yHINT: You can also refill your lantern with another lantern with \377oSHIFT+F\377y,");
-				msg_print(Ind, "\374\377y      and the chat command '\377o/empty\377y' can empty lanterns to make them stack.");
+				msg_colored(Ind, "msg.world.cmd1.hint.can.with.shift.f", "\374\377yHINT: You can also refill your lantern with another lantern with \377oSHIFT+F\377y,");
+				msg_colored(Ind, "msg.world.cmd1.chat.command.make.them.stack", "\374\377y      and the chat command '\377o/empty\377y' can empty lanterns to make them stack.");
 				s_printf("warning_lamp_oil: %s\n", p_ptr->name);
 				p_ptr->warning_lamp_oil = 1;
 			}
@@ -3095,7 +3098,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			    && object_known_p(Ind, o_ptr)
 			    //&& *(k_text + k_info[o_ptr->k_idx].text) /* not this, it disables all 'basic' items such as sustain rings or example */
 			    ) {
-				msg_print(Ind, "\374\377yHINT: You can press '\377oShift+i\377y' to try and inspect an unknown item!");
+				msg_colored(Ind, "msg.world.cmd1.hint.can.inspect.unknown.item", "\374\377yHINT: You can press '\377oShift+i\377y' to try and inspect an unknown item!");
 				s_printf("warning_inspect: %s\n", p_ptr->name);
 				p_ptr->warning_inspect = 1;
 			}
@@ -3103,7 +3106,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 			/* guild key? */
 			if (o_ptr->tval == TV_KEY && o_ptr->sval == SV_GUILD_KEY) {
 				if (o_ptr->pval == p_ptr->guild && !lookup_player_name(guilds[p_ptr->guild].master)) {
-					if (p_ptr->lev < 30) msg_print(Ind, "\377yYou need to be at least level 30 to become a guild master.");
+					if (p_ptr->lev < 30) msg_colored(Ind, "guild.min", "\377yYou need to be at least level 30 to become a guild master.");
 					else {
 						/* anti-cheeze: People could get an extra house on each character.
 						   So we allow only one guild master per player account to at least
@@ -3121,7 +3124,7 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 							for (i = 0; i < ids; i++) {
 								if ((j = lookup_player_guild(id_list[i])) && /* one of his characters is in a guild.. */
 								    guilds[j].master == id_list[i]) { /* ..and he is actually the master of that guild? */
-									msg_print(Ind, "\377yOnly one character per account is allowed to be a guild master.");
+									msg_colored(Ind, "guild.one", "\377yOnly one character per account is allowed to be a guild master.");
 									ok = FALSE;
 									break;
 								}
@@ -3150,9 +3153,9 @@ void carry(int Ind, int pickup, int confirm, bool pick_one) {
 
 			if (o_ptr->tval == TV_SUBINVEN) {
 				if (is_older_than(&p_ptr->version, 4, 8, 0, 0, 0, 0))
-					msg_print(Ind, "\377oYou need to use at least client version \377R4.8.0\377o to use this bag! Your current client won't work!");
+					msg_colored(Ind, "msg.world.cmd1.bag.version", "\377oYou need to use at least client version \377R4.8.0\377o to use this bag! Your current client won't work!");
 				if (o_ptr->sval == SV_SI_POTION_BELT && !is_newer_than(&p_ptr->version, 4, 9, 1, 0, 0, 0))
-					msg_print(Ind, "\377oYou need to use at least the \377RTEST client 4.9.1\377o or a higher client version to use this bag! Your current client won't work!");
+					msg_colored(Ind, "msg.world.cmd1.bag.test.version", "\377oYou need to use at least the \377RTEST client 4.9.1\377o or a higher client version to use this bag! Your current client won't work!");
 #if 0 /* Maybe spammy/unnecessary */
 #ifdef SI_WRAPPING_SKILL
 				if (o_ptr->sval == SV_SI_MDEVP_WRAPPING && p_ptr->newbie_hints && get_skill(p_ptr, SKILL_DEVICE) < SI_WRAPPING_SKILL && get_skill(p_ptr, SKILL_TRAPPING) < SI_WRAPPING_SKILL)
@@ -3285,7 +3288,7 @@ void hit_trap(int Ind) {
 		ident = player_activate_trap_type(Ind, p_ptr->py, p_ptr->px, NULL, -1);
 		if (ident && !p_ptr->trap_ident[t_idx]) {
 			p_ptr->trap_ident[t_idx] = TRUE;
-			msg_format(Ind, "You identified the trap as %s.", t_name + t_info[t_idx].name);
+			msg_composed(Ind, "msg.world.cmd2.identified.trap.as", (struct locale_args){.name = trap_display_ru(t_name + t_info[t_idx].name)}, format("You identified the trap as %s.", t_name + t_info[t_idx].name));
 		}
 	}
 }
@@ -3304,6 +3307,22 @@ void hit_trap(int Ind) {
  * Note: old == TRUE if not auto-retaliating actually
  *       (important for dual-backstab treatment) - C. Blue
  */
+/* Keep the technique already rolled in py_attack_player. The name
+ * comes from player_desc, never from a race lookup or another viewer. */
+static void pvp_hit(int Ind, const char *target, int damage, int technique, const char *english) {
+	struct locale_args args = {.name = target, .number = damage};
+	char key[LOCALE_KEY], text[MSG_LEN];
+	if (technique >= 0) {
+		snprintf(key, sizeof(key), "monster.martial.%d", technique);
+		if (locale_expand(text, sizeof(text), locale_monster(LANG_RU, key), args)) {
+			msg_translated(Ind, text, english);
+			return;
+		}
+	}
+	msg_composed(Ind, "msg.pvp.hit", args, english);
+}
+
+
 /* TODO: q_ptr/p_ptr->name should be replaced by strings made by player_desc */
 //note: we assume that p_ptr->num_blow isn't 0 (div/0)
 static void py_attack_player(int Ind, int y, int x, byte old) {
@@ -3316,7 +3335,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 #if defined(WIELD_BOOKS) || defined(WIELD_DEVICES)
 	object_type forge_zero = { 0 }; /* Simulate an empty inventory slot, specifically 'wield' slot. */
 #endif
-	char q_name[NAME_LEN], hit_desc[MAX_CHARS_WIDE];
+	char q_name[MNAME_LEN], hit_desc[MAX_CHARS_WIDE];
 	bool do_quake = FALSE;
 	struct worldpos *wpos = &p_ptr->wpos;
 	cave_type **zcave;
@@ -3422,7 +3441,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 		if (!p_ptr->afk) {
 			/* Message, reduce spamming frequency */
 			//if (!old)
-			if (!(turn % (cfg.fps * 3))) msg_print(Ind, "For sportsmanship you may not assault players who are AFK.");
+			if (!(turn % (cfg.fps * 3))) msg_localized(Ind, "afk.safe", "For sportsmanship you may not assault players who are AFK.");
 		}
 		return;
 	}
@@ -3444,6 +3463,8 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 	/* Extract name */
 	//strcpy(q_name, q_ptr->name);
 	player_desc(Ind, q_name, 0 - c_ptr->m_idx, 0);
+	struct pvp_name actor = pvp_seen_by(q_ptr, Ind);
+	const char *target = !strcmp(q_name, "it") ? locale_server_text(LANG_RU, "msg.pvp.hidden", "it") : q_name;
 
 	/* Track player health */
 	if (p_ptr->play_vis[0 - c_ptr->m_idx]) health_track(Ind, c_ptr->m_idx);
@@ -3469,7 +3490,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 	/* Handle attacker fear */
 	if (p_ptr->afraid) {
 		/* Message */
-		msg_format(Ind, "\377yYou are too afraid to attack %s!", q_name);
+		msg_composed(Ind, "msg.pvp.afraid", (struct locale_args){.name = target}, format("\377yYou are too afraid to attack %s!", q_name));
 
 		/* Done */
 		return;
@@ -3502,7 +3523,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 				/* This wrath can be too much */
 				//take_hit(Ind, randint(p_ptr->lev*30), "wrath of the Gods", 0);
 				/* It's prison here :) */
-				msg_print(Ind, "{yYou feel yourself bound hand and foot!");
+				msg_colored(Ind, "msg.pvp.bound", "\377yYou feel yourself bound hand and foot!");
 				set_paralyzed(Ind, p_ptr->paralyzed + rand_int(15) + 15);
 				return;
 			}
@@ -3516,7 +3537,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 
 	/* Handle player fear */
 	if (p_ptr->afraid) {
-		msg_format(Ind, "\377yYou are too afraid to attack %s!", q_name);
+		msg_composed(Ind, "msg.pvp.afraid", (struct locale_args){.name = target}, format("\377yYou are too afraid to attack %s!", q_name));
 		suppress_message = FALSE;
 		/* Done */
 		return;
@@ -3550,7 +3571,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 	/* Re-check piercing */
 	if (p_ptr->piercing_charged) {
 		if (p_ptr->cst < 9) {
-			msg_print(Ind, "\377oNot enough stamina to execute an assassinating attack.");
+			msg_colored(Ind, "attack.assassinate", "\377oNot enough stamina to execute an assassinating attack.");
 			p_ptr->piercing_charged = FALSE;
 			p_ptr->piercing = 0;
 		} else {
@@ -3634,7 +3655,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 		chaos_effect = 0; // we need this methinks..?
 
 		if ((f4 & TR4_NEVER_BLOW)) {
-			msg_print(Ind, "\377yYou can't attack with that weapon.");
+			msg_colored(Ind, "attack.weapon", "\377yYou can't attack with that weapon.");
 			break;
 		}
 
@@ -3657,8 +3678,12 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 
 		/* Shadow Dispersion: Take precedence even before AC check (aka test_hit_melee()) now. */
 		if (q_ptr->dispersion && q_ptr->cst) {
-			msg_format(Ind, "\377%c%s disperses around your attack!", COLOUR_BLOCK_PLY, q_name);
-			msg_format(0 - c_ptr->m_idx, "\377%cYou disperse around %s's attack!", COLOUR_DODGE_GOOD, p_ptr->name);
+			msg_composed(Ind, "msg.pvp.disperse",
+			    (struct locale_args){.name = target},
+			    format("\377%c%s disperses around your attack!", COLOUR_BLOCK_PLY, q_name));
+			msg_composed(0 - c_ptr->m_idx, "msg.pvp.dispersed",
+			    (struct locale_args){.name = actor.ru},
+			    format("\377%cYou disperse around %s's attack!", COLOUR_DODGE_GOOD, actor.en));
 			if (magik(q_ptr->dispersion)) use_stamina(q_ptr, 1);
 			continue;
 		}
@@ -3700,13 +3725,17 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 			if (dodge_chance > DODGE_CAP) dodge_chance = DODGE_CAP;
 
 			if (!backstab && (dodge_chance > 0) && magik(dodge_chance)) {
-				msg_format(Ind, "\377c%s dodges your attack!", COLOUR_DODGE_PLY, q_name);
-				switch (p_ptr->name[strlen(p_ptr->name) - 1]) {
+				msg_composed(Ind, "msg.pvp.dodge", (struct locale_args){.name = target}, format("\377%c%s dodges your attack!", COLOUR_DODGE_PLY, q_name));
+				switch (actor.en[strlen(actor.en) - 1]) {
 				case 's': case 'x': case 'z':
-					msg_format(0 - c_ptr->m_idx, "\377%cYou dodge %s' attack!", COLOUR_DODGE_GOOD, p_ptr->name);
+					msg_composed(0 - c_ptr->m_idx, "msg.pvp.dodged",
+					    (struct locale_args){.name = actor.ru},
+					    format("\377%cYou dodge %s' attack!", COLOUR_DODGE_GOOD, actor.en));
 					break;
 				default:
-					msg_format(0 - c_ptr->m_idx, "\377%cYou dodge %s's attack!", COLOUR_DODGE_GOOD, p_ptr->name);
+					msg_composed(0 - c_ptr->m_idx, "msg.pvp.dodged",
+					    (struct locale_args){.name = actor.ru},
+					    format("\377%cYou dodge %s's attack!", COLOUR_DODGE_GOOD, actor.en));
 				}
   #ifdef USE_SOUND_2010
 				if (sfx == 0 && p_ptr->sfx_combat) {
@@ -3721,13 +3750,17 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
  #endif
 #else /* :-o */
 			if (!backstab && magik(apply_dodge_chance(0 - c_ptr->m_idx, p_ptr->lev * 2))) {
-				msg_format(Ind, "\377%c%s dodges your attack!", COLOUR_DODGE_PLY, q_name);
-				switch (p_ptr->name[strlen(p_ptr->name) - 1]) {
+				msg_composed(Ind, "msg.pvp.dodge", (struct locale_args){.name = target}, format("\377%c%s dodges your attack!", COLOUR_DODGE_PLY, q_name));
+				switch (actor.en[strlen(actor.en) - 1]) {
 				case 's': case 'x': case 'z':
-					msg_format(0 - c_ptr->m_idx, "\377%cYou dodge %s' attack!", COLOUR_DODGE_GOOD, p_ptr->name);
+					msg_composed(0 - c_ptr->m_idx, "msg.pvp.dodged",
+					    (struct locale_args){.name = actor.ru},
+					    format("\377%cYou dodge %s' attack!", COLOUR_DODGE_GOOD, actor.en));
 					break;
 				default:
-					msg_format(0 - c_ptr->m_idx, "\377%cYou dodge %s's attack!", COLOUR_DODGE_GOOD, p_ptr->name);
+					msg_composed(0 - c_ptr->m_idx, "msg.pvp.dodged",
+					    (struct locale_args){.name = actor.ru},
+					    format("\377%cYou dodge %s's attack!", COLOUR_DODGE_GOOD, actor.en));
 				}
  #ifdef USE_SOUND_2010
 				if (sfx == 0 && p_ptr->sfx_combat) {
@@ -3748,13 +3781,17 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 			   has been left out, since if you want max block, you'll have to take off your weapon!) */
 			if (!backstab && q_ptr->shield_deflect && (!q_ptr->weapon_parry || magik(q_ptr->combat_stance == 1 ? 75 : 50))) {
 				if (magik(apply_block_chance(q_ptr, q_ptr->shield_deflect + 10))) { /* boost for PvP! */
-					msg_format(Ind, "\377%c%s blocks your attack!", COLOUR_BLOCK_PLY, q_name);
-					switch (p_ptr->name[strlen(p_ptr->name) - 1]) {
+					msg_composed(Ind, "msg.pvp.block", (struct locale_args){.name = target}, format("\377%c%s blocks your attack!", COLOUR_BLOCK_PLY, q_name));
+					switch (actor.en[strlen(actor.en) - 1]) {
 					case 's': case 'x': case 'z':
-						msg_format(0 - c_ptr->m_idx, "\377%cYou block %s' attack!", COLOUR_BLOCK_GOOD, p_ptr->name);
+						msg_composed(0 - c_ptr->m_idx, "msg.pvp.blocked",
+						    (struct locale_args){.name = actor.ru},
+						    format("\377%cYou block %s' attack!", COLOUR_BLOCK_GOOD, actor.en));
 						break;
 					default:
-						msg_format(0 - c_ptr->m_idx, "\377%cYou block %s's attack!", COLOUR_BLOCK_GOOD, p_ptr->name);
+						msg_composed(0 - c_ptr->m_idx, "msg.pvp.blocked",
+						    (struct locale_args){.name = actor.ru},
+						    format("\377%cYou block %s's attack!", COLOUR_BLOCK_GOOD, actor.en));
 					}
  #ifdef USE_SOUND_2010
 					if (sfx == 0 && p_ptr->sfx_defense)
@@ -3772,13 +3809,17 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 				    + ((k_info[q_ptr->inventory[INVEN_WIELD].k_idx].flags4 & TR4_MUST2H) ? 10 : 5)
 				    + (q_ptr->dual_wield && q_ptr->dual_mode ? 10 : 0)
 				    ))) {
-					msg_format(Ind, "\377%c%s parries your attack!", COLOUR_PARRY_PLY, q_name);
-					switch (p_ptr->name[strlen(p_ptr->name) - 1]) {
+					msg_composed(Ind, "msg.pvp.parry", (struct locale_args){.name = target}, format("\377%c%s parries your attack!", COLOUR_PARRY_PLY, q_name));
+					switch (actor.en[strlen(actor.en) - 1]) {
 					case 's': case 'x': case 'z':
-						msg_format(0 - c_ptr->m_idx, "\377%cYou parry %s' attack!", COLOUR_PARRY_GOOD, p_ptr->name);
+						msg_composed(0 - c_ptr->m_idx, "msg.pvp.parried",
+						    (struct locale_args){.name = actor.ru},
+						    format("\377%cYou parry %s' attack!", COLOUR_PARRY_GOOD, actor.en));
 						break;
 					default:
-						msg_format(0 - c_ptr->m_idx, "\377%cYou parry %s's attack!", COLOUR_PARRY_GOOD, p_ptr->name);
+						msg_composed(0 - c_ptr->m_idx, "msg.pvp.parried",
+						    (struct locale_args){.name = actor.ru},
+						    format("\377%cYou parry %s's attack!", COLOUR_PARRY_GOOD, actor.en));
 					}
  #ifdef USE_SOUND_2010
 					if (sfx == 0 && p_ptr->sfx_defense)
@@ -3814,6 +3855,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 #else
 			sound(Ind, SOUND_HIT);
 #endif
+			int technique = -1;
 			sprintf(hit_desc, "You hit %s", q_name);
 
 #ifdef ENABLE_BLOOD_FRENZY
@@ -3827,13 +3869,13 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 						if (!p_ptr->blood_frenzy_active) {
 							p_ptr->blood_frenzy_active = TRUE;
 							p_ptr->update |= PU_BONUS;
-							msg_print(Ind, "\377BYou enter a blood frenzy!");
+							msg_colored(Ind, "frenzy.start", "\377BYou enter a blood frenzy!");
 							if (!rand_int(3)) switch (rand_int(p_ptr->ptrait == TRAIT_CORRUPTED ? 4 : 2)) {
 							//msg_format(Ind, "~\377s%s\377w~", Rumor);
-							case 0: msg_print(Ind, "'Break their backs!'"); break;
-							case 1: msg_print(Ind, "'KILL! MAIM! BURN!'"); break;
-							case 2: msg_print(Ind, "'Blood for the Blood god!'"); break;
-							case 3: msg_print(Ind, "'Skulls for the Skull Throne!'"); break;
+							case 0: msg_colored(Ind, "msg.pvp.frenzy.crush", "'Break their backs!'"); break;
+							case 1: msg_colored(Ind, "msg.pvp.frenzy.kill", "'KILL! MAIM! BURN!'"); break;
+							case 2: msg_colored(Ind, "msg.pvp.frenzy.blood", "'Blood for the Blood god!'"); break;
+							case 3: msg_colored(Ind, "msg.pvp.frenzy.skulls", "'Skulls for the Skull Throne!'"); break;
 							}
 						}
 					}
@@ -3842,7 +3884,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 				p_ptr->blood_frenzy_rage = 0; // reset completely (!)
 				p_ptr->blood_frenzy_active = FALSE;
 				p_ptr->update |= PU_BONUS;
-				msg_print(Ind, "\377WYour blood frenzy ceases.");
+				msg_colored(Ind, "frenzy.end", "\377WYour blood frenzy ceases.");
 			}
 #endif
 
@@ -3883,11 +3925,12 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 					}
 				}
 
+				technique = (int)(ma_ptr - ma_blows);
 				k = damroll(ma_ptr->dd, ma_ptr->ds);
 
 				if (ma_ptr->effect == MA_KNEE) {
 					if (q_ptr->male) {
-						msg_format(Ind, "You hit %s in the groin with your knee!", q_name);
+						msg_composed(Ind, "msg.pvp.knee", (struct locale_args){.name = target}, format("You hit %s in the groin with your knee!", q_name));
 						special_effect = MA_KNEE;
 					} else
 						sprintf(hit_desc, ma_ptr->desc, q_name);
@@ -3928,14 +3971,14 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 				k = k3;
 
 				if ((special_effect == MA_KNEE) && (k < q_ptr->chp)) {
-					msg_format(Ind, "%^s moans in agony!", q_name);
+					msg_composed(Ind, "msg.pvp.agony", (struct locale_args){.name = target}, format("%^s moans in agony!", q_name));
 					stun_effect = 3 + randint(3);
 					resist_stun /= 3;
 				}
 
 				if (stun_effect && (k < q_ptr->chp)) {
 					if (marts > randint((q_ptr->lev * 2) + resist_stun + 10)) {
-						msg_format(Ind, "\377y%^s is stunned.", q_name);
+						msg_composed(Ind, "msg.pvp.stun", (struct locale_args){.name = target}, format("\377y%^s is stunned.", q_name));
 
 						set_stun(0 - c_ptr->m_idx, q_ptr->stun + stun_effect + get_skill_scale(p_ptr, SKILL_COMBAT, 3));
 					}
@@ -4001,7 +4044,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 					case 2: if (!magik(30 - resist_stun * 2)) stun_effect = 0; break;
 					case 3: if (!magik(35 - resist_stun * 2)) stun_effect = 0; break;
 					}
-					msg_format(Ind, "\377y%^s is stunned.", q_name);
+					msg_composed(Ind, "msg.pvp.stun", (struct locale_args){.name = target}, format("\377y%^s is stunned.", q_name));
 					set_stun(0 - c_ptr->m_idx, q_ptr->stun + stun_effect + get_skill_scale(p_ptr, SKILL_COMBAT, 3));
 				}
 #endif
@@ -4037,7 +4080,7 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 					drain_result = 0;
 
 				if (chaos_effect == 2) do_quake = TRUE;
-				if (vorpal_cut) msg_format(Ind, "Your weapon cuts deep into %s!", q_name);
+				if (vorpal_cut) msg_composed(Ind, "msg.pvp.wound", (struct locale_args){.name = target}, format("Your weapon cuts deep into %s!", q_name));
 
 				/* NOTE: chaos_effect == 3 aka confusion is not applied atm! Maybe too OP at the given frequency. */
 
@@ -4162,27 +4205,45 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 				backstab_feed = TRUE;
 				backstab = FALSE;
 				if (martial) {
-					msg_format(Ind, "You twist the neck of %s%s for \377L%d \377wdamage.", sleep_stab ? "sleeping " : "", q_name, k);
-					msg_format(0 - c_ptr->m_idx, "%s twists your neck for \377R%d \377wdamage.", p_ptr->name, k);
+					msg_composed(Ind, sleep_stab ? "msg.pvp.neck.sleep" : "msg.pvp.neck",
+					    (struct locale_args){.name = target, .number = k},
+					    format("You twist the neck of %s%s for \377L%d \377wdamage.", sleep_stab ? "sleeping " : "", q_name, k));
+					msg_composed(0 - c_ptr->m_idx, "msg.pvp.twisted",
+					    (struct locale_args){.name = actor.ru, .number = k},
+					    format("%s twists your neck for \377R%d \377wdamage.", actor.en, k));
 				} else {
-					msg_format(Ind, "You stab helpless %s%s for \377L%d \377wdamage.", sleep_stab ? "sleeping " : "", q_name, k);
-					msg_format(0 - c_ptr->m_idx, "%s backstabs you for \377R%d \377wdamage.", p_ptr->name, k);
+					msg_composed(Ind, sleep_stab ? "msg.pvp.stab.sleep" : "msg.pvp.stab",
+					    (struct locale_args){.name = target, .number = k},
+					    format("You stab helpless %s%s for \377L%d \377wdamage.", sleep_stab ? "sleeping " : "", q_name, k));
+					msg_composed(0 - c_ptr->m_idx, "msg.pvp.stabbed",
+					    (struct locale_args){.name = actor.ru, .number = k},
+					    format("%s backstabs you for \377R%d \377wdamage.", actor.en, k));
 				}
 			}
 			else if (stab_fleeing) {
 				stab_fleeing = FALSE;
 				if (martial) {
-					msg_format(Ind, "You strike the back of %s for \377L%d \377wdamage.", q_name, k);
-					msg_format(0 - c_ptr->m_idx, "%s strikes your back for \377R%d \377wdamage.", p_ptr->name, k);
+					msg_composed(Ind, "msg.pvp.back",
+					    (struct locale_args){.name = target, .number = k},
+					    format("You strike the back of %s for \377L%d \377wdamage.", q_name, k));
+					msg_composed(0 - c_ptr->m_idx, "msg.pvp.struck",
+					    (struct locale_args){.name = actor.ru, .number = k},
+					    format("%s strikes your back for \377R%d \377wdamage.", actor.en, k));
 				} else {
-					msg_format(Ind, "You backstab fleeing %s for \377L%d \377wdamage.", q_name, k);
-					msg_format(0 - c_ptr->m_idx, "%s backstabs you for \377R%d \377wdamage.", p_ptr->name, k);
+					msg_composed(Ind, "msg.pvp.flee",
+					    (struct locale_args){.name = target, .number = k},
+					    format("You backstab fleeing %s for \377L%d \377wdamage.", q_name, k));
+					msg_composed(0 - c_ptr->m_idx, "msg.pvp.stabbed",
+					    (struct locale_args){.name = actor.ru, .number = k},
+					    format("%s backstabs you for \377R%d \377wdamage.", actor.en, k));
 				}
 			}
 			//else if (!martial) msg_format(Ind, "You hit %s for \377g%d \377wdamage.", m_name, k);
 			else {
-				msg_format(Ind, "%s for \377y%d \377wdamage.", hit_desc, k);
-				msg_format(0 - c_ptr->m_idx, "%s hits you for \377R%d \377wdamage.", p_ptr->name, k);
+				pvp_hit(Ind, target, k, technique, format("%s for \377y%d \377wdamage.", hit_desc, k));
+				msg_composed(0 - c_ptr->m_idx, "msg.pvp.hurt",
+				    (struct locale_args){.name = actor.ru, .number = k},
+				    format("%s hits you for \377R%d \377wdamage.", actor.en, k));
 			}
 
 			/* Cannot kill on this grid? */
@@ -4196,8 +4257,8 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 
 			/* no_pk handled */
 			if (cfg.use_pk_rules == PK_RULES_NEVER && q_ptr->chp - k <= 0) {
-				msg_format(Ind, "\374You have beaten %s", q_ptr->name);
-				msg_format(0 - c_ptr->m_idx, "\374%s has beaten you up!", p_ptr->name);
+				msg_composed(Ind, "msg.pvp.beaten", (struct locale_args){.name = target}, format("\374You have beaten %s", q_name));
+				msg_composed(0 - c_ptr->m_idx, "msg.pvp.lost", (struct locale_args){.name = actor.ru}, format("\374%s has beaten you up!", actor.en));
 				teleport_player(0 - c_ptr->m_idx, 400, TRUE);
 
 				/* End of the fight */
@@ -4301,19 +4362,23 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 #ifndef TEST_SERVER
 								if (is_admin(p_ptr)) /* for debugging purpose */
 #endif
-								msg_format(Ind, "Your hits drain \377o%d\377w life from %s!", drain_heal, q_name);
+								msg_composed(Ind, "msg.pvp.drain",
+								    (struct locale_args){.number = drain_heal, .name = target},
+								    format("Your hits drain \377o%d\377w life from %s!", drain_heal, q_name));
 #ifndef TEST_SERVER
 								else
-								msg_format(Ind, "Your hits drain life from %s!", q_name);
+								msg_composed(Ind, "msg.pvp.drain.less", (struct locale_args){.name = target}, format("Your hits drain life from %s!", q_name));
 #endif
 							} else {
 #ifndef TEST_SERVER
 								if (is_admin(p_ptr))
 #endif
-								msg_format(Ind, "Your weapon drains \377o%d\377w life from %s!", drain_heal, q_name);
+								msg_composed(Ind, "msg.pvp.weapon.drain",
+								    (struct locale_args){.number = drain_heal, .name = target},
+								    format("Your weapon drains \377o%d\377w life from %s!", drain_heal, q_name));
 #ifndef TEST_SERVER
 								else
-								msg_format(Ind, "Your weapon drains life from %s!", q_name);
+								msg_composed(Ind, "msg.pvp.weapon.less", (struct locale_args){.name = target}, format("Your weapon drains life from %s!", q_name));
 #endif
 							}
 #if 0
@@ -4369,11 +4434,11 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 					case RBE_DISEASE:
 						/* Take "poison" effect (for now mimic form brand just disease->poison) */
 						if (q_ptr->resist_pois || q_ptr->oppose_pois || q_ptr->immune_poison) {
-							msg_format(Ind, "%^s is unaffected.", q_name);
+							msg_composed(Ind, "msg.pvp.unaffected", (struct locale_args){.name = target}, format("%^s is unaffected.", q_name));
 						} else if (rand_int(100) < q_ptr->skill_sav) {
-							msg_format(Ind, "%^s resists the disease.", q_name);
+							msg_composed(Ind, "msg.pvp.resist.disease", (struct locale_args){.name = target}, format("%^s resists the disease.", q_name));
 						} else {
-							msg_format(Ind, "%^s suffers from disease.", q_name);
+							msg_composed(Ind, "msg.pvp.disease", (struct locale_args){.name = target}, format("%^s suffers from disease.", q_name));
 							/* Note: We use set_poisoned() instead of set_diseased() because we say in general,
 							   that RBE_DISEASE yields _poison_ brand for mimicry users,
 							   as currently monster-diseasing doesn't exist... */
@@ -4386,9 +4451,9 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 						/*  for (i = 1; i <= NumPlayers; i++)
 						if (Players[i]->id == q_ptr->id) { */
 						{
-							msg_format(Ind, "%^s is unaffected.", q_name);
+							msg_composed(Ind, "msg.pvp.unaffected", (struct locale_args){.name = target}, format("%^s is unaffected.", q_name));
 						} else if (rand_int(100) < q_ptr->skill_sav) {
-							msg_format(Ind, "%^s resists the effect.", q_name);
+							msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect.", q_name));
 						} else {
 							set_blind(0 - c_ptr->m_idx, q_ptr->blind + 10 + randint(p_ptr->lev));
 						}
@@ -4396,9 +4461,9 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 					case RBE_HALLU:
 						/* Increase "image" */
 						if (q_ptr->resist_chaos) {
-							msg_format(Ind, "%^s is unaffected.", q_name);
+							msg_composed(Ind, "msg.pvp.unaffected", (struct locale_args){.name = target}, format("%^s is unaffected.", q_name));
 						} else if (rand_int(100) < q_ptr->lev) {
-							msg_format(Ind, "%^s resists the effect.", q_name);
+							msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect.", q_name));
 						} else {
 							set_image(0 - c_ptr->m_idx, q_ptr->image + 3 + randint(p_ptr->lev / 2));
 						}
@@ -4407,11 +4472,11 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 						if (!p_ptr->confusing) {
 							/* Confuse the monster */
 							if (q_ptr->resist_conf) {
-								msg_format(Ind, "%^s is unaffected.", q_name);
+								msg_composed(Ind, "msg.pvp.unaffected", (struct locale_args){.name = target}, format("%^s is unaffected.", q_name));
 							} else if (rand_int(100) < q_ptr->lev) {
-								msg_format(Ind, "%^s resists the effect.", q_name);
+								msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect.", q_name));
 							} else {
-								msg_format(Ind, "%^s appears confused.", q_name);
+								msg_composed(Ind, "msg.pvp.confused", (struct locale_args){.name = target}, format("%^s appears confused.", q_name));
 								set_confused(0 - c_ptr->m_idx, q_ptr->confused + 10 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 10)));
 							}
 						}
@@ -4419,20 +4484,20 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 					case RBE_TERRIFY:
 						fear_chance = 50 + (p_ptr->lev - q_ptr->lev) * 5;
 						if (q_ptr->resist_fear) {
-							msg_format(Ind, "%^s is unaffected.", q_name);
+							msg_composed(Ind, "msg.pvp.unaffected", (struct locale_args){.name = target}, format("%^s is unaffected.", q_name));
 						} else if (rand_int(100) < fear_chance) {
-							msg_format(Ind, "%^s appears afraid.", q_name);
+							msg_composed(Ind, "msg.pvp.fear", (struct locale_args){.name = target}, format("%^s appears afraid.", q_name));
 							set_afraid(0 - c_ptr->m_idx, q_ptr->afraid + 4 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 10)));
 						} else {
-							msg_format(Ind, "%^s resists the effect.", q_name);
+							msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect.", q_name));
 						}
 						break;
 					case RBE_PARALYZE:
 						/* Increase "paralyzed" */
 						if (q_ptr->free_act) {
-							msg_format(Ind, "%^s is unaffected.", q_name);
+							msg_composed(Ind, "msg.pvp.unaffected", (struct locale_args){.name = target}, format("%^s is unaffected.", q_name));
 						} else if (rand_int(100) < q_ptr->skill_sav) {
-							msg_format(Ind, "%^s resists the effect.", q_name);
+							msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect.", q_name));
 						} else {
 							set_paralyzed(0 - c_ptr->m_idx, q_ptr->paralyzed + 3 + randint(p_ptr->lev));
 						}
@@ -4440,9 +4505,9 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 						if (!p_ptr->stunning) {
 							/* Stun the monster */
 							if (rand_int(100) < q_ptr->lev) {
-								msg_format(Ind, "%^s resists the effect.", q_name);
+								msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect.", q_name));
 							} else {
-								msg_format(Ind, "\377o%^s appears stunned.", q_name);
+								msg_composed(Ind, "msg.pvp.stunned", (struct locale_args){.name = target}, format("\377o%^s appears stunned.", q_name));
 								set_stun_raw(0 - c_ptr->m_idx, q_ptr->stun + 20 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 10)));
 							}
 						}
@@ -4458,15 +4523,15 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 				p_ptr->confusing--;
 
 				/* Message */
-				if (!p_ptr->confusing) msg_print(Ind, "Your hands stop glowing.");
+				if (!p_ptr->confusing) msg_localized(Ind, "hands.end", "Your hands stop glowing.");
 
 				/* Confuse the monster */
 				if (q_ptr->resist_conf) {
-					msg_format(Ind, "%^s is unaffected.", q_name);
+					msg_composed(Ind, "msg.pvp.unaffected", (struct locale_args){.name = target}, format("%^s is unaffected.", q_name));
 				} else if (rand_int(100) < q_ptr->lev) {
-					msg_format(Ind, "%^s resists the effect.", q_name);
+					msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect.", q_name));
 				} else {
-					msg_format(Ind, "%^s appears confused.", q_name);
+					msg_composed(Ind, "msg.pvp.confused", (struct locale_args){.name = target}, format("%^s appears confused.", q_name));
 					set_confused(0 - c_ptr->m_idx, q_ptr->confused + 3 + rand_int(2 + get_skill_scale(p_ptr, SKILL_COMBAT, 10)));
 				}
 			}
@@ -4477,13 +4542,13 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 				p_ptr->stunning = FALSE;
 
 				/* Message */
-				msg_print(Ind, "Your hands feel less heavy.");
+				msg_localized(Ind, "hands.light", "Your hands feel less heavy.");
 
 				/* Stun the monster */
 				if (rand_int(100) < q_ptr->lev) {
-					msg_format(Ind, "%^s resists the effect.", q_name);
+					msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect.", q_name));
 				} else {
-					msg_format(Ind, "\377o%^s appears stunned.", q_name);
+					msg_composed(Ind, "msg.pvp.stunned", (struct locale_args){.name = target}, format("\377o%^s appears stunned.", q_name));
 					set_stun(0 - c_ptr->m_idx, q_ptr->stun + 20 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 10)));
 				}
 			}
@@ -4493,12 +4558,12 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 			if (p_ptr->ghost || ((i >= 20) && magik(i))) {
 				fear_chance = 50 + (p_ptr->lev - q_ptr->lev) * 5;
 				if (q_ptr->resist_fear) {
-					msg_format(Ind, "%^s is unaffected.", q_name);
+					msg_composed(Ind, "msg.pvp.unaffected", (struct locale_args){.name = target}, format("%^s is unaffected.", q_name));
 				} else if (rand_int(100) < fear_chance) {
-					msg_format(Ind, "%^s appears afraid.", q_name);
+					msg_composed(Ind, "msg.pvp.fear", (struct locale_args){.name = target}, format("%^s appears afraid.", q_name));
 					set_afraid(0 - c_ptr->m_idx, q_ptr->afraid + 4 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 10)));
 				} else {
-					msg_format(Ind, "%^s resists the effect.", q_name);
+					msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect.", q_name));
 				}
 			}
 
@@ -4547,8 +4612,8 @@ static void py_attack_player(int Ind, int y, int x, byte old) {
 			sound(Ind, SOUND_MISS);
 #endif
 			/* Messages */
-			msg_format(Ind, "You miss %s.", q_name);
-			msg_format(0 - c_ptr->m_idx, "%s misses you.", p_ptr->name);
+			msg_composed(Ind, "msg.pvp.miss", (struct locale_args){.name = target}, format("You miss %s.", q_name));
+			msg_composed(0 - c_ptr->m_idx, "msg.pvp.missed", (struct locale_args){.name = actor.ru}, format("%s misses you.", actor.en));
 		}
 
 		/* hack for dual-backstabbing: get a free b.p.r.
@@ -4754,7 +4819,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 	{
 		int ox = m_ptr->fx, oy = m_ptr->fy, nx = p_ptr->px, ny = p_ptr->py;
 
-		msg_format(Ind, "You swap positions with %s.", m_name);
+		monster_message(Ind, m_ptr, m_name, "monster.swap", 0, format("You swap positions with %s.", m_name));
 
 		/* Update the new location */
 		zcave[ny][nx].m_idx = c_ptr->m_idx;
@@ -4831,7 +4896,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 
 	/* Handle player fear */
 	if (p_ptr->afraid) {
-		msg_format(Ind, "\377yYou are too afraid to attack %s!", m_name);
+		monster_message(Ind, m_ptr, m_name, "monster.melee.afraid", 0, format("\377yYou are too afraid to attack %s!", m_name));
 		suppress_message = FALSE;
 		/* Done */
 		return;
@@ -4872,7 +4937,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 	/* Re-check piercing */
 	if (p_ptr->piercing_charged) {
 		if (p_ptr->cst < 9) {
-			msg_print(Ind, "Not enough stamina to execute an assassinating attack.");
+			msg_localized(Ind, "attack.assassinate", "Not enough stamina to execute an assassinating attack.");
 			p_ptr->piercing_charged = FALSE;
 			p_ptr->piercing = 0;
 		} else {
@@ -4977,7 +5042,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 		chaos_effect = 0; // we need this methinks..?
 
 		if ((f4 & TR4_NEVER_BLOW)) {
-			msg_print(Ind, "You can't attack with that weapon.");
+			msg_localized(Ind, "attack.weapon", "You can't attack with that weapon.");
 			break;
 		}
 
@@ -5055,6 +5120,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 #else
 			sound(Ind, SOUND_HIT);
 #endif
+			char strike_key[LOCALE_KEY] = "monster.hit";
 			sprintf(hit_desc, "You hit %s", m_name);
 
 #ifdef ENABLE_BLOOD_FRENZY
@@ -5068,7 +5134,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 						if (!p_ptr->blood_frenzy_active) {
 							p_ptr->blood_frenzy_active = TRUE;
 							p_ptr->update |= PU_BONUS;
-							msg_print(Ind, "\377BYou enter a blood frenzy!");
+							msg_colored(Ind, "frenzy.start", "\377BYou enter a blood frenzy!");
 						}
 					}
 				}
@@ -5076,7 +5142,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 				p_ptr->blood_frenzy_rage = 0; // reset completely (!)
 				p_ptr->blood_frenzy_active = FALSE;
 				p_ptr->update |= PU_BONUS;
-				msg_print(Ind, "\377WYour blood frenzy ceases.");
+				msg_colored(Ind, "frenzy.end", "\377WYour blood frenzy ceases.");
 			}
 #endif
 
@@ -5121,6 +5187,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 					}
 				}
 
+				snprintf(strike_key, sizeof(strike_key), "monster.martial.%d", (int)(ma_ptr - ma_blows));
 				k = damroll(ma_ptr->dd, ma_ptr->ds);
 
 				if (ma_ptr->effect == MA_KNEE) {
@@ -5129,11 +5196,13 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 						msg_format(Ind, "You hit %s in the groin with your knee!", m_name);
 						special_effect = MA_KNEE;
 					} else {
+
 						sprintf(hit_desc, ma_ptr->desc, m_name);
 						//msg_format(Ind, ma_ptr->desc, m_name);
 					}
 #else
 					if (r_ptr->flags1 & RF1_MALE) special_effect = MA_KNEE;
+
 					sprintf(hit_desc, ma_ptr->desc, m_name);
 #endif
 				}
@@ -5145,6 +5214,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 						msg_format(Ind, "You kick %s in the ankle.", m_name);
 						special_effect = MA_SLOW;
 					} else {
+
 						sprintf(hit_desc, ma_ptr->desc, m_name);
 						//msg_format(Ind, ma_ptr->desc, m_name);
 					}
@@ -5152,6 +5222,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 					if (!((r_ptr->flags2 & RF2_NEVER_MOVE)
 					    || strchr("ANUjmeEv$,DdsbBFIJQSXclnw!=?+", r_ptr->d_char)))
 						special_effect = MA_SLOW;
+
 					sprintf(hit_desc, ma_ptr->desc, m_name);
 #endif
 				} else if (ma_ptr->effect == MA_ROYAL_SLOW) { /* works against U,D,d,J,c,n */
@@ -5167,6 +5238,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 						}
 						special_effect = MA_SLOW;
 					} else {
+
 						sprintf(hit_desc, ma_ptr->desc, m_name);
 						//msg_format(Ind, ma_ptr->desc, m_name);
 					}
@@ -5174,6 +5246,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 					if (!((r_ptr->flags2 & RF2_NEVER_MOVE)
 					    || strchr("ANjmeEv$,sbBFIQSXlw!=?+", r_ptr->d_char)))
 						special_effect = MA_SLOW;
+
 					sprintf(hit_desc, ma_ptr->desc, m_name);
 #endif
 				} else {
@@ -5350,7 +5423,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 
 				if (chaos_effect == 2) do_quake = TRUE;
 
-				if (vorpal_cut) msg_format(Ind, "Your weapon cuts deep into %s!", m_name);
+				if (vorpal_cut) monster_message(Ind, m_ptr, m_name, "monster.melee.cut", 0, format("Your weapon cuts deep into %s!", m_name));
 
 				k += o_ptr->to_d;
 
@@ -5383,7 +5456,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 				/* May it clone the monster ? */
 				if (((f4 & TR4_CLONE) && randint(1000) == 1)
 				    || chaos_effect == 6) {
-					msg_format(Ind, "Your weapon clones %s!", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.clone", 0, format("Your weapon clones %s!", m_name));
 					multiply_monster(c_ptr->m_idx);
 				}
 
@@ -5539,54 +5612,54 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 				backstab = FALSE;
 				if (martial) {
 					if (r_ptr->flags1 & RF1_UNIQUE) {
-						msg_format(Ind, "\377%cYou twist the neck of %s%s for \377e%d \377%cdamage.", uniq, sleep_stab ? "the sleeping " : "", m_name_raw, k, uniq);
+						monster_message(Ind, m_ptr, m_name_raw, sleep_stab ? "monster.melee.twist.sleep" : "monster.melee.twist", k, format("\377%cYou twist the neck of %s%s for \377e%d \377%cdamage.", uniq, sleep_stab ? "the sleeping " : "", m_name_raw, k, uniq));
 						if (uniq_bell) Send_beep(Ind);
 					}
-					else msg_format(Ind, "You twist the neck of the %s%s for \377p%d \377wdamage.", sleep_stab ? "the sleeping " : "", m_name_raw, k);
+					else monster_message(Ind, m_ptr, m_name_raw, sleep_stab ? "monster.melee.twist.sleep" : "monster.melee.twist", k, format("You twist the neck of the %s%s for \377p%d \377wdamage.", sleep_stab ? "the sleeping " : "", m_name_raw, k));
 				} else {
 					if (r_ptr->flags1 & RF1_UNIQUE) {
-						msg_format(Ind, "\377%cYou stab %s%s for \377e%d \377%cdamage.", uniq, sleep_stab ? "the sleeping " : "", m_name_raw, k, uniq);
+						monster_message(Ind, m_ptr, m_name_raw, sleep_stab ? "monster.melee.stab.sleep" : "monster.melee.stab", k, format("\377%cYou stab %s%s for \377e%d \377%cdamage.", uniq, sleep_stab ? "the sleeping " : "", m_name_raw, k, uniq));
 						if (uniq_bell) Send_beep(Ind);
 					}
-					else msg_format(Ind, "You stab %s%s for \377p%d \377wdamage.", sleep_stab ? "the sleeping " : "", m_name_raw, k);
+					else monster_message(Ind, m_ptr, m_name_raw, sleep_stab ? "monster.melee.stab.sleep" : "monster.melee.stab", k, format("You stab %s%s for \377p%d \377wdamage.", sleep_stab ? "the sleeping " : "", m_name_raw, k));
 				}
 			}
 			else if (stab_fleeing) {
 				stab_fleeing = FALSE;
 				if (martial) {
 					if (r_ptr->flags1 & RF1_UNIQUE) {
-						msg_format(Ind, "\377%cYou strike the back of %s for \377e%d \377%cdamage.", uniq, m_name, k, uniq);
+						monster_message(Ind, m_ptr, m_name, "monster.melee.back", k, format("\377%cYou strike the back of %s for \377e%d \377%cdamage.", uniq, m_name, k, uniq));
 						if (uniq_bell) Send_beep(Ind);
 					}
-					else msg_format(Ind, "You strike the back of %s for \377p%d \377wdamage.", m_name, k);
+					else monster_message(Ind, m_ptr, m_name, "monster.melee.back", k, format("You strike the back of %s for \377p%d \377wdamage.", m_name, k));
 				} else {
 					if (r_ptr->flags1 & RF1_UNIQUE) {
-						msg_format(Ind, "You backstab the fleeing %s for \377e%d \377wdamage.", m_name_raw, k);
+						monster_message(Ind, m_ptr, m_name_raw, "monster.melee.flee", k, format("You backstab the fleeing %s for \377e%d \377wdamage.", m_name_raw, k));
 						if (uniq_bell) Send_beep(Ind);
 					}
-					else msg_format(Ind, "\377%cYou backstab the fleeing %s for \377p%d \377%cdamage.", uniq, m_name_raw, k, uniq);
+					else monster_message(Ind, m_ptr, m_name_raw, "monster.melee.flee", k, format("\377%cYou backstab the fleeing %s for \377p%d \377%cdamage.", uniq, m_name_raw, k, uniq));
 				}
 			}
 			//else if ((r_ptr->flags1 & RF1_UNIQUE) && (!martial)) msg_format(Ind, "You hit %s for \377p%d \377wdamage.", m_name, k);
 			//else if (!martial) msg_format(Ind, "You hit %s for \377g%d \377wdamage.", m_name, k);
 			else {
 				if (r_ptr->flags1 & RF1_UNIQUE) {
-					msg_format(Ind, "\377%c%s for \377e%d \377%cdamage.", uniq, hit_desc, k, uniq);
+					monster_message(Ind, m_ptr, m_name, strike_key, k, format("\377%c%s for \377e%d \377%cdamage.", uniq, hit_desc, k, uniq));
 					if (uniq_bell) Send_beep(Ind);
 				}
-				else msg_format(Ind, "%s for \377g%d \377wdamage.", hit_desc, k);
+				else monster_message(Ind, m_ptr, m_name, strike_key, k, format("%s for \377g%d \377wdamage.", hit_desc, k));
 			}
 
 			if (did_stun) {
 				if (m_ptr->stunned > 100)
-					msg_format(Ind, "\377y%^s is knocked out.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.out", 0, format("\377y%^s is knocked out.", m_name));
 				else if (m_ptr->stunned > 50)
-					msg_format(Ind, "\377y%^s is heavily stunned.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.heavy", 0, format("\377y%^s is heavily stunned.", m_name));
 				else
-					msg_format(Ind, "\377y%^s is stunned.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.stun", 0, format("\377y%^s is stunned.", m_name));
 			}
-			if (did_knee) msg_format(Ind, "%^s moans in agony!", m_name);
-			if (did_slow) msg_format(Ind, "\377o%^s starts limping slower.", m_name);
+			if (did_knee) monster_message(Ind, m_ptr, m_name, "monster.moan", 0, format("%^s moans in agony!", m_name));
+			if (did_slow) monster_message(Ind, m_ptr, m_name, "monster.melee.limp", 0, format("\377o%^s starts limping slower.", m_name));
 
 
 			/* target dummy */
@@ -5704,11 +5777,11 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 #ifdef OLD_MONSTER_LORE
 								if (p_ptr->mon_vis[c_ptr->m_idx]) r_ptr->r_flags3 |= RF3_NO_CONF;
 #endif
-								msg_format(Ind, "%^s is unaffected.", m_name);
+								monster_message(Ind, m_ptr, m_name, "monster.immune", 0, format("%^s is unaffected.", m_name));
 							} else if (rand_int(100) < r_ptr->level) {
-								msg_format(Ind, "%^s resists the effect.", m_name);
+								monster_message(Ind, m_ptr, m_name, "monster.resist", 0, format("%^s resists the effect.", m_name));
 							} else {
-								msg_format(Ind, "%^s appears confused.", m_name);
+								monster_message(Ind, m_ptr, m_name, "monster.confused", 0, format("%^s appears confused.", m_name));
 								m_ptr->confused += 10 + rand_int(p_ptr->lev) / 5 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 5));
 							}
 						}
@@ -5716,7 +5789,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 					case RBE_TERRIFY:
 						fear_chance = 50 + (p_ptr->lev - r_ptr->level) * 5;
 						if (!(r_ptr->flags3 & RF3_NO_FEAR) && rand_int(100) < fear_chance) {
-							msg_format(Ind, "%^s appears afraid.", m_name);
+							monster_message(Ind, m_ptr, m_name, "monster.fear", 0, format("%^s appears afraid.", m_name));
 							m_ptr->monfear = m_ptr->monfear + 4 + rand_int(p_ptr->lev) / 5 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 5));
 							m_ptr->monfear_gone = 0;
 						}
@@ -5728,14 +5801,14 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 #ifdef OLD_MONSTER_LORE
 								if (p_ptr->mon_vis[c_ptr->m_idx]) r_ptr->r_flags3 |= RF3_NO_STUN;
 #endif
-								msg_format(Ind, "%^s is unaffected.", m_name);
+								monster_message(Ind, m_ptr, m_name, "monster.immune", 0, format("%^s is unaffected.", m_name));
 							} else if (rand_int(115) < r_ptr->level) {
-								msg_format(Ind, "%^s resists the effect.", m_name);
+								monster_message(Ind, m_ptr, m_name, "monster.resist", 0, format("%^s resists the effect.", m_name));
 							} else {
 								if (!m_ptr->stunned)
-									msg_format(Ind, "\377o%^s appears stunned.", m_name);
+									monster_message(Ind, m_ptr, m_name, "monster.melee.daze", 0, format("\377o%^s appears stunned.", m_name));
 								else
-									msg_format(Ind, "\377o%^s appears more stunned.", m_name);
+									monster_message(Ind, m_ptr, m_name, "monster.melee.daze_more", 0, format("\377o%^s appears more stunned.", m_name));
 								m_ptr->stunned += 20 + rand_int(p_ptr->lev) / 5 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 5));
 							}
 						}
@@ -5769,19 +5842,19 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 #ifndef TEST_SERVER
 								if (is_admin(p_ptr)) /* for debugging purpose */
 #endif
-								msg_format(Ind, "Your hits drain \377o%d\377w life from %s!", drain_heal, m_name);
+								monster_message(Ind, m_ptr, m_name, "monster.melee.drain", drain_heal, format("Your hits drain \377o%d\377w life from %s!", drain_heal, m_name));
 #ifndef TEST_SERVER
 								else
-								msg_format(Ind, "Your hits drain life from %s!", m_name);
+								monster_message(Ind, m_ptr, m_name, "monster.melee.drain_hidden", 0, format("Your hits drain life from %s!", m_name));
 #endif
 							} else {
 #ifndef TEST_SERVER
 								if (is_admin(p_ptr))
 #endif
-								msg_format(Ind, "Your weapon drains \377o%d\377w life from %s!", drain_heal, m_name);
+								monster_message(Ind, m_ptr, m_name, "monster.melee.leech", drain_heal, format("Your weapon drains \377o%d\377w life from %s!", drain_heal, m_name));
 #ifndef TEST_SERVER
 								else
-								msg_format(Ind, "Your weapon drains life from %s!", m_name);
+								monster_message(Ind, m_ptr, m_name, "monster.melee.leech_hidden", 0, format("Your weapon drains life from %s!", m_name));
 #endif
 							}
 #if 0
@@ -5804,18 +5877,18 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 				if (p_ptr->confusing) p_ptr->confusing--;
 
 				/* Message */
-				if (!p_ptr->confusing) msg_print(Ind, "Your hands stop glowing.");
+				if (!p_ptr->confusing) msg_localized(Ind, "hands.end", "Your hands stop glowing.");
 
 				/* Confuse the monster */
 				if (r_ptr->flags3 & RF3_NO_CONF) {
 #ifdef OLD_MONSTER_LORE
 					if (p_ptr->mon_vis[c_ptr->m_idx]) r_ptr->r_flags3 |= RF3_NO_CONF;
 #endif
-					msg_format(Ind, "%^s is unaffected.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.immune", 0, format("%^s is unaffected.", m_name));
 				} else if (rand_int(100) < r_ptr->level) {
-					msg_format(Ind, "%^s resists the effect.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.resist", 0, format("%^s resists the effect.", m_name));
 				} else {
-					msg_format(Ind, "%^s appears confused.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.confused", 0, format("%^s appears confused.", m_name));
 					m_ptr->confused += 10 + rand_int(p_ptr->lev) / 5 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 5));
 				}
 			}
@@ -5825,12 +5898,12 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 				    !(r_ptr->flags1 & RF1_UNIQUE)) {
 					if (m_ptr->level > randint(100)) {
 						if (teleport_away(c_ptr->m_idx, 50)) {
-							msg_format(Ind, "%^s disappears!", m_name);
+							monster_message(Ind, m_ptr, m_name, "monster.disappear", 0, format("%^s disappears!", m_name));
 							num = p_ptr->num_blow + 1; /* Can't hit it anymore! */
 						}
-					} else msg_format(Ind, "%^s resists the effect.", m_name);
+					} else monster_message(Ind, m_ptr, m_name, "monster.resist", 0, format("%^s resists the effect.", m_name));
 					//no_extra = TRUE;
-				} else msg_format(Ind, "%^s is unaffected.", m_name);
+				} else monster_message(Ind, m_ptr, m_name, "monster.immune", 0, format("%^s is unaffected.", m_name));
 			}
 /*			else if (chaos_effect == 5 && cave_floor_bold(zcave,y,x)
 			    && (randint(90) > m_ptr->level))*/
@@ -5850,7 +5923,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 						if (tmp != m_ptr->r_idx) {
 							int cl = m_ptr->clone, cls = m_ptr->clone_summoning;
 
-							msg_format(Ind, "%^s changes!", m_name);
+							monster_message(Ind, m_ptr, m_name, "monster.melee.change", 0, format("%^s changes!", m_name));
 
 							/* "Kill" the "old" monster */
 							delete_monster_idx(c_ptr->m_idx, TRUE);
@@ -5872,8 +5945,8 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 							fear = FALSE;
 						}
 					}
-					else msg_format(Ind, "%^s resists the effect.", m_name);
-				} else msg_format(Ind, "%^s is unaffected.", m_name);
+					else monster_message(Ind, m_ptr, m_name, "monster.resist", 0, format("%^s resists the effect.", m_name));
+				} else monster_message(Ind, m_ptr, m_name, "monster.immune", 0, format("%^s is unaffected.", m_name));
 			}
 
 			/* Stunning attack */
@@ -5882,21 +5955,21 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 				p_ptr->stunning = FALSE;
 
 				/* Message */
-				msg_print(Ind, "Your hands feel less heavy.");
+				msg_localized(Ind, "hands.light", "Your hands feel less heavy.");
 
 				/* Stun the monster */
 				if (r_ptr->flags3 & RF3_NO_STUN) {
 #ifdef OLD_MONSTER_LORE
 					if (p_ptr->mon_vis[c_ptr->m_idx]) r_ptr->r_flags3 |= RF3_NO_STUN;
 #endif
-					msg_format(Ind, "%^s is unaffected.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.immune", 0, format("%^s is unaffected.", m_name));
 				} else if (rand_int(115) < r_ptr->level) {
-					msg_format(Ind, "%^s resists the effect.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.resist", 0, format("%^s resists the effect.", m_name));
 				} else {
 					if (!m_ptr->stunned)
-						msg_format(Ind, "\377o%^s appears stunned.", m_name);
+						monster_message(Ind, m_ptr, m_name, "monster.melee.daze", 0, format("\377o%^s appears stunned.", m_name));
 					else
-						msg_format(Ind, "\377o%^s appears more stunned.", m_name);
+						monster_message(Ind, m_ptr, m_name, "monster.melee.daze_more", 0, format("\377o%^s appears more stunned.", m_name));
 					m_ptr->stunned += 20 + rand_int(p_ptr->lev) / 5 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 5));
 				}
 			}
@@ -5906,7 +5979,7 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 			if (p_ptr->ghost || (p_ptr->aura[AURA_FEAR] && i >= 20 && magik(i))) {
 				fear_chance = 50 + (p_ptr->lev - r_ptr->level) * 5;
 				if (!(r_ptr->flags3 & RF3_NO_FEAR) && rand_int(100) < fear_chance) {
-					msg_format(Ind, "%^s appears afraid.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.fear", 0, format("%^s appears afraid.", m_name));
 					m_ptr->monfear = m_ptr->monfear + 4 + rand_int(p_ptr->lev) / 5 + rand_int(get_skill_scale(p_ptr, SKILL_COMBAT, 5));
 					m_ptr->monfear_gone = 0;
 				}
@@ -5945,19 +6018,19 @@ static void py_attack_mon(int Ind, int y, int x, byte old) {
 			if (block) {
 				sprintf(hit_desc, "\377%c%s blocks your attack.", COLOUR_BLOCK_MON, m_name);
 				hit_desc[2] = toupper(hit_desc[2]);
-				msg_print(Ind, hit_desc);
+				monster_message(Ind, m_ptr, m_name, "monster.block", 0, hit_desc);
 #ifdef USE_SOUND_2010
 				if (sfx == 0 && p_ptr->sfx_defense) sound(Ind, "block_shield", NULL, SFX_TYPE_ATTACK, FALSE);
 #endif
 			} else if (parry) {
 				sprintf(hit_desc, "\377%c%s parries your attack.", COLOUR_PARRY_MON, m_name);
 				hit_desc[2] = toupper(hit_desc[2]);
-				msg_print(Ind, hit_desc);
+				monster_message(Ind, m_ptr, m_name, "monster.parry", 0, hit_desc);
 #ifdef USE_SOUND_2010
 				if (sfx == 0 && p_ptr->sfx_defense) sound(Ind, "parry_weapon", "parry", SFX_TYPE_ATTACK, FALSE);
 #endif
 			} else {
-				msg_format(Ind, "You miss %s.", m_name);
+				monster_message(Ind, m_ptr, m_name, "monster.miss", 0, format("You miss %s.", m_name));
 #ifdef USE_SOUND_2010
 				if (sfx == 0 && p_ptr->sfx_combat) {
 					if (o_ptr->k_idx && is_melee_weapon(o_ptr->tval))
@@ -6057,12 +6130,12 @@ void py_bash_mon(int Ind, int y, int x) {
 	if (p_ptr->taciturn_messages) suppress_message = TRUE;
 
 	if (!(p_ptr->melee_techniques & MT_BASH)) {
-		msg_print(Ind, "\377yYou are not proficient in shield-bashing opponents.");
+		msg_colored(Ind, "bash.skill", "\377yYou are not proficient in shield-bashing opponents.");
 		return;
 	}
 
 	if (!p_ptr->num_blow) {
-		msg_print(Ind, "\377yYou cannot attack.");
+		msg_colored(Ind, "attack.cannot", "\377yYou cannot attack.");
 		return;
 	}
 
@@ -6127,7 +6200,7 @@ void py_bash_mon(int Ind, int y, int x) {
 	{
 		int ox = m_ptr->fx, oy = m_ptr->fy, nx = p_ptr->px, ny = p_ptr->py;
 
-		msg_format(Ind, "You swap positions with %s.", m_name);
+		monster_message(Ind, m_ptr, m_name, "monster.swap", 0, format("You swap positions with %s.", m_name));
 
 		/* Update the new location */
 		zcave[ny][nx].m_idx = c_ptr->m_idx;
@@ -6165,7 +6238,7 @@ void py_bash_mon(int Ind, int y, int x) {
 
 	/* Handle player fear */
 	if (p_ptr->afraid) {
-		msg_format(Ind, "\377yYou are too afraid to attack %s!", m_name);
+		monster_message(Ind, m_ptr, m_name, "monster.melee.afraid", 0, format("\377yYou are too afraid to attack %s!", m_name));
 		suppress_message = FALSE;
 		/* Done */
 		return;
@@ -6173,24 +6246,24 @@ void py_bash_mon(int Ind, int y, int x) {
 
 	/* Cannot 'bash' monsters without shield */
 	if (p_ptr->inventory[INVEN_WIELD].tval != TV_SHIELD && p_ptr->inventory[INVEN_ARM].tval != TV_SHIELD) {
-		msg_format(Ind, "\377yYou need a shield to bash others effectively.");
+		msg_colored(Ind, "bash.shield", "\377yYou need a shield to bash others effectively.");
 		return;
 	}
 
 	/* check whether monster can be bashed */
 	if (m_ptr->monfear) {
-		msg_print(Ind, "\377yYou cannot bash monsters that are running away from you.");
+		msg_colored(Ind, "bash.flee", "\377yYou cannot bash monsters that are running away from you.");
 		return;
 	}
 
 	/* cannot wield the shield? */
 	if (p_ptr->heavy_shield) {
-		msg_print(Ind, "\377oYour shield is too heavy for you to bash with it effectively.");
+		msg_colored(Ind, "bash.heavy", "\377oYour shield is too heavy for you to bash with it effectively.");
 		return;
 	}
 
 	if (p_ptr->cst < 6) {
-		msg_print(Ind, "\377oNot enough stamina!");
+		msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!");
 		return;
 	}
 #ifndef TEST_SERVER
@@ -6265,7 +6338,7 @@ s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);
 		if (stun_effect && (k < m_ptr->hp)) {
 			/* Stun the monster */
 			if (r_ptr->flags3 & RF3_NO_STUN) {
-				msg_format(Ind, "%^s is unaffected.", m_name);
+				monster_message(Ind, m_ptr, m_name, "monster.immune", 0, format("%^s is unaffected.", m_name));
 			} else {
 				if ((r_ptr->flags1 & RF1_UNIQUE) || (r_ptr->flags3 & RF3_UNDEAD)) resist_stun += 500;
 #if 0 /* normal roll for stun chance */
@@ -6275,7 +6348,7 @@ s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);
 #endif
 					m_ptr->stunned += stun_effect;
 					did_stun = TRUE;
-				} else msg_format(Ind, "%^s resists the effect!", m_name);
+				} else monster_message(Ind, m_ptr, m_name, "monster.melee.resist", 0, format("%^s resists the effect!", m_name));
 			}
 		}
 
@@ -6310,18 +6383,18 @@ s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);
 		if (k > m_ptr->hp) did_stun = FALSE;
 
 		if (r_ptr->flags1 & RF1_UNIQUE) {
-			msg_format(Ind, "\377%c%s for \377e%d \377%cdamage.", uniq, hit_desc, k, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.bash", k, format("\377%c%s for \377e%d \377%cdamage.", uniq, hit_desc, k, uniq));
 			if (uniq_bell) Send_beep(Ind);
 		}
-		else msg_format(Ind, "%s for \377g%d \377wdamage.", hit_desc, k);
+		else monster_message(Ind, m_ptr, m_name, "monster.bash", k, format("%s for \377g%d \377wdamage.", hit_desc, k));
 
 		if (did_stun) {
 			if (m_ptr->stunned > 100)
-				msg_format(Ind, "\377y%^s is knocked out.", m_name);
+				monster_message(Ind, m_ptr, m_name, "monster.melee.out", 0, format("\377y%^s is knocked out.", m_name));
 			else if (m_ptr->stunned > 50)
-				msg_format(Ind, "\377y%^s is heavily stunned.", m_name);
+				monster_message(Ind, m_ptr, m_name, "monster.melee.heavy", 0, format("\377y%^s is heavily stunned.", m_name));
 			else
-				msg_format(Ind, "\377y%^s is stunned.", m_name);
+				monster_message(Ind, m_ptr, m_name, "monster.melee.stun", 0, format("\377y%^s is stunned.", m_name));
 		}
 
 		/* target dummy */
@@ -6375,12 +6448,12 @@ s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);
 		if (block) {
 			sprintf(hit_desc, "\377%c%s blocks your attack.", COLOUR_BLOCK_MON, m_name);
 			hit_desc[2] = toupper(hit_desc[2]);
-			msg_print(Ind, hit_desc);
+			monster_message(Ind, m_ptr, m_name, "monster.block", 0, hit_desc);
 #ifdef USE_SOUND_2010
 			if (p_ptr->sfx_defense) sound(Ind, "block_shield", NULL, SFX_TYPE_ATTACK, FALSE);
 #endif
 		} else {
-			msg_format(Ind, "You miss %s.", m_name);
+			monster_message(Ind, m_ptr, m_name, "monster.miss", 0, format("You miss %s.", m_name));
 #ifdef USE_SOUND_2010
 			if (p_ptr->sfx_combat) sound(Ind, "miss", NULL, SFX_TYPE_ATTACK, FALSE);
 #else
@@ -6404,7 +6477,7 @@ void py_bash_py(int Ind, int y, int x) {
 	int		stun_effect, chance;
 	int		k;
 
-	char		q_name[NAME_LEN], hit_desc[MAX_CHARS_WIDE];
+	char		q_name[MNAME_LEN], hit_desc[MAX_CHARS_WIDE];
 
 	bool		did_stun = FALSE;
 	bool		no_pk;
@@ -6437,6 +6510,8 @@ void py_bash_py(int Ind, int y, int x) {
 
 	/* Extract name */
 	player_desc(Ind, q_name, Ind2, 0);
+	struct pvp_name actor = pvp_seen_by(q_ptr, Ind);
+	const char *target = !strcmp(q_name, "it") ? locale_server_text(LANG_RU, "msg.pvp.hidden", "it") : q_name;
 
 	/* Track player health */
 	if (p_ptr->play_vis[Ind2]) health_track(Ind, c_ptr->m_idx);
@@ -6448,11 +6523,11 @@ void py_bash_py(int Ind, int y, int x) {
 	/* Don't allow moving AFK players around, unless they block stairs, gates, etc.
 	   (Note: This might also include not so important feats, but the PERMA+REMEMBER heuristic is quite good in general.) */
 	if (q_ptr->afk && (f_info[zcave[q_ptr->py][q_ptr->px].feat].flags1 & (FF1_PERMANENT | FF1_REMEMBER)) != (FF1_PERMANENT | FF1_REMEMBER)) {
-		msg_print(Ind, "You cannot push past AFK players who don't stand on special features.");
+		msg_colored(Ind, "msg.pvp.afk", "You cannot push past AFK players who don't stand on special features.");
 		return;
 	}
 	if (q_ptr->store_num != -1) {
-		msg_print(Ind, "You cannot push past players who are currently inside a shop.");
+		msg_localized(Ind, "move.shop", "You cannot push past players who are currently inside a shop.");
 		return;
 	}
 
@@ -6469,13 +6544,13 @@ void py_bash_py(int Ind, int y, int x) {
 		   so we still do some weight check for success. - C. Blue */
 		if (adj_str_wgt[p_ptr->stat_ind[A_STR]] * 25 < q_ptr->wt + p_ptr->total_weight / 10) {
 			/* Note about wt and total_weight: Body weight (wt) is measured in lb while total item weight (inven+equip) is measured in lb * 10, as used in k_info.txt */
-			msg_format(Ind, "You are not strong enough to push past %s.", q_name);
+			msg_composed(Ind, "msg.pvp.push.weak", (struct locale_args){.name = target}, format("You are not strong enough to push past %s.", q_name));
 			black_breath_infection(Ind, Ind2);
 			return;
 		}
 
-		msg_format(Ind, "You push past %s.", q_name);
-		msg_format(Ind2, "%^s pushes past you.", p_ptr->name);
+		msg_composed(Ind, "msg.pvp.push", (struct locale_args){.name = target}, format("You push past %s.", q_name));
+		msg_composed(Ind2, "msg.pvp.pushed", (struct locale_args){.name = actor.ru}, format("%^s pushes past you.", actor.en));
 
 		/* Update the new location */
 		zcave[ny][nx].m_idx = -Ind2;
@@ -6527,20 +6602,20 @@ void py_bash_py(int Ind, int y, int x) {
 	/* --- Hostile shield-bash fighting technique --- */
 
 	if (!(p_ptr->melee_techniques & MT_BASH)) {
-		msg_print(Ind, "You are not proficient in shield-bashing opponents.");
+		msg_localized(Ind, "bash.skill", "You are not proficient in shield-bashing opponents.");
 		return;
 	}
 
 #if 0 /* Bashing is not a weapon-based attack! */
 	if (!p_ptr->num_blow) {
-		msg_print(Ind, "\377yYou cannot attack.");
+		msg_colored(Ind, "attack.cannot", "\377yYou cannot attack.");
 		return;
 	}
 #endif
 
 	/* Handle player fear */
 	if (p_ptr->afraid) {
-		msg_format(Ind, "\377yYou are too afraid to attack %s!", q_name);
+		msg_composed(Ind, "msg.pvp.afraid", (struct locale_args){.name = target}, format("\377yYou are too afraid to attack %s!", q_name));
 		suppress_message = FALSE;
 		/* Done */
 		return;
@@ -6548,26 +6623,26 @@ void py_bash_py(int Ind, int y, int x) {
 
 	/* Cannot 'bash' monsters without shield */
 	if (p_ptr->inventory[INVEN_WIELD].tval != TV_SHIELD && p_ptr->inventory[INVEN_ARM].tval != TV_SHIELD) {
-		msg_format(Ind, "\377yYou need a shield to bash others effectively.");
+		msg_colored(Ind, "bash.shield", "\377yYou need a shield to bash others effectively.");
 		return;
 	}
 
 #if 0
 	/* check whether player can be bashed */
 	if (q_ptr->afraid) {
-		msg_print(Ind, "\377yYou cannot bash someone who is running away from you.");
+		msg_colored(Ind, "msg.pvp.bash.flee", "\377yYou cannot bash someone who is running away from you.");
 		return;
 	}
 #endif
 
 	/* cannot wield the shield? */
 	if (p_ptr->heavy_shield) {
-		msg_print(Ind, "\377oYour shield is too heavy for you to bash with it effectively.");
+		msg_colored(Ind, "bash.heavy", "\377oYour shield is too heavy for you to bash with it effectively.");
 		return;
 	}
 
 	if (p_ptr->cst < 6) {
-		msg_print(Ind, "\377oNot enough stamina!");
+		msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!");
 		return;
 	}
 	use_stamina(p_ptr, 6);
@@ -6621,13 +6696,17 @@ s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);
 #ifdef USE_BLOCKING
 	if (q_ptr->shield_deflect && (!q_ptr->weapon_parry || magik(q_ptr->combat_stance == 1 ? 75 : 50))) {
 		if (magik(apply_block_chance(q_ptr, q_ptr->shield_deflect + 0))) {
-			msg_format(Ind, "\377%c%s blocks your attack!", COLOUR_BLOCK_PLY, q_name);
-			switch (p_ptr->name[strlen(p_ptr->name) - 1]) {
+			msg_composed(Ind, "msg.pvp.block", (struct locale_args){.name = target}, format("\377%c%s blocks your attack!", COLOUR_BLOCK_PLY, q_name));
+			switch (actor.en[strlen(actor.en) - 1]) {
 			case 's': case 'x': case 'z':
-				msg_format(0 - c_ptr->m_idx, "\377%cYou block %s' attack!", COLOUR_BLOCK_GOOD, p_ptr->name);
+				msg_composed(0 - c_ptr->m_idx, "msg.pvp.blocked",
+				    (struct locale_args){.name = actor.ru},
+				    format("\377%cYou block %s' attack!", COLOUR_BLOCK_GOOD, actor.en));
 				break;
 			default:
-				msg_format(0 - c_ptr->m_idx, "\377%cYou block %s's attack!", COLOUR_BLOCK_GOOD, p_ptr->name);
+				msg_composed(0 - c_ptr->m_idx, "msg.pvp.blocked",
+				    (struct locale_args){.name = actor.ru},
+				    format("\377%cYou block %s's attack!", COLOUR_BLOCK_GOOD, actor.en));
 			}
  #ifdef USE_SOUND_2010
 			if (p_ptr->sfx_defense) sound(Ind, "block_shield", NULL, SFX_TYPE_ATTACK, FALSE);
@@ -6656,11 +6735,11 @@ s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);
 #else /* more guaranteed stun, in the light of already having had to roll for test_hit_melee() to get here even */
 			if (rand_int(5000) > (50 + q_ptr->lev)) {
 #endif
-				msg_format(Ind, "\377y%^s is stunned.", q_name);
+				msg_composed(Ind, "msg.pvp.stun", (struct locale_args){.name = target}, format("\377y%^s is stunned.", q_name));
 
 				set_stun(Ind2, q_ptr->stun + stun_effect);
 				did_stun = TRUE;
-			} else msg_format(Ind, "%^s resists the effect!", q_name);
+			} else msg_composed(Ind, "msg.pvp.resist", (struct locale_args){.name = target}, format("%^s resists the effect!", q_name));
 		}
 
 #ifndef NEW_SHIELDS_NO_AC
@@ -6684,11 +6763,11 @@ s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);
 
 		if (did_stun) {
 			if (q_ptr->stun > 100)
-				msg_format(Ind, "\377y%^s is knocked out.", q_name);
+				msg_composed(Ind, "msg.pvp.knockout", (struct locale_args){.name = target}, format("\377y%^s is knocked out.", q_name));
 			else if (q_ptr->stun > 50)
-				msg_format(Ind, "\377y%^s is heavily stunned.", q_name);
+				msg_composed(Ind, "msg.pvp.heavy", (struct locale_args){.name = target}, format("\377y%^s is heavily stunned.", q_name));
 			else
-				msg_format(Ind, "\377y%^s is stunned.", q_name);
+				msg_composed(Ind, "msg.pvp.stun", (struct locale_args){.name = target}, format("\377y%^s is stunned.", q_name));
 		}
 
 		/* Cannot kill on this grid? */
@@ -6698,8 +6777,8 @@ s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);
 
 		/* no_pk handled */
 		if (cfg.use_pk_rules == PK_RULES_NEVER && q_ptr->chp - k <= 0) {
-			msg_format(Ind, "\374You have beaten %s", q_ptr->name);
-			msg_format(0 - c_ptr->m_idx, "\374%s has beaten you up!", p_ptr->name);
+			msg_composed(Ind, "msg.pvp.beaten", (struct locale_args){.name = target}, format("\374You have beaten %s", q_name));
+			msg_composed(0 - c_ptr->m_idx, "msg.pvp.lost", (struct locale_args){.name = actor.ru}, format("\374%s has beaten you up!", actor.en));
 			teleport_player(0 - c_ptr->m_idx, 400, TRUE);
 
 			/* End of the fight */
@@ -6725,7 +6804,7 @@ s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);
 
 	/* Player misses */
 	else {
-		msg_format(Ind, "You miss %s.", q_name);
+		msg_composed(Ind, "msg.pvp.miss", (struct locale_args){.name = target}, format("You miss %s.", q_name));
 #ifdef USE_SOUND_2010
 		if (p_ptr->sfx_combat) sound(Ind, "miss", NULL, SFX_TYPE_ATTACK, FALSE);
 #else
@@ -6799,7 +6878,7 @@ void py_attack(int Ind, int y, int x, byte old) {
 
 	if (p_ptr->warning_ranged_autoret == 0) {
 		p_ptr->warning_ranged_autoret = 1;
-		msg_print(Ind, "\374\377yHINT: Inscribe your ranged weapon '\377R@O\377y' to use it for auto-retaliation!");
+		msg_colored(Ind, "msg.world.cmd1.hint.inscribe.use.auto.retaliation", "\374\377yHINT: Inscribe your ranged weapon '\377R@O\377y' to use it for auto-retaliation!");
 		s_printf("warning_ranged_autoret: %s\n", p_ptr->name);
 	}
 }
@@ -6818,11 +6897,11 @@ void spin_attack(int Ind) {
 
 	/* In case we got here by weapon activation: */
 	if (p_ptr->prace == RACE_VAMPIRE && p_ptr->body_monster == RI_VAMPIRIC_MIST) {
-		msg_print(Ind, "\377yYou cannot spin while in mist form.");
+		msg_colored(Ind, "spin.mist", "\377yYou cannot spin while in mist form.");
 		return;
 	}
 
-	msg_print(Ind, "You spin around in a mighty sweep!");
+	msg_event(Ind, "combat.sweep", "You spin around in a mighty sweep!");
 	msg_format_near(Ind, "%s spins around in a mighty sweep!", p_ptr->name);
 
 	/* Break goi/manashield */
@@ -6877,7 +6956,7 @@ void touch_zap_player(int Ind, int m_idx) {
 
 			if (m_ptr->r_idx == RI_MIRROR) aura_damage = (aura_damage * MIRROR_REDUCE_DAM_DEALT_AURA + 99) / 100;
 
-			msg_format(Ind, "You are enveloped in flames for \377w%d\377w damage!", aura_damage);
+			msg_colored_int(Ind, "notice.flames", aura_damage, "You are enveloped in flames for \377w{n}\377w damage!");
 			take_hit(Ind, aura_damage, aura_dam, -m_idx);
 #ifdef OLD_MONSTER_LORE
 			r_ptr->r_flags2 |= RF2_AURA_FIRE;
@@ -6905,7 +6984,7 @@ void touch_zap_player(int Ind, int m_idx) {
 
 			if (m_ptr->r_idx == RI_MIRROR) aura_damage = (aura_damage * MIRROR_REDUCE_DAM_DEALT_AURA + 99) / 100;
 
-			msg_format(Ind, "You get zapped for \377w%d\377w damage!", aura_damage);
+			msg_colored_int(Ind, "notice.zap", aura_damage, "You get zapped for \377w{n}\377w damage!");
 			take_hit(Ind, aura_damage, aura_dam, -m_idx);
 #ifdef OLD_MONSTER_LORE
 			r_ptr->r_flags2 |= RF2_AURA_ELEC;
@@ -6933,7 +7012,7 @@ void touch_zap_player(int Ind, int m_idx) {
 
 			if (m_ptr->r_idx == RI_MIRROR) aura_damage = (aura_damage * MIRROR_REDUCE_DAM_DEALT_AURA + 99) / 100;
 
-			msg_format(Ind, "You are freezing for \377w%d\377w damage!", aura_damage);
+			msg_colored_int(Ind, "notice.cold", aura_damage, "You are freezing for \377w{n}\377w damage!");
 			take_hit(Ind, aura_damage, aura_dam, -m_idx);
 #ifdef OLD_MONSTER_LORE
 			r_ptr->r_flags3 |= RF3_AURA_COLD;
@@ -6944,6 +7023,7 @@ void touch_zap_player(int Ind, int m_idx) {
 }
 void py_touch_zap_player(int Ind, int Ind2) {
 	player_type *q_ptr = Players[Ind2], *p_ptr = Players[Ind];
+	struct pvp_name actor = pvp_seen_by(q_ptr, Ind);
 	int aura_damage = 0;
 	/* Check if our 'intrinsic' (Blood Magic, not from item/external spell) auras were suppressed by our own antimagic field. */
 	bool aura_ok = !magik((p_ptr->antimagic * 8) / 5);
@@ -6963,8 +7043,10 @@ void py_touch_zap_player(int Ind, int Ind2) {
 
 				aura_damage = (aura_damage + PVP_AURA_DAM_REDUCTION - 1) / PVP_AURA_DAM_REDUCTION;
 
-				msg_format(Ind, "You are enveloped in flames for \377w%d\377w damage!", aura_damage);
-				msg_format(Ind2, "%s is enveloped in flames for \377w%d\377w damage!", p_ptr->name, aura_damage);
+				msg_colored_int(Ind, "notice.flames", aura_damage, "You are enveloped in flames for \377w{n}\377w damage!");
+				msg_composed(Ind2, "msg.pvp.flames",
+				    (struct locale_args){.name = actor.ru, .number = aura_damage},
+				    format("%s is enveloped in flames for \377w%d\377w damage!", actor.en, aura_damage));
 				take_hit(Ind, aura_damage, "a fire aura", Ind2);
 				handle_stuff(Ind);
 			}
@@ -6980,8 +7062,10 @@ void py_touch_zap_player(int Ind, int Ind2) {
 
 				aura_damage = (aura_damage + PVP_AURA_DAM_REDUCTION - 1) / PVP_AURA_DAM_REDUCTION;
 
-				msg_format(Ind, "You are freezing for \377w%d\377w damage!", aura_damage);
-				msg_format(Ind2, "%s is freezing for \377w%d\377w damage!", p_ptr->name, aura_damage);
+				msg_colored_int(Ind, "notice.cold", aura_damage, "You are freezing for \377w{n}\377w damage!");
+				msg_composed(Ind2, "msg.pvp.cold",
+				    (struct locale_args){.name = actor.ru, .number = aura_damage},
+				    format("%s is freezing for \377w%d\377w damage!", actor.en, aura_damage));
 				take_hit(Ind, aura_damage, "a frost aura", Ind2);
 				handle_stuff(Ind);
 			}
@@ -6998,8 +7082,10 @@ void py_touch_zap_player(int Ind, int Ind2) {
 
 				aura_damage = (aura_damage + PVP_AURA_DAM_REDUCTION - 1) / PVP_AURA_DAM_REDUCTION;
 
-				msg_format(Ind, "You are enveloped in flames for \377w%d\377w damage!", aura_damage);
-				msg_format(Ind2, "%s is enveloped in flames for \377w%d\377w damage!", p_ptr->name, aura_damage);
+				msg_colored_int(Ind, "notice.flames", aura_damage, "You are enveloped in flames for \377w{n}\377w damage!");
+				msg_composed(Ind2, "msg.pvp.flames",
+				    (struct locale_args){.name = actor.ru, .number = aura_damage},
+				    format("%s is enveloped in flames for \377w%d\377w damage!", actor.en, aura_damage));
 				take_hit(Ind, aura_damage, "a fire aura", Ind2);
 				handle_stuff(Ind);
 			}
@@ -7016,8 +7102,10 @@ void py_touch_zap_player(int Ind, int Ind2) {
 
 				aura_damage = (aura_damage + PVP_AURA_DAM_REDUCTION - 1) / PVP_AURA_DAM_REDUCTION;
 
-				msg_format(Ind, "You are freezing for \377w%d\377w damage!", aura_damage);
-				msg_format(Ind2, "%s is freezing for \377w%d\377w damage!", p_ptr->name, aura_damage);
+				msg_colored_int(Ind, "notice.cold", aura_damage, "You are freezing for \377w{n}\377w damage!");
+				msg_composed(Ind2, "msg.pvp.cold",
+				    (struct locale_args){.name = actor.ru, .number = aura_damage},
+				    format("%s is freezing for \377w%d\377w damage!", actor.en, aura_damage));
 				take_hit(Ind, aura_damage, "a frost aura", Ind2);
 				handle_stuff(Ind);
 			}
@@ -7035,8 +7123,10 @@ void py_touch_zap_player(int Ind, int Ind2) {
 
 			aura_damage = (aura_damage + PVP_AURA_DAM_REDUCTION - 1) / PVP_AURA_DAM_REDUCTION;
 
-			msg_format(Ind, "You get zapped for \377w%d\377w damage!", aura_damage);
-			msg_format(Ind2, "%s gets zapped for \377w%d\377w damage!", p_ptr->name, aura_damage);
+			msg_colored_int(Ind, "notice.zap", aura_damage, "You get zapped for \377w{n}\377w damage!");
+			msg_composed(Ind2, "msg.pvp.zap",
+			    (struct locale_args){.name = actor.ru, .number = aura_damage},
+			    format("%s gets zapped for \377w%d\377w damage!", actor.en, aura_damage));
 			take_hit(Ind, aura_damage, "a lightning aura", Ind2);
 			handle_stuff(Ind);
 		}
@@ -7044,8 +7134,8 @@ void py_touch_zap_player(int Ind, int Ind2) {
 
 	/* Nimbus - Kurzel */
 	if (q_ptr->nimbus && !p_ptr->death) {
-		msg_format(Ind, "You breach an aura of power!");
-		msg_format(Ind2, "%^s breaches your aura of power!", p_ptr->name);
+		msg_colored(Ind, "msg.pvp.breach", "You breach an aura of power!");
+		msg_composed(Ind2, "msg.pvp.power", (struct locale_args){.name = actor.ru}, format("%^s breaches your aura of power!", actor.en));
 		do_nimbus(Ind2, p_ptr->py, p_ptr->px);
 	}
 
@@ -7056,7 +7146,9 @@ void py_touch_zap_player(int Ind, int Ind2) {
 		/* force shield */
 		if (!p_ptr->death && (q_ptr->shield_opt & SHIELD_COUNTER)) {
 			aura_damage = damroll(q_ptr->shield_power_opt, q_ptr->shield_power_opt2);
-			msg_format(Ind, "You get bashed by a mystic shield for \377w%d\377w!", aura_damage);
+			msg_composed(Ind, "msg.pvp.shield",
+			    (struct locale_args){.number = aura_damage},
+			    format("You get bashed by a mystic shield for \377w%d\377w!", aura_damage));
 			aura_damage = (aura_damage + PVP_AURA_DAM_REDUCTION - 1) / PVP_AURA_DAM_REDUCTION;
 			take_hit(Ind, aura_damage, "a mystic shield", Ind2);
 			handle_stuff(Ind);
@@ -7074,8 +7166,10 @@ void py_touch_zap_player(int Ind, int Ind2) {
 
 				aura_damage = (aura_damage + PVP_AURA_DAM_REDUCTION - 1) / PVP_AURA_DAM_REDUCTION;
 
-				msg_format(Ind, "You are enveloped in flames for \377w%d\377w damage!", aura_damage);
-				msg_format(Ind2, "%s is enveloped in flames for \377w%d\377w damage!", p_ptr->name, aura_damage);
+				msg_colored_int(Ind, "notice.flames", aura_damage, "You are enveloped in flames for \377w{n}\377w damage!");
+				msg_composed(Ind2, "msg.pvp.flames",
+				    (struct locale_args){.name = actor.ru, .number = aura_damage},
+				    format("%s is enveloped in flames for \377w%d\377w damage!", actor.en, aura_damage));
 				take_hit(Ind, aura_damage, "a fire aura", Ind2);
 				handle_stuff(Ind);
 			}
@@ -7105,7 +7199,7 @@ void py_touch_zap_player(int Ind, int Ind2) {
 		if (magik(get_skill_scale(q_ptr, SKILL_AURA_FEAR, 30) + 5) &&
 		    p_ptr->lev < get_skill_scale(q_ptr, SKILL_AURA_FEAR, 100)) {
 			if (aura_ok) {
-				msg_format(Ind2, "%^s breaches your aura of fear.", p_ptr->name);
+				msg_composed(Ind2, "msg.pvp.aura.fear", (struct locale_args){.name = actor.ru}, format("%^s breaches your aura of fear.", actor.en));
 				(void)set_afraid(Ind, p_ptr->afraid + 2 + get_skill_scale(p_ptr, SKILL_AURA_FEAR, 2));
 			}
 			else auras_failed++;
@@ -7130,7 +7224,7 @@ void py_touch_zap_player(int Ind, int Ind2) {
 
 		if (magik(chance_trigger) && (p_ptr->lev < threshold_effect)) {
 			if (aura_ok) {
-				msg_format(Ind2, "%^s breaches your shivering aura.", p_ptr->name);
+				msg_composed(Ind2, "msg.pvp.aura.cold", (struct locale_args){.name = actor.ru}, format("%^s breaches your shivering aura.", actor.en));
 				(void)set_stun_raw(Ind, p_ptr->stun + 5);
 			}
 			else auras_failed++;
@@ -7145,11 +7239,15 @@ void py_touch_zap_player(int Ind, int Ind2) {
 				int dam = 5 + chance * 3;
 
 				if (magik(50)) {
-					msg_format(Ind2, "%s breaches your death aura, causing a plasma outburst!", p_ptr->name);
+					msg_composed(Ind2, "msg.pvp.aura.plasma",
+					    (struct locale_args){.name = actor.ru},
+					    format("%s breaches your death aura, causing a plasma outburst!", actor.en));
 					sprintf(q_ptr->attacker, " eradiates a wave of plasma for");
 					fire_ball(Ind2, GF_PLASMA, 0, dam, 1, q_ptr->attacker);
 				} else {
-					msg_format(Ind2, "%s breaches your death aura, causing an ice explosion!", p_ptr->name);
+					msg_composed(Ind2, "msg.pvp.aura.ice",
+					    (struct locale_args){.name = actor.ru},
+					    format("%s breaches your death aura, causing an ice explosion!", actor.en));
 					sprintf(q_ptr->attacker, " eradiates a wave of ice for");
 					fire_ball(Ind2, GF_ICE, 0, dam, 1, q_ptr->attacker);
 				}
@@ -7161,7 +7259,8 @@ void py_touch_zap_player(int Ind, int Ind2) {
 #ifdef USE_SOUND_2010
 		sound(Ind, "am_field", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-		msg_format(Ind, "\377%cYour anti-magic field disrupts your aura%s.", COLOUR_AM_OWN, auras_failed == 1 ? "" : "s");
+		msg_colored(Ind, auras_failed == 1 ? "msg.pvp.aura.fail" : "msg.pvp.aura.fail.plural",
+		    format("\377%cYour anti-magic field disrupts your aura%s.", COLOUR_AM_OWN, auras_failed == 1 ? "" : "s"));
 	}
 }
 
@@ -7192,12 +7291,12 @@ void do_nazgul(int Ind, int *k, monster_race *r_ptr, int slot) {
 	if (!o_ptr) {
 		/* Martial arts or bare-handed attacks */
 		if (!(f1 & (TR1_SLAY_EVIL | TR1_SLAY_UNDEAD | TR1_KILL_UNDEAD))) {
-			msg_print(Ind, "The Ringwraith is IMPERVIOUS to your mundane strikes.");
+			msg_colored(Ind, "msg.world.cmd1.ringwraith.impervious.mundane.strikes", "The Ringwraith is IMPERVIOUS to your mundane strikes.");
 			*k = 0;
 		}
 	} else if ((!o_ptr->name2) && (!artifact_p(o_ptr))) {
 		if (!(f1 & (TR1_SLAY_EVIL | TR1_SLAY_UNDEAD | TR1_KILL_UNDEAD))) {
-			msg_print(Ind, "The Ringwraith is IMPERVIOUS to the mundane weapon.");
+			msg_colored(Ind, "msg.world.cmd1.ringwraith.impervious.mundane.weapon", "The Ringwraith is IMPERVIOUS to the mundane weapon.");
 			*k = 0;
 		}
 
@@ -7209,7 +7308,7 @@ void do_nazgul(int Ind, int *k, monster_race *r_ptr, int slot) {
 #ifdef USE_SOUND_2010
 			sound_item(Ind, o_ptr->tval, o_ptr->sval, "kill_");
 #endif
-			msg_print(Ind, "\376\377rYour weapon *DISINTEGRATES*!");
+			msg_colored(Ind, "msg.world.cmd1.star.weapon.disintegrates", "\376\377rYour weapon *DISINTEGRATES*!");
 			//inven_item_increase(Ind, INVEN_WIELD + weap, -1);
 			//inven_item_optimize(Ind, INVEN_WIELD + weap);
 			inven_item_increase(Ind, slot, -1); /* this way using slot we can handle dual-wield */
@@ -7219,7 +7318,7 @@ void do_nazgul(int Ind, int *k, monster_race *r_ptr, int slot) {
 	} else if (like_artifact_p(o_ptr)) {
 		if (!(f1 & (TR1_SLAY_EVIL | TR1_SLAY_UNDEAD | TR1_KILL_UNDEAD))
 		    && !(f4 & TR4_BLACK_BREATH)) { /* there are no (pseudo)artifact Morgul weapons atm, but anyway.. */
-			msg_print(Ind, "The Ringwraith is IMPERVIOUS to the mundane weapon.");
+			msg_colored(Ind, "msg.world.cmd1.ringwraith.impervious.mundane.weapon", "The Ringwraith is IMPERVIOUS to the mundane weapon.");
 			*k = 0;
 		}
 
@@ -7237,7 +7336,7 @@ void do_nazgul(int Ind, int *k, monster_race *r_ptr, int slot) {
 #endif
 
 			if (true_artifact_p(o_ptr)) handle_art_d(o_ptr->name1);
-			msg_print(Ind, "\376\377rYour weapon is destroyed!");
+			msg_colored(Ind, "msg.world.cmd1.weapon.destroyed", "\376\377rYour weapon is destroyed!");
 			//inven_item_increase(Ind, INVEN_WIELD + weap, -1);
 			//inven_item_optimize(Ind, INVEN_WIELD + weap);
 			inven_item_increase(Ind, slot, -1);
@@ -7247,7 +7346,7 @@ void do_nazgul(int Ind, int *k, monster_race *r_ptr, int slot) {
 	} else if (o_ptr->name2) {
 		if (!(f1 & (TR1_SLAY_EVIL | TR1_SLAY_UNDEAD | TR1_KILL_UNDEAD))
 		    && !(f4 & TR4_BLACK_BREATH)) { /* :-O for Morgul weapons */
-			msg_print(Ind, "The Ringwraith is IMPERVIOUS to the mundane weapon.");
+			msg_colored(Ind, "msg.world.cmd1.ringwraith.impervious.mundane.weapon", "The Ringwraith is IMPERVIOUS to the mundane weapon.");
 			*k = 0;
 		}
 
@@ -7263,7 +7362,7 @@ void do_nazgul(int Ind, int *k, monster_race *r_ptr, int slot) {
 			sound_item(Ind, o_ptr->tval, o_ptr->sval, "kill_");
 #endif
 
-			msg_print(Ind, "\376\377rYour weapon is destroyed!");
+			msg_colored(Ind, "msg.world.cmd1.weapon.destroyed", "\376\377rYour weapon is destroyed!");
 			//inven_item_increase(Ind, INVEN_WIELD + weap, -1);
 			//inven_item_optimize(Ind, INVEN_WIELD + weap);
 			inven_item_increase(Ind, slot, -1);
@@ -7305,8 +7404,8 @@ void set_black_breath(int Ind, int cause) {
 	}
 
 	if (!p_ptr->black_breath) {
-		msg_print(Ind, "\376\377DYour foe calls upon your soul!");
-		msg_print(Ind, "\376\377DYou feel the Black Breath slowly draining you of life...");
+		msg_colored(Ind, "msg.world.cmd1.foe.calls.upon.soul", "\376\377DYour foe calls upon your soul!");
+		msg_colored(Ind, "msg.world.cmd1.feel.black.breath.slowly.draining.life", "\376\377DYou feel the Black Breath slowly draining you of life...");
 		p_ptr->black_breath = 1;
 	}
 }
@@ -7569,7 +7668,7 @@ bool player_can_enter(int Ind, u16b feature, bool comfortably) {
 		p_ptr->tim_wraith = 1;
 		p_ptr->redraw |= PR_BPR_WRAITH_PROB;
 		msg_format_near(Ind, "%s turns into a wraith!", p_ptr->name);
-		msg_print(Ind, "You turn into a wraith!");
+		msg_event(Ind, "wraith.start", "You turn into a wraith!");
 		return(TRUE);
 	}
 
@@ -7626,7 +7725,7 @@ static void moved_player(int Ind, player_type *p_ptr, cave_type **zcave, int ox,
 		/* paranoia - maybe it's a broken staircase ^^ */
 		if (d_ptr) {
 			if (!p_ptr->warning_staircase) {
-				msg_print(Ind, "\374\377yHINT: You found a staircase. Press the according key '\377o<\377y' or '\377o>\377y' to enter!");
+				msg_colored(Ind, "hint.stairs", "\374\377yHINT: You found a staircase. Press the according key '\377o<\377y' or '\377o>\377y' to enter!");
 				s_printf("warning_staircase: %s\n", p_ptr->name);
 				//p_ptr->warning_staircase = 1;
 			}
@@ -7634,12 +7733,12 @@ static void moved_player(int Ind, player_type *p_ptr, cave_type **zcave, int ox,
 			if (!p_ptr->warning_staircase_iddc && on_irondeepdive(&p_ptr->wpos) &&
 			    ((WPOS_IRONDEEPDIVE_Z > 0 && (c_ptr->feat == FEAT_LESS || c_ptr->feat == FEAT_WAY_LESS)) ||
 			    (WPOS_IRONDEEPDIVE_Z < 0 && (c_ptr->feat == FEAT_MORE || c_ptr->feat == FEAT_WAY_MORE)))) {
-				msg_print(Ind, "\374\377oWARNING: \377yThe dark grey staircase indicates an 'Ironman' dungeon,");
-				msg_print(Ind, "\374\377y         this particular one being the 'Ironman Deep Dive Challenge'!");
+				msg_colored(Ind, "msg.world.cmd1.warning.dark.indicates.ironman.dungeon", "\374\377oWARNING: \377yThe dark grey staircase indicates an 'Ironman' dungeon,");
+				msg_colored(Ind, "msg.world.cmd1.particular.one.deep.dive.challenge", "\374\377y         this particular one being the 'Ironman Deep Dive Challenge'!");
 				if (p_ptr->mode & MODE_DED_IDDC)
-					msg_print(Ind, "\374\377y         If you enter, you cannot escape until you make it to the bottom!");
+					msg_colored(Ind, "msg.world.cmd1.if.enter.cannot.escape.until.make.bottom", "\374\377y         If you enter, you cannot escape until you make it to the bottom!");
 				else
-					msg_print(Ind, "\374\377y         If you enter, you cannot escape until you reach Menegroth!");
+					msg_colored(Ind, "msg.world.cmd1.if.enter.until.reach.menegroth", "\374\377y         If you enter, you cannot escape until you reach Menegroth!");
 				s_printf("warning_staircase_iddc: %s\n", p_ptr->name);
 				p_ptr->warning_staircase_iddc = 1;
 			}
@@ -7647,29 +7746,29 @@ static void moved_player(int Ind, player_type *p_ptr, cave_type **zcave, int ox,
 			else if (!p_ptr->warning_staircase_mandos && hallsofmandos_wpos_x == p_ptr->wpos.wx && hallsofmandos_wpos_y == p_ptr->wpos.wy
 			    && ((hallsofmandos_wpos_z > 0 && (c_ptr->feat == FEAT_LESS || c_ptr->feat == FEAT_WAY_LESS)) ||
 			    (hallsofmandos_wpos_z < 0 && (c_ptr->feat == FEAT_MORE || c_ptr->feat == FEAT_WAY_MORE)))) {
-				msg_print(Ind, "\374\377oWARNING: \377yThe dark grey staircase indicates an 'Ironman' dungeon,");
-				msg_print(Ind, "\374\377y         this particular one being the otherworldly Halls of Mandos!");
-				msg_print(Ind, "\374\377y         If you enter, you cannot escape until you make it to the bottom!");
+				msg_colored(Ind, "msg.world.cmd1.warning.dark.indicates.ironman.dungeon", "\374\377oWARNING: \377yThe dark grey staircase indicates an 'Ironman' dungeon,");
+				msg_colored(Ind, "msg.world.cmd1.particular.one.otherworldly.halls.mandos", "\374\377y         this particular one being the otherworldly Halls of Mandos!");
+				msg_colored(Ind, "msg.world.cmd1.if.enter.cannot.escape.until.make.bottom", "\374\377y         If you enter, you cannot escape until you make it to the bottom!");
 				s_printf("warning_staircase_mandos: %s\n", p_ptr->name);
 				p_ptr->warning_staircase_mandos = 1;
 			}
 			else if (!p_ptr->warning_staircase_oneway) {
 				if (d_ptr->flags2 & DF2_IRON) {
-					msg_print(Ind, "\374\377oWARNING: \377yThe dark grey staircase indicates an 'Ironman' dungeon!");
-					msg_print(Ind, "\374\377y         That means that you cannot escape until you reach the bottom and");
-					msg_print(Ind, "\374\377y         read a scroll of word-of-recall there! Also, death is \377opermanent\377y!");
+					msg_colored(Ind, "msg.world.cmd1.stairs.ironman", "\374\377oWARNING: \377yThe dark grey staircase indicates an 'Ironman' dungeon!");
+					msg_colored(Ind, "msg.world.cmd1.means.cannot.escape.until.reach.bottom", "\374\377y         That means that you cannot escape until you reach the bottom and");
+					msg_colored(Ind, "msg.world.cmd1.read.scroll.also.death.permanent", "\374\377y         read a scroll of word-of-recall there! Also, death is \377opermanent\377y!");
 					s_printf("warning_staircase_oneway(iron): %s\n", p_ptr->name);
 					p_ptr->warning_staircase_oneway = 1;
 				} else if (d_ptr->flags1 & DF1_NO_UP) {
-					msg_print(Ind, "\374\377oWARNING: \377yThe orange staircase indicates a 'No-up' dungeon!");
-					msg_print(Ind, "\374\377y         That means that you cannot take a staircase back up. You can");
-					msg_print(Ind, "\374\377y         only escape by reading a scroll of word-of-recall!");
+					msg_colored(Ind, "msg.world.cmd1.warning.orange.no.up.dungeon", "\374\377oWARNING: \377yThe orange staircase indicates a 'No-up' dungeon!");
+					msg_colored(Ind, "msg.world.cmd1.means.cannot.take.staircase.back.up.can", "\374\377y         That means that you cannot take a staircase back up. You can");
+					msg_colored(Ind, "msg.world.cmd1.only.escape.reading.scroll.word.recall", "\374\377y         only escape by reading a scroll of word-of-recall!");
 					s_printf("warning_staircase_oneway(no_up): %s\n", p_ptr->name);
 					p_ptr->warning_staircase_oneway = 1;
 				} else if (d_ptr->flags1 & DF1_FORCE_DOWN) {
-					msg_print(Ind, "\374\377oWARNING: \377yThe light red staircase indicates a 'Force-down' dungeon!");
-					msg_print(Ind, "\374\377y         That means that you cannot escape until you reach the bottom and");
-					msg_print(Ind, "\374\377y         read a scroll of word-of-recall there!");
+					msg_colored(Ind, "msg.world.cmd1.warning.light.force.down.dungeon", "\374\377oWARNING: \377yThe light red staircase indicates a 'Force-down' dungeon!");
+					msg_colored(Ind, "msg.world.cmd1.means.cannot.escape.until.reach.bottom", "\374\377y         That means that you cannot escape until you reach the bottom and");
+					msg_colored(Ind, "msg.world.cmd1.read.scroll.word.recall.there", "\374\377y         read a scroll of word-of-recall there!");
 					s_printf("warning_staircase_oneway(force_down): %s\n", p_ptr->name);
 					p_ptr->warning_staircase_oneway = 1;
 				}
@@ -7678,13 +7777,13 @@ static void moved_player(int Ind, player_type *p_ptr, cave_type **zcave, int ox,
 	}
 
 	if (!p_ptr->warning_voidjumpgate && c_ptr->feat == FEAT_BETWEEN) {
-		msg_print(Ind, "\374\377yHINT: You found a void jump gate. You may press '\377o>\377y' to teleport!");
+		msg_colored(Ind, "hint.gate", "\374\377yHINT: You found a void jump gate. You may press '\377o>\377y' to teleport!");
 		s_printf("warning_voidjumpgate: %s\n", p_ptr->name);
 		//p_ptr->warning_voidjumpgate = 1;
 	}
 
 	if (!p_ptr->warning_fountain && c_ptr->feat == FEAT_FOUNTAIN) {
-		msg_print(Ind, "\374\377yHINT: You found a fountain. Press '\377o_\377y' if you want to drink from it!");
+		msg_colored(Ind, "hint.fountain", "\374\377yHINT: You found a fountain. Press '\377o_\377y' if you want to drink from it!");
 		s_printf("warning_fountain: %s\n", p_ptr->name);
 		p_ptr->warning_fountain = 1;
 	}
@@ -7702,14 +7801,14 @@ static void moved_player(int Ind, player_type *p_ptr, cave_type **zcave, int ox,
 
 			if (!cs_ptr->sc.trap.found) {
 				/* Message */
-				msg_print(Ind, "You triggered a trap!");
+				msg_event(Ind, "trap.trigger", "You triggered a trap!");
 
 				/* Mark trap as found */
 				trap_found(&p_ptr->wpos, y, x);
 			}
 #ifndef ARCADE_SERVER
 			else if (magik(get_skill_scale(p_ptr, SKILL_TRAPPING, 90) - UNAWARENESS(p_ptr))) {
-				msg_print(Ind, "You carefully avoid touching the trap.");
+				msg_event(Ind, "trap.avoid", "You carefully avoid touching the trap.");
 				hit = FALSE;
 			}
 #endif
@@ -7782,7 +7881,7 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 
 	/* Can we move ? */
 	if (r_ptr->flags2 & RF2_NEVER_MOVE) {
-		msg_print(Ind, "You cannot move by nature.");
+		msg_localized(Ind, "move.immobile", "You cannot move by nature.");
 		disturb(Ind, 0, 0); /* Stop us in case we were running */
 		return;
 	}
@@ -7790,7 +7889,7 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 	stop_precision(Ind); /* aimed precision shot gets interrupted by moving around */
 	stop_shooting_till_kill(Ind);
 	if (p_ptr->steamblast) {
-		msg_print(Ind, "You cancel your preparations for a steam blast charge.");
+		msg_colored(Ind, "msg.world.cmd1.cancel.preparations.steam.blast.charge", "You cancel your preparations for a steam blast charge.");
 		p_ptr->steamblast = 0;
 	}
 
@@ -7872,8 +7971,8 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 			} while (i == 5 && --iterations > 0);
 			if (c_ptr->slippery >= 1000) {
 				c_ptr->slippery -= 1000;
-				msg_print(Ind, "You slip on the oily floor."); //no confusion effect, unlike for monsters
-			} else msg_print(Ind, "You slip on the icy floor.");
+				msg_event(Ind, "slip.oil", "You slip on the oily floor."); //no confusion effect, unlike for monsters
+			} else msg_event(Ind, "slip.ice", "You slip on the icy floor.");
 		} /* for now, don't decrease slipperyness if we didn't slip */
 #if 0
 		else tmp = dir;
@@ -8078,15 +8177,15 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 				if (!q_ptr->admin_dm) {
 					/* Hack if invisible */
 					if (p_ptr->play_vis[Ind2])
-						msg_format(Ind, "You switch places with %s.", q_ptr->name);
+						msg_composed(Ind, "msg.world.cmd1.switch.with.player", (struct locale_args){.name = q_ptr->name}, format("You switch places with %s.", q_ptr->name));
 					else
-						msg_print(Ind, "You switch places with it.");
+						msg_localized(Ind, "swap.unknown", "You switch places with it.");
 
 					/* Hack if invisible */
 					if (q_ptr->play_vis[Ind])
-						msg_format(Ind2, "You switch places with %s.", p_ptr->name);
+						msg_composed(Ind2, "msg.world.cmd1.switch.with.player", (struct locale_args){.name = p_ptr->name}, format("You switch places with %s.", p_ptr->name));
 					else
-						msg_print(Ind2, "You switch places with it.");
+						msg_colored(Ind2, "msg.world.cmd1.switch.places.with", "You switch places with it.");
 
 					black_breath_infection(Ind, Ind2);
 					stop_precision(Ind2);
@@ -8123,12 +8222,12 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 						tmp_obj = *o_ptr;
 						if (tackle < 18) {
 							msg_format_near(Ind2, "\377v%s is tackled by %s", q_ptr->name, p_ptr->name);
-							msg_format(Ind2, "\377r%s tackles you", p_ptr->name);
+							msg_composed(Ind2, "msg.world.cmd1.tackles", (struct locale_args){.name = p_ptr->name}, format("\377r%s tackles you", p_ptr->name));
 							tmp_obj.marked2 = ITEM_REMOVAL_NEVER;
 							drop_near(TRUE, 0, &tmp_obj, -1, wpos, y, x);
 						} else {
 							msg_format_near(Ind2, "\377v%s gets the ball from %s", p_ptr->name, q_ptr->name);
-							msg_format(Ind2, "\377v%s gets the ball from you", p_ptr->name);
+							msg_composed(Ind2, "msg.world.cmd1.gets.ball.from", (struct locale_args){.name = p_ptr->name}, format("\377v%s gets the ball from you", p_ptr->name));
 							inven_carry(Ind, o_ptr);
 						} /*the_sandman: added violet colour for successful tackles
 							and red for attempts*/
@@ -8137,20 +8236,20 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 						inven_item_optimize(Ind2, ball);
 						q_ptr->energy = 0;
 					} else {
-						msg_format(Ind2, "\377r%s tries to tackle you", p_ptr->name);
-						msg_format(Ind, "\377rYou fail to tackle %s", q_ptr->name);
+						msg_composed(Ind2, "msg.world.cmd1.tries.tackle", (struct locale_args){.name = p_ptr->name}, format("\377r%s tries to tackle you", p_ptr->name));
+						msg_composed(Ind, "msg.world.cmd1.fail.tackle", (struct locale_args){.name = q_ptr->name}, format("\377rYou fail to tackle %s", q_ptr->name));
 					}
 				} else {
 					if (p_ptr->play_vis[Ind2])
-						msg_format(Ind, "You bump into %s.", q_ptr->name);
+						msg_composed(Ind, "msg.world.cmd1.bump.into", (struct locale_args){.name = q_ptr->name}, format("You bump into %s.", q_ptr->name));
 					else
-						msg_print(Ind, "You bump into it.");
+						msg_localized(Ind, "bump.unknown", "You bump into it.");
 
 					/* Hack if invisible */
 					if (q_ptr->play_vis[Ind])
-						msg_format(Ind2, "%s bumps into you.", p_ptr->name);
+						msg_composed(Ind2, "msg.world.cmd1.player.bumps.into.you", (struct locale_args){.name = p_ptr->name}, format("%s bumps into you.", p_ptr->name));
 					else
-						msg_print(Ind2, "It bumps into you.");
+						msg_colored(Ind2, "msg.world.cmd1.bumps.into", "It bumps into you.");
 				}
 
 				black_breath_infection(Ind, Ind2);
@@ -8271,7 +8370,7 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 		    ) {
 			if (c_ptr->feat == FEAT_WALL_HOUSE || feat_is_window(c_ptr->feat)) {
 				if (!wraith_access_virtual(Ind, y, x)) {
-					msg_print(Ind, "The wall blocks your movement.");
+					msg_localized(Ind, "move.blocked", "The wall blocks your movement.");
 					disturb(Ind, 0, 0);
 
 					/* Hack -- refund some energy */
@@ -8279,8 +8378,8 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 
 					return;
 				}
-				if (p_ptr->tim_wraith || p_ptr->ghost) msg_print(Ind, "You pass through the house wall.");
-				else msg_print(Ind, "You swiftly change into vampiric mist to pass through the house wall."); /* Vampire race QoL */
+				if (p_ptr->tim_wraith || p_ptr->ghost) msg_localized(Ind, "pass.house", "You pass through the house wall.");
+				else msg_colored(Ind, "msg.world.cmd1.swiftly.change.through.house.wall", "You swiftly change into vampiric mist to pass through the house wall."); /* Vampire race QoL */
 				my_home = TRUE;
 			}
 		}
@@ -8293,85 +8392,85 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 			if (!(*w_ptr & CAVE_MARK) &&
 			    (p_ptr->blind || !(*w_ptr & CAVE_LITE))) {
 				if (c_ptr->feat == FEAT_SIGN) {
-					msg_print(Ind, "You feel some structure blocking your way.");
+					msg_localized(Ind, "feel.structure", "You feel some structure blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 				/* Rubble */
 				} else if (c_ptr->feat == FEAT_RUBBLE) {
-					msg_print(Ind, "You feel some rubble blocking your way.");
+					msg_localized(Ind, "feel.rubble", "You feel some rubble blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 
 					if (!p_ptr->warning_tunnel) {
 						if (p_ptr->rogue_like_commands)
-							msg_print(Ind, "\374\377yHINT: You can try to tunnel through obstacles with '\377o+\377y' key.");
+							msg_colored(Ind, "msg.world.cmd1.hint.can.obstacles.with.key", "\374\377yHINT: You can try to tunnel through obstacles with '\377o+\377y' key.");
 						else
-							msg_print(Ind, "\374\377yHINT: You can try to tunnel through obstacles with \377oSHIFT+t\377y.");
-						msg_print(Ind, "\374\377y      Using a shovel or, even better, a pick increases chance of success.");
+							msg_colored(Ind, "msg.world.cmd1.hint.can.with.shift.t", "\374\377yHINT: You can try to tunnel through obstacles with \377oSHIFT+t\377y.");
+						msg_colored(Ind, "msg.world.cmd1.using.shovel.increases.chance.success", "\374\377y      Using a shovel or, even better, a pick increases chance of success.");
 						s_printf("warning_tunnel: %s\n", p_ptr->name);
 						p_ptr->warning_tunnel = 1;
 					}
 				/* Treasure - just for the 'warning' tip */
 				} else if (c_ptr->feat == FEAT_MAGMA_K || c_ptr->feat == FEAT_QUARTZ_K || c_ptr->feat == FEAT_SANDWALL_K) {
-					msg_print(Ind, "You feel a wall blocking your way.");
+					msg_localized(Ind, "feel.wall", "You feel a wall blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 
 					if (!p_ptr->warning_tunnel2) {
 						if (p_ptr->rogue_like_commands)
-							msg_print(Ind, "\374\377yHINT: You can try to dig out treasure with '\377o+\377y' key.");
+							msg_colored(Ind, "msg.world.cmd1.hint.can.try.dig.out.treasure.with.key", "\374\377yHINT: You can try to dig out treasure with '\377o+\377y' key.");
 						else
-							msg_print(Ind, "\374\377yHINT: You can try to dig out treasure with \377oSHIFT+t\377y.");
-						msg_print(Ind, "\374\377y      Using a shovel or, even better, a pick increases chance of success.");
-						msg_print(Ind, "\374\377y      Use 'Treasure Location' magic near a vein to find hidden veins nearby!");
+							msg_colored(Ind, "msg.world.cmd1.hint.can.try.dig.out.treasure.with.shift.t", "\374\377yHINT: You can try to dig out treasure with \377oSHIFT+t\377y.");
+						msg_colored(Ind, "msg.world.cmd1.using.shovel.increases.chance.success", "\374\377y      Using a shovel or, even better, a pick increases chance of success.");
+						msg_colored(Ind, "msg.world.cmd1.use.treasure.hidden.veins.nearby", "\374\377y      Use 'Treasure Location' magic near a vein to find hidden veins nearby!");
 						s_printf("warning_tunnel2: %s\n", p_ptr->name);
 						p_ptr->warning_tunnel2 = 1;
 					}
 				/* Closed door */
 				} else if ((c_ptr->feat < FEAT_SECRET && c_ptr->feat >= FEAT_DOOR_HEAD) ||
 					 (c_ptr->feat == FEAT_HOME)) {
-					msg_print(Ind, "You feel a closed door blocking your way.");
+					msg_localized(Ind, "feel.closed", "You feel a closed door blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 				/* Tree */
 				} else if (c_ptr->feat == FEAT_TREE || c_ptr->feat == FEAT_DEAD_TREE ||
 				    c_ptr->feat == FEAT_BUSH) {
-					msg_print(Ind, "You feel a tree blocking your way.");
+					msg_localized(Ind, "feel.tree", "You feel a tree blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 				/* Dark Pit */
 				} else if (c_ptr->feat == FEAT_DARK_PIT) {
-					msg_print(Ind, "You don't feel any ground ahead of you.");
+					msg_localized(Ind, "feel.void", "You don't feel any ground ahead of you.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 				/* Mountains */
 				} else if (c_ptr->feat == FEAT_PERM_MOUNTAIN || c_ptr->feat == FEAT_HIGH_MOUNT_SOLID) {
-					msg_print(Ind, "There is a steep mountain blocking your way.");
+					msg_localized(Ind, "path.steep", "There is a steep mountain blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 				} else if (c_ptr->feat == FEAT_MOUNTAIN || c_ptr->feat == FEAT_HIGH_MOUNTAIN) {
-					msg_print(Ind, "There is a mountain blocking your way.");
+					msg_localized(Ind, "path.mountain", "There is a mountain blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 				} else if (c_ptr->feat == FEAT_ABYSS || c_ptr->feat == FEAT_ABYSS_BOUNDARY) {
-					msg_print(Ind, "There is an endless abyss blocking your way.");
+					msg_localized(Ind, "path.abyss", "There is an endless abyss blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 				} else if (c_ptr->feat == FEAT_CLOUDYSKY) {
-					msg_print(Ind, "There is an endless depth below the clouds, blocking your way.");
+					msg_localized(Ind, "path.clouds", "There is an endless depth below the clouds, blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 				} else if (c_ptr->feat == FEAT_SICKBAY_DOOR) {
-					msg_print(Ind, "You feel a door blocking your way.");
+					msg_localized(Ind, "feel.door", "You feel a door blocking your way.");
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
 				} else if (c_ptr->feat == FEAT_WEB) {
 					*w_ptr |= CAVE_MARK;
 					everyone_lite_spot(wpos, y, x);
-					msg_print(Ind, "You feel something sticky blocking your way.");
+					msg_localized(Ind, "feel.sticky", "You feel something sticky blocking your way.");
 				/* Wall (or secret door) */
 				} else {
-					msg_print(Ind, "You feel a wall blocking your way.");
+					msg_localized(Ind, "feel.wall", "You feel a wall blocking your way.");
 					//msg_format(Ind, "You feel %s.", f_text + f_info[c_ptr->feat].block);
 
 					*w_ptr |= CAVE_MARK;
@@ -8386,7 +8485,7 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 				if ((c_ptr->feat < FEAT_SECRET && c_ptr->feat >= FEAT_DOOR_HEAD) ||
 				    (c_ptr->feat == FEAT_HOME)) {
 					if (p_ptr->easy_open) do_cmd_open(Ind, dir);
-					else msg_print(Ind, "There is a closed door blocking your way.");
+					else msg_localized(Ind, "path.closed", "There is a closed door blocking your way.");
 				} else if (p_ptr->auto_tunnel) {
 					do_cmd_tunnel(Ind, dir, TRUE);
 				} else if (p_ptr->easy_tunnel) {
@@ -8394,30 +8493,30 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 				} else {
 					/* Rubble */
 					if (c_ptr->feat == FEAT_RUBBLE) {
-						msg_print(Ind, "There is rubble blocking your way.");
+						msg_localized(Ind, "path.rubble", "There is rubble blocking your way.");
 
 					if (!p_ptr->warning_tunnel) {
 							if (p_ptr->rogue_like_commands)
-								msg_print(Ind, "\374\377yHINT: You can try to tunnel through obstacles with '\377o+\377y' key.");
+								msg_colored(Ind, "msg.world.cmd1.hint.can.obstacles.with.key", "\374\377yHINT: You can try to tunnel through obstacles with '\377o+\377y' key.");
 							else
-								msg_print(Ind, "\374\377yHINT: You can try to tunnel through obstacles with \377oSHIFT+t\377y.");
-							msg_print(Ind, "\374\377y      Using a shovel or, even better, a pick increases chance of success.");
+								msg_colored(Ind, "msg.world.cmd1.hint.can.with.shift.t", "\374\377yHINT: You can try to tunnel through obstacles with \377oSHIFT+t\377y.");
+							msg_colored(Ind, "msg.world.cmd1.using.shovel.increases.chance.success", "\374\377y      Using a shovel or, even better, a pick increases chance of success.");
 							s_printf("warning_tunnel: %s\n", p_ptr->name);
 							p_ptr->warning_tunnel = 1;
 						}
 					}
 					/* Treasure - just for the 'warning' tip */
 					else if (c_ptr->feat == FEAT_MAGMA_K || c_ptr->feat == FEAT_QUARTZ_K || c_ptr->feat == FEAT_SANDWALL_K) {
-						msg_print(Ind, "There is a wall blocking your way.");
+						msg_localized(Ind, "path.wall", "There is a wall blocking your way.");
 						//msg_print(Ind, "There is a wall with valuable minerals blocking your way.");
 
 						if (!p_ptr->warning_tunnel2) {
 							if (p_ptr->rogue_like_commands)
-								msg_print(Ind, "\374\377yHINT: You can try to dig out treasure with '\377o+\377y' key.");
+								msg_colored(Ind, "msg.world.cmd1.hint.can.try.dig.out.treasure.with.key", "\374\377yHINT: You can try to dig out treasure with '\377o+\377y' key.");
 							else
-								msg_print(Ind, "\374\377yHINT: You can try to dig out treasure with \377oSHIFT+t\377y.");
-							msg_print(Ind, "\374\377y      Using a shovel or, even better, a pick increases chance of success.");
-							msg_print(Ind, "\374\377y      Use 'Treasure Location' magic near a vein to find hidden veins nearby!");
+								msg_colored(Ind, "msg.world.cmd1.hint.can.try.dig.out.treasure.with.shift.t", "\374\377yHINT: You can try to dig out treasure with \377oSHIFT+t\377y.");
+							msg_colored(Ind, "msg.world.cmd1.using.shovel.increases.chance.success", "\374\377y      Using a shovel or, even better, a pick increases chance of success.");
+							msg_colored(Ind, "msg.world.cmd1.use.treasure.hidden.veins.nearby", "\374\377y      Use 'Treasure Location' magic near a vein to find hidden veins nearby!");
 							s_printf("warning_tunnel2: %s\n", p_ptr->name);
 							p_ptr->warning_tunnel2 = 1;
 						}
@@ -8425,28 +8524,28 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 					/* Tree */
 					else if (c_ptr->feat == FEAT_TREE || c_ptr->feat == FEAT_DEAD_TREE ||
 					    c_ptr->feat == FEAT_BUSH) {
-						msg_print(Ind, "There is a tree blocking your way.");
+						msg_localized(Ind, "path.tree", "There is a tree blocking your way.");
 					} else if (c_ptr->feat == FEAT_DARK_PIT) {
-						msg_print(Ind, "There is a dark pit in your way.");
+						msg_localized(Ind, "path.pit", "There is a dark pit in your way.");
 					} else if (c_ptr->feat == FEAT_PERM_MOUNTAIN || c_ptr->feat == FEAT_HIGH_MOUNT_SOLID) {
-						msg_print(Ind, "There is a steep mountain blocking your way.");
+						msg_localized(Ind, "path.steep", "There is a steep mountain blocking your way.");
 					} else if (c_ptr->feat == FEAT_MOUNTAIN || c_ptr->feat == FEAT_HIGH_MOUNTAIN) {
-						msg_print(Ind, "There is a mountain blocking your way.");
+						msg_localized(Ind, "path.mountain", "There is a mountain blocking your way.");
 					} else if (c_ptr->feat == FEAT_ABYSS || c_ptr->feat == FEAT_ABYSS_BOUNDARY) {
-						msg_print(Ind, "There is an endless abyss blocking your way.");
+						msg_localized(Ind, "path.abyss", "There is an endless abyss blocking your way.");
 					} else if (c_ptr->feat == FEAT_GLIT_WATER) { // BOUNDARY flavor - Kurzel
-						msg_print(Ind, "There is endless glittering water blocking your way.");
+						msg_localized(Ind, "path.water", "There is endless glittering water blocking your way.");
 					} else if (c_ptr->feat == FEAT_CLOUDYSKY) {
-						msg_print(Ind, "There is an endless depth below the clouds, blocking your way.");
+						msg_localized(Ind, "path.clouds", "There is an endless depth below the clouds, blocking your way.");
 					} else if (c_ptr->feat == FEAT_SICKBAY_DOOR) {
-						msg_print(Ind, "You are not allowed to enter the sickbay.");
+						msg_localized(Ind, "path.sickbay", "You are not allowed to enter the sickbay.");
 					} else if (c_ptr->feat == FEAT_WEB) {
-						msg_print(Ind, "There are thick spiderwebs blocking your way.");
+						msg_localized(Ind, "path.web", "There are thick spiderwebs blocking your way.");
 					} else if (c_ptr->feat == FEAT_GRAND_MIRROR) {
-						msg_print(Ind, "There is a grand mirror in your way.");
+						msg_localized(Ind, "path.mirror", "There is a grand mirror in your way.");
 					/* Wall (or secret door) */
 					} else if (c_ptr->feat != FEAT_SIGN) {
-						msg_print(Ind, "There is a wall blocking your way.");
+						msg_localized(Ind, "path.wall", "There is a wall blocking your way.");
 						//msg_format(Ind, "There is %s.", f_text + f_info[c_ptr->feat].block);
 					}
 				}
@@ -8461,7 +8560,7 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 	/* is this actually still needed or dead code? */
 	else if ((c_ptr->feat == FEAT_DARK_PIT) && !p_ptr->feather_fall &&
 	    !p_ptr->levitate && !p_ptr->tim_wraith && !p_ptr->admin_dm) {
-		msg_print(Ind, "You can't cross the chasm.");
+		msg_localized(Ind, "path.chasm", "You can't cross the chasm.");
 
 		disturb(Ind, 0, 0);
 
@@ -8523,7 +8622,7 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 		    (cs_ptr = GetCS(c_ptr, CS_SHOP)) && cs_ptr->sc.omni == 3) {
 #ifdef PROHIBIT_GHOST_TRAVEL /* disallow ghost-travelling to other towns? */
 			if (!(p_ptr->wild_map[(p_ptr->wpos.wx + p_ptr->wpos.wy * MAX_WILD_X) / 8] & (1U << ((p_ptr->wpos.wx + p_ptr->wpos.wy * MAX_WILD_X) % 8))))
-				msg_print(Ind, "\377rThe temple priest turns you away!");
+				msg_colored(Ind, "temple.reject", "\377rThe temple priest turns you away!");
 			else
 #endif
 			{
@@ -8541,7 +8640,7 @@ void move_player(int Ind, int dir, int do_pickup, char *consume_full_energy) {
 #else
 					int i = 300 + (p_ptr->lev * p_ptr->lev * p_ptr->lev) / 4 + p_ptr->lev * 15;
 #endif
-					msg_format(Ind, "The temple priest gives you %d gold pieces for your revival!", i);
+					msg_event_int(Ind, "temple.revival", i, "The temple priest gives you {n} gold pieces for your revival!");
 					gain_au(Ind, i, FALSE, FALSE);
 				}
 			}
@@ -9066,7 +9165,7 @@ static bool run_test(int Ind) {
 				p_ptr->warning_run_lite++;
 				if (p_ptr->warning_run_lite == 9) {
 					p_ptr->warning_run_lite = 0;
-					msg_print(Ind, "\374\377yHINT: You cannot run in the dark. Press '\377ow\377y' and equip a light source!");
+					msg_colored(Ind, "hint.dark", "\374\377yHINT: You cannot run in the dark. Press '\377ow\377y' and equip a light source!");
 					s_printf("warning_run_lite: %s\n", p_ptr->name);
 				}
 			}

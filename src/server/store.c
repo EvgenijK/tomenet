@@ -72,13 +72,13 @@ static bool player_store_handle_purchase(int Ind, object_type *o_ptr, object_typ
 
 #define MAX_COMMENT_1	6
 
-static cptr comment_1[MAX_COMMENT_1] = {
-	"Okay.",
-	"Fine.",
-	"Accepted!",
-	"Agreed!",
-	"Done!",
-	"Taken!"
+static const struct { cptr key, english; } comment_1[MAX_COMMENT_1] = {
+	{"msg.world.store.okay", "Okay."},
+	{"msg.world.store.fine", "Fine."},
+	{"msg.world.store.accepted", "Accepted!"},
+	{"msg.world.store.agreed", "Agreed!"},
+	{"msg.world.store.done", "Done!"},
+	{"msg.world.store.taken", "Taken!"}
 };
 
 #if 0
@@ -179,7 +179,8 @@ static cptr comment_6[MAX_COMMENT_6] = {
  * Successful haggle.
  */
 static void say_comment_1(int Ind) {
-	msg_print(Ind, comment_1[rand_int(MAX_COMMENT_1)]);
+	int i = rand_int(MAX_COMMENT_1);
+	msg_colored(Ind, comment_1[i].key, comment_1[i].english);
 }
 
 /*
@@ -1633,13 +1634,13 @@ static char store_will_buy_aux(int Ind, object_type *o_ptr) {
 static bool store_will_buy(int Ind, object_type *o_ptr) {
 	switch (store_will_buy_aux(Ind, o_ptr)) {
 	case 0: return(TRUE);
-	case 1: msg_print(Ind, "I don't want that!"); break;
-	case 2: msg_print(Ind, "I am only selling goods, not buying them."); break;
-	case 3: msg_print(Ind, "Sorry, we do not accept true artifacts."); break;
-	case 4: msg_print(Ind, "You cannot sell house keys."); break;
-	case 5: msg_print(Ind, "You cannot sell level-0 items that you don't own."); break;
-	case 6: msg_print(Ind, "You cannot sell starter items."); break;
-	case 7: msg_print(Ind, "You cannot sell starter items that you don't own."); break;
+	case 1: msg_localized(Ind, "shop.decline", "I don't want that!"); break;
+	case 2: msg_localized(Ind, "shop.sell", "I am only selling goods, not buying them."); break;
+	case 3: msg_localized(Ind, "shop.artifacts", "Sorry, we do not accept true artifacts."); break;
+	case 4: msg_localized(Ind, "shop.keys", "You cannot sell house keys."); break;
+	case 5: msg_localized(Ind, "shop.zero", "You cannot sell level-0 items that you don't own."); break;
+	case 6: msg_localized(Ind, "shop.starter", "You cannot sell starter items."); break;
+	case 7: msg_localized(Ind, "shop.starter.other", "You cannot sell starter items that you don't own."); break;
 	}
 	return(FALSE);
 }
@@ -3107,13 +3108,13 @@ static void display_entry(int Ind, int pos) {
 		/* Send the info */
 		if (is_newer_than(&p_ptr->version, 4, 4, 3, 0, 0, 4)) {
 			if (o_ptr->tval != TV_BOOK || !is_custom_tome(o_ptr->sval)) {
-				Send_store(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr->tval, o_ptr->sval, o_ptr->pval, "");
+				Send_store(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr, o_ptr->tval, o_ptr->sval, o_ptr->pval, "");
 			} else {
-				Send_store_wide(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr->tval, o_ptr->sval, o_ptr->pval,
+				Send_store_wide(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr, o_ptr->tval, o_ptr->sval, o_ptr->pval,
 				    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9);
 			}
 		} else {
-			Send_store(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr->tval, o_ptr->sval, o_ptr->pval, "");
+			Send_store(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr, o_ptr->tval, o_ptr->sval, o_ptr->pval, "");
 		}
 	}
 	/* Describe an item (fully) in a store */
@@ -3284,13 +3285,13 @@ static void display_entry(int Ind, int pos) {
 		/* Send the info */
 		if (is_newer_than(&p_ptr->version, 4, 4, 3, 0, 0, 4)) {
 			if (o_ptr->tval != TV_BOOK || !is_custom_tome(o_ptr->sval)) {
-				Send_store(Ind, pos, attr, wgt, o_ptr->number, x, o_name, o_ptr->tval, o_ptr->sval, o_ptr->pval, powers);
+				Send_store(Ind, pos, attr, wgt, o_ptr->number, x, o_name, o_ptr, o_ptr->tval, o_ptr->sval, o_ptr->pval, powers);
 			} else {
-				Send_store_wide(Ind, pos, attr, wgt, o_ptr->number, x, o_name, o_ptr->tval, o_ptr->sval, o_ptr->pval,
+				Send_store_wide(Ind, pos, attr, wgt, o_ptr->number, x, o_name, o_ptr, o_ptr->tval, o_ptr->sval, o_ptr->pval,
 				    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9);
 			}
 		} else {
-			Send_store(Ind, pos, attr, wgt, o_ptr->number, x, o_name, o_ptr->tval, o_ptr->sval, o_ptr->pval, powers);
+			Send_store(Ind, pos, attr, wgt, o_ptr->number, x, o_name, o_ptr, o_ptr->tval, o_ptr->sval, o_ptr->pval, powers);
 		}
 	}
 }
@@ -3545,7 +3546,7 @@ static bool sell_haggle(int Ind, object_type *o_ptr, s64b *price, bool quiet) {
 	/* No reason to haggle */
 	if (final_ask >= purse) {
 		/* Message */
-		if (!quiet) msg_print(Ind, "You instantly agree upon the price.");
+		if (!quiet) msg_localized(Ind, "price.agree", "You instantly agree upon the price.");
 
 		/* Offer full purse */
 		final_ask = purse;
@@ -3554,7 +3555,7 @@ static bool sell_haggle(int Ind, object_type *o_ptr, s64b *price, bool quiet) {
 	/* No need to haggle */
 	else {
 		/* Message */
-		if (!quiet) msg_print(Ind, "You eventually agree upon the price.");
+		if (!quiet) msg_localized(Ind, "price.final", "You eventually agree upon the price.");
 	}
 
 	/* Final price */
@@ -3616,12 +3617,12 @@ int autostow_or_carry(int Ind, object_type *o_ptr, bool quiet) {
 	/* ..And actually give an outdated-client warning for the bag purchase itself.. */
 	case TV_SUBINVEN:
 		if (is_older_than(&p_ptr->version, 4, 8, 0, 0, 0, 0))
-			msg_print(Ind, "\377oYou need to use at least client version \377R4.8.0\377o to use this bag! Your current client won't work!");
+			msg_colored(Ind, "msg.world.cmd1.bag.version", "\377oYou need to use at least client version \377R4.8.0\377o to use this bag! Your current client won't work!");
 		if (o_ptr->sval == SV_SI_POTION_BELT && !is_newer_than(&p_ptr->version, 4, 9, 1, 0, 0, 0))
-			msg_print(Ind, "\377oYou need to use at least the \377RTEST client 4.9.1\377o or a higher client version to use this bag! Your current client won't work!");
+			msg_colored(Ind, "msg.world.cmd1.bag.test.version", "\377oYou need to use at least the \377RTEST client 4.9.1\377o or a higher client version to use this bag! Your current client won't work!");
  #ifdef SI_WRAPPING_SKILL
 		if (o_ptr->sval == SV_SI_MDEVP_WRAPPING && p_ptr->newbie_hints && get_skill(p_ptr, SKILL_DEVICE) < SI_WRAPPING_SKILL && get_skill(p_ptr, SKILL_TRAPPING) < SI_WRAPPING_SKILL)
-			msg_format(Ind, "\377yYou need %d in 'Magic Device' or 'Trapping' skill to use antistatic wrappings!", SI_WRAPPING_SKILL);
+			msg_colored_int(Ind, "msg.world.cmd3.need.magic.use.antistatic.wrappings", SI_WRAPPING_SKILL, "\377yYou need {n} in 'Magic Device' or 'Trapping' skill to use antistatic wrappings!");
  #endif
 		break;
 	default:
@@ -3641,7 +3642,7 @@ int autostow_or_carry(int Ind, object_type *o_ptr, bool quiet) {
 			char o_name[ONAME_LEN];
 
 			object_desc(Ind, o_name, &p_ptr->inventory[item_new], TRUE, 3);
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item_new));
+			msg_inventory(Ind, "You have", &p_ptr->inventory[item_new], o_name, index_to_label(item_new), 0);
 		}
 	}
 
@@ -3708,29 +3709,29 @@ void store_stole(int Ind, int item) {
 //#endif
 
 	if (p_ptr->store_num == STORE_HOME || p_ptr->store_num == STORE_HOME_DUN) {
-		msg_print(Ind, "You don't steal from your home!");
+		msg_colored(Ind, "msg.world.store.don.t.steal.from.home", "You don't steal from your home!");
 		return;
 	}
 
 	/* Ghosts cannot steal ; not in WRAITHFORM */
 	if (CANNOT_OPERATE_SPECTRAL && !is_admin(p_ptr)) {
-		msg_print(Ind, "You cannot steal things in your immaterial form!");
+		msg_colored(Ind, "msg.world.store.cannot.steal.things.immaterial.form", "You cannot steal things in your immaterial form!");
 		return;
 	}
 
 	if ((p_ptr->mode & MODE_SOLO) && o_ptr->owner && o_ptr->owner != p_ptr->id) {
-		msg_print(Ind, "\377yYou cannot exchange goods or money with other players.");
+		msg_colored(Ind, "trade.forbidden", "\377yYou cannot exchange goods or money with other players.");
 		if (!is_admin(p_ptr)) return;
 	}
 	if ((p_ptr->mode & MODE_SOLO) && o_ptr->no_soloist) { /* No real use yet - only if in the future perhaps shops start offering items that are for some odd reason not meant for soloists.. */
-		msg_print(Ind, "\377yThis item is not eligible for Soloists.");
+		msg_colored(Ind, "msg.world.store.item.not.eligible.soloists", "\377yThis item is not eligible for Soloists.");
 		if (!is_admin(p_ptr)) return;
 	}
 #ifdef IRON_IRON_TEAM
 	if (p_ptr->party && (parties[p_ptr->party].mode & PA_IRONTEAM) && o_ptr->owner && o_ptr->owner != p_ptr->id
 	    //&& lookup_player_party(o_ptr->owner) != p_ptr->party) {
 	    && o_ptr->iron_trade != p_ptr->iron_trade) {
-		msg_print(Ind, "\377yYou cannot pick up starter items or items from outsiders.");
+		msg_colored(Ind, "pickup.starter", "\377yYou cannot pick up starter items or items from outsiders.");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
@@ -3743,14 +3744,14 @@ void store_stole(int Ind, int item) {
 			qo_ptr = &p_ptr->inventory[i];
 			if (!qo_ptr->k_idx || !qo_ptr->questor) continue;
 			if (qo_ptr->quest != o_ptr->quest || qo_ptr->questor_idx != o_ptr->questor_idx) continue;
-			msg_print(Ind, "\377yYou cannot carry more than one object of this type!");
+			msg_colored(Ind, "carry.single", "\377yYou cannot carry more than one object of this type!");
 			return;
 		}
 	}
 	/* prevent winners picking up true arts accidentally */
 	if (true_artifact_p(o_ptr) && !winner_artifact_p(o_ptr) &&
 	    p_ptr->total_winner && cfg.kings_etiquette) {
-		msg_print(Ind, "Royalties may not own true artifacts!");
+		msg_localized(Ind, "royal.artifact", "Royalties may not own true artifacts!");
 		if (!is_admin(p_ptr)) return;
 	}
 	if ((k_info[o_ptr->k_idx].flags5 & TR5_WINNERS_ONLY) &&
@@ -3760,14 +3761,14 @@ void store_stole(int Ind, int item) {
 	    !p_ptr->total_winner
 #endif
 	    ) {
-		msg_print(Ind, "Only royalties are powerful enough to pick up that item!");
+		msg_localized(Ind, "pickup.royal", "Only royalties are powerful enough to pick up that item!");
 		if (!is_admin(p_ptr)) return;
 	}
 
 	/* Wrapped gifts: Totally enforce level restrictions */
 	if (o_ptr->tval == TV_SPECIAL && o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END
 		&& o_ptr->owner && o_ptr->owner != p_ptr->id && p_ptr->lev < o_ptr->level) {
-		msg_print(Ind, "Your level must at least be the same as the gift in order to steal it.");
+		msg_colored(Ind, "msg.world.store.level.must.gift.order.steal", "Your level must at least be the same as the gift in order to steal it.");
 		return;
 	}
 
@@ -3777,17 +3778,17 @@ void store_stole(int Ind, int item) {
 	}
 
 	if (p_ptr->pstealing) {
-		msg_print(Ind, "You're still not calm enough to steal again..");
+		msg_colored(Ind, "msg.world.cmd3.re.still.not.calm.enough.steal.again", "You're still not calm enough to steal again..");
 		return;
 	}
 
 	/* Level restriction (mainly anticheeze) */
 #ifndef RPG_SERVER
 	if (p_ptr->lev < 5) {
-		msg_print(Ind, "You dare not to! Your level needs to be 5 at least.");
+		msg_colored(Ind, "msg.world.store.dare.not.level.needs.be.5.at.least", "You dare not to! Your level needs to be 5 at least.");
 		return;
 	} else if ((p_ptr->lev < 10) && (object_value(Ind, o_ptr) >= 200)) {
-		msg_print(Ind, "You dare not to steal this expensive item! Hit level 10 first.");
+		msg_colored(Ind, "msg.world.store.dare.not.level.10.first", "You dare not to steal this expensive item! Hit level 10 first.");
 		return;
 	}
 /*
@@ -3799,7 +3800,7 @@ void store_stole(int Ind, int item) {
 */
 #else
 	if (p_ptr->lev < 5 && object_value(Ind, o_ptr) >= 200) {
-		msg_print(Ind, "You dare not to steal this expensive item! Hit level 5 first.");
+		msg_colored(Ind, "msg.world.store.dare.not.level.5.first", "You dare not to steal this expensive item! Hit level 5 first.");
 		return;
 	}
 #endif
@@ -3807,7 +3808,7 @@ void store_stole(int Ind, int item) {
 	/* I'm not saying this is the way to go, but they
 	   can cheeze by attempting repeatedly */
 	if (p_ptr->tim_blacklist || p_ptr->tim_watchlist || st_ptr->tim_watch) {
-		msg_print(Ind, "\"Bastard Thief! Get out of my shop!!!\"");
+		msg_colored(Ind, "msg.world.store.bastard.thief.get.out.my.shop", "\"Bastard Thief! Get out of my shop!!!\"");
 		msg_print_near(Ind, "You hear loud shouting..");
 		msg_format_near(Ind, "an angry shopkeeper kicks %s out of the shop!", p_ptr->name);
 
@@ -3821,7 +3822,7 @@ void store_stole(int Ind, int item) {
 	}
 
 	if (p_ptr->store_num == -1) {
-		msg_print(Ind, "You left the shop!");
+		msg_localized(Ind, "shop.leave", "You left the shop!");
 		return;
 	}
 
@@ -3861,7 +3862,7 @@ void store_stole(int Ind, int item) {
 
 	/* Hack -- require room in pack */
 	if (!inven_carry_okay(Ind, &sell_obj, tolerance | 0x200)) {
-		msg_print(Ind, "You cannot carry that many different items.");
+		msg_localized(Ind, "carry.full", "You cannot carry that many different items.");
 		return;
 	}
 
@@ -3991,8 +3992,8 @@ VAL=200; ST=7; DEX=14; calc -p "57000/((10000 / sqrt($VAL)) + 50) / (2 + $ST/50*
 	if (get_skill_scale(p_ptr, SKILL_STEALING, 50) >= 1) {
 		if (p_ptr->rogue_heavyarmor) {
 			if (!p_ptr->warning_stealing_rha) {
-				msg_print(Ind, "\374\377oWARNING: Your '\377yStealing\377o' skill is currently not applied to your success chance");
-				msg_print(Ind, "\374\377o because your armour is too heavy, straining your flexibility and awareness.");
+				msg_colored(Ind, "msg.world.cmd3.warning.stealing.applied.success.chance", "\374\377oWARNING: Your '\377yStealing\377o' skill is currently not applied to your success chance");
+				msg_colored(Ind, "msg.world.cmd3.because.armour.straining.flexibility.awareness", "\374\377o because your armour is too heavy, straining your flexibility and awareness.");
 				p_ptr->warning_stealing_rha = 1;
 				s_printf("warning_stealing_rha: %s\n", p_ptr->name);
 			}
@@ -4000,9 +4001,9 @@ VAL=200; ST=7; DEX=14; calc -p "57000/((10000 / sqrt($VAL)) + 50) / (2 + $ST/50*
 			chance = ((chance * (long)(tbase)) / get_skill_scale(p_ptr, SKILL_STEALING, 500));
 	} else if (!p_ptr->warning_stealing) {
 		if (p_ptr->s_info[SKILL_STEALING].mod) {
-			msg_print(Ind, "\374\377yHINT: For better chances to steal you should increase your 'Stealing' skill.");
+			msg_colored(Ind, "msg.world.store.hint.better.increase.stealing.skill", "\374\377yHINT: For better chances to steal you should increase your 'Stealing' skill.");
 		} else {
-			msg_print(Ind, "\374\377yHINT: To steal effectively use a character that can train the 'Stealing' skill.");
+			msg_colored(Ind, "msg.world.store.hint.steal.train.stealing.skill", "\374\377yHINT: To steal effectively use a character that can train the 'Stealing' skill.");
 		}
 		p_ptr->warning_stealing = 1;
 		s_printf("warning_stealing: %s\n", p_ptr->name);
@@ -4059,9 +4060,9 @@ VAL=200; ST=7; DEX=14; calc -p "57000/((10000 / sqrt($VAL)) + 50) / (2 + $ST/50*
 #endif
 
 		/* Message */
-		if (chance_percent >= 70) msg_format(Ind, "You easily stole %s.", o_name);
-		else if (chance_percent <= 30) msg_format(Ind, "You barely stole %s.", o_name);
-		else msg_format(Ind, "You stole %s.", o_name);
+		if (chance_percent >= 70) msg_item(Ind, "msg.easy", o_ptr, o_name, 0, format("You easily stole %s.", o_name));
+		else if (chance_percent <= 30) msg_item(Ind, "msg.barely", o_ptr, o_name, 0, format("You barely stole %s.", o_name));
+		else msg_item(Ind, "msg.steal", o_ptr, o_name, 0, format("You stole %s.", o_name));
 #ifdef USE_SOUND_2010
 		sound_item(Ind, sell_obj.tval, sell_obj.sval, "pickup_");
 #endif
@@ -4098,7 +4099,7 @@ VAL=200; ST=7; DEX=14; calc -p "57000/((10000 / sqrt($VAL)) + 50) / (2 + $ST/50*
 		get_inven_item(Ind, item_new, &o_ptr);
 		/* Describe the final result */
 		object_desc(Ind, o_name, o_ptr, TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item_new));
+		msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(item_new), 0);
 #endif
 
 		/* Handle stuff */
@@ -4137,7 +4138,7 @@ VAL=200; ST=7; DEX=14; calc -p "57000/((10000 / sqrt($VAL)) + 50) / (2 + $ST/50*
 		//suppress_message = FALSE;
 
 		if (!p_ptr->max_exp) {
-			msg_print(Ind, "You gain a tiny bit of experience from first-time successful stealing.");
+			msg_colored(Ind, "msg.world.store.gain.tiny.time.successful.stealing", "You gain a tiny bit of experience from first-time successful stealing.");
 			gain_exp(Ind, 1);
 		}
 	} else {
@@ -4146,7 +4147,7 @@ VAL=200; ST=7; DEX=14; calc -p "57000/((10000 / sqrt($VAL)) + 50) / (2 + $ST/50*
 		    o_name, p_ptr->rogue_heavyarmor ? "H-" : "", chance,
 		    p_ptr->wpos.wx, p_ptr->wpos.wy, p_ptr->wpos.wz);
 
-		msg_format(Ind, "You fail to steal %s.", o_name);
+		msg_item(Ind, "msg.failed", o_ptr, o_name, 0, format("You fail to steal %s.", o_name));
 
 		/* Reset insults */
 		st_ptr->insult_cur = 0;
@@ -4205,18 +4206,18 @@ VAL=200; ST=7; DEX=14; calc -p "57000/((10000 / sqrt($VAL)) + 50) / (2 + $ST/50*
 		/* Complain; colour possibilities: yL, oJ, r/Rl */
 #define BLACKLIST_MSG "\374\377s\"\377RBastard\377l!!!\377s\" - "
 		if (p_ptr->tim_blacklist >= 4800)
-			msg_print(Ind, BLACKLIST_MSG "The shopkeeper looks at you murderously and throws you out!");
+			msg_colored(Ind, "msg.world.store.bastard.shopkeeper.murderously.throws.out", BLACKLIST_MSG "The shopkeeper looks at you murderously and throws you out!");
 		else if (p_ptr->tim_blacklist >= 2400)
-			msg_print(Ind, BLACKLIST_MSG "The shopkeeper gazes angrily and throws you out!");
+			msg_colored(Ind, "msg.world.store.bastard.shopkeeper.gazes.angrily.throws.out", BLACKLIST_MSG "The shopkeeper gazes angrily and throws you out!");
 		else if (p_ptr->tim_blacklist >= 1200)
-			msg_print(Ind, BLACKLIST_MSG "The shopkeeper grimaces suspiciously and throws you out!");
+			msg_colored(Ind, "msg.world.store.bastard.shopkeeper.suspiciously.throws.out", BLACKLIST_MSG "The shopkeeper grimaces suspiciously and throws you out!");
 		else if (p_ptr->tim_blacklist >= 600)
-			msg_print(Ind, BLACKLIST_MSG "The shopkeeper regards you disapprovingly and throws you out!");
+			msg_colored(Ind, "msg.world.store.bastard.shopkeeper.disapprovingly.throws.out", BLACKLIST_MSG "The shopkeeper regards you disapprovingly and throws you out!");
 		else if (p_ptr->tim_blacklist)
-			msg_print(Ind, BLACKLIST_MSG "The shopkeeper glances at you coldly and throws you out!");
+			msg_colored(Ind, "msg.world.store.bastard.shopkeeper.coldly.throws.out", BLACKLIST_MSG "The shopkeeper glances at you coldly and throws you out!");
 		else if (p_ptr->tim_watchlist)
-			msg_print(Ind, BLACKLIST_MSG "The angry shopkeeper throws you out!");
-		if (p_ptr->tim_blacklist) msg_print(Ind, "\377rNow you'll be on the blacklist of merchants for a while..");
+			msg_colored(Ind, "msg.world.store.bastard.angry.shopkeeper.throws.out", BLACKLIST_MSG "The angry shopkeeper throws you out!");
+		if (p_ptr->tim_blacklist) msg_colored(Ind, "shop.blacklist", "\377rNow you'll be on the blacklist of merchants for a while..");
 		msg_print_near(Ind, "You hear loud shouting..");
 		msg_format_near(Ind, "an angry shopkeeper kicks %s out of the store!", p_ptr->name);
 
@@ -4272,7 +4273,7 @@ void store_purchase(int Ind, int item, int amt) {
 #endif
 	    (st_info[p_ptr->store_num].flags2 & SF2_MUSEUM)
 	    && !is_admin(p_ptr)) {
-		msg_print(Ind, "Only authorised personnel may transfer items from the mathom house.");
+		msg_colored(Ind, "msg.world.store.only.authorised.from.mathom.house", "Only authorised personnel may transfer items from the mathom house.");
 		return;
 	}
 
@@ -4288,7 +4289,7 @@ void store_purchase(int Ind, int item, int amt) {
 	if (i == -1) i = gettown_dun(Ind);
 
 	if (p_ptr->store_num == -1) {
-		msg_print(Ind, "You left the shop!");
+		msg_localized(Ind, "shop.leave", "You left the shop!");
 		return;
 	}
 
@@ -4310,8 +4311,8 @@ void store_purchase(int Ind, int item, int amt) {
 
 	/* Empty? */
 	if (st_ptr->stock_num <= 0) {
-		if (p_ptr->store_num == STORE_HOME || p_ptr->store_num == STORE_HOME_DUN) msg_print(Ind, "Your home is empty.");
-		else msg_print(Ind, "I am currently out of stock.");
+		if (p_ptr->store_num == STORE_HOME || p_ptr->store_num == STORE_HOME_DUN) msg_localized(Ind, "home.empty", "Your home is empty.");
+		else msg_localized(Ind, "shop.empty", "I am currently out of stock.");
 		return;
 	}
 
@@ -4358,7 +4359,7 @@ void store_purchase(int Ind, int item, int amt) {
 		if (h_ptr->flags & HF_TRAD) {
 			if (h_ptr->stock_num <= o_ptr->ps_idx_x) {
 				s_printf("PLAYER_STORE_ERROR: BAD stock_num!\n");
-				msg_print(Ind, "The shopkeeper just modified the store, please re-enter!");
+				msg_localized(Ind, "shop.changed", "The shopkeeper just modified the store, please re-enter!");
 				return; /* oops, the owner took out some item(s) */
 			}
 			ho_ptr = &h_ptr->stock[o_ptr->ps_idx_x];
@@ -4368,7 +4369,7 @@ void store_purchase(int Ind, int item, int amt) {
 				c_ptr = &zcave[o_ptr->ps_idx_y][o_ptr->ps_idx_x];
 				if (!c_ptr->o_idx) {
 					s_printf("PLAYER_STORE_ERROR: BAD STOCK x,y!\n");
-					msg_print(Ind, "The shopkeeper just modified the store, please re-enter!");
+					msg_localized(Ind, "shop.changed", "The shopkeeper just modified the store, please re-enter!");
 					return; /* oops, the owner picked up our item */
 				}
 				ho_ptr = &o_list[c_ptr->o_idx];
@@ -4383,7 +4384,7 @@ void store_purchase(int Ind, int item, int amt) {
 		}
 		if (ho_ptr->tval != o_ptr->tval || ho_ptr->sval != o_ptr->sval) {
 			s_printf("PLAYER_STORE_ERROR: BAD STOCK tval/sval!\n");
-			msg_print(Ind, "The shopkeeper just modified the store, please re-enter!");
+			msg_localized(Ind, "shop.changed", "The shopkeeper just modified the store, please re-enter!");
 			return; /* oops, the owner swapped our item for something else */
 		}
 
@@ -4391,7 +4392,7 @@ void store_purchase(int Ind, int item, int amt) {
 		/* Paranoia atm (item wouldn't have gotten added to the stock in the first place if < 0).
 		   NOT paranoia, if PSTORE_SOLDOUT is defined! Then we need this! */
 		if (player_store_base(ho_ptr) < 0) {
-			msg_print(Ind, "That item is currently sold out.");
+			msg_localized(Ind, "shop.sold", "That item is currently sold out.");
 			return;
 		}
 
@@ -4400,18 +4401,18 @@ void store_purchase(int Ind, int item, int amt) {
 		    && !((keep = player_store_base(ho_ptr)) > 0 && ho_ptr->number == o_ptr->number + keep)
 		    ) {
 			s_printf("PLAYER_STORE_ERROR: BAD STOCK number! (%d vs %d)\n", ho_ptr->number, o_ptr->number);
-			msg_print(Ind, "The shopkeeper just modified the store, please re-enter!");
+			msg_localized(Ind, "shop.changed", "The shopkeeper just modified the store, please re-enter!");
 			return; /* oops, the owner took away or added some of that item type.
 				   Actually this could be handled, but we're strict for now. */
 		}
 
 		if (strstr(quark_str(ho_ptr->note), "@S-")) {
-			msg_print(Ind, "That item is not for sale.");
+			msg_localized(Ind, "shop.unavailable", "That item is not for sale.");
 			return;
 		}
 
 		if (strstr(quark_str(ho_ptr->note), "@S:")) {
-			msg_print(Ind, "That is not an item.");
+			msg_localized(Ind, "shop.wrong", "That is not an item.");
 			return;
 		}
 	}
@@ -4425,18 +4426,18 @@ void store_purchase(int Ind, int item, int amt) {
 	}
 
 	if ((p_ptr->mode & MODE_SOLO) && o_ptr->owner && o_ptr->owner != p_ptr->id) {
-		msg_print(Ind, "\377yYou cannot exchange goods or money with other players.");
+		msg_colored(Ind, "trade.forbidden", "\377yYou cannot exchange goods or money with other players.");
 		if (!is_admin(p_ptr)) return;
 	}
 	if ((p_ptr->mode & MODE_SOLO) && o_ptr->no_soloist) { /* No real use yet - only if in the future perhaps shops start offering items that are for some odd reason not meant for soloists.. */
-		msg_print(Ind, "\377yThis item is not eligible for Soloists.");
+		msg_colored(Ind, "msg.world.store.item.not.eligible.soloists", "\377yThis item is not eligible for Soloists.");
 		if (!is_admin(p_ptr)) return;
 	}
 #ifdef IRON_IRON_TEAM
 	if (p_ptr->party && (parties[p_ptr->party].mode & PA_IRONTEAM) && o_ptr->owner && o_ptr->owner != p_ptr->id
 	    //&& lookup_player_party(o_ptr->owner) != p_ptr->party) {
 	    && o_ptr->iron_trade != p_ptr->iron_trade) {
-		msg_print(Ind, "\377yYou cannot pick up starter items or items from outsiders.");
+		msg_colored(Ind, "pickup.starter", "\377yYou cannot pick up starter items or items from outsiders.");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
@@ -4449,7 +4450,7 @@ void store_purchase(int Ind, int item, int amt) {
 			qo_ptr = &p_ptr->inventory[i];
 			if (!qo_ptr->k_idx || !qo_ptr->questor) continue;
 			if (qo_ptr->quest != o_ptr->quest || qo_ptr->questor_idx != o_ptr->questor_idx) continue;
-			msg_print(Ind, "\377yYou cannot carry more than one object of this type!");
+			msg_colored(Ind, "carry.single", "\377yYou cannot carry more than one object of this type!");
 			return;
 		}
 	}
@@ -4461,7 +4462,7 @@ void store_purchase(int Ind, int item, int amt) {
 	/* prevent winners picking up true arts accidentally */
 	if (true_artifact_p(o_ptr) && !winner_artifact_p(o_ptr) &&
 	    p_ptr->total_winner && cfg.kings_etiquette) {
-		msg_print(Ind, "Royalties may not own true artifacts!");
+		msg_localized(Ind, "royal.artifact", "Royalties may not own true artifacts!");
 		if (!is_admin(p_ptr)) return;
 	}
 
@@ -4469,13 +4470,13 @@ void store_purchase(int Ind, int item, int amt) {
 	if (o_ptr->owner && o_ptr->owner != p_ptr->id &&
 	    (o_ptr->level > p_ptr->lev || o_ptr->level == 0)) {
 		if (cfg.anti_cheeze_pickup) {
-			if (!o_ptr->level) msg_print(Ind, "Only its owner can pick up that item!");
-			else msg_format(Ind, "You must be level %d or higher to pick up that item!", o_ptr->level);
+			if (!o_ptr->level) msg_localized(Ind, "shop.owner", "Only its owner can pick up that item!");
+			else msg_event_int(Ind, "pickup.item.level", o_ptr->level, "You must be level {n} or higher to pick up that item!");
 			if (!is_admin(p_ptr)) return;
 		}
 		if (true_artifact_p(o_ptr) && cfg.anti_arts_pickup) {
-			if (!o_ptr->level) msg_print(Ind, "Only its owner can pick up that artifact!");
-			else msg_format(Ind, "You must be level %d or higher to pick up that artifact!", o_ptr->level);
+			if (!o_ptr->level) msg_localized(Ind, "shop.owner.artifact", "Only its owner can pick up that artifact!");
+			else msg_event_int(Ind, "pickup.artifact.level", o_ptr->level, "You must be level {n} or higher to pick up that artifact!");
 			if (!is_admin(p_ptr)) return;
 		}
 	}
@@ -4487,14 +4488,14 @@ void store_purchase(int Ind, int item, int amt) {
 	    !p_ptr->total_winner
 #endif
 	    ) {
-		msg_print(Ind, "Only royalties are powerful enough to pick up that item!");
+		msg_localized(Ind, "pickup.royal", "Only royalties are powerful enough to pick up that item!");
 		if (!is_admin(p_ptr)) return;
 	}
 
 	/* Wrapped gifts: Totally enforce level restrictions */
 	if (o_ptr->tval == TV_SPECIAL && o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END
 	    && o_ptr->owner && o_ptr->owner != p_ptr->id && p_ptr->lev < o_ptr->level) {
-		msg_print(Ind, "Your level must at least be the same as the gift in order to buy it.");
+		msg_colored(Ind, "msg.world.store.level.must.gift.order.buy", "Your level must at least be the same as the gift in order to buy it.");
 		return;
 	}
 
@@ -4503,7 +4504,7 @@ void store_purchase(int Ind, int item, int amt) {
 	    && !in_hallsofmandos(&p_ptr->wpos)
 #endif
 	    && o_ptr->owner && o_ptr->owner != p_ptr->id) {
-		msg_print(Ind, "\377yYou cannot purchase used goods or your life would be forfeit.");
+		msg_colored(Ind, "msg.world.store.cannot.purchase.would.be.forfeit", "\377yYou cannot purchase used goods or your life would be forfeit.");
 		return;
 	}
 
@@ -4525,7 +4526,7 @@ void store_purchase(int Ind, int item, int amt) {
 
 	/* Hack -- require room in pack */
 	if (!inven_carry_okay(Ind, &sell_obj, tolerance | 0x200)) {
-		msg_print(Ind, "You cannot carry that many different items.");
+		msg_localized(Ind, "carry.full", "You cannot carry that many different items.");
 		return;
 	}
 
@@ -4626,7 +4627,7 @@ void store_purchase(int Ind, int item, int amt) {
 				object_desc(Ind, o_name, &sell_obj, TRUE, 3);
 
 				/* Message */
-				msg_format(Ind, "You bought %s for %d gold.", o_name, (int)price);
+				msg_item(Ind, "msg.buy", &sell_obj, o_name, (int)price, format("You bought %s for %d gold.", o_name, (int)price));
 if (sell_obj.tval == TV_SCROLL && sell_obj.sval == SV_SCROLL_ARTIFACT_CREATION)
 	s_printf("ARTSCROLL bought by %s for %d gold (#=%d).\n", p_ptr->name, (int)price, sell_obj.number);
 #ifdef USE_SOUND_2010
@@ -4652,7 +4653,7 @@ if (sell_obj.tval == TV_SCROLL && sell_obj.sval == SV_SCROLL_ARTIFACT_CREATION)
 				/* Describe the final result */
 				object_desc(Ind, o_name, &p_ptr->inventory[item_new], TRUE, 3);
 				/* Message */
-				msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item_new));
+				msg_inventory(Ind, "You have", &p_ptr->inventory[item_new], o_name, index_to_label(item_new), 0);
 #endif
 
 				/* Handle stuff */
@@ -4695,7 +4696,7 @@ if (sell_obj.tval == TV_SCROLL && sell_obj.sval == SV_SCROLL_ARTIFACT_CREATION)
 			/* Player cannot afford it */
 			else {
 				/* Simple message (no insult) */
-				msg_print(Ind, "You do not have enough gold.");
+				msg_localized(Ind, "shop.gold", "You do not have enough gold.");
 			}
 		}
 	}
@@ -4710,7 +4711,7 @@ if (sell_obj.tval == TV_SCROLL && sell_obj.sval == SV_SCROLL_ARTIFACT_CREATION)
 		object_desc(Ind, o_name, &p_ptr->inventory[item_new], TRUE, 3);
 
 		/* Message */
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item_new));
+		msg_inventory(Ind, "You have", &p_ptr->inventory[item_new], o_name, index_to_label(item_new), 0);
 #ifdef USE_SOUND_2010
 		sound_item(Ind, sell_obj.tval, sell_obj.sval, "pickup_");
 #endif
@@ -4764,7 +4765,7 @@ void store_sell(int Ind, int item, int amt) {
 	if (item == 9999) {
 		/* Can only drop gold in player houses, not NPC stores */
 		if (p_ptr->store_num != STORE_HOME && p_ptr->store_num != STORE_HOME_DUN)
-			msg_print(Ind, "You can only drop gold in player houses, not in normal shops.");
+			msg_localized(Ind, "shop.deposit", "You can only drop gold in player houses, not in normal shops.");
 		else
 			home_sell(Ind, item, amt);
 		return;
@@ -4789,7 +4790,7 @@ void store_sell(int Ind, int item, int amt) {
 	/* Check for client-side exploit! */
 	if (o_ptr->number < amt) {
 		s_printf("$INTRUSION$ Bad amount %d of %d! (Home) Sold by %s.\n", amt, o_ptr->number, p_ptr->name);
-		msg_print(Ind, "You don't have that many!");
+		msg_localized(Ind, "shop.quantity", "You don't have that many!");
 		return;
 	}
 
@@ -4800,7 +4801,7 @@ void store_sell(int Ind, int item, int amt) {
 
 	/* sanity check - Yakina - */
 	if (p_ptr->store_num == -1) {
-		msg_print(Ind, "You left the shop!");
+		msg_localized(Ind, "shop.leave", "You left the shop!");
 		return;
 	}
 
@@ -4819,7 +4820,7 @@ void store_sell(int Ind, int item, int amt) {
 
 #ifdef INVERSE_CURSED_RANDARTS
 	if (o_ptr->name1 == ART_RANDART && o_ptr->pval2 >= 1) {
-		msg_print(Ind, "Hmmm, could you please unequip that item first, so I may scrutinize it..");
+		msg_localized(Ind, "shop.remove", "Hmmm, could you please unequip that item first, so I may scrutinize it..");
 		return;
 	}
 #endif
@@ -4834,19 +4835,19 @@ void store_sell(int Ind, int item, int amt) {
 
 		object_flags(o_ptr, &fx, &fx, &fx, &f4, &fx, &fx, &fx);
 		if ((item % SUBINVEN_INVEN_MUL >= INVEN_WIELD) ) { /* ENABLE_SUBINVEN */
-			msg_print(Ind, "Hmmm, it seems to be cursed.");
+			msg_colored(Ind, "msg.world.cmd3.hmmm.seems.be.cursed", "Hmmm, it seems to be cursed.");
 			return;
 		} else if (f4 & TR4_CURSE_NO_DROP) {
-			msg_print(Ind, "Hmmm, you seem to be unable to drop it.");
+			msg_colored(Ind, "msg.world.cmd3.hmmm.seem.be.unable.drop", "Hmmm, you seem to be unable to drop it.");
 			return;
 		}
 	}
 
 	if (o_ptr->questor) {
 		if (p_ptr->rogue_like_commands)
-			msg_print(Ind, "\377yYou can't sell this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.store.can.t.might.abandon.quest", "\377yYou can't sell this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
 		else
-			msg_print(Ind, "\377yYou cannot sell this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.store.cannot.sell.might.abandon.quest", "\377yYou cannot sell this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
 		return;
 	}
 
@@ -4884,14 +4885,14 @@ void store_sell(int Ind, int item, int amt) {
 	/* Is there room in the store (or the home?) */
 	if (gettown(Ind) != -1) { //DUNGEON STORES
 		if (!store_check_num(&town[gettown(Ind)].townstore[p_ptr->store_num], &sold_obj)) {
-			if (p_ptr->store_num == STORE_HOME || p_ptr->store_num == STORE_HOME_DUN) msg_print(Ind, "Your home is full.");
-			else msg_print(Ind, "I have not the room in my store to keep it.");
+			if (p_ptr->store_num == STORE_HOME || p_ptr->store_num == STORE_HOME_DUN) msg_localized(Ind, "home.full", "Your home is full.");
+			else msg_localized(Ind, "shop.space", "I have not the room in my store to keep it.");
 			return;
 		}
 	} else {
 		if (!store_check_num(&town[gettown_dun(Ind)].townstore[p_ptr->store_num], &sold_obj)) {
-			if (p_ptr->store_num == STORE_HOME || p_ptr->store_num == STORE_HOME_DUN) msg_print(Ind, "Your home is full.");
-			else msg_print(Ind, "I have not the room in my store to keep it.");
+			if (p_ptr->store_num == STORE_HOME || p_ptr->store_num == STORE_HOME_DUN) msg_localized(Ind, "home.full", "Your home is full.");
+			else msg_localized(Ind, "shop.space", "I have not the room in my store to keep it.");
 			return;
 		}
 	}
@@ -4916,12 +4917,12 @@ void store_sell(int Ind, int item, int amt) {
 
 	/* Real store */
 	if (p_ptr->store_num != STORE_HOME && p_ptr->store_num != STORE_HOME_DUN) {
-		/* Describe the transaction */
+		/* Use the original inscription: sold_obj.note was cleared for the store. */
 #ifdef ENABLE_SUBINVEN
-		if (item >= SUBINVEN_INVEN_MUL) msg_format(Ind, "Selling %s (%c)(%c).", o_name, index_to_label(item / SUBINVEN_INVEN_MUL - 1),  index_to_label(item % SUBINVEN_INVEN_MUL));
+		if (item >= SUBINVEN_INVEN_MUL) msg_inventory(Ind, "Selling", o_ptr, o_name, index_to_label(item / SUBINVEN_INVEN_MUL - 1), index_to_label(item % SUBINVEN_INVEN_MUL));
 		else
 #endif
-		msg_format(Ind, "Selling %s (%c).", o_name, index_to_label(item));
+		msg_inventory(Ind, "Selling", o_ptr, o_name, index_to_label(item), 0);
 
 		/* Haggle for it */
 		//choice = sell_haggle(Ind, &sold_obj, &price, FALSE);
@@ -4960,7 +4961,7 @@ void store_confirm(int Ind) {
 		return;
 
 	if (p_ptr->store_num == -1) {
-		msg_print(Ind, "You left the building!");
+		msg_localized(Ind, "building.leave", "You left the building!");
 		return;
 	}
 
@@ -4996,7 +4997,7 @@ void store_confirm(int Ind) {
 
 #ifdef INVERSE_CURSED_RANDARTS
 	if (o_ptr->name1 == ART_RANDART && o_ptr->pval2 >= 1) {
-		msg_print(Ind, "Hmmm, could you please unequip that item first, so I may scrutinize it..");
+		msg_localized(Ind, "shop.remove", "Hmmm, could you please unequip that item first, so I may scrutinize it..");
 		return;
 	}
 #endif
@@ -5011,18 +5012,18 @@ void store_confirm(int Ind) {
 
 		object_flags(o_ptr, &fx, &fx, &fx, &f4, &fx, &fx, &fx);
 		if ((item % SUBINVEN_INVEN_MUL >= INVEN_WIELD) ) { /* ENABLE_SUBINVEN */
-			msg_print(Ind, "Hmmm, it seems to be cursed.");
+			msg_colored(Ind, "msg.world.cmd3.hmmm.seems.be.cursed", "Hmmm, it seems to be cursed.");
 			return;
 		} else if (f4 & TR4_CURSE_NO_DROP) {
-			msg_print(Ind, "Hmmm, you seem to be unable to drop it.");
+			msg_colored(Ind, "msg.world.cmd3.hmmm.seem.be.unable.drop", "Hmmm, you seem to be unable to drop it.");
 			return;
 		}
 	}
 	if (o_ptr->questor) {
 		if (p_ptr->rogue_like_commands)
-			msg_print(Ind, "\377yYou can't sell this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.store.can.t.might.abandon.quest", "\377yYou can't sell this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
 		else
-			msg_print(Ind, "\377yYou cannot sell this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.store.cannot.sell.might.abandon.quest", "\377yYou cannot sell this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
 		return;
 	}
 	/* -------------------------------------------------------------------------------------- */
@@ -5034,7 +5035,7 @@ void store_confirm(int Ind) {
 	}
 	if (o_ptr->number < amt) {
 		s_printf("$INTRUSION$ Bad amount %ld of %d! Sold by %s.\n", amt, o_ptr->number, p_ptr->name);
-		msg_print(Ind, "You don't have that many!");
+		msg_localized(Ind, "shop.quantity", "You don't have that many!");
 		return;
 	}
 	sold_obj = *o_ptr;
@@ -5053,7 +5054,7 @@ void store_confirm(int Ind) {
 	if (price != price_redundance && !museum) {
 		s_printf("$INTRUSION$ Tried to sell %d for %d! Sold by %s.\n", (int)price_redundance, (int)price, p_ptr->name);
 #if 0
-		msg_print(Ind, "Wrong item!");
+		msg_localized(Ind, "shop.invalid", "Wrong item!");
 		return;
 #else
 		price = price_redundance;
@@ -5065,7 +5066,7 @@ void store_confirm(int Ind) {
 
 	/* Add '!s' inscription, w00t - C. Blue */
 	if (check_guard_inscription(o_ptr->note, 's')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	}
 
@@ -5080,7 +5081,7 @@ void store_confirm(int Ind) {
 	    !p_ptr->max_exp && EVENT_TOWNIE_GOLD_LIMIT != -1 &&
 	    p_ptr->gold_picked_up < EVENT_TOWNIE_GOLD_LIMIT && price > EVENT_TOWNIE_GOLD_LIMIT - p_ptr->gold_picked_up) {
 		price = EVENT_TOWNIE_GOLD_LIMIT - p_ptr->gold_picked_up;
-		msg_format(Ind, "\377yYou accept only %d gold, or your life would be forfeit.", (int) price);
+		msg_colored_int(Ind, "msg.world.store.accept.only.gold.or.life.would.be.forfeit", (int) price, "\377yYou accept only {n} gold, or your life would be forfeit.");
 	}
 #endif
 	if (!gain_au(Ind, price, FALSE, FALSE)) return;
@@ -5121,9 +5122,9 @@ void store_confirm(int Ind) {
 
 		/* Actually this warning is rather specifically a warning about selling unid'ed but already aware-of magic devices with charges! */
 		if (!p_ptr->warning_sellunid && object_aware_p(Ind, o_ptr) && (o_ptr->tval == TV_WAND || o_ptr->tval == TV_STAFF)) {
-			msg_print(Ind, "\374\377yHINT: Identify wands and staves before selling even if you already know what");
-			msg_print(Ind, "\374\377y      they do, because if their number of charges is known it will further");
-			msg_print(Ind, "\374\377y      increase their value!");
+			msg_colored(Ind, "msg.world.store.hint.identify.already.know.what", "\374\377yHINT: Identify wands and staves before selling even if you already know what");
+			msg_colored(Ind, "msg.world.store.they.do.known.will.further", "\374\377y      they do, because if their number of charges is known it will further");
+			msg_colored(Ind, "msg.world.store.increase.their.value", "\374\377y      increase their value!");
 			p_ptr->warning_sellunid = 1;
 			s_printf("warning_sellunid: %s\n", p_ptr->name);
 		}
@@ -5176,9 +5177,9 @@ void store_confirm(int Ind) {
 	object_desc(Ind, o_name, &sold_obj, TRUE, 3);
 
 	/* Describe the result (in message buffer) */
-	if (!museum) msg_format(Ind, "You sold %s for %d gold.", o_name, (int)price);
+	if (!museum) msg_item(Ind, "msg.sell", &sold_obj, o_name, (int)price, format("You sold %s for %d gold.", o_name, (int)price));
 	else {
-		msg_format(Ind, "You donate %s.", o_name);
+		msg_item(Ind, "msg.donate", &sold_obj, o_name, 0, format("You donate %s.", o_name));
 		s_printf("MUSEUM (%d,%d): %s donates %s.\n", p_ptr->wpos.wx, p_ptr->wpos.wy, p_ptr->name, o_name);
 	}
 #ifdef USE_SOUND_2010
@@ -5294,8 +5295,8 @@ void store_examine(int Ind, int item) {
 
 	/* Empty? */
 	if (st_ptr->stock_num <= 0) {
-		if (p_ptr->store_num == STORE_HOME || p_ptr->store_num == STORE_HOME_DUN) msg_print(Ind, "Your home is empty.");
-		else msg_print(Ind, "I am currently out of stock.");
+		if (p_ptr->store_num == STORE_HOME || p_ptr->store_num == STORE_HOME_DUN) msg_localized(Ind, "home.empty", "Your home is empty.");
+		else msg_localized(Ind, "shop.empty", "I am currently out of stock.");
 		return;
 	}
 
@@ -5311,7 +5312,7 @@ void store_examine(int Ind, int item) {
 	/* Require full knowledge */
 	if (!(o_ptr->ident & ID_MENTAL) && !is_admin(p_ptr)) observe_aux(Ind, o_ptr, -1);
 	/* Describe it fully */
-	else if (!identify_fully_aux(Ind, o_ptr, assume_aware, -1, 0)) msg_print(Ind, "You see nothing special.");
+	else if (!identify_fully_aux(Ind, o_ptr, assume_aware, -1, 0)) msg_localized(Ind, "look.nothing", "You see nothing special.");
 
 	return;
 }
@@ -5338,6 +5339,33 @@ static bool leave_store = FALSE;
     (Partial deliveries are always 'early deliveries'.) */
  #define PARTIAL_ITEM_DELIVERY
 #endif
+/* At most three actions per priest. The second priest can perform
+ * the remaining two. The disease warning is always a separate message. */
+struct temple_action {
+	const char *key, *english;
+};
+
+static void temple_notice(int Ind, const struct temple_action *actions, int count, bool second) {
+	static const struct temple_action first[] = {
+		{"msg.world.temple.first.1", "A temple priest {name}."},
+		{"msg.world.temple.first.2", "A temple priest {name} and {extra}."},
+		{"msg.world.temple.first.3", "A temple priest {name}, {extra} and {actor}."}
+	};
+	static const struct temple_action next[] = {
+		{"msg.world.temple.next.1", "Another temple priest {name}."},
+		{"msg.world.temple.next.2", "Another temple priest {name} and {extra}."}
+	};
+	if (count < 1 || count > (second ? 2 : 3)) return;
+	const struct temple_action *phrase = &(second ? next : first)[count - 1];
+	const char *ru[3] = {0};
+	char legacy[MSG_LEN];
+	for (int i = 0; i < count; i++) ru[i] = locale_server_text(LANG_RU, actions[i].key, actions[i].english);
+	if (!locale_expand(legacy, sizeof(legacy), phrase->english, (struct locale_args){
+	    .name = actions[0].english, .extra = count > 1 ? actions[1].english : NULL,
+	    .actor = count > 2 ? actions[2].english : NULL})) return;
+	msg_composed(Ind, phrase->key, (struct locale_args){.name = ru[0], .extra = ru[1], .actor = ru[2]}, legacy);
+}
+
 void do_cmd_store(int Ind) {
 	player_type *p_ptr = Players[Ind];
 	store_type *st_ptr;
@@ -5364,7 +5392,7 @@ void do_cmd_store(int Ind) {
 	      (c_ptr->feat <= FEAT_SHOP_TAIL)))
 #endif
 	if (c_ptr->feat != FEAT_SHOP) {
-		msg_print(Ind, "You see no store here.");
+		msg_localized(Ind, "shop.absent", "You see no store here.");
 		return;
 	}
 
@@ -5374,14 +5402,14 @@ void do_cmd_store(int Ind) {
 	if ((cs_ptr = GetCS(c_ptr, CS_SHOP))) {
 		which = cs_ptr->sc.omni;
 	} else {
-		msg_print(Ind, "You see no store here.");
+		msg_localized(Ind, "shop.absent", "You see no store here.");
 		return;
 	}
 
 	if (gettown(Ind) != -1) {
 		/* Hack -- Check the "locked doors" */
 		if (town[i].townstore[which].store_open >= turn) {
-			msg_print(Ind, "The doors are locked.");
+			msg_localized(Ind, "shop.locked", "The doors are locked.");
 			return;
 		}
 	}
@@ -5393,7 +5421,7 @@ void do_cmd_store(int Ind) {
 	}
 #if 0	/* it have changed */
 	else if (which > STORE_HOME) {	/* XXX It'll change */
-		msg_print(Ind, "A placard reads: Closed for inventory.");
+		msg_localized(Ind, "shop.inventory", "A placard reads: Closed for inventory.");
 		return;
 	}
 #endif	// 0
@@ -5420,11 +5448,11 @@ void do_cmd_store(int Ind) {
 		if (st_ptr == &town[j].townstore[Players[i]->store_num]) {
 			if (Players[i]->admin_dm && !p_ptr->admin_dm) {
 				store_kick(i, FALSE);
-				msg_print(i, "Someone has entered the store.");
+				msg_colored(i, "msg.world.store.someone.has.entered.store", "Someone has entered the store.");
 				/* hack: repair grid's player index again */
 				c_ptr->m_idx = -Ind;
 			} else {
-				msg_print(Ind, "The store is full.");
+				msg_localized(Ind, "shop.full", "The store is full.");
 				store_kick(Ind, FALSE);
 				return;
 			}
@@ -5514,48 +5542,17 @@ void do_cmd_store(int Ind) {
 		bool priest_food = p_ptr->food < PY_FOOD_ALERT;
 		bool priest_disease = p_ptr->diseased; //bad news at the end xD
 
-		int priest_actions = (priest_prayer ? 1 : 0) + (priest_antidote ? 1 : 0) + (priest_disease ? 1 : 0) + (priest_ointment ? 1 : 0) + (priest_bandage ? 1 : 0);
-		    //separate bad news: + (priest_food ? 1 : 0);
-		int priest_action = 0;
-		//bool priest1_male = rand_int(2), priest2_male = rand_int(2), priest3_male = rand_int(2);
-		char priest_msg[6][MAX_CHARS] = { 0 }, priests_2nd_msg[MAX_CHARS] = { 0 }; //as disease is separate for now, we only really need 5 msgs in theory
+		struct temple_action actions[5];
+		int priest_actions = 0, priest_action = 0;
 
-
-		// "A temple priest <...> ."
-		if (priest_prayer) strcpy(priest_msg[priest_action++], "speaks a prayer of curing");
-		if (priest_antidote) strcpy(priest_msg[priest_action++], "administers an antidote, slowing down the poison");
-		if (priest_ointment) strcpy(priest_msg[priest_action++], "applies a healing ointment");
-		if (priest_bandage) strcpy(priest_msg[priest_action++], "applies a bandage to your wound");
-		if (priest_food) strcpy(priest_msg[priest_action++], p_ptr->prace == RACE_ENT ? "hands you a bowl of water" : "hands you a slice of bread");
-		//if (priest_disease) strcpy(priest_msg[priest_action++], "says: \"\377sI'm sorry, but we cannot cure your disease.\377w\""); //moved to a separate message for bad news, at the end
-
-		/* Combine messages kinda meaningful instead of having 6 priests running across the room (1/2) */
-		switch (priest_actions) { // (as disease has been separated, we can only go as high as 5 now)
-		case 1:
-			msg_format(Ind, "A temple priest %s.", priest_msg[0]);
-			break;
-		case 2:
-			msg_format(Ind, "A temple priest %s and %s.", priest_msg[0], priest_msg[1]);
-			break;
-		case 3:
-			msg_format(Ind, "A temple priest %s, %s and %s.", priest_msg[0], priest_msg[1], priest_msg[2]);
-			break;
-		case 4:
-			msg_format(Ind, "A temple priest %s, %s and %s.", priest_msg[0], priest_msg[1], priest_msg[2]);
-			sprintf(priests_2nd_msg, "Another temple priest %s.", priest_msg[3]);
-			break;
-		case 5:
-			msg_format(Ind, "A temple priest %s, %s and %s.", priest_msg[0], priest_msg[1], priest_msg[2]);
-			sprintf(priests_2nd_msg, "Another temple priest %s and %s.", priest_msg[3], priest_msg[4]);
-			break;
-		case 6:
-			msg_format(Ind, "A temple priest %s, %s and %s.", priest_msg[0], priest_msg[1], priest_msg[2]);
-			sprintf(priests_2nd_msg, "Another temple priest %s, %s and %s.", priest_msg[3], priest_msg[4], priest_msg[5]);
-			break;
-		default: break; // zero actions to be taken
-		}
-
-		priest_action = 0;
+		if (priest_prayer) actions[priest_actions++] = (struct temple_action){"msg.world.temple.prayer", "speaks a prayer of curing"};
+		if (priest_antidote) actions[priest_actions++] = (struct temple_action){"msg.world.temple.antidote", "administers an antidote, slowing down the poison"};
+		if (priest_ointment) actions[priest_actions++] = (struct temple_action){"msg.world.temple.ointment", "applies a healing ointment"};
+		if (priest_bandage) actions[priest_actions++] = (struct temple_action){"msg.world.temple.bandage", "applies a bandage to your wound"};
+		if (priest_food) actions[priest_actions++] = p_ptr->prace == RACE_ENT ?
+		    (struct temple_action){"msg.world.temple.water", "hands you a bowl of water"} :
+		    (struct temple_action){"msg.world.temple.bread", "hands you a slice of bread"};
+		temple_notice(Ind, actions, MIN(priest_actions, 3), FALSE);
 
 		/* Start messages and actions - after potentially 3 actions we need to check for displaying the 2nd-priest message */
 
@@ -5592,7 +5589,7 @@ void do_cmd_store(int Ind) {
 		}
 
 		// test whether it's 2nd-priest message time
-		if (priest_action == 3 && priest_actions > 3) msg_format(Ind, "%s", priests_2nd_msg);
+		if (priest_action == 3 && priest_actions > 3) temple_notice(Ind, actions + 3, priest_actions - 3, TRUE);
 
 		if (priest_bandage) {
 			priest_action++;
@@ -5612,7 +5609,7 @@ void do_cmd_store(int Ind) {
 		}
 
 		// test whether it's 2nd-priest message time
-		if (priest_action == 3 && priest_actions > 3) msg_format(Ind, "%s", priests_2nd_msg);
+		if (priest_action == 3 && priest_actions > 3) temple_notice(Ind, actions + 3, priest_actions - 3, TRUE);
 
 		if (priest_food) {
 			priest_action++;
@@ -5633,26 +5630,26 @@ void do_cmd_store(int Ind) {
 		/* Finally bad news, separately, at the very end... */
 		if (priest_disease) {
 			// hm, two lines instead of one?
-			msg_print(Ind, "Eventually another temple priest steps up and says:");
-			msg_print(Ind, " \"\377WI'm sorry, but we cannot cure your disease.\377w\"");
+			msg_colored(Ind, "msg.world.store.eventually.another.steps.up.says", "Eventually another temple priest steps up and says:");
+			msg_colored(Ind, "msg.world.store.i.m.sorry.but.we.cannot.cure.disease", " \"\377WI'm sorry, but we cannot cure your disease.\377w\"");
 		}
 	}
 
 	if (st_ptr->st_idx == STORE_CASINO) ; /* Shady biz - even more so than the BM apparently :-p */
 	else if (p_ptr->tim_blacklist >= 4800)
-		msg_print(Ind, "As you enter, the owner gives you a murderous look.");
+		msg_localized(Ind, "owner.furious", "As you enter, the owner gives you a murderous look.");
 	else if (p_ptr->tim_blacklist >= 2400)
-		msg_print(Ind, "As you enter, the owner gazes at you angrily.");
+		msg_localized(Ind, "owner.angry", "As you enter, the owner gazes at you angrily.");
 	else if (p_ptr->tim_blacklist >= 1200)
-		msg_print(Ind, "As you enter, the owner eyes you suspiciously.");
+		msg_localized(Ind, "owner.suspicious", "As you enter, the owner eyes you suspiciously.");
 	else if (p_ptr->tim_blacklist >= 600)
-		msg_print(Ind, "As you enter, the owner looks at you disapprovingly.");
+		msg_localized(Ind, "owner.disapprove", "As you enter, the owner looks at you disapprovingly.");
 	else if (p_ptr->tim_blacklist)
-		msg_print(Ind, "As you enter, the owner gives you a cold glance.");
+		msg_localized(Ind, "owner.cold", "As you enter, the owner gives you a cold glance.");
 	else if (p_ptr->tim_watchlist)
-		msg_print(Ind, "The owner keeps a sharp eye on you.");
+		msg_localized(Ind, "owner.watch", "The owner keeps a sharp eye on you.");
 	else if (st_ptr->tim_watch)
-		msg_print(Ind, "The owner seems especially attentive right now.");
+		msg_localized(Ind, "owner.alert", "The owner seems especially attentive right now.");
 
 	if (!is_newer_than(&p_ptr->version, 4, 4, 1, 1, 0, 0)) {
 		/* Display the store */
@@ -5712,12 +5709,12 @@ void do_cmd_store(int Ind) {
 		if (p_ptr->item_order_turn > turn && !num) {
 			int dur = p_ptr->item_order_turn - turn;
 
-			if (dur <= HOUR / 2) msg_format(Ind, "Your order should arrive shortly.");
-			else if (dur <= (HOUR * 3) / 2) msg_format(Ind, "Regarding your order, check back with me in an hour, give or take.");
-			else if (dur <= HOUR * 6) msg_format(Ind, "Your order will take a few more hours to arrive.");
-			else if (dur <= HOUR * 18) msg_format(Ind, "Your order should arrive in half a day, give or take a couple hours.");
-			else if (dur <= DAY) msg_format(Ind, "I don't expect your order to take longer than a day to arrive.");
-			else msg_format(Ind, "About your order, it might take a long time to arrive, don't expect it today.");
+			if (dur <= HOUR / 2) msg_localized(Ind, "order.soon", "Your order should arrive shortly.");
+			else if (dur <= (HOUR * 3) / 2) msg_localized(Ind, "order.hour", "Regarding your order, check back with me in an hour, give or take.");
+			else if (dur <= HOUR * 6) msg_localized(Ind, "order.hours", "Your order will take a few more hours to arrive.");
+			else if (dur <= HOUR * 18) msg_localized(Ind, "order.halfday", "Your order should arrive in half a day, give or take a couple hours.");
+			else if (dur <= DAY) msg_localized(Ind, "order.day", "I don't expect your order to take longer than a day to arrive.");
+			else msg_localized(Ind, "order.later", "About your order, it might take a long time to arrive, don't expect it today.");
 		} else {
 			/* deliver order! */
 			object_type forge = p_ptr->item_order_forge;
@@ -5729,26 +5726,26 @@ void do_cmd_store(int Ind) {
 			if (num) {
  #ifndef PARTIAL_ITEM_DELIVERY
 				no_space = !inven_carry_okay(Ind, &forge, 0x200);
-				if (no_space) msg_print(Ind, "\377GYour order has arrived earlier than expected but your inventory is full!");
-				else msg_print(Ind, "\377GYour order has arrived earlier than expected! Here, take it.");
+				if (no_space) msg_colored(Ind, "order.early.full", "\377GYour order has arrived earlier than expected but your inventory is full!");
+				else msg_colored(Ind, "order.early", "\377GYour order has arrived earlier than expected! Here, take it.");
  #else
 				if (num < p_ptr->item_order_forge.number) {
 					forge.number = num;
 					no_space = !inven_carry_okay(Ind, &forge, 0x200);
-					if (no_space) msg_print(Ind, "\377GPart of your order has arrived earlier than expected but your inventory is full!");
-					else msg_print(Ind, "\377GPart of your order has arrived earlier than expected! Here, take it.");
+					if (no_space) msg_colored(Ind, "msg.world.store.part.order.but.inventory.full", "\377GPart of your order has arrived earlier than expected but your inventory is full!");
+					else msg_colored(Ind, "msg.world.store.part.order.expected.here.take", "\377GPart of your order has arrived earlier than expected! Here, take it.");
 				} else {
 					no_space = !inven_carry_okay(Ind, &forge, 0x200);
-					if (no_space) msg_print(Ind, "\377GYour order has arrived earlier than expected but your inventory is full!");
-					else msg_print(Ind, "\377GYour order has arrived earlier than expected! Here, take it.");
+					if (no_space) msg_colored(Ind, "order.early.full", "\377GYour order has arrived earlier than expected but your inventory is full!");
+					else msg_colored(Ind, "order.early", "\377GYour order has arrived earlier than expected! Here, take it.");
 				}
  #endif
 			}
 			/* normal, full delivery */
 			else {
 				no_space = !inven_carry_okay(Ind, &forge, 0x200);
-				if (no_space) msg_print(Ind, "\377GYour order has arrived but your inventory is full!");
-				else msg_print(Ind, "\377GYour order has arrived! Here, take it.");
+				if (no_space) msg_colored(Ind, "order.full", "\377GYour order has arrived but your inventory is full!");
+				else msg_colored(Ind, "order.arrived", "\377GYour order has arrived! Here, take it.");
 			}
 
 			if (!no_space) {
@@ -5765,7 +5762,7 @@ void do_cmd_store(int Ind) {
 				slot = inven_carry(Ind, &forge);
 				if (slot != -1) {
 					object_desc(Ind, o_name, &p_ptr->inventory[slot], TRUE, 3);
-					msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+					msg_inventory(Ind, "You have", &p_ptr->inventory[slot], o_name, index_to_label(slot), 0);
 					s_printf("item_order_store: <%s> st %d, to %d: %d %s (%lld Au)\n", p_ptr->name, p_ptr->item_order_store, p_ptr->item_order_town, forge.number, o_name, p_ptr->item_order_cost);
 				} else {
 					object_desc(Ind, o_name, &forge, TRUE, 3);
@@ -5799,10 +5796,10 @@ bool merchant_mail_carry(int Ind, int i) {
 
 	if (mail_forge[i].tval == TV_GOLD) {
 		if (PY_MAX_GOLD - mail_forge[i].pval < p_ptr->au) {
-			msg_print(Ind, "\374\377yYou are currently carrying too much gold to receive a payment!");
+			msg_colored(Ind, "msg.world.store.currently.carrying.gold.receive.payment", "\374\377yYou are currently carrying too much gold to receive a payment!");
 			return(FALSE);
 		}
-		msg_format(Ind, "\374\377yThe accountant hands you a bag of %d gold pieces from %s.", mail_forge[i].pval, mail_sender[i]);
+		msg_composed(Ind, "msg.world.store.accountant.hands.bag.gold.pieces.from", (struct locale_args){.name = mail_sender[i], .number = mail_forge[i].pval}, format("\374\377yThe accountant hands you a bag of %d gold pieces from %s.", mail_forge[i].pval, mail_sender[i]));
 		p_ptr->au += mail_forge[i].pval;
 		p_ptr->redraw |= PR_GOLD;
  #ifdef USE_SOUND_2010
@@ -5811,7 +5808,7 @@ bool merchant_mail_carry(int Ind, int i) {
 		s_printf("MERCHANT_MAIL: <%s> from <%s> received: %d Au.\n", p_ptr->name, mail_sender[i], mail_forge[i].pval);
 
 		if (!p_ptr->max_exp) {
-			msg_print(Ind, "You gain a tiny bit of experience from exchanging money.");
+			msg_colored(Ind, "msg.world.cmd1.gain.tiny.from.exchanging.money", "You gain a tiny bit of experience from exchanging money.");
 			gain_exp(Ind, 1);
 		}
 	} else {
@@ -5820,23 +5817,23 @@ bool merchant_mail_carry(int Ind, int i) {
 
 		//if (p_ptr->inven_cnt >= INVEN_PACK) {
 		if (!inven_carry_okay(Ind, &mail_forge[i], 0x0)) {
-			msg_print(Ind, "\374\377yYou currently have no room in your inventory to receive the shipment!");
+			msg_colored(Ind, "msg.world.store.currently.no.inventory.receive.shipment", "\374\377yYou currently have no room in your inventory to receive the shipment!");
 			return(FALSE);
 		}
-		msg_format(Ind, "\374\377yThe accountant hands you a package from %s!", mail_sender[i]);
+		msg_composed(Ind, "msg.world.store.accountant.hands.package.from", (struct locale_args){.name = mail_sender[i]}, format("\374\377yThe accountant hands you a package from %s!", mail_sender[i]));
 
 		slot = inven_carry(Ind, &mail_forge[i]);
 		can_use(Ind, &p_ptr->inventory[slot]);
 
 		object_desc(Ind, o_name, &mail_forge[i], TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+		msg_inventory(Ind, "You have", &mail_forge[i], o_name, index_to_label(slot), 0);
  #ifdef USE_SOUND_2010
 		sound_item(Ind, mail_forge[i].tval, mail_forge[i].sval, "pickup_");
  #endif
 		s_printf("MERCHANT_MAIL: <%s> from <%s> received: %s.\n", p_ptr->name, mail_sender[i], o_name);
 
 		if (!p_ptr->max_exp) {
-			msg_print(Ind, "You gain a tiny bit of experience from trading a used item.");
+			msg_colored(Ind, "msg.world.store.gain.tiny.trading.used.item", "You gain a tiny bit of experience from trading a used item.");
 			gain_exp(Ind, 1);
 		}
 
@@ -5867,8 +5864,8 @@ void merchant_mail_delivery(int Ind) {
 			p_ptr->mail_fee += mail_xfee[i];
 
 			p_ptr->mail_item = i; //reuse mail_item for this
-			msg_print(Ind, "\374\377yA mail package for you has arrived! The sender has made a payment request.");
-			Send_request_cfr(Ind, RID_SEND_FEE_PAY, format("Do you accept the sender's payment request over %d Au?", p_ptr->mail_fee), 0);
+			msg_colored(Ind, "msg.world.store.mail.package.made.payment.request", "\374\377yA mail package for you has arrived! The sender has made a payment request.");
+			Send_request_cfr(Ind, RID_SEND_FEE_PAY, request_prompt(Ind, "msg.prompt.mail.pay", (struct locale_args){.number = p_ptr->mail_fee}, format("Do you accept the sender's payment request over %d Au?", p_ptr->mail_fee)), 0);
 			/* get those COD mails one by one.. */
 			return;
 		}
@@ -5880,8 +5877,8 @@ void merchant_mail_delivery(int Ind) {
 			if (p_ptr->mail_fee < 5) p_ptr->mail_fee = 5;
 
 			p_ptr->mail_item = i; //reuse mail_item for this
-			msg_print(Ind, "\374\377yA COD mail package for you has arrived!");
-			Send_request_cfr(Ind, RID_SEND_FEE, format("Do you accept the fee of %d Au?", p_ptr->mail_fee), 0);
+			msg_colored(Ind, "msg.world.store.cod.mail.package.has.arrived", "\374\377yA COD mail package for you has arrived!");
+			Send_request_cfr(Ind, RID_SEND_FEE, request_prompt(Ind, "msg.prompt.mail.fee", (struct locale_args){.number = p_ptr->mail_fee}, format("Do you accept the fee of %d Au?", p_ptr->mail_fee)), 0);
 			/* get those COD mails one by one.. */
 			return;
 		}
@@ -6156,7 +6153,7 @@ void store_kick(int Ind, bool say) {
 	player_type *p_ptr = Players[Ind];
 #endif
 
-	if (say) msg_print(Ind, "The shopkeeper asks you to leave the store once.");
+	if (say) msg_localized(Ind, "shop.exit", "The shopkeeper asks you to leave the store once.");
 	//store_leave(Ind);
 
 #ifdef USE_SOUND_2010
@@ -6248,7 +6245,7 @@ void store_exec_command(int Ind, int action, int item, int item2, int amt, int g
 
 	/* sanity check - Yakina - */
 	if (p_ptr->store_num == -1) {
-		msg_print(Ind, "You left the building!");
+		msg_localized(Ind, "building.leave", "You left the building!");
 		return;
 	}
 
@@ -6921,7 +6918,7 @@ void home_sell(int Ind, int item, int amt) {
 
 	/* This should never happen */
 	if (p_ptr->store_num != STORE_HOME && p_ptr->store_num != STORE_HOME_DUN) {
-		msg_print(Ind, "You left the house!");
+		msg_localized(Ind, "home.leave", "You left the house!");
 		return;
 	}
 
@@ -6970,7 +6967,7 @@ void home_sell(int Ind, int item, int amt) {
 
 		/* Is there room in the store (or the home?) */
 		if (!home_check_num(Ind, h_ptr, o_ptr)) {
-			msg_print(Ind, "\377yYour home is full.");
+			msg_colored(Ind, "home.full", "\377yYour home is full.");
 
 			/* clear the overflow slot */
 			o_ptr->tval = o_ptr->k_idx = 0;
@@ -6983,7 +6980,7 @@ void home_sell(int Ind, int item, int amt) {
 
 		/* Message */
 		//msg_format(Ind, "You drop %d pieces of gold.", amt);
-		msg_format(Ind, "You drop %d pieces of gold in %s.", amt, k_name + k_info[o_ptr->k_idx].name);
+		msg_item(Ind, "msg.world.store.drop.pieces.gold", o_ptr, k_name + k_info[o_ptr->k_idx].name, amt, format("You drop %d pieces of gold in %s.", amt, k_name + k_info[o_ptr->k_idx].name));
 
 #ifdef USE_SOUND_2010
 		sound(Ind, "drop_gold", NULL, SFX_TYPE_COMMAND, FALSE);
@@ -7026,34 +7023,34 @@ void home_sell(int Ind, int item, int amt) {
 		u32b f1, f2, f3, f4, f5, f6, esp;
 
 		if (item >= INVEN_WIELD) {
-			msg_print(Ind, "\377yHmmm, it seems to be cursed.");
+			msg_colored(Ind, "msg.world.cmd3.hmmm.seems.be.cursed", "\377yHmmm, it seems to be cursed.");
 			return;
 		}
 
 		object_flags(o_ptr, &f1, &f2, &f3, &f4, &f5, &f6, &esp);
 
 		if (f4 & TR4_CURSE_NO_DROP) {
-			msg_print(Ind, "\377yHmmm, you seem to be unable to drop it.");
+			msg_colored(Ind, "msg.world.cmd3.hmmm.seem.be.unable.drop", "\377yHmmm, you seem to be unable to drop it.");
 			return;
 		}
 	}
 	if (o_ptr->questor) {
 		if (p_ptr->rogue_like_commands)
-			msg_print(Ind, "\377yYou can't sell this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.store.can.t.might.abandon.quest", "\377yYou can't sell this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
 		else
-			msg_print(Ind, "\377yYou cannot sell this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.store.cannot.sell.might.abandon.quest", "\377yYou cannot sell this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
 		return;
 	}
 
 	if (cfg.anti_arts_house && undepositable_artifact_p(o_ptr)) {
-		msg_print(Ind, "\377yYou cannot stock this artifact.");
+		msg_colored(Ind, "home.artifact", "\377yYou cannot stock this artifact.");
 		return;
 	}
 
 #ifdef ENABLE_SUBINVEN
 	/* Specialty: Either !s or !d will work for bags exclusively, so annoying to accidentally store a bag () that is in use */
 	if (o_ptr->tval == TV_SUBINVEN && (check_guard_inscription(o_ptr->note, 's') || check_guard_inscription(o_ptr->note, 'd'))) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	}
 #endif
@@ -7067,7 +7064,7 @@ void home_sell(int Ind, int item, int amt) {
 
 	/* Is there room in the store (or the home?) */
 	if (!home_check_num(Ind, h_ptr, &sold_obj)) {
-		msg_print(Ind, "\377yYour home is full.");
+		msg_colored(Ind, "home.full", "\377yYour home is full.");
 		return;
 	}
 
@@ -7089,7 +7086,7 @@ void home_sell(int Ind, int item, int amt) {
 
 	/* Sigil (reset it) - Kurzel (fix the list house exploit) */
 	if (sold_obj.sigil) {
-		msg_print(Ind, "\377yThe sigil fades away.");
+		msg_colored(Ind, "sigil.end", "\377yThe sigil fades away.");
 		sold_obj.sigil = 0;
 		sold_obj.sseed = 0;
 	}
@@ -7113,7 +7110,7 @@ void home_sell(int Ind, int item, int amt) {
 
 	/* Describe the result (in message buffer) */
 //		msg_format("You drop %s (%c).", o_name, index_to_label(item));
-	msg_format(Ind, "You drop %s.", o_name);
+	msg_item(Ind, "msg.drop", &sold_obj, o_name, 0, format("You drop %s.", o_name));
 #ifdef USE_SOUND_2010
 	sound_item(Ind, o_ptr->tval, o_ptr->sval, "drop_");
 #endif
@@ -7228,7 +7225,7 @@ void home_purchase(int Ind, int item, int amt) {
 	}
 
 	if (p_ptr->store_num == -1) {
-		msg_print(Ind, "You left the shop!");
+		msg_localized(Ind, "shop.leave", "You left the shop!");
 		return;
 	}
 
@@ -7242,7 +7239,7 @@ void home_purchase(int Ind, int item, int amt) {
 
 	/* Empty? */
 	if (h_ptr->stock_num <= 0) {
-		msg_print(Ind, "\377yYour home is empty.");
+		msg_colored(Ind, "home.empty", "\377yYour home is empty.");
 		return;
 	}
 
@@ -7276,14 +7273,14 @@ void home_purchase(int Ind, int item, int amt) {
 	}
 
 	if ((p_ptr->mode & MODE_SOLO) && o_ptr->owner && o_ptr->owner != p_ptr->id) {
-		msg_print(Ind, "\377yYou cannot exchange goods or money with other players.");
+		msg_colored(Ind, "trade.forbidden", "\377yYou cannot exchange goods or money with other players.");
 		if (!is_admin(p_ptr)) return;
 	}
 #ifdef IRON_IRON_TEAM
 	if (p_ptr->party && (parties[p_ptr->party].mode & PA_IRONTEAM) && o_ptr->owner && o_ptr->owner != p_ptr->id
 	    //&& lookup_player_party(o_ptr->owner) != p_ptr->party) {
 	    && o_ptr->iron_trade != p_ptr->iron_trade) {
-		msg_print(Ind, "\377yYou cannot pick up starter items or items from outsiders.");
+		msg_colored(Ind, "pickup.starter", "\377yYou cannot pick up starter items or items from outsiders.");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
@@ -7296,7 +7293,7 @@ void home_purchase(int Ind, int item, int amt) {
 			qo_ptr = &p_ptr->inventory[i];
 			if (!qo_ptr->k_idx || !qo_ptr->questor) continue;
 			if (qo_ptr->quest != o_ptr->quest || qo_ptr->questor_idx != o_ptr->questor_idx) continue;
-			msg_print(Ind, "\377yYou cannot carry more than one object of this type!");
+			msg_colored(Ind, "carry.single", "\377yYou cannot carry more than one object of this type!");
 			return;
 		}
 	}
@@ -7309,7 +7306,7 @@ void home_purchase(int Ind, int item, int amt) {
 	/* prevent winners picking up true arts accidentally */
 	if (true_artifact_p(o_ptr) && !winner_artifact_p(o_ptr) &&
 	    p_ptr->total_winner && cfg.kings_etiquette) {
-		msg_print(Ind, "\377yRoyalties may not own true artifacts!");
+		msg_colored(Ind, "royal.artifact", "\377yRoyalties may not own true artifacts!");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
@@ -7319,19 +7316,19 @@ void home_purchase(int Ind, int item, int amt) {
 	    (o_ptr->level > p_ptr->lev || o_ptr->level == 0)) {
 		if (cfg.anti_cheeze_pickup) {
 			if (o_ptr->level) {
-				msg_format(Ind, "You must be level %d or higher to pick up that item!", o_ptr->level);
+				msg_event_int(Ind, "pickup.item.level", o_ptr->level, "You must be level {n} or higher to pick up that item!");
 				if (!is_admin(p_ptr)) return;
 			}
 #if 1 /* doesn't matter probably? */
 			else {
-				msg_print(Ind, "You cannot pick up a zero-level item that doesn't belong to you.");
+				msg_localized(Ind, "pickup.zero", "You cannot pick up a zero-level item that doesn't belong to you.");
 				if (!is_admin(p_ptr)) return;
 			}
 #endif
 		}
 		if (true_artifact_p(o_ptr) && cfg.anti_arts_pickup) {
-			if (!o_ptr->level) msg_print(Ind, "You cannot pick up a zero-level artifact that doesn't belong to you.");
-			else msg_format(Ind, "You must be level %d or higher to pick up that artifact!", o_ptr->level);
+			if (!o_ptr->level) msg_colored(Ind, "msg.world.store.cannot.pick.doesn.t.belong", "You cannot pick up a zero-level artifact that doesn't belong to you.");
+			else msg_event_int(Ind, "pickup.artifact.level", o_ptr->level, "You must be level {n} or higher to pick up that artifact!");
 			if (!is_admin(p_ptr)) return;
 		}
 	}
@@ -7343,14 +7340,14 @@ void home_purchase(int Ind, int item, int amt) {
 	    !p_ptr->total_winner
 #endif
 	    ) {
-		msg_print(Ind, "\377yOnly royalties are powerful enough to pick up that item!");
+		msg_colored(Ind, "pickup.royal", "\377yOnly royalties are powerful enough to pick up that item!");
 		if (!is_admin(p_ptr)) return;
 	}
 
 	/* Wrapped gifts: Totally enforce level restrictions */
 	if (o_ptr->tval == TV_SPECIAL && o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END
 	    && o_ptr->owner && o_ptr->owner != p_ptr->id && p_ptr->lev < o_ptr->level) {
-		msg_print(Ind, "Your level must at least be the same as the gift in order to pick it up.");
+		msg_localized(Ind, "gift.level", "Your level must at least be the same as the gift in order to pick it up.");
 		return;
 	}
 
@@ -7363,7 +7360,7 @@ void home_purchase(int Ind, int item, int amt) {
 		if (!gain_au(Ind, amt_gold, FALSE, p_ptr->id == o_ptr->owner)) return;
 		/* Message */
 		//msg_format(Ind, "You drop %d pieces of gold.", amt);
-		msg_format(Ind, "You have %d pieces of gold in %s.", amt_gold, k_name + k_info[o_ptr->k_idx].name);
+		msg_item(Ind, "msg.world.store.pieces.gold", o_ptr, k_name + k_info[o_ptr->k_idx].name, amt_gold, format("You have %d pieces of gold in %s.", amt_gold, k_name + k_info[o_ptr->k_idx].name));
 #ifdef USE_SOUND_2010
 		sound(Ind, "pickup_gold", NULL, SFX_TYPE_COMMAND, FALSE);
 #endif
@@ -7408,7 +7405,7 @@ void home_purchase(int Ind, int item, int amt) {
 
 	/* Hack -- require room in pack */
 	if (!inven_carry_okay(Ind, &sell_obj, 0x200)) {
-		msg_print(Ind, "\377yYou cannot carry that many different items.");
+		msg_colored(Ind, "carry.full", "\377yYou cannot carry that many different items.");
 		return;
 	}
 
@@ -7464,7 +7461,7 @@ void home_purchase(int Ind, int item, int amt) {
 
 		/* Highlander Tournament: Don't allow transactions before it begins */
 		if (!p_ptr->max_exp) {
-			msg_print(Ind, "You gain a tiny bit of experience from trading a used item.");
+			msg_colored(Ind, "msg.world.store.gain.tiny.trading.used.item", "You gain a tiny bit of experience from trading a used item.");
 			gain_exp(Ind, 1);
 		}
 	}
@@ -7482,7 +7479,7 @@ void home_purchase(int Ind, int item, int amt) {
 	if (o_ptr->number) {
 		item_new = inven_carry(Ind, &sell_obj);
 		object_desc(Ind, o_name, &p_ptr->inventory[item_new], TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item_new));
+		msg_inventory(Ind, "You have", &p_ptr->inventory[item_new], o_name, index_to_label(item_new), 0);
 	}
 #else
 	/* Carry the item */
@@ -7492,7 +7489,7 @@ void home_purchase(int Ind, int item, int amt) {
 	object_desc(Ind, o_name, &p_ptr->inventory[item_new], TRUE, 3);
 
 	/* Message */
-	msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item_new));
+	msg_inventory(Ind, "You have", &p_ptr->inventory[item_new], o_name, index_to_label(item_new), 0);
 #endif
 
 
@@ -7566,7 +7563,7 @@ void home_examine(int Ind, int item) {
 
 	/* Empty? */
 	if (h_ptr->stock_num <= 0) {
-		msg_print(Ind, "Your home is empty.");
+		msg_localized(Ind, "home.empty", "Your home is empty.");
 		return;
 	}
 
@@ -7586,7 +7583,7 @@ void home_examine(int Ind, int item) {
 	/* Require full knowledge */
 	if (!(o_ptr->ident & ID_MENTAL) && !is_admin(p_ptr)) observe_aux(Ind, o_ptr, -1);
 	/* Describe it fully */
-	else if (!identify_fully_aux(Ind, o_ptr, FALSE, -1, 0)) msg_print(Ind, "You see nothing special.");
+	else if (!identify_fully_aux(Ind, o_ptr, FALSE, -1, 0)) msg_localized(Ind, "look.nothing", "You see nothing special.");
 
 	return;
 }
@@ -7612,7 +7609,7 @@ void home_extend(int Ind) {
 
 	/* Already too large? */
 	if (h_ptr->stock_size >= STORE_INVEN_MAX) {
-		msg_print(Ind, "\377yYour house cannot be extended any more.");
+		msg_colored(Ind, "home.max", "\377yYour house cannot be extended any more.");
 		return;
 	}
 
@@ -7627,7 +7624,7 @@ void home_extend(int Ind) {
 #endif
 
 	if (p_ptr->au < cost) {
-		msg_print(Ind, "\377yYou couldn't afford it..");
+		msg_colored(Ind, "home.money", "\377yYou couldn't afford it..");
 		return;
 	}
 
@@ -7636,7 +7633,7 @@ void home_extend(int Ind) {
 	p_ptr->au -= cost;
 	h_ptr->dna->price += cost;
 
-	msg_format(Ind, "You extend your house for %dau.", cost);
+	msg_event_int(Ind, "home.expand", cost, "You extend your house for {n}au.");
 #ifdef USE_SOUND_2010
 	sound(Ind, "home_extend", NULL, SFX_TYPE_MISC, FALSE);
 #endif
@@ -7686,13 +7683,13 @@ void display_house_entry(int Ind, int pos, house_type *h_ptr) {
 	/* Send the info */
 	if (is_newer_than(&p_ptr->version, 4, 4, 3, 0, 0, 4)) {
 		if (o_ptr->tval != TV_BOOK || !is_custom_tome(o_ptr->sval)) {
-			Send_store(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr->tval, o_ptr->sval, o_ptr->pval, "");
+			Send_store(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr, o_ptr->tval, o_ptr->sval, o_ptr->pval, "");
 		} else {
-			Send_store_wide(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr->tval, o_ptr->sval, o_ptr->pval,
+			Send_store_wide(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr, o_ptr->tval, o_ptr->sval, o_ptr->pval,
 			    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9);
 		}
 	} else {
-		Send_store(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr->tval, o_ptr->sval, o_ptr->pval, "");
+		Send_store(Ind, pos, attr, wgt, o_ptr->number, 0, o_name, o_ptr, o_ptr->tval, o_ptr->sval, o_ptr->pval, "");
 	}
 }
 
@@ -7788,7 +7785,7 @@ void do_cmd_trad_house(int Ind) {
 		if ((cs_ptr = GetCS(c_ptr, CS_DNADOOR))) /* orig house failure */
 		{
 			if (!access_door(Ind, cs_ptr->sc.ptr, TRUE) && !admin_p(Ind)) {
-				msg_print(Ind, "\377oThe door is locked.");
+				msg_colored(Ind, "door.locked", "\377oThe door is locked.");
 				return;
 			}
 		}
@@ -7811,7 +7808,7 @@ void do_cmd_trad_house(int Ind) {
 	if (!(h_ptr->flags & HF_TRAD)) return;
 
 	if (p_ptr->inval) {
-		msg_print(Ind, "\377yYou may not use a house, wait for an admin to validate your account.");
+		msg_colored(Ind, "msg.admin.house", "\377yYou may not use a house, wait for an admin to validate your account.");
 		return;
 	}
 
@@ -8103,12 +8100,12 @@ void reward_deed_item(int Ind, int item) {
 	WIPE(o_ptr, object_type);
 
 	if (o2_ptr->tval != TV_PARCHMENT || o2_ptr->sval < SV_DEED_HIGHLANDER) {
-		msg_print(Ind, "That's not a deed.");
+		msg_colored(Ind, "msg.world.store.s.not.deed", "That's not a deed.");
 		return;
 	}
 	//if (!o2_ptr->level && o2_ptr->owner != p_ptr->id) {
 	if (o2_ptr->owner && o2_ptr->owner != p_ptr->id) {
-		msg_print(Ind, "\377oYou can only redeem your own deeds for items.");
+		msg_colored(Ind, "msg.world.store.can.only.redeem.own.deeds.items", "\377oYou can only redeem your own deeds for items.");
 		return;
 	}
 
@@ -8121,26 +8118,26 @@ void reward_deed_item(int Ind, int item) {
 		create_reward(Ind, o_ptr, 95, 95, TRUE, TRUE, RESF_MASK_MID2, 3000); /* 95 is default depth for highlander tournament */
 		if (!o_ptr->note) o_ptr->note = quark_add("Highlander reward");
 		o_ptr->find_reward = GE_HIGHLANDER;
-		msg_print(Ind, "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
+		msg_colored(Ind, "msg.world.store.mayor.s.while.everyone.applauds", "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
 		msg_print_near(Ind, "You hear some applause coming out of the mayor's office!");
 		break;
 	case SV_DEED_DUNGEONKEEPER: /* winner's deed */
 		create_reward(Ind, o_ptr, 95, 95, TRUE, TRUE, RESF_MASK_MID, 3000);
 		if (!o_ptr->note) o_ptr->note = quark_add("Dungeon Keeper reward");
 		o_ptr->find_reward = GE_DUNGEON_KEEPER;
-		msg_print(Ind, "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
+		msg_colored(Ind, "msg.world.store.mayor.s.while.everyone.applauds", "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
 		msg_print_near(Ind, "You hear some applause coming out of the mayor's office!");
 		break;
 	case SV_DEED2_HIGHLANDER: /* participant's deed */
 	case SV_DEED2_DUNGEONKEEPER:
-		msg_print(Ind, "\377yAfter examining the deed, the mayor tells you that they don't have any");
-		msg_print(Ind, "\377yitems for rewards, but he suggests that you get a blessing instead!");
+		msg_colored(Ind, "msg.world.store.after.examining.don.t.any", "\377yAfter examining the deed, the mayor tells you that they don't have any");
+		msg_colored(Ind, "msg.world.store.items.rewards.get.blessing.instead", "\377yitems for rewards, but he suggests that you get a blessing instead!");
 		return;
 	case SV_DEED_PVP_MAX:
 		create_reward(Ind, o_ptr, 95, 95, TRUE, TRUE, RESF_MASK_HIGH, 3000);
 		if (!o_ptr->note) o_ptr->note = quark_add("PvP reward");
 		o_ptr->find_reward = 124;
-		msg_print(Ind, "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
+		msg_colored(Ind, "msg.world.store.mayor.s.while.everyone.applauds", "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
 		msg_print_near(Ind, "You hear some applause coming out of the mayor's office!");
 		dis = 0;
 		break;
@@ -8148,7 +8145,7 @@ void reward_deed_item(int Ind, int item) {
 		create_reward(Ind, o_ptr, 95, 95, TRUE, TRUE, RESF_MASK_MID2, 3000);
 		if (!o_ptr->note) o_ptr->note = quark_add("PvP reward");
 		o_ptr->find_reward = 125;
-		msg_print(Ind, "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
+		msg_colored(Ind, "msg.world.store.mayor.s.while.everyone.applauds", "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
 		msg_print_near(Ind, "You hear some applause coming out of the mayor's office!");
 		dis = 0;
 		break;
@@ -8156,7 +8153,7 @@ void reward_deed_item(int Ind, int item) {
 		create_reward(Ind, o_ptr, 95, 95, TRUE, TRUE, RESF_MASK_MID, 3000);
 		if (!o_ptr->note) o_ptr->note = quark_add("PvP reward");
 		o_ptr->find_reward = 126;
-		msg_print(Ind, "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
+		msg_colored(Ind, "msg.world.store.mayor.s.while.everyone.applauds", "\377GThe mayor's secretary hands you a reward, while everyone applauds!");
 		msg_print_near(Ind, "You hear some applause coming out of the mayor's office!");
 		dis = 0;
 		break;
@@ -8164,12 +8161,12 @@ void reward_deed_item(int Ind, int item) {
 		create_reward(Ind, o_ptr, 95, 95, TRUE, TRUE, RESF_MASK_LOW2, 3000);
 		//if (!o_ptr->note) o_ptr->note = quark_add("");
 		o_ptr->find_reward = 127;
-		msg_print(Ind, "\377GThe mayor's secretary hands you an item and gives you a supportive pat.");
+		msg_colored(Ind, "msg.world.store.mayor.s.gives.supportive.pat", "\377GThe mayor's secretary hands you an item and gives you a supportive pat.");
 		lev = 1; dis = 0;
 		break;
 	default:
-		msg_print(Ind, "\377oAfter examining the deed, the mayor tells you that they don't have any");
-		msg_print(Ind, "\377oappropriate rewards. With a sorry gesture, he returns the deed to you.");
+		msg_colored(Ind, "msg.world.store.after.examining.don.t.any", "\377oAfter examining the deed, the mayor tells you that they don't have any");
+		msg_colored(Ind, "msg.world.store.appropriate.rewards.he.returns.deed", "\377oappropriate rewards. With a sorry gesture, he returns the deed to you.");
 		return;
 	}
 
@@ -8201,7 +8198,7 @@ void reward_deed_blessing(int Ind, int item) {
 	bool traded_deed = FALSE;
 
 	if (o2_ptr->tval != TV_PARCHMENT || o2_ptr->sval < SV_DEED_HIGHLANDER) {
-		msg_print(Ind, "That's not a deed.");
+		msg_colored(Ind, "msg.world.store.s.not.deed", "That's not a deed.");
 		return;
 	}
 //	if (!o2_ptr->level && o2_ptr->owner != p_ptr->id) {
@@ -8210,11 +8207,11 @@ void reward_deed_blessing(int Ind, int item) {
 		/* all contender's deeds: */
 		case SV_DEED2_HIGHLANDER:
 		case SV_DEED2_DUNGEONKEEPER:
-			msg_print(Ind, "\377oYou can only redeem your own contender's deeds.");
+			msg_colored(Ind, "msg.world.store.can.only.redeem.own.contender.s.deeds", "\377oYou can only redeem your own contender's deeds.");
 			return;
 		/* not a contender's deed, but a winner's deed! */
 		default:
-			msg_print(Ind, "\377yThe mayor frowns at the deed, but accepts it.");
+			msg_colored(Ind, "msg.world.store.mayor.frowns.at.deed.but.accepts", "\377yThe mayor frowns at the deed, but accepts it.");
 			traded_deed = TRUE;
 		}
 	}
@@ -8222,7 +8219,7 @@ void reward_deed_blessing(int Ind, int item) {
 	switch (o2_ptr->sval) {
 	case SV_DEED_DUNGEONKEEPER:
 	case SV_DEED_HIGHLANDER: /* winner's deed */
-		msg_print(Ind, "\377GThe town priest speaks a blessing, while everyone applaudes!");
+		msg_colored(Ind, "msg.world.store.town.priest.while.everyone.applaudes", "\377GThe town priest speaks a blessing, while everyone applaudes!");
 		msg_print_near(Ind, "You hear some applause coming out of the mayor's office!");
 		/* it's inaccurate, due to hack-like process_player_end_aux call timing
 		   (about once every 31 turns on wz=0), but who cares :) */
@@ -8234,7 +8231,7 @@ void reward_deed_blessing(int Ind, int item) {
 		break;
 	case SV_DEED2_DUNGEONKEEPER:
 	case SV_DEED2_HIGHLANDER: /* participant's deed */
-		msg_print(Ind, "\377GThe town priest speaks a blessing.");
+		msg_colored(Ind, "msg.world.store.town.priest.speaks.blessing", "\377GThe town priest speaks a blessing.");
 #ifdef RPG_SERVER /* longer duration since dungeons are all ironman; also you can hardly trade parchments on RPG */
 		bless_temp_luck(Ind, 1, 60 * 45 * 2); /* somewhat above 45 minutes at surface-speed */
 #else
@@ -8242,8 +8239,8 @@ void reward_deed_blessing(int Ind, int item) {
 #endif
 		break;
 	default:
-		msg_print(Ind, "\377oAfter examining the deed, the mayor tells you that they don't have any");
-		msg_print(Ind, "\377oappropriate rewards. With a sorry gesture, he returns the deed to you.");
+		msg_colored(Ind, "msg.world.store.after.examining.don.t.any", "\377oAfter examining the deed, the mayor tells you that they don't have any");
+		msg_colored(Ind, "msg.world.store.appropriate.rewards.he.returns.deed", "\377oappropriate rewards. With a sorry gesture, he returns the deed to you.");
 		return;
 	}
 
@@ -8524,11 +8521,11 @@ bool do_cmd_player_store(int Ind, int x, int y) {
 					   a player store as you do a normal store, but instead
 					   remain standing besides it, physically. */
 					store_kick(i, FALSE);
-					msg_print(i, "Someone has entered the store.");
+					msg_colored(i, "msg.world.store.someone.has.entered.store", "Someone has entered the store.");
 					/* hack: repair grid's player index again */
 					zcave[p_ptr->py][p_ptr->px].m_idx = -Ind;
 				} else {
-					msg_print(Ind, "The store is full.");
+					msg_localized(Ind, "shop.full", "The store is full.");
 					return(TRUE);
 				}
 			}
@@ -8675,13 +8672,13 @@ bool do_cmd_player_store(int Ind, int x, int y) {
 	if (!is_store) return(FALSE);
 
 	if (p_ptr->inval) {
-		msg_print(Ind, "\377yYou may not use a player store, wait for an admin to validate your account.");
+		msg_colored(Ind, "msg.admin.shop", "\377yYou may not use a player store, wait for an admin to validate your account.");
 		return(FALSE);
 	}
 
 	/* if we're currently out of fake stores to use for this, display an excuse */
 	if (fsidx == -1) {
-		msg_print(Ind, "\377UThe shop is temporarily closed, please try again in a minute.");
+		msg_colored(Ind, "shop.closed", "\377UThe shop is temporarily closed, please try again in a minute.");
 		return(FALSE);
 	}
 
@@ -8849,8 +8846,8 @@ static bool player_store_handle_purchase(int Ind, object_type *o_ptr, object_typ
 	/* paranoia: non-rectangular non-trad stores are currently not supported
 	   (and don't exist in the game anyway, so this check might as well be removed) */
 	if (!(h_ptr->flags & HF_TRAD) && !(h_ptr->flags & HF_RECT)) {
-		msg_print(Ind, "\377ySorry, the store is currently not open for sale.");
-		msg_format(Ind, "\377y Please contact %s, the owner!", owner_name);
+		msg_colored(Ind, "shop.sales", "\377ySorry, the store is currently not open for sale.");
+		msg_composed(Ind, "msg.world.store.please.contact.owner", (struct locale_args){.name = owner_name}, format("\377y Please contact %s, the owner!", owner_name));
 		return(FALSE);
 	}
 
@@ -8877,8 +8874,8 @@ static bool player_store_handle_purchase(int Ind, object_type *o_ptr, object_typ
 				/* ouch, no room for dropping a cheque */
 				s_printf("PLAYER_STORE_CANCEL: NO SLOT! (owner %s (%d), value %d, buyer %s)\n",
 				    owner_name, h_ptr->dna->owner, value, p_ptr->name);
-				msg_print(Ind, "\377ySorry, the store is currently not open for sale.");
-				msg_format(Ind, "\377y Please contact %s, the owner!", owner_name);
+				msg_colored(Ind, "shop.sales", "\377ySorry, the store is currently not open for sale.");
+				msg_composed(Ind, "msg.world.store.please.contact.owner", (struct locale_args){.name = owner_name}, format("\377y Please contact %s, the owner!", owner_name));
 				notify_owner(owner_name, "One of your stores lacks an empty space for cheque generation!");
 				return(FALSE);
 			}
@@ -8892,8 +8889,8 @@ static bool player_store_handle_purchase(int Ind, object_type *o_ptr, object_typ
 				    owner_name, h_ptr->dna->owner, value, p_ptr->name);
 				s_printf("debug: hidx %d; wpos %d,%d; o_ptr x,y %d,%d.\n",
 				    h_idx, p_ptr->wpos.wx, p_ptr->wpos.wy, o_ptr->ps_idx_x, o_ptr->ps_idx_y);
-				msg_print(Ind, "\377ySorry, the store is currently not open for sale.");
-				msg_format(Ind, "\377y Please contact %s, the owner!", owner_name);
+				msg_colored(Ind, "shop.sales", "\377ySorry, the store is currently not open for sale.");
+				msg_composed(Ind, "msg.world.store.please.contact.owner", (struct locale_args){.name = owner_name}, format("\377y Please contact %s, the owner!", owner_name));
 				notify_owner(owner_name, "One of your stores lacks an empty space for cheque generation!");
 				return(FALSE);
 			}
@@ -9106,7 +9103,7 @@ s_printf("PLAYER_STORE_HANDLE: complete, mang, owner %s (%d), %s, value %d, buye
 			if (strcmp(acc_name, Players[i]->accountname)) continue;
 
 			/* Notify the owner now that he's online */
-			msg_format(i, "\374\377yYour store at (%d,%d) just sold something!", p_ptr->wpos.wx, p_ptr->wpos.wy);
+			msg_composed(i, "msg.world.store.sale", (struct locale_args){.number = p_ptr->wpos.wx, .amount = p_ptr->wpos.wy}, format("\374\377yYour store at (%d,%d) just sold something!", p_ptr->wpos.wx, p_ptr->wpos.wy));
 #ifdef USE_SOUND_2010
 			sound(i, "pickup_gold", NULL, SFX_TYPE_MISC, FALSE);
 #endif

@@ -4932,6 +4932,15 @@ static void display_shooter_damage(int Ind, object_type *o_ptr, FILE *fff, u32b 
 	suppress_boni = FALSE;
 }
 
+/* Keep the English first line intact for the client's guide lookup.
+ * Leave room for the line colour, indentation and search highlight in
+ * the ONAME_LEN packet, even when a server catalog is replaced. */
+static const char *item_detail(int Ind, const char *key, const char *english) {
+	if (player_language(Ind) != LANG_RU) return english;
+	const char *ru = locale_server_text(LANG_RU, key, NULL);
+	return ru && strlen(ru) <= ONAME_LEN - 16 && utf8_cells(ru) <= 75 ? ru : english;
+}
+
 /* display how much AC an armour would add for us (for MA users!) and
    especially if it would encumber us, so we won't have to guess in shops - C. Blue */
 static void display_armour_handling(int Ind, object_type *o_ptr, FILE *fff, int Ind_target) {
@@ -4989,25 +4998,25 @@ static void display_armour_handling(int Ind, object_type *o_ptr, FILE *fff, int 
 		if (!old_cumber_armor && !old_awkward_armor && !old_cumber_glove &&
 		    !old_cumber_helm && !old_monk_heavyarmor && !old_rogue_heavyarmor &&
 		    !old_heavy_shield && !old_awkward_shoot) {
-			if (fff) fprintf(fff, "\377rWearing this armour would encumber you in the following way(s):\n");
-			else msg_print(Ind, "\377s  This piece of armour seems so heavy that it would encumber you!");
+			if (fff) fprintf(fff, "\377r%s\n", item_detail(Ind, "msg.fx.inspect.wearing_armour_would_encumber_following_way_", "Wearing this armour would encumber you in the following way(s):"));
+			else msg_colored(Ind, "msg.fx.inspect.piece_armour_seems_so_heavy_that_would_encum", "\377s  This piece of armour seems so heavy that it would encumber you!");
 		} else {
-			if (fff) fprintf(fff, "\377rWearing this armour would additionally encumber you in the following way(s):\n");
-			else msg_print(Ind, "\377s  This piece of armour seems so heavy that it would additionally encumber you!");
+			if (fff) fprintf(fff, "\377r%s\n", item_detail(Ind, "msg.fx.inspect.wearing_armour_would_additionally_encumber_f", "Wearing this armour would additionally encumber you in the following way(s):"));
+			else msg_colored(Ind, "msg.fx.inspect.piece_armour_seems_so_heavy_that_would_addit", "\377s  This piece of armour seems so heavy that it would additionally encumber you!");
 		}
 
 		if (fff) {
-			if (p_ptr->cumber_armor && !old_cumber_armor) fprintf(fff, "\377r    Your movement.\n");
-			if (p_ptr->awkward_armor && !old_awkward_armor) fprintf(fff, "\377r    Your spellcasting abilities.\n");
-			if (p_ptr->cumber_glove && !old_cumber_glove) fprintf(fff, "\377r    Your spellcasting abilities.\n");
-			if (p_ptr->cumber_helm && !old_cumber_helm) fprintf(fff, "\377r    Your spellcasting abilities.\n");
+			if (p_ptr->cumber_armor && !old_cumber_armor) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.movement", "Your movement."));
+			if (p_ptr->awkward_armor && !old_awkward_armor) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.spellcasting_abilities", "Your spellcasting abilities."));
+			if (p_ptr->cumber_glove && !old_cumber_glove) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.spellcasting_abilities", "Your spellcasting abilities."));
+			if (p_ptr->cumber_helm && !old_cumber_helm) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.spellcasting_abilities", "Your spellcasting abilities."));
 			if (p_ptr->heavy_shield && !old_heavy_shield) {
-				if (o_ptr->tval == TV_SHIELD) fprintf(fff, "\377r    Your strength will be too low for wielding this shield.\n");
-				else fprintf(fff, "\377r    Your strength will be too low for wielding your shield.\n");
+				if (o_ptr->tval == TV_SHIELD) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.strength_will_too_low_for_wielding_shield", "Your strength will be too low for wielding this shield."));
+				else fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.strength_will_too_low_for_wielding_shield_2", "Your strength will be too low for wielding your shield."));
 			}
-			if (p_ptr->monk_heavyarmor && !old_monk_heavyarmor) fprintf(fff, "\377r    Your martial arts performance.\n");
-			if (p_ptr->rogue_heavyarmor && !old_rogue_heavyarmor) fprintf(fff, "\377r    Your flexibility and awareness.\n");
-			if (p_ptr->awkward_shoot && !old_awkward_shoot) fprintf(fff, "\377r    Your shooting ability (all shields do that).\n");
+			if (p_ptr->monk_heavyarmor && !old_monk_heavyarmor) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.martial_arts_performance", "Your martial arts performance."));
+			if (p_ptr->rogue_heavyarmor && !old_rogue_heavyarmor) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.flexibility_and_awareness", "Your flexibility and awareness."));
+			if (p_ptr->awkward_shoot && !old_awkward_shoot) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.shooting_ability_all_shields_do_that", "Your shooting ability (all shields do that)."));
 			//fprintf(fff, "\n");
 		}
 	}
@@ -5025,24 +5034,24 @@ static void display_armour_handling(int Ind, object_type *o_ptr, FILE *fff, int 
 		if (!p_ptr->cumber_armor && !p_ptr->awkward_armor && !p_ptr->cumber_glove &&
 		    !p_ptr->cumber_helm && !p_ptr->monk_heavyarmor && !p_ptr->rogue_heavyarmor &&
 		    !p_ptr->heavy_shield && !p_ptr->awkward_shoot) {
-			if (fff) fprintf(fff, "\377gWearing this armour would remove your encumberment.\n");
-			else msg_print(Ind, "\377s  This piece of armour seems light enough to not encumber you.");
+			if (fff) fprintf(fff, "\377g%s\n", item_detail(Ind, "msg.fx.inspect.wearing_armour_would_remove_encumberment", "Wearing this armour would remove your encumberment."));
+			else msg_colored(Ind, "msg.fx.inspect.piece_armour_seems_light_enough_not_encumber", "\377s  This piece of armour seems light enough to not encumber you.");
 		} else {
-			if (fff) fprintf(fff, "\377gWearing this armour would remove encumberment of the following:\n");
-			else msg_print(Ind, "\377s  This piece of armour seems light enough to reduce some encumberment.");
+			if (fff) fprintf(fff, "\377g%s\n", item_detail(Ind, "msg.fx.inspect.wearing_armour_would_remove_encumberment_fol", "Wearing this armour would remove encumberment of the following:"));
+			else msg_colored(Ind, "msg.fx.inspect.piece_armour_seems_light_enough_reduce_some_", "\377s  This piece of armour seems light enough to reduce some encumberment.");
 
 			if (fff) {
-				if (!p_ptr->cumber_armor && old_cumber_armor) fprintf(fff, "\377g    Your movement.\n");
-				if (!p_ptr->awkward_armor && old_awkward_armor) fprintf(fff, "\377g    Your spellcasting abilities.\n");
-				if (!p_ptr->cumber_glove && old_cumber_glove) fprintf(fff, "\377g    Your spellcasting abilities.\n");
-				if (!p_ptr->cumber_helm && old_cumber_helm) fprintf(fff, "\377g    Your spellcasting abilities.\n");
+				if (!p_ptr->cumber_armor && old_cumber_armor) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.movement", "Your movement."));
+				if (!p_ptr->awkward_armor && old_awkward_armor) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.spellcasting_abilities", "Your spellcasting abilities."));
+				if (!p_ptr->cumber_glove && old_cumber_glove) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.spellcasting_abilities", "Your spellcasting abilities."));
+				if (!p_ptr->cumber_helm && old_cumber_helm) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.spellcasting_abilities", "Your spellcasting abilities."));
 				if (!p_ptr->heavy_shield && old_heavy_shield) {
-					if (o_ptr->tval == TV_SHIELD) fprintf(fff, "\377r    Your strength will be sufficient for wielding this shield.\n");
-					else fprintf(fff, "\377r    Your strength will be sufficient for wielding your shield.\n");
+					if (o_ptr->tval == TV_SHIELD) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.strength_will_sufficient_for_wielding_shield", "Your strength will be sufficient for wielding this shield."));
+					else fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.strength_will_sufficient_for_wielding_shield_2", "Your strength will be sufficient for wielding your shield."));
 				}
-				if (!p_ptr->monk_heavyarmor && old_monk_heavyarmor) fprintf(fff, "\377g    Your martial arts performance.\n");
-				if (!p_ptr->rogue_heavyarmor && old_rogue_heavyarmor) fprintf(fff, "\377g    Your flexibility and awareness.\n");
-				if (!p_ptr->awkward_shoot && old_awkward_shoot) fprintf(fff, "\377g    Your shooting ability (all shields encumber this).\n");
+				if (!p_ptr->monk_heavyarmor && old_monk_heavyarmor) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.martial_arts_performance", "Your martial arts performance."));
+				if (!p_ptr->rogue_heavyarmor && old_rogue_heavyarmor) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.flexibility_and_awareness", "Your flexibility and awareness."));
+				if (!p_ptr->awkward_shoot && old_awkward_shoot) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.shooting_ability_all_shields_encumber", "Your shooting ability (all shields encumber this)."));
 			}
 		}
 		//if (fff) fprintf(fff, "\n");
@@ -5118,19 +5127,19 @@ static void display_weapon_handling(int Ind, object_type *o_ptr, FILE *fff, int 
 	    (p_ptr->icky_wield && !old_icky_wield)) {
 
 		if (!old_awkward_wield && !old_heavy_wield && !old_icky_wield) {
-			if (fff) fprintf(fff, "\377rWielding this weapon would give you one or more mali:\n");
+			if (fff) fprintf(fff, "\377r%s\n", item_detail(Ind, "msg.fx.inspect.wielding_weapon_would_give_one_or_more_mali", "Wielding this weapon would give you one or more mali:"));
 			//else msg_print(Ind, "\377s  This weapon seems too heavy or in another way unfit for you!");
 			//see below instead
 		} else {
-			if (fff) fprintf(fff, "\377rWielding this weapon would give you one or more additional mali:\n");
+			if (fff) fprintf(fff, "\377r%s\n", item_detail(Ind, "msg.fx.inspect.wielding_weapon_would_give_one_or_more_addit", "Wielding this weapon would give you one or more additional mali:"));
 			//else msg_print(Ind, "\377s  This weapon would seem to give you additional trouble!");
 			//see below instead
 		}
 
 		if (fff) {
-			if (p_ptr->awkward_wield && !old_awkward_wield) fprintf(fff, "\377r    One-handed use reduces its efficiency.\n");
-			if (k_info[o_ptr->k_idx].flags4 & TR4_COULD2H) fprintf(fff, "\377r    Wielding it two-handedly might make it even more effective.\n");
-			if (p_ptr->heavy_wield && !old_heavy_wield) fprintf(fff, "\377r    Your strength is insufficient to hold it properly.\n");
+			if (p_ptr->awkward_wield && !old_awkward_wield) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.one_handed_use_reduces_efficiency", "One-handed use reduces its efficiency."));
+			if (k_info[o_ptr->k_idx].flags4 & TR4_COULD2H) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.wielding_two_handedly_might_make_even_more_e", "Wielding it two-handedly might make it even more effective."));
+			if (p_ptr->heavy_wield && !old_heavy_wield) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.strength_insufficient_hold_properly", "Your strength is insufficient to hold it properly."));
 			if (p_ptr->icky_wield && !old_icky_wield) {
 				if (p_ptr->blessed_weapon && (
 				    p_ptr->prace == RACE_VAMPIRE
@@ -5142,18 +5151,18 @@ static void display_weapon_handling(int Ind, object_type *o_ptr, FILE *fff, int 
 				    || p_ptr->pclass == CLASS_HELLKNIGHT
 #endif
 				    ))
-					fprintf(fff, "\377r    It is blessed.\n");
+					fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.blessed", "It is blessed."));
 				else
-					fprintf(fff, "\377r    It is edged and not blessed.\n");
+					fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.edged_and_not_blessed", "It is edged and not blessed."));
 			}
 			//fprintf(fff, "\n");
 		}
 		//we get this info although we didn't *id*!
 		else {
-			if (p_ptr->awkward_wield && !old_awkward_wield) msg_print(Ind, "\377s  One-handed use reduces its efficiency.");
-			if (k_info[o_ptr->k_idx].flags4 & TR4_COULD2H) msg_print(Ind, "\377s  Wielding it two-handedly might make it even more effective.");
-			if (p_ptr->heavy_wield && !old_heavy_wield) msg_print(Ind, "\377s  It seems to be too heavy for you to hold it properly.");
-			if (p_ptr->pclass == CLASS_PRIEST && o_ptr->tval != TV_BLUNT && o_ptr->tval != TV_MSTAFF) msg_print(Ind, "\377s  It is an edged weapon and might not be blessed.");
+			if (p_ptr->awkward_wield && !old_awkward_wield) msg_colored(Ind, "msg.fx.inspect.one_handed_use_reduces_efficiency", "\377s  One-handed use reduces its efficiency.");
+			if (k_info[o_ptr->k_idx].flags4 & TR4_COULD2H) msg_colored(Ind, "msg.fx.inspect.wielding_two_handedly_might_make_even_more_e", "\377s  Wielding it two-handedly might make it even more effective.");
+			if (p_ptr->heavy_wield && !old_heavy_wield) msg_colored(Ind, "msg.fx.inspect.seems_too_heavy_for_hold_properly", "\377s  It seems to be too heavy for you to hold it properly.");
+			if (p_ptr->pclass == CLASS_PRIEST && o_ptr->tval != TV_BLUNT && o_ptr->tval != TV_MSTAFF) msg_colored(Ind, "msg.fx.inspect.edged_weapon_and_might_not_blessed", "\377s  It is an edged weapon and might not be blessed.");
 		}
 	}
 
@@ -5163,15 +5172,15 @@ static void display_weapon_handling(int Ind, object_type *o_ptr, FILE *fff, int 
 	    (!p_ptr->icky_wield && old_icky_wield)) {
 
 		if (!p_ptr->awkward_wield && !p_ptr->heavy_wield && !p_ptr->icky_wield) {
-			if (fff) fprintf(fff, "\377gWielding this weapon would remove all mali.\n");
-			else msg_print(Ind, "\377s  It looks like you could use it just fine.");
+			if (fff) fprintf(fff, "\377g%s\n", item_detail(Ind, "msg.fx.inspect.wielding_weapon_would_remove_all_mali", "Wielding this weapon would remove all mali."));
+			else msg_colored(Ind, "msg.fx.inspect.looks_like_could_use_just_fine", "\377s  It looks like you could use it just fine.");
 		} else {
-			if (fff) fprintf(fff, "\377gWielding this weapon would remove one or more mali:\n");
-			else msg_print(Ind, "\377s  This weapon seems to fit better in some ways that your current one.");
+			if (fff) fprintf(fff, "\377g%s\n", item_detail(Ind, "msg.fx.inspect.wielding_weapon_would_remove_one_or_more_mal", "Wielding this weapon would remove one or more mali:"));
+			else msg_colored(Ind, "msg.fx.inspect.weapon_seems_fit_better_some_ways_that_curre", "\377s  This weapon seems to fit better in some ways that your current one.");
 
 			if (fff) {
-				if (!p_ptr->awkward_wield && old_awkward_wield) fprintf(fff, "\377g    One-handed use will not reduce its efficiency.\n");
-				if (!p_ptr->heavy_wield && old_heavy_wield) fprintf(fff, "\377g    Your strength is sufficient to hold it properly.\n");
+				if (!p_ptr->awkward_wield && old_awkward_wield) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.one_handed_use_will_not_reduce_efficiency", "One-handed use will not reduce its efficiency."));
+				if (!p_ptr->heavy_wield && old_heavy_wield) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.strength_sufficient_hold_properly", "Your strength is sufficient to hold it properly."));
 				if (!p_ptr->icky_wield && old_icky_wield) {
 					if (p_ptr->prace == RACE_VAMPIRE
 					|| p_ptr->ptrait == TRAIT_CORRUPTED
@@ -5182,10 +5191,10 @@ static void display_weapon_handling(int Ind, object_type *o_ptr, FILE *fff, int 
 					    || p_ptr->pclass == CLASS_HELLKNIGHT
 #endif
 					    )
-						fprintf(fff, "\377g    It is not blessed.\n");
+						fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.not_blessed", "It is not blessed."));
 					else {
-						if (o_ptr->tval == TV_BLUNT || o_ptr->tval == TV_MSTAFF) fprintf(fff, "\377g    It is not an edged weapon.\n");
-						else fprintf(fff, "\377g    It is an edged weapon, but it is blessed.\n");
+						if (o_ptr->tval == TV_BLUNT || o_ptr->tval == TV_MSTAFF) fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.not_edged_weapon", "It is not an edged weapon."));
+						else fprintf(fff, "\377g    %s\n", item_detail(Ind, "msg.fx.inspect.edged_weapon_but_blessed", "It is an edged weapon, but it is blessed."));
 					}
 				}
 			}
@@ -5249,8 +5258,8 @@ static void display_shooter_handling(int Ind, object_type *o_ptr, FILE *fff, int
 	if (p_ptr->heavy_shoot && !old_heavy_shoot) {
 
 		if (!old_heavy_shoot) {
-			if (fff) fprintf(fff, "\377rThis weapon currently seems too heavy for you to use!\n");
-			else msg_print(Ind, "\377s  This weapon currently seems too heavy for you!");
+			if (fff) fprintf(fff, "\377r%s\n", item_detail(Ind, "msg.fx.inspect.weapon_currently_seems_too_heavy_for_use", "This weapon currently seems too heavy for you to use!"));
+			else msg_colored(Ind, "msg.fx.inspect.weapon_currently_seems_too_heavy_for", "\377s  This weapon currently seems too heavy for you!");
 		}
 		//fprintf(fff, "\n");
 	}
@@ -5259,8 +5268,8 @@ static void display_shooter_handling(int Ind, object_type *o_ptr, FILE *fff, int
 	if (!p_ptr->heavy_shoot && old_heavy_shoot) {
 
 		if (!p_ptr->heavy_shoot) {
-			if (fff) fprintf(fff, "\377gThis weapon seems light enough for you to use properly.\n");
-			else msg_print(Ind, "\377s  This weapon seems light enough for you to use properly.");
+			if (fff) fprintf(fff, "\377g%s\n", item_detail(Ind, "msg.fx.inspect.weapon_seems_light_enough_for_use_properly", "This weapon seems light enough for you to use properly."));
+			else msg_colored(Ind, "msg.fx.inspect.weapon_seems_light_enough_for_use_properly", "\377s  This weapon seems light enough for you to use properly.");
 		}
 		//if (fff) fprintf(fff, "\n");
 	}
@@ -5317,14 +5326,14 @@ static void display_tool_handling(int Ind, object_type *o_ptr, FILE *fff, int In
 
 	/* Gained encumberment? */
 	if (p_ptr->heavy_tool && !old_heavy_tool) {
-		if (fff) fprintf(fff, "\377r    Your strength is insufficient to hold it properly.\n");
-		else msg_print(Ind, "\377s  It seems to be too heavy for you to hold it properly.");
+		if (fff) fprintf(fff, "\377r    %s\n", item_detail(Ind, "msg.fx.inspect.strength_insufficient_hold_properly", "Your strength is insufficient to hold it properly."));
+		else msg_colored(Ind, "msg.fx.inspect.seems_too_heavy_for_hold_properly", "\377s  It seems to be too heavy for you to hold it properly.");
 	}
 
 	/* Lost encumberment? */
 	if (!p_ptr->heavy_tool && old_heavy_tool) {
-		if (fff) fprintf(fff, "\377gThis tool seems light enough for you to use properly.\n");
-		else msg_print(Ind, "\377s  It looks like you could use it just fine.");
+		if (fff) fprintf(fff, "\377g%s\n", item_detail(Ind, "msg.fx.inspect.tool_seems_light_enough_for_use_properly", "This tool seems light enough for you to use properly."));
+		else msg_colored(Ind, "msg.fx.inspect.looks_like_could_use_just_fine", "\377s  It looks like you could use it just fine.");
 	}
 
 	/* get our weapon back */
@@ -5490,7 +5499,7 @@ void observe_aux(int Ind, object_type *o_ptr) {
 	// ?	if (strlen(o_name) > 77) msg_format(Ind, "\377s%s:", o_name + 77);
 
 	if (o_ptr->tval == TV_SPECIAL && (o_ptr->sval == SV_SEAL || o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END)) {
-		msg_print(Ind, "\377s  You have no special knowledge about that item.");
+		msg_colored(Ind, "msg.fx.inspect.have_no_special_knowledge_about_that_item", "\377s  You have no special knowledge about that item.");
 		return;
 	}
 
@@ -5501,31 +5510,31 @@ void observe_aux(int Ind, object_type *o_ptr) {
 	if (o_ptr->tval == TV_CHARGE) msg_format(Ind, "\377s  Its default fuse length will burn down in %d seconds.", o_ptr->pval);
  #endif
  #ifdef SUBINVEN_LIMIT_GROUP
-	if (o_ptr->tval == TV_SUBINVEN) msg_format(Ind, "\377s  You cannot use more than one of this type of container.");
+	if (o_ptr->tval == TV_SUBINVEN) msg_colored(Ind, "msg.fx.inspect.cannot_use_more_than_one_type_container", "\377s  You cannot use more than one of this type of container.");
  #endif
 	switch (o_ptr->tval) {
 	case TV_BLUNT:
-		msg_print(Ind, "\377s  It's a blunt weapon."); break;
+		msg_colored(Ind, "msg.fx.inspect.s_blunt_weapon", "\377s  It's a blunt weapon."); break;
 	case TV_POLEARM:
-		msg_print(Ind, "\377s  It's a polearm."); break;
+		msg_colored(Ind, "msg.fx.inspect.s_polearm", "\377s  It's a polearm."); break;
 	case TV_SWORD:
-		msg_print(Ind, "\377s  It's a sword-type weapon."); break;
+		msg_colored(Ind, "msg.fx.inspect.s_sword_type_weapon", "\377s  It's a sword-type weapon."); break;
 	case TV_AXE:
-		msg_print(Ind, "\377s  It's an axe-type weapon."); break;
+		msg_colored(Ind, "msg.fx.inspect.s_axe_type_weapon", "\377s  It's an axe-type weapon."); break;
 	}
 
-	if (f4 & TR4_SHOULD2H) msg_print(Ind, "\377s  It can be wielded one-handed, but should be wielded two-handed.");
-	else if (f4 & TR4_MUST2H) msg_print(Ind, "\377s  It must be wielded two-handed.");
+	if (f4 & TR4_SHOULD2H) msg_colored(Ind, "msg.fx.inspect.can_wielded_one_handed_but_should_wielded_tw", "\377s  It can be wielded one-handed, but should be wielded two-handed.");
+	else if (f4 & TR4_MUST2H) msg_colored(Ind, "msg.fx.inspect.must_wielded_two_handed", "\377s  It must be wielded two-handed.");
 	else if (f4 & TR4_COULD2H) {
 		if (o_ptr->weight <= DUAL_MAX_WEIGHT)
-			msg_print(Ind, "\377s  It can be wielded one-handed, two-handed or dual.");
+			msg_colored(Ind, "msg.fx.inspect.can_wielded_one_handed_two_handed_or_dual", "\377s  It can be wielded one-handed, two-handed or dual.");
 		else
-			msg_print(Ind, "\377s  It can be wielded one-handed or two-handed.");
+			msg_colored(Ind, "msg.fx.inspect.can_wielded_one_handed_or_two_handed", "\377s  It can be wielded one-handed or two-handed.");
 	}
-	else if (is_melee_weapon(o_ptr->tval) && o_ptr->weight <= DUAL_MAX_WEIGHT) msg_print(Ind, "\377s  It can be wielded one-handed or dual.");
-	else if (is_melee_weapon(o_ptr->tval)) msg_print(Ind, "\377s  It is wielded one-handed.");
+	else if (is_melee_weapon(o_ptr->tval) && o_ptr->weight <= DUAL_MAX_WEIGHT) msg_colored(Ind, "msg.fx.inspect.can_wielded_one_handed_or_dual", "\377s  It can be wielded one-handed or dual.");
+	else if (is_melee_weapon(o_ptr->tval)) msg_colored(Ind, "msg.fx.inspect.wielded_one_handed", "\377s  It is wielded one-handed.");
 
-	if (is_throwing_weapon(o_ptr)) msg_print(Ind, "\377s  It can be used as an effective throwing weapon.");
+	if (is_throwing_weapon(o_ptr)) msg_colored(Ind, "msg.fx.inspect.can_used_as_effective_throwing_weapon", "\377s  It can be used as an effective throwing weapon.");
 
 	if (o_ptr->tval == TV_BOW) display_shooter_handling(Ind, &forge, NULL, Ind);
 	else if (is_melee_weapon(o_ptr->tval)) display_weapon_handling(Ind, &forge, NULL, Ind);
@@ -5565,7 +5574,7 @@ void observe_aux(int Ind, object_type *o_ptr) {
 		p_ptr->tim_wraith = tim_wraith;
 		/* Get rid of potential black breath from inspecting a Morgul weapon as reported by Lavas - also restore cur mana/hp to original value maybe */
 		*p_ptr = p_bak;
-	} else msg_print(Ind, "\377s  You have no special knowledge about that item.");
+	} else msg_colored(Ind, "msg.fx.inspect.have_no_special_knowledge_about_that_item", "\377s  You have no special knowledge about that item.");
 }
 #else /* new way: display an info screen as for identify_fully_aux(), for additional k_info information - C. Blue */
 /* If inventory 'slot' isn't specified it must be -1. */
@@ -5631,6 +5640,8 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 
 	/* Current file viewing */
 	strcpy(p_ptr->cur_file, p_ptr->infofile);
+	/* Gifts and seals may finish before the regular inspection path. */
+	strcpy(p_ptr->cur_file_title, "Item Details");
 
 	/* Let the player scroll through this info */
 	p_ptr->special_file_type = TRUE;
@@ -5655,7 +5666,7 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 			/* TODO maybe: Some of the strings in item_activation() are rendered via format() and hence not constant! Might need free'ing! */
 			cptr activation = item_activation(o_ptr);
 
-			if (!activation) fprintf(fff, "It can be activated.\n");
+			if (!activation) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_activated", "It can be activated."));
 			else fprintf(fff, "It can be activated for...\n %s.\n", activation);
 		}
 		f1 = f2 = f3 = f4 = f5 = f6 = esp = 0x0;
@@ -5678,7 +5689,7 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 		}
 		/* Empty gift */
 		if (!o_ptr->number) {
-			fprintf(fff, "Nothing\n");
+			fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.nothing", "Nothing"));
 			my_fclose(fff);
 			Send_special_other(Ind);
 
@@ -5691,9 +5702,9 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 
 	/* Admin info about flipped-state of an item */
 	if (is_admin(p_ptr)) {
-		if (o_ptr->pval2 == -1) fprintf(fff, "<Item failed reversal>\n");
-		else if (o_ptr->pval2) fprintf(fff, "<Item is currently reversed>\n");
-		else if (o_ptr->pval3) fprintf(fff, "<Item was reversed>\n");
+		if (o_ptr->pval2 == -1) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.item_failed_reversal", "<Item failed reversal>"));
+		else if (o_ptr->pval2) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.item_currently_reversed", "<Item is currently reversed>"));
+		else if (o_ptr->pval3) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.item_was_reversed", "<Item was reversed>"));
 	}
 
 #ifdef NEW_ID_SCREEN
@@ -5918,11 +5929,11 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 
 			if (!activation) {
 				/* Mysterious message for items missing description (eg. golem command scrolls) - mikaelh */
-				if (wearable_p(o_ptr)) fprintf(fff, "When equipped, it can be activated.\n");
-				else fprintf(fff, "It can be activated.\n");
+				if (wearable_p(o_ptr)) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.when_equipped_can_activated", "When equipped, it can be activated."));
+				else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_activated", "It can be activated."));
 			} else {
-				if (wearable_p(o_ptr)) fprintf(fff, "When equipped, it can be activated for...\n");
-				else fprintf(fff, "It can be activated for...\n");
+				if (wearable_p(o_ptr)) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.when_equipped_can_activated_for", "When equipped, it can be activated for..."));
+				else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_activated_for", "It can be activated for..."));
 				fprintf(fff, " %s.\n", activation);
 			}
 		}
@@ -5980,16 +5991,16 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 	if (o_ptr->mode & MODE_STARTER_ITEM) {
  #if STARTEQ_TREATMENT == 3
 		/* Cannot sell any starter items, including own ones */
-		fprintf(fff, "\377sThis is a starter item and therefore cannot be sold to shops.\n");
+		fprintf(fff, "\377s%s\n", item_detail(Ind, "msg.fx.inspect.starter_item_and_therefore_cannot_sold_shops", "This is a starter item and therefore cannot be sold to shops."));
  #else
 		/* Prevent suicide-item-accumulation-cheeze, but allow selling own level 0 rewards (that weren't 100% discounted) */
-		if (o_ptr->owner != p_ptr->id) fprintf(fff, "\377sThis is a starter item. It can therefore only be sold by its owner.\n");
+		if (o_ptr->owner != p_ptr->id) fprintf(fff, "\377s%s\n", item_detail(Ind, "msg.fx.inspect.starter_item_can_therefore_only_sold_by_owne", "This is a starter item. It can therefore only be sold by its owner."));
  #endif
 	}
 #endif
 
 #ifdef SUBINVEN_LIMIT_GROUP
-	if (o_ptr->tval == TV_SUBINVEN) fprintf(fff, "\377WYou cannot use more than one of this type of container at a time.\n");
+	if (o_ptr->tval == TV_SUBINVEN) fprintf(fff, "\377W%s\n", item_detail(Ind, "msg.fx.inspect.cannot_use_more_than_one_type_container_at_t", "You cannot use more than one of this type of container at a time."));
 #endif
 
 	/* Questor object! */
@@ -6018,32 +6029,32 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 			else invcopy(&forge, lookup_kind(TV_POTION, t));
 
 			if (!object_aware_p(Ind_target, &forge))
-				fprintf(fff, "\377GVenom of unknown effect has been applied to it temporarily.\n");
+				fprintf(fff, "\377G%s\n", item_detail(Ind, "msg.fx.inspect.venom_unknown_effect_has_been_applied_tempor", "Venom of unknown effect has been applied to it temporarily."));
 			else if (potion_mushroom_branding(Ind_target, 0, 0, t, TRUE))
 				fprintf(fff, "\377GVenom of %c%s has been applied to it temporarily.\n", tolower(*(k_name + k_info[forge.k_idx].name)), k_name + k_info[forge.k_idx].name + 1);
 			else
-				fprintf(fff, "\377GIneffective venom has been applied to it temporarily.\n");
+				fprintf(fff, "\377G%s\n", item_detail(Ind, "msg.fx.inspect.ineffective_venom_has_been_applied_temporari", "Ineffective venom has been applied to it temporarily."));
 		} else switch (t) {
 			case TBRAND_ELEC:
-				fprintf(fff, "\377GLightning charge has been applied to it temporarily.\n");
+				fprintf(fff, "\377G%s\n", item_detail(Ind, "msg.fx.inspect.lightning_charge_has_been_applied_temporaril", "Lightning charge has been applied to it temporarily."));
 				break;
 			case TBRAND_COLD:
-				fprintf(fff, "\377GFrost brand has been applied to it temporarily.\n");
+				fprintf(fff, "\377G%s\n", item_detail(Ind, "msg.fx.inspect.frost_brand_has_been_applied_temporarily", "Frost brand has been applied to it temporarily."));
 				break;
 			case TBRAND_ACID:
-				fprintf(fff, "\377GAcid cover has been applied to it temporarily.\n");
+				fprintf(fff, "\377G%s\n", item_detail(Ind, "msg.fx.inspect.acid_cover_has_been_applied_temporarily", "Acid cover has been applied to it temporarily."));
 				break;
 			case TBRAND_FIRE:
-				fprintf(fff, "\377GFire brand has been applied to it temporarily.\n");
+				fprintf(fff, "\377G%s\n", item_detail(Ind, "msg.fx.inspect.fire_brand_has_been_applied_temporarily", "Fire brand has been applied to it temporarily."));
 				break;
 			case TBRAND_POIS:
-				fprintf(fff, "\377GVenom has been applied to it temporarily.\n");
+				fprintf(fff, "\377G%s\n", item_detail(Ind, "msg.fx.inspect.venom_has_been_applied_temporarily", "Venom has been applied to it temporarily."));
 				break;
 			case TBRAND_HELLFIRE:
-				fprintf(fff, "\377GHellfire brand has been applied to it temporarily.\n");
+				fprintf(fff, "\377G%s\n", item_detail(Ind, "msg.fx.inspect.hellfire_brand_has_been_applied_temporarily", "Hellfire brand has been applied to it temporarily."));
 				break;
 			case TBRAND_VAMPIRIC:
-				fprintf(fff, "\377GVampirism brand has been applied to it temporarily.\n");
+				fprintf(fff, "\377G%s\n", item_detail(Ind, "msg.fx.inspect.vampirism_brand_has_been_applied_temporarily", "Vampirism brand has been applied to it temporarily."));
 				break;
 			//other brands are unused atm (possibly not fully implemented even)
 			//case TBRAND_BALL_ACID: //not used
@@ -6068,7 +6079,7 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 	    && full
 #endif
 	    )
-		fprintf(fff, "\377y(This item has not been *identified* yet.)\n");
+		fprintf(fff, "\377y%s\n", item_detail(Ind, "msg.fx.inspect.item_has_not_been_identified_yet", "(This item has not been *identified* yet.)"));
 
 	if (artifact_p(o_ptr)
 #ifdef NEW_ID_SCREEN
@@ -6127,18 +6138,18 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 		break;
 	}
 
-	if (f4 & TR4_SHOULD2H) fprintf(fff, "It can be wielded one-handed, but should be wielded two-handed.\n");
-	else if (f4 & TR4_MUST2H) fprintf(fff, "It must be wielded two-handed.\n");
+	if (f4 & TR4_SHOULD2H) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_wielded_one_handed_but_should_wielded_tw", "It can be wielded one-handed, but should be wielded two-handed."));
+	else if (f4 & TR4_MUST2H) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.must_wielded_two_handed", "It must be wielded two-handed."));
 	else if (f4 & TR4_COULD2H) {
 		if (o_ptr->weight <= DUAL_MAX_WEIGHT)
-	fprintf(fff, "It can be wielded one-handed, two-handed or dual.\n");
+	fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_wielded_one_handed_two_handed_or_dual", "It can be wielded one-handed, two-handed or dual."));
 		else
-	fprintf(fff, "It can be wielded one-handed or two-handed.\n");
+	fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_wielded_one_handed_or_two_handed", "It can be wielded one-handed or two-handed."));
 	}
-	else if (is_melee_weapon(o_ptr->tval) && o_ptr->weight <= DUAL_MAX_WEIGHT) fprintf(fff, "It can be wielded one-handed or dual.\n");
-	else if (is_melee_weapon(o_ptr->tval)) fprintf(fff, "It is wielded one-handed.\n");
+	else if (is_melee_weapon(o_ptr->tval) && o_ptr->weight <= DUAL_MAX_WEIGHT) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_wielded_one_handed_or_dual", "It can be wielded one-handed or dual."));
+	else if (is_melee_weapon(o_ptr->tval)) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.wielded_one_handed", "It is wielded one-handed."));
 
-	if (is_throwing_weapon(o_ptr)) fprintf(fff, "It can be used as an effective throwing weapon.\n");
+	if (is_throwing_weapon(o_ptr)) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_used_as_effective_throwing_weapon", "It can be used as an effective throwing weapon."));
 
 #ifdef WEAPONS_NO_AC
 	/* Optional. Shields don't say block chance, weapons don't say to-hit/to-dam either. These are assumed to be understood. */
@@ -6158,8 +6169,8 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 	/* specialty: recognize custom spell books and display their contents! - C. Blue */
 	if (o_ptr->tval == TV_BOOK) {
 		if (is_custom_tome(o_ptr->sval)) {
-			if (!o_ptr->xtra1) fprintf(fff, "It contains no spells yet.\n");
-			else fprintf(fff, "It contains spells:\n");
+			if (!o_ptr->xtra1) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.contains_no_spells_yet", "It contains no spells yet."));
+			else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.contains_spells", "It contains spells:"));
 			if (o_ptr->xtra1) fprintf(fff, "- %s\n", string_exec_lua(0, format("return(__tmp_spells[%d].name)", o_ptr->xtra1 - 1)));
 			if (o_ptr->xtra2) fprintf(fff, "- %s\n", string_exec_lua(0, format("return(__tmp_spells[%d].name)", o_ptr->xtra2 - 1)));
 			if (o_ptr->xtra3) fprintf(fff, "- %s\n", string_exec_lua(0, format("return(__tmp_spells[%d].name)", o_ptr->xtra3 - 1)));
@@ -6223,7 +6234,7 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 #ifdef MSTAFF_MDEV_COMBO
 	/* Specialty: For EGO_PLENTY absorbed by a mage staff, actually display a note about it,
 	   as we do not append device-ego names to the already tooooo long mstaff name string */
-	if (o_ptr->tval == TV_MSTAFF && o_ptr->xtra5 == EGO_PLENTY) fprintf(fff, "It gains especially many charges.\n");
+	if (o_ptr->tval == TV_MSTAFF && o_ptr->xtra5 == EGO_PLENTY) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.gains_especially_many_charges", "It gains especially many charges."));
 #endif
 
 	/* Hack: Stop here if the item wasn't *ID*ed and we still were allowed to read so far (player stores maybe?) */
@@ -6257,7 +6268,7 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 						fprintf(fff, "\377WIt recovers its mana fully in %d turns.\n", j);
 					}
 				} else
-					fprintf(fff, "\377DAs an unbeliever you cannot activate this magic device.\n");
+					fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.as_unbeliever_cannot_activate_magic_device", "As an unbeliever you cannot activate this magic device."));
 			}
  #endif
 		}
@@ -6301,7 +6312,7 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 
 	/* Mega Hack^3 -- describe the amulet of life saving */
 	if (o_ptr->tval == TV_AMULET && o_ptr->sval == SV_AMULET_LIFE_SAVING)
-		fprintf(fff, "It will save your life from perilous scene once.\n");
+		fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.will_save_life_perilous_scene_once", "It will save your life from perilous scene once."));
 
 #if 0 /* instead using the 'D:' diz lines in k_info */
 	/* Magic device information */
@@ -6322,11 +6333,11 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 
 		if (!activation) {
 			/* Mysterious message for items missing description (eg. golem command scrolls) - mikaelh */
-			if (wearable_p(o_ptr)) fprintf(fff, "When equipped, it can be activated.\n");
-			else fprintf(fff, "It can be activated.\n");
+			if (wearable_p(o_ptr)) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.when_equipped_can_activated", "When equipped, it can be activated."));
+			else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_activated", "It can be activated."));
 		} else {
-			if (wearable_p(o_ptr)) fprintf(fff, "When equipped, it can be activated for...\n");
-			else fprintf(fff, "It can be activated for...\n");
+			if (wearable_p(o_ptr)) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.when_equipped_can_activated_for", "When equipped, it can be activated for..."));
+			else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_activated_for", "It can be activated for..."));
 			fprintf(fff, " %s.\n", activation);
 			//fprintf(fff, "...if it is being worn.\n");
 		}
@@ -6347,11 +6358,11 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 		//maybe todo: distinguish TR5_WHITE_LIGHT?
 		if (f4 & TR4_FUEL_LITE) ff_print(format("It provides %slight (radius %d) when fueled.", (f5 & TR5_WHITE_LIGHT) ? "white " : "", radius), 4, TR4_FUEL_LITE);
 		else if (radius) fprintf(fff, "It provides %slight (radius %d) forever.\n", (f5 & TR5_WHITE_LIGHT) ? "white " : "", radius);
-		else fprintf(fff, "It never provides light.\n");
+		else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.never_provides_light", "It never provides light."));
 	}
 
 	/* Mega Hack^3 -- describe the Anchor of Space-time */
-	if (o_ptr->name1 == ART_ANCHOR && full) fprintf(fff, "When activated prevents the space-time continuum from being disrupted.\n");
+	if (o_ptr->name1 == ART_ANCHOR && full) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.when_activated_prevents_space_time_continuum", "When activated prevents the space-time continuum from being disrupted."));
 
 	am = ((f4 & (TR4_ANTIMAGIC_50)) ? 50 : 0)
 	    + ((f4 & (TR4_ANTIMAGIC_30)) ? 30 : 0)
@@ -6368,199 +6379,199 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 
 #ifndef NEW_ID_SCREEN
 	if (am > 0) fprintf(fff, "It generates an anti-magic field that has %d%% chance of supressing magic.\n", am);
-	else if (am < 0) fprintf(fff, "It generates a suppressed anti-magic field.\n");
+	else if (am < 0) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.generates_suppressed_anti_magic_field", "It generates a suppressed anti-magic field."));
 #else
 	if (full || (!o_ptr->name1 && id_ok)) {
 		if (am > 0) fprintf(fff, "It generates an anti-magic field that has %d%% chance of supressing magic.\n", am);
-		else if (am < 0) fprintf(fff, "It generates a suppressed anti-magic field.\n");
+		else if (am < 0) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.generates_suppressed_anti_magic_field", "It generates a suppressed anti-magic field."));
 	}
-	else if (am_unknown) fprintf(fff, "It generates an unknown anti-magic field.\n");
+	else if (am_unknown) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.generates_unknown_anti_magic_field", "It generates an unknown anti-magic field."));
 #endif
 
 	/* And then describe it fully */
 
 	if (f1 & TR1_LIFE) ff_print(format("It affects your hit points%s.", o_ptr->name1 == ART_RANDART ? " \377v(royalties only)\377w" : ""), 1, TR1_LIFE);
-	if (f1 & TR1_STR) ff_print("It affects your strength.", 1, TR1_STR);
-	if (f1 & TR1_INT) ff_print("It affects your intelligence.", 1, TR1_INT);
-	if (f1 & TR1_WIS) ff_print("It affects your wisdom.", 1, TR1_WIS);
-	if (f1 & TR1_DEX) ff_print("It affects your dexterity.", 1, TR1_DEX);
-	if (f1 & TR1_CON) ff_print("It affects your constitution.", 1, TR1_CON);
-	if (f1 & TR1_CHR) ff_print("It affects your charisma.", 1, TR1_CHR);
+	if (f1 & TR1_STR) ff_print(item_detail(Ind, "msg.fx.inspect.affects_strength", "It affects your strength."), 1, TR1_STR);
+	if (f1 & TR1_INT) ff_print(item_detail(Ind, "msg.fx.inspect.affects_intelligence", "It affects your intelligence."), 1, TR1_INT);
+	if (f1 & TR1_WIS) ff_print(item_detail(Ind, "msg.fx.inspect.affects_wisdom", "It affects your wisdom."), 1, TR1_WIS);
+	if (f1 & TR1_DEX) ff_print(item_detail(Ind, "msg.fx.inspect.affects_dexterity", "It affects your dexterity."), 1, TR1_DEX);
+	if (f1 & TR1_CON) ff_print(item_detail(Ind, "msg.fx.inspect.affects_constitution", "It affects your constitution."), 1, TR1_CON);
+	if (f1 & TR1_CHR) ff_print(item_detail(Ind, "msg.fx.inspect.affects_charisma", "It affects your charisma."), 1, TR1_CHR);
 
 	if (f1 & TR1_STEALTH) {
-		if (o_ptr->tval != TV_TRAPKIT) ff_print("It affects your stealth.", 1, TR1_STEALTH);
-		else if (o_ptr->pval > 0) fprintf(fff, "It is well-hidden.\n");
-		else if (o_ptr->pval < 0) fprintf(fff, "It is obvious.\n");
+		if (o_ptr->tval != TV_TRAPKIT) ff_print(item_detail(Ind, "msg.fx.inspect.affects_stealth", "It affects your stealth."), 1, TR1_STEALTH);
+		else if (o_ptr->pval > 0) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.well_hidden", "It is well-hidden."));
+		else if (o_ptr->pval < 0) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.obvious", "It is obvious."));
 	}
 #ifdef ART_WITAN_STEALTH
-	else if (o_ptr->name1 && o_ptr->tval == TV_BOOTS && o_ptr->sval == SV_PAIR_OF_WITAN_BOOTS) fprintf(fff, "It affects your stealth.\n");
+	else if (o_ptr->name1 && o_ptr->tval == TV_BOOTS && o_ptr->sval == SV_PAIR_OF_WITAN_BOOTS) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.affects_stealth", "It affects your stealth."));
 #endif
-	if (f1 & TR1_SEARCH) ff_print("It affects your searching.", 1, TR1_SEARCH);
-	if (f5 & TR5_DISARM) ff_print("It affects your disarming.", 5, TR5_DISARM);
-	if (f1 & TR1_INFRA) ff_print("It affects your infra-vision.", 1, TR1_INFRA);
-	if (f1 & TR1_TUNNEL) ff_print("It affects your ability to tunnel.", 1, TR1_TUNNEL);
-	if (f1 & TR1_SPEED) ff_print("It affects your speed.", 1, TR1_SPEED);
-	if (f1 & TR1_BLOWS) ff_print("It affects your melee attack speed.", 1, TR1_BLOWS);
-	if (f5 & TR5_CRIT) ff_print("It affects your ability to score critical hits.", 5, TR5_CRIT);//blue text to indicate 'upgrade'
-	if (f5 & TR5_LUCK) ff_print("It affects your luck.", 5, TR5_LUCK);
+	if (f1 & TR1_SEARCH) ff_print(item_detail(Ind, "msg.fx.inspect.affects_searching", "It affects your searching."), 1, TR1_SEARCH);
+	if (f5 & TR5_DISARM) ff_print(item_detail(Ind, "msg.fx.inspect.affects_disarming", "It affects your disarming."), 5, TR5_DISARM);
+	if (f1 & TR1_INFRA) ff_print(item_detail(Ind, "msg.fx.inspect.affects_infra_vision", "It affects your infra-vision."), 1, TR1_INFRA);
+	if (f1 & TR1_TUNNEL) ff_print(item_detail(Ind, "msg.fx.inspect.affects_ability_tunnel", "It affects your ability to tunnel."), 1, TR1_TUNNEL);
+	if (f1 & TR1_SPEED) ff_print(item_detail(Ind, "msg.fx.inspect.affects_speed", "It affects your speed."), 1, TR1_SPEED);
+	if (f1 & TR1_BLOWS) ff_print(item_detail(Ind, "msg.fx.inspect.affects_melee_attack_speed", "It affects your melee attack speed."), 1, TR1_BLOWS);
+	if (f5 & TR5_CRIT) ff_print(item_detail(Ind, "msg.fx.inspect.affects_ability_score_critical_hits", "It affects your ability to score critical hits."), 5, TR5_CRIT);//blue text to indicate 'upgrade'
+	if (f5 & TR5_LUCK) ff_print(item_detail(Ind, "msg.fx.inspect.affects_luck", "It affects your luck."), 5, TR5_LUCK);
 
-	if (f1 & TR1_BRAND_ACID) ff_print("It does extra damage from acid.", 1, TR1_BRAND_ACID);
-	if (f1 & TR1_BRAND_ELEC) ff_print("It does extra damage from electricity.", 1, TR1_BRAND_ELEC);
-	if (f1 & TR1_BRAND_FIRE) ff_print("It does extra damage from fire.", 1, TR1_BRAND_FIRE);
-	if (f1 & TR1_BRAND_COLD) ff_print("It does extra damage from frost.", 1, TR1_BRAND_COLD);
-	if (f1 & TR1_BRAND_POIS) ff_print("It poisons your foes.", 1, TR1_BRAND_POIS);
-	if (f5 & TR5_CHAOTIC) ff_print("It produces chaotic effects.", 5, TR5_CHAOTIC);
-	if (f1 & TR1_VAMPIRIC) ff_print("It drains life from your foes.", 1, TR1_VAMPIRIC);
-	if (f5 & TR5_IMPACT) ff_print("It can cause earthquakes.", 5, TR5_IMPACT);
-	if (f5 & TR5_VORPAL) ff_print("It is very sharp and can cut your foes.", 5, TR5_VORPAL);
-	/*if (f5 & (TR5_WOUNDING)) ff_print("It is very sharp and makes your foes bleed.", 5, TR5_WOUNDING);*/
-	if (f1 & TR1_SLAY_ORC) ff_print("It is especially deadly against orcs.", 1, TR1_SLAY_ORC);
-	if (f1 & TR1_SLAY_TROLL) ff_print("It is especially deadly against trolls.", 1, TR1_SLAY_TROLL);
-	if (f1 & TR1_SLAY_GIANT) ff_print("It is especially deadly against giants.", 1, TR1_SLAY_GIANT);
-	if (f1 & TR1_SLAY_ANIMAL) ff_print("It is especially deadly against natural creatures.", 1, TR1_SLAY_ANIMAL);
-	if (f1 & TR1_KILL_UNDEAD) ff_print("It is a great bane of undead.", 1, TR1_KILL_UNDEAD);
-	else if (f1 & TR1_SLAY_UNDEAD) ff_print("It strikes at undead with holy wrath.", 1, TR1_SLAY_UNDEAD);
-	if (f1 & TR1_KILL_DEMON) ff_print("It is a great bane of demons.", 1, TR1_KILL_DEMON);
-	else if (f1 & TR1_SLAY_DEMON) ff_print("It strikes at demons with holy wrath.", 1, TR1_SLAY_DEMON);
-	if (f1 & TR1_KILL_DRAGON) ff_print("It is a great bane of dragons.", 1, TR1_KILL_DRAGON);
-	else if (f1 & TR1_SLAY_DRAGON) ff_print("It is especially deadly against dragons.", 1, TR1_SLAY_DRAGON);
-	if (f1 & TR1_SLAY_EVIL) ff_print("It fights against evil with holy fury.", 1, TR1_SLAY_EVIL);
-	if (f1 & TR1_MANA) ff_print("It affects your mana capacity.", 1, TR1_MANA);
-	if (f5 & TR5_INVIS) ff_print("It makes you invisible.", 5, TR5_INVIS);
+	if (f1 & TR1_BRAND_ACID) ff_print(item_detail(Ind, "msg.fx.inspect.does_extra_damage_acid", "It does extra damage from acid."), 1, TR1_BRAND_ACID);
+	if (f1 & TR1_BRAND_ELEC) ff_print(item_detail(Ind, "msg.fx.inspect.does_extra_damage_electricity", "It does extra damage from electricity."), 1, TR1_BRAND_ELEC);
+	if (f1 & TR1_BRAND_FIRE) ff_print(item_detail(Ind, "msg.fx.inspect.does_extra_damage_fire", "It does extra damage from fire."), 1, TR1_BRAND_FIRE);
+	if (f1 & TR1_BRAND_COLD) ff_print(item_detail(Ind, "msg.fx.inspect.does_extra_damage_frost", "It does extra damage from frost."), 1, TR1_BRAND_COLD);
+	if (f1 & TR1_BRAND_POIS) ff_print(item_detail(Ind, "msg.fx.inspect.poisons_foes", "It poisons your foes."), 1, TR1_BRAND_POIS);
+	if (f5 & TR5_CHAOTIC) ff_print(item_detail(Ind, "msg.fx.inspect.produces_chaotic_effects", "It produces chaotic effects."), 5, TR5_CHAOTIC);
+	if (f1 & TR1_VAMPIRIC) ff_print(item_detail(Ind, "msg.fx.inspect.drains_life_foes", "It drains life from your foes."), 1, TR1_VAMPIRIC);
+	if (f5 & TR5_IMPACT) ff_print(item_detail(Ind, "msg.fx.inspect.can_cause_earthquakes", "It can cause earthquakes."), 5, TR5_IMPACT);
+	if (f5 & TR5_VORPAL) ff_print(item_detail(Ind, "msg.fx.inspect.very_sharp_and_can_cut_foes", "It is very sharp and can cut your foes."), 5, TR5_VORPAL);
+	/*if (f5 & (TR5_WOUNDING)) ff_print(item_detail(Ind, "msg.fx.inspect.very_sharp_and_makes_foes_bleed", "It is very sharp and makes your foes bleed."), 5, TR5_WOUNDING);*/
+	if (f1 & TR1_SLAY_ORC) ff_print(item_detail(Ind, "msg.fx.inspect.especially_deadly_against_orcs", "It is especially deadly against orcs."), 1, TR1_SLAY_ORC);
+	if (f1 & TR1_SLAY_TROLL) ff_print(item_detail(Ind, "msg.fx.inspect.especially_deadly_against_trolls", "It is especially deadly against trolls."), 1, TR1_SLAY_TROLL);
+	if (f1 & TR1_SLAY_GIANT) ff_print(item_detail(Ind, "msg.fx.inspect.especially_deadly_against_giants", "It is especially deadly against giants."), 1, TR1_SLAY_GIANT);
+	if (f1 & TR1_SLAY_ANIMAL) ff_print(item_detail(Ind, "msg.fx.inspect.especially_deadly_against_natural_creatures", "It is especially deadly against natural creatures."), 1, TR1_SLAY_ANIMAL);
+	if (f1 & TR1_KILL_UNDEAD) ff_print(item_detail(Ind, "msg.fx.inspect.great_bane_undead", "It is a great bane of undead."), 1, TR1_KILL_UNDEAD);
+	else if (f1 & TR1_SLAY_UNDEAD) ff_print(item_detail(Ind, "msg.fx.inspect.strikes_at_undead_holy_wrath", "It strikes at undead with holy wrath."), 1, TR1_SLAY_UNDEAD);
+	if (f1 & TR1_KILL_DEMON) ff_print(item_detail(Ind, "msg.fx.inspect.great_bane_demons", "It is a great bane of demons."), 1, TR1_KILL_DEMON);
+	else if (f1 & TR1_SLAY_DEMON) ff_print(item_detail(Ind, "msg.fx.inspect.strikes_at_demons_holy_wrath", "It strikes at demons with holy wrath."), 1, TR1_SLAY_DEMON);
+	if (f1 & TR1_KILL_DRAGON) ff_print(item_detail(Ind, "msg.fx.inspect.great_bane_dragons", "It is a great bane of dragons."), 1, TR1_KILL_DRAGON);
+	else if (f1 & TR1_SLAY_DRAGON) ff_print(item_detail(Ind, "msg.fx.inspect.especially_deadly_against_dragons", "It is especially deadly against dragons."), 1, TR1_SLAY_DRAGON);
+	if (f1 & TR1_SLAY_EVIL) ff_print(item_detail(Ind, "msg.fx.inspect.fights_against_evil_holy_fury", "It fights against evil with holy fury."), 1, TR1_SLAY_EVIL);
+	if (f1 & TR1_MANA) ff_print(item_detail(Ind, "msg.fx.inspect.affects_mana_capacity", "It affects your mana capacity."), 1, TR1_MANA);
+	if (f5 & TR5_INVIS) ff_print(item_detail(Ind, "msg.fx.inspect.makes_invisible", "It makes you invisible."), 5, TR5_INVIS);
 	if (o_ptr->tval != TV_TRAPKIT) {
-		if (f2 & TR2_SUST_STR) ff_print("It sustains your strength.", 2, TR2_SUST_STR);
-		if (f2 & TR2_SUST_INT) ff_print("It sustains your intelligence.", 2, TR2_SUST_INT);
-		if (f2 & TR2_SUST_WIS) ff_print("It sustains your wisdom.", 2, TR2_SUST_WIS);
-		if (f2 & TR2_SUST_DEX) ff_print("It sustains your dexterity.", 2, TR2_SUST_DEX);
-		if (f2 & TR2_SUST_CON) ff_print("It sustains your constitution.", 2, TR2_SUST_CON);
-		if (f2 & TR2_SUST_CHR) ff_print("It sustains your charisma.", 2, TR2_SUST_CHR);
-		if (f2 & TR2_IM_FIRE) ff_print("It provides \377Uimmunity\377- to fire.", 2, TR2_IM_FIRE);
-		if (f2 & TR2_IM_COLD) ff_print("It provides \377Uimmunity\377- to cold.", 2, TR2_IM_COLD);
-		if (f2 & TR2_IM_ELEC) ff_print("It provides \377Uimmunity\377- to electricity.", 2, TR2_IM_ELEC);
-		if (f2 & TR2_IM_ACID) ff_print("It provides \377Uimmunity\377- to acid.", 2, TR2_IM_ACID);
+		if (f2 & TR2_SUST_STR) ff_print(item_detail(Ind, "msg.fx.inspect.sustains_strength", "It sustains your strength."), 2, TR2_SUST_STR);
+		if (f2 & TR2_SUST_INT) ff_print(item_detail(Ind, "msg.fx.inspect.sustains_intelligence", "It sustains your intelligence."), 2, TR2_SUST_INT);
+		if (f2 & TR2_SUST_WIS) ff_print(item_detail(Ind, "msg.fx.inspect.sustains_wisdom", "It sustains your wisdom."), 2, TR2_SUST_WIS);
+		if (f2 & TR2_SUST_DEX) ff_print(item_detail(Ind, "msg.fx.inspect.sustains_dexterity", "It sustains your dexterity."), 2, TR2_SUST_DEX);
+		if (f2 & TR2_SUST_CON) ff_print(item_detail(Ind, "msg.fx.inspect.sustains_constitution", "It sustains your constitution."), 2, TR2_SUST_CON);
+		if (f2 & TR2_SUST_CHR) ff_print(item_detail(Ind, "msg.fx.inspect.sustains_charisma", "It sustains your charisma."), 2, TR2_SUST_CHR);
+		if (f2 & TR2_IM_FIRE) ff_print(item_detail(Ind, "msg.fx.inspect.provides_immunity_fire", "It provides \377Uimmunity\377- to fire."), 2, TR2_IM_FIRE);
+		if (f2 & TR2_IM_COLD) ff_print(item_detail(Ind, "msg.fx.inspect.provides_immunity_cold", "It provides \377Uimmunity\377- to cold."), 2, TR2_IM_COLD);
+		if (f2 & TR2_IM_ELEC) ff_print(item_detail(Ind, "msg.fx.inspect.provides_immunity_electricity", "It provides \377Uimmunity\377- to electricity."), 2, TR2_IM_ELEC);
+		if (f2 & TR2_IM_ACID) ff_print(item_detail(Ind, "msg.fx.inspect.provides_immunity_acid", "It provides \377Uimmunity\377- to acid."), 2, TR2_IM_ACID);
 	}
 #if 1
 	else {
-		if (f2 & TRAP2_AUTOMATIC_5) fprintf(fff, "It can rearm itself.\n");
-		if (f2 & TRAP2_AUTOMATIC_99) fprintf(fff, "It rearms itself.\n");
-		if (f2 & TRAP2_KILL_GHOST) fprintf(fff, "It can affect wraithed creatures too.\n");
-		if (f2 & TRAP2_TELEPORT_TO) fprintf(fff, "It can teleport monsters to you.\n");
-		if (f2 & TRAP2_ONLY_DRAGON) fprintf(fff, "It can only be set off by dragons.\n");
-		if (f2 & TRAP2_ONLY_DEMON) fprintf(fff, "It can only be set off by demons.\n");
-		if (f2 & TRAP2_ONLY_UNDEAD) fprintf(fff, "It can only be set off by undead.\n");
-		if (f2 & TRAP2_ONLY_ANIMAL) fprintf(fff, "It can only be set off by animals.\n");
-		if (f2 & TRAP2_ONLY_EVIL) fprintf(fff, "It can only be set off by evil creatures.\n");
+		if (f2 & TRAP2_AUTOMATIC_5) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_rearm_itself", "It can rearm itself."));
+		if (f2 & TRAP2_AUTOMATIC_99) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.rearms_itself", "It rearms itself."));
+		if (f2 & TRAP2_KILL_GHOST) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_affect_wraithed_creatures_too", "It can affect wraithed creatures too."));
+		if (f2 & TRAP2_TELEPORT_TO) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_teleport_monsters", "It can teleport monsters to you."));
+		if (f2 & TRAP2_ONLY_DRAGON) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_only_set_off_by_dragons", "It can only be set off by dragons."));
+		if (f2 & TRAP2_ONLY_DEMON) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_only_set_off_by_demons", "It can only be set off by demons."));
+		if (f2 & TRAP2_ONLY_UNDEAD) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_only_set_off_by_undead", "It can only be set off by undead."));
+		if (f2 & TRAP2_ONLY_ANIMAL) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_only_set_off_by_animals", "It can only be set off by animals."));
+		if (f2 & TRAP2_ONLY_EVIL) fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.can_only_set_off_by_evil_creatures", "It can only be set off by evil creatures."));
 	}
 #endif
-	if (f2 & TR2_IM_POISON) ff_print("It provides \377Uimmunity\377- to poison.", 2, TR2_IM_POISON);
+	if (f2 & TR2_IM_POISON) ff_print(item_detail(Ind, "msg.fx.inspect.provides_immunity_poison", "It provides \377Uimmunity\377- to poison."), 2, TR2_IM_POISON);
 
 	if (o_ptr->tval == TV_DRAG_ARMOR && o_ptr->sval == SV_DRAGON_MULTIHUED) {
 		if (!(f2 & TR2_IM_FIRE)) {
 			if (eff_full && (o_ptr->xtra2 & 0x01)) fprintf(fff, "It provides \377Uimmunity\377- to fire.\n");
-			else fprintf(fff, "It provides resistance to fire.\n");
+			else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.provides_resistance_fire", "It provides resistance to fire."));
 		}
 		if (!(f2 & TR2_IM_COLD)) {
 			if (eff_full && (o_ptr->xtra2 & 0x02)) fprintf(fff, "It provides \377Uimmunity\377- to cold.\n");
-			else fprintf(fff, "It provides resistance to cold.\n");
+			else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.provides_resistance_cold", "It provides resistance to cold."));
 		}
 		if (!(f2 & TR2_IM_ELEC)) {
 			if (eff_full && (o_ptr->xtra2 & 0x04)) fprintf(fff, "It provides \377Uimmunity\377- to electricity.\n");
-			else fprintf(fff, "It provides resistance to electricity.\n");
+			else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.provides_resistance_electricity", "It provides resistance to electricity."));
 		}
 		if (!(f2 & TR2_IM_ACID)) {
 			if (eff_full && (o_ptr->xtra2 & 0x08)) fprintf(fff, "It provides \377Uimmunity\377- to acid.\n");
-			else fprintf(fff, "It provides resistance to acid.\n");
+			else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.provides_resistance_acid", "It provides resistance to acid."));
 		}
 		if (!(f2 & TR2_IM_POISON)) {
 			if (eff_full && (o_ptr->xtra2 & 0x10)) fprintf(fff, "It provides \377Uimmunity\377- to poison.\n");
-			else fprintf(fff, "It provides resistance to poison.\n");
+			else fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.provides_resistance_poison", "It provides resistance to poison."));
 		}
 	} else {
 		/* Note: The immunity checks are for items that get both,
 		   resistance AND immunity to the same element. This can
 		   happen if art/ego gives IM, while base item type
 		   already has RES. */
-		if ((f2 & TR2_RES_FIRE) && !(f2 & TR2_IM_FIRE)) ff_print("It provides resistance to fire.", 2, TR2_RES_FIRE);
-		if ((f2 & TR2_RES_COLD) && !(f2 & TR2_IM_COLD)) ff_print("It provides resistance to cold.", 2, TR2_RES_COLD);
-		if ((f2 & TR2_RES_ELEC) && !(f2 & TR2_IM_ELEC)) ff_print("It provides resistance to electricity.", 2, TR2_RES_ELEC);
-		if ((f2 & TR2_RES_ACID) && !(f2 & TR2_IM_ACID)) ff_print("It provides resistance to acid.", 2, TR2_RES_ACID);
-		if ((f2 & TR2_RES_POIS) && !(f2 & TR2_IM_POISON)) ff_print("It provides resistance to poison.", 2, TR2_RES_POIS);
+		if ((f2 & TR2_RES_FIRE) && !(f2 & TR2_IM_FIRE)) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_fire", "It provides resistance to fire."), 2, TR2_RES_FIRE);
+		if ((f2 & TR2_RES_COLD) && !(f2 & TR2_IM_COLD)) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_cold", "It provides resistance to cold."), 2, TR2_RES_COLD);
+		if ((f2 & TR2_RES_ELEC) && !(f2 & TR2_IM_ELEC)) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_electricity", "It provides resistance to electricity."), 2, TR2_RES_ELEC);
+		if ((f2 & TR2_RES_ACID) && !(f2 & TR2_IM_ACID)) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_acid", "It provides resistance to acid."), 2, TR2_RES_ACID);
+		if ((f2 & TR2_RES_POIS) && !(f2 & TR2_IM_POISON)) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_poison", "It provides resistance to poison."), 2, TR2_RES_POIS);
 	}
 
-	if (f2 & TR2_IM_WATER) ff_print("It provides \377Ucomplete protection\377- from unleashed water.", 2, TR2_IM_WATER);
-	else if (f2 & TR2_RES_WATER) ff_print("It provides resistance to unleashed water.", 2, TR2_RES_WATER);
-	if (f2 & TR2_IM_NETHER) ff_print("It provides \377Uimmunity\377- to nether.", 2, TR2_IM_NETHER);
-	else if (f2 & TR2_RES_NETHER) ff_print("It provides resistance to nether.", 2, TR2_RES_NETHER);
+	if (f2 & TR2_IM_WATER) ff_print(item_detail(Ind, "msg.fx.inspect.provides_complete_protection_unleashed_water", "It provides \377Ucomplete protection\377- from unleashed water."), 2, TR2_IM_WATER);
+	else if (f2 & TR2_RES_WATER) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_unleashed_water", "It provides resistance to unleashed water."), 2, TR2_RES_WATER);
+	if (f2 & TR2_IM_NETHER) ff_print(item_detail(Ind, "msg.fx.inspect.provides_immunity_nether", "It provides \377Uimmunity\377- to nether."), 2, TR2_IM_NETHER);
+	else if (f2 & TR2_RES_NETHER) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_nether", "It provides resistance to nether."), 2, TR2_RES_NETHER);
 
-	if (f2 & TR2_RES_NEXUS) ff_print("It provides resistance to nexus.", 2, TR2_RES_NEXUS);
-	if (f2 & TR2_RES_CHAOS) ff_print("It provides resistance to chaos.", 2, TR2_RES_CHAOS);
-	if (f2 & TR2_RES_DISEN) ff_print("It provides resistance to disenchantment.", 2, TR2_RES_DISEN);
-	if (f2 & TR2_RES_SOUND) ff_print("It provides resistance to sound.", 2, TR2_RES_SOUND);
-	if (f2 & TR2_RES_SHARDS) ff_print("It provides resistance to shards.", 2, TR2_RES_SHARDS);
+	if (f2 & TR2_RES_NEXUS) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_nexus", "It provides resistance to nexus."), 2, TR2_RES_NEXUS);
+	if (f2 & TR2_RES_CHAOS) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_chaos", "It provides resistance to chaos."), 2, TR2_RES_CHAOS);
+	if (f2 & TR2_RES_DISEN) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_disenchantment", "It provides resistance to disenchantment."), 2, TR2_RES_DISEN);
+	if (f2 & TR2_RES_SOUND) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_sound", "It provides resistance to sound."), 2, TR2_RES_SOUND);
+	if (f2 & TR2_RES_SHARDS) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_shards", "It provides resistance to shards."), 2, TR2_RES_SHARDS);
 
-	if (f5 & TR5_RES_TIME) ff_print("It provides resistance to time.", 5, TR5_RES_TIME);
-	if (f5 & TR5_RES_MANA) ff_print("It provides resistance to magical energy.", 5, TR5_RES_MANA);
-	if (f5 & TR5_RES_TELE) ff_print("It provides resistance to teleportation attacks.", 5, TR5_RES_TELE);
+	if (f5 & TR5_RES_TIME) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_time", "It provides resistance to time."), 5, TR5_RES_TIME);
+	if (f5 & TR5_RES_MANA) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_magical_energy", "It provides resistance to magical energy."), 5, TR5_RES_MANA);
+	if (f5 & TR5_RES_TELE) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_teleportation_attacks", "It provides resistance to teleportation attacks."), 5, TR5_RES_TELE);
 
-	if (f2 & TR2_RES_LITE) ff_print("It provides resistance to light.", 2, TR2_RES_LITE);
-	if (f2 & TR2_RES_DARK) ff_print("It provides resistance to dark.", 2, TR2_RES_DARK);
-	if (f2 & TR2_RES_BLIND) ff_print("It provides resistance to blindness.", 2, TR2_RES_BLIND);
+	if (f2 & TR2_RES_LITE) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_light", "It provides resistance to light."), 2, TR2_RES_LITE);
+	if (f2 & TR2_RES_DARK) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_dark", "It provides resistance to dark."), 2, TR2_RES_DARK);
+	if (f2 & TR2_RES_BLIND) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_blindness", "It provides resistance to blindness."), 2, TR2_RES_BLIND);
 
-	if (f2 & TR2_RES_FEAR) ff_print("It makes you completely fearless.", 2, TR2_RES_FEAR);
-	if (f2 & TR2_FREE_ACT) ff_print("It provides immunity to paralysis.", 2, TR2_FREE_ACT);
-	if (f2 & TR2_RES_CONF) ff_print("It provides resistance to confusion.", 2, TR2_RES_CONF);
-	if (f2 & TR2_HOLD_LIFE) ff_print("It provides resistance to life draining attacks.", 2, TR2_HOLD_LIFE);
-	if (f3 & TR3_SEE_INVIS) ff_print("It allows you to see invisible monsters.", 3, TR3_SEE_INVIS);
+	if (f2 & TR2_RES_FEAR) ff_print(item_detail(Ind, "msg.fx.inspect.makes_completely_fearless", "It makes you completely fearless."), 2, TR2_RES_FEAR);
+	if (f2 & TR2_FREE_ACT) ff_print(item_detail(Ind, "msg.fx.inspect.provides_immunity_paralysis", "It provides immunity to paralysis."), 2, TR2_FREE_ACT);
+	if (f2 & TR2_RES_CONF) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_confusion", "It provides resistance to confusion."), 2, TR2_RES_CONF);
+	if (f2 & TR2_HOLD_LIFE) ff_print(item_detail(Ind, "msg.fx.inspect.provides_resistance_life_draining_attacks", "It provides resistance to life draining attacks."), 2, TR2_HOLD_LIFE);
+	if (f3 & TR3_SEE_INVIS) ff_print(item_detail(Ind, "msg.fx.inspect.allows_see_invisible_monsters", "It allows you to see invisible monsters."), 3, TR3_SEE_INVIS);
 
-	if (f3 & TR3_FEATHER) ff_print("It slows down your fall gently.", 3, TR3_FEATHER);
-	if (f4 & TR4_LEVITATE) ff_print("It allows you to levitate.", 4, TR4_LEVITATE);
-	if (f5 & TR5_PASS_WATER) ff_print("It allows you to swim easily.", 5, TR5_PASS_WATER);
-	if (f4 & TR4_CLIMB) ff_print("It allows you to climb high mountains.", 4, TR4_CLIMB);
-	if (f3 & TR3_WRAITH) ff_print("It renders you incorporeal.", 3, TR3_WRAITH);
+	if (f3 & TR3_FEATHER) ff_print(item_detail(Ind, "msg.fx.inspect.slows_down_fall_gently", "It slows down your fall gently."), 3, TR3_FEATHER);
+	if (f4 & TR4_LEVITATE) ff_print(item_detail(Ind, "msg.fx.inspect.allows_levitate", "It allows you to levitate."), 4, TR4_LEVITATE);
+	if (f5 & TR5_PASS_WATER) ff_print(item_detail(Ind, "msg.fx.inspect.allows_swim_easily", "It allows you to swim easily."), 5, TR5_PASS_WATER);
+	if (f4 & TR4_CLIMB) ff_print(item_detail(Ind, "msg.fx.inspect.allows_climb_high_mountains", "It allows you to climb high mountains."), 4, TR4_CLIMB);
+	if (f3 & TR3_WRAITH) ff_print(item_detail(Ind, "msg.fx.inspect.renders_incorporeal", "It renders you incorporeal."), 3, TR3_WRAITH);
 	if (o_ptr->tval != TV_LITE && (f4 & (TR4_LITE1 | TR4_LITE2 | TR4_LITE3)))
 		ff_print(format("It provides %slight.", (f5 & TR5_WHITE_LIGHT) ? "white " : ""), 4, TR4_LITE1 | TR4_LITE2 | TR4_LITE3);
 	if (esp) {
-		if (esp & ESP_ALL) ff_print("It gives telepathic powers.", 0, ESP_ALL);
+		if (esp & ESP_ALL) ff_print(item_detail(Ind, "msg.fx.inspect.gives_telepathic_powers", "It gives telepathic powers."), 0, ESP_ALL);
 		else {
-			if (esp & ESP_ORC) ff_print("It allows you to sense the presence of orcs.", 0, ESP_ORC);
-			if (esp & ESP_TROLL) ff_print("It allows you to sense the presence of trolls.", 0, ESP_TROLL);
-			if (esp & ESP_DRAGON) ff_print("It allows you to sense the presence of dragons.", 0, ESP_DRAGON);
-			if (esp & ESP_SPIDER) ff_print("It allows you to sense the presence of spiders.", 0, ESP_SPIDER);
-			if (esp & ESP_GIANT) ff_print("It allows you to sense the presence of giants.", 0, ESP_GIANT);
-			if (esp & ESP_DEMON) ff_print("It allows you to sense the presence of demons.", 0, ESP_DEMON);
-			if (esp & ESP_UNDEAD) ff_print("It allows you to sense the presence of undead.", 0, ESP_UNDEAD);
-			if (esp & ESP_EVIL) ff_print("It allows you to sense the presence of evil beings.", 0, ESP_EVIL);
-			if (esp & ESP_ANIMAL) ff_print("It allows you to sense the presence of animals.", 0, ESP_ANIMAL);
-			if (esp & ESP_DRAGONRIDER) ff_print("It allows you to sense the presence of dragonriders.", 0, ESP_DRAGONRIDER);
-			if (esp & ESP_GOOD) ff_print("It allows you to sense the presence of good beings.", 0, ESP_GOOD);
-			if (esp & ESP_NONLIVING) ff_print("It allows you to sense the presence of non-living things.", 0, ESP_NONLIVING);
-			if (esp & ESP_UNIQUE) ff_print("It allows you to sense the presence of unique beings.", 0, ESP_UNIQUE);
+			if (esp & ESP_ORC) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_orcs", "It allows you to sense the presence of orcs."), 0, ESP_ORC);
+			if (esp & ESP_TROLL) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_trolls", "It allows you to sense the presence of trolls."), 0, ESP_TROLL);
+			if (esp & ESP_DRAGON) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_dragons", "It allows you to sense the presence of dragons."), 0, ESP_DRAGON);
+			if (esp & ESP_SPIDER) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_spiders", "It allows you to sense the presence of spiders."), 0, ESP_SPIDER);
+			if (esp & ESP_GIANT) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_giants", "It allows you to sense the presence of giants."), 0, ESP_GIANT);
+			if (esp & ESP_DEMON) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_demons", "It allows you to sense the presence of demons."), 0, ESP_DEMON);
+			if (esp & ESP_UNDEAD) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_undead", "It allows you to sense the presence of undead."), 0, ESP_UNDEAD);
+			if (esp & ESP_EVIL) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_evil_beings", "It allows you to sense the presence of evil beings."), 0, ESP_EVIL);
+			if (esp & ESP_ANIMAL) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_animals", "It allows you to sense the presence of animals."), 0, ESP_ANIMAL);
+			if (esp & ESP_DRAGONRIDER) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_dragonriders", "It allows you to sense the presence of dragonriders."), 0, ESP_DRAGONRIDER);
+			if (esp & ESP_GOOD) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_good_beings", "It allows you to sense the presence of good beings."), 0, ESP_GOOD);
+			if (esp & ESP_NONLIVING) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_non_living_things", "It allows you to sense the presence of non-living things."), 0, ESP_NONLIVING);
+			if (esp & ESP_UNIQUE) ff_print(item_detail(Ind, "msg.fx.inspect.allows_sense_presence_unique_beings", "It allows you to sense the presence of unique beings."), 0, ESP_UNIQUE);
 		}
 	}
-	if (f3 & TR3_SLOW_DIGEST) ff_print("It slows your metabolism.", 3, TR3_SLOW_DIGEST);
-	if (f3 & TR3_REGEN) ff_print("It speeds your hit point regeneration.", 3, TR3_REGEN);
-	if (f3 & TR3_REGEN_MANA) ff_print("It speeds your mana recharging.", 3, TR3_REGEN_MANA);
-	if (f5 & TR5_REFLECT) ff_print("It reflects bolts and arrows.", 5, TR5_REFLECT);
-	if (f3 & TR3_SH_FIRE) ff_print("It produces a fiery aura.", 3, TR3_SH_FIRE);
-	if (f3 & TR3_SH_COLD) ff_print("It produces an icy aura.", 3, TR3_SH_COLD);
-	if (f3 & TR3_SH_ELEC) ff_print("It produces an electric aura.", 3, TR3_SH_ELEC);
-	if (f3 & TR3_NO_MAGIC) ff_print("It produces an anti-magic shell.", 3, TR3_NO_MAGIC);
-	if (f3 & TR3_BLESSED) ff_print("It has been blessed by the gods.", 3, TR3_BLESSED);
-	if (f3 & TR3_AUTO_ID) ff_print("It identifies all items for you.", 3, TR3_AUTO_ID);
+	if (f3 & TR3_SLOW_DIGEST) ff_print(item_detail(Ind, "msg.fx.inspect.slows_metabolism", "It slows your metabolism."), 3, TR3_SLOW_DIGEST);
+	if (f3 & TR3_REGEN) ff_print(item_detail(Ind, "msg.fx.inspect.speeds_hit_point_regeneration", "It speeds your hit point regeneration."), 3, TR3_REGEN);
+	if (f3 & TR3_REGEN_MANA) ff_print(item_detail(Ind, "msg.fx.inspect.speeds_mana_recharging", "It speeds your mana recharging."), 3, TR3_REGEN_MANA);
+	if (f5 & TR5_REFLECT) ff_print(item_detail(Ind, "msg.fx.inspect.reflects_bolts_and_arrows", "It reflects bolts and arrows."), 5, TR5_REFLECT);
+	if (f3 & TR3_SH_FIRE) ff_print(item_detail(Ind, "msg.fx.inspect.produces_fiery_aura", "It produces a fiery aura."), 3, TR3_SH_FIRE);
+	if (f3 & TR3_SH_COLD) ff_print(item_detail(Ind, "msg.fx.inspect.produces_icy_aura", "It produces an icy aura."), 3, TR3_SH_COLD);
+	if (f3 & TR3_SH_ELEC) ff_print(item_detail(Ind, "msg.fx.inspect.produces_electric_aura", "It produces an electric aura."), 3, TR3_SH_ELEC);
+	if (f3 & TR3_NO_MAGIC) ff_print(item_detail(Ind, "msg.fx.inspect.produces_anti_magic_shell", "It produces an anti-magic shell."), 3, TR3_NO_MAGIC);
+	if (f3 & TR3_BLESSED) ff_print(item_detail(Ind, "msg.fx.inspect.has_been_blessed_by_gods", "It has been blessed by the gods."), 3, TR3_BLESSED);
+	if (f3 & TR3_AUTO_ID) ff_print(item_detail(Ind, "msg.fx.inspect.identifies_all_items_for", "It identifies all items for you."), 3, TR3_AUTO_ID);
 
-	if (f3 & TR3_XTRA_MIGHT) ff_print("It fires missiles with extra might.", 3, TR3_XTRA_MIGHT);
+	if (f3 & TR3_XTRA_MIGHT) ff_print(item_detail(Ind, "msg.fx.inspect.fires_missiles_extra_might", "It fires missiles with extra might."), 3, TR3_XTRA_MIGHT);
 	if (f3 & TR3_XTRA_SHOTS) {
-		if (o_ptr->tval == TV_BOOMERANG) ff_print("It flies excessively fast.", 3, TR3_XTRA_SHOTS);
-		else ff_print("It fires missiles excessively fast.", 3, TR3_XTRA_SHOTS);
+		if (o_ptr->tval == TV_BOOMERANG) ff_print(item_detail(Ind, "msg.fx.inspect.flies_excessively_fast", "It flies excessively fast."), 3, TR3_XTRA_SHOTS);
+		else ff_print(item_detail(Ind, "msg.fx.inspect.fires_missiles_excessively_fast", "It fires missiles excessively fast."), 3, TR3_XTRA_SHOTS);
 	}
 
-	if (f6 & TR6_RETURNING) ff_print("It returns to you when thrown while equipped.", 6, TR6_RETURNING);
+	if (f6 & TR6_RETURNING) ff_print(item_detail(Ind, "msg.fx.inspect.returns_when_thrown_while_equipped", "It returns to you when thrown while equipped."), 6, TR6_RETURNING);
 
-	if (f4 & TR4_EASY_USE) ff_print("It is especially easy to activate.", 4, TR4_EASY_USE);
-	if (f4 & TR4_CAPACITY) ff_print("It can hold more mana.", 4, TR4_CAPACITY);
-	if (f4 & TR4_CHEAPNESS) ff_print("It can cast spells for a lesser mana cost.", 4, TR4_CHEAPNESS);
-	if (f4 & TR4_FAST_CAST) ff_print("It can cast spells faster.", 4, TR4_FAST_CAST);
-	if (f4 & TR4_CHARGING) ff_print("It regenerates its mana faster.", 4, TR4_CHARGING);
+	if (f4 & TR4_EASY_USE) ff_print(item_detail(Ind, "msg.fx.inspect.especially_easy_activate", "It is especially easy to activate."), 4, TR4_EASY_USE);
+	if (f4 & TR4_CAPACITY) ff_print(item_detail(Ind, "msg.fx.inspect.can_hold_more_mana", "It can hold more mana."), 4, TR4_CAPACITY);
+	if (f4 & TR4_CHEAPNESS) ff_print(item_detail(Ind, "msg.fx.inspect.can_cast_spells_for_lesser_mana_cost", "It can cast spells for a lesser mana cost."), 4, TR4_CHEAPNESS);
+	if (f4 & TR4_FAST_CAST) ff_print(item_detail(Ind, "msg.fx.inspect.can_cast_spells_faster", "It can cast spells faster."), 4, TR4_FAST_CAST);
+	if (f4 & TR4_CHARGING) ff_print(item_detail(Ind, "msg.fx.inspect.regenerates_mana_faster", "It regenerates its mana faster."), 4, TR4_CHARGING);
 
 	/* exploding ammo */
 	if (is_ammo(o_ptr->tval) && o_ptr->pval) fprintf(fff, "It explodes with %s.\n", GF_name[o_ptr->pval]);
@@ -6571,46 +6582,46 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 	    && full
 #endif
 	    )
-		fprintf(fff, "It turns your skin into amber, increasing your powers.\n");
+		fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.turns_skin_into_amber_increasing_powers", "It turns your skin into amber, increasing your powers."));
 	if (o_ptr->tval == TV_SCROLL && o_ptr->sval == SV_SCROLL_SLEEPING
 #ifdef NEW_ID_SCREEN
 	    && full
 #endif
 	    )
-		fprintf(fff, "It drops a veil of sleep over all your surroundings.\n");
+		fprintf(fff, "%s\n", item_detail(Ind, "msg.fx.inspect.drops_veil_sleep_over_all_surroundings", "It drops a veil of sleep over all your surroundings."));
 
 	/* Regarding ff_print(): Here come all the 'bad' powers, which use a different colour already (dark grey instead of white),
 	   so there'd be a colour collision here vs ff_print()'s light blue... so for now keeping them as dark grey simply:
 	   (And same for TR5_NO_ENCHANT and TR3/5_IGNORE_xxx flags.) */
 
-	if (f3 & TR3_TELEPORT) fprintf(fff, "\377DIt induces random teleportation.\n");
-	if (f3 & TR3_NO_TELE) fprintf(fff, "\377DIt prevents teleportation.\n");
-	if (f5 & TR5_DRAIN_MANA) fprintf(fff, "\377DIt drains your magic.\n");
+	if (f3 & TR3_TELEPORT) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.induces_random_teleportation", "It induces random teleportation."));
+	if (f3 & TR3_NO_TELE) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.prevents_teleportation", "It prevents teleportation."));
+	if (f5 & TR5_DRAIN_MANA) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.drains_magic", "It drains your magic."));
 	if (f5 & TR5_DRAIN_HP) {
 		/* Note: This assumes that there is no possible double-ego power that also has DRAIN_HP besides 'Spectral', otherwise this message might turn out incorrect.. */
 		if (pt_ptr->prace == RACE_VAMPIRE && (o_ptr->name2 == EGO_SPECTRAL || o_ptr->name2b == EGO_SPECTRAL))
-			fprintf(fff, "\377DIt drains health, but as a true vampire you are unaffected.\n");
-		else fprintf(fff, "\377DIt drains your health.\n");
+			fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.drains_health_but_as_true_vampire_are_unaffe", "It drains health, but as a true vampire you are unaffected."));
+		else fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.drains_health", "It drains your health."));
 	}
-	if (f3 & TR3_DRAIN_EXP) fprintf(fff, "\377DIt drains your life force.\n");
-	if (f3 & TR3_AGGRAVATE) fprintf(fff, "\377DIt aggravates nearby creatures.\n");
-	if (f4 & TR4_NEVER_BLOW) fprintf(fff, "\377DIt can't attack.\n");
-	if (f4 & TR4_BLACK_BREATH) fprintf(fff, "\377DIt fills you with the Black Breath.\n");
-	if (f4 & TR4_CLONE) fprintf(fff, "\377DIt can clone monsters.\n");
+	if (f3 & TR3_DRAIN_EXP) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.drains_life_force", "It drains your life force."));
+	if (f3 & TR3_AGGRAVATE) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.aggravates_nearby_creatures", "It aggravates nearby creatures."));
+	if (f4 & TR4_NEVER_BLOW) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.can_t_attack", "It can't attack."));
+	if (f4 & TR4_BLACK_BREATH) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.fills_black_breath", "It fills you with the Black Breath."));
+	if (f4 & TR4_CLONE) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.can_clone_monsters", "It can clone monsters."));
 
 	if (cursed_p(o_ptr) && aware_cursed) {
-		if (f3 & TR3_PERMA_CURSE) fprintf(fff, "\377DIt is permanently cursed.\n");
-		else if (f3 & TR3_HEAVY_CURSE) fprintf(fff, "\377DIt is heavily cursed.\n");
-		else fprintf(fff, "\377DIt is cursed.\n");
+		if (f3 & TR3_PERMA_CURSE) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.permanently_cursed", "It is permanently cursed."));
+		else if (f3 & TR3_HEAVY_CURSE) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.heavily_cursed", "It is heavily cursed."));
+		else fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.cursed", "It is cursed."));
 
-		if (f3 & TR3_TY_CURSE) fprintf(fff, "\377DIt carries an ancient foul curse.\n");
-		if (f4 & TR4_DG_CURSE) fprintf(fff, "\377DIt carries an ancient morgothian curse.\n");
-		if (f4 & TR4_CURSE_NO_DROP) fprintf(fff, "\377DIt cannot be dropped while cursed.\n");
+		if (f3 & TR3_TY_CURSE) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.carries_ancient_foul_curse", "It carries an ancient foul curse."));
+		if (f4 & TR4_DG_CURSE) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.carries_ancient_morgothian_curse", "It carries an ancient morgothian curse."));
+		if (f4 & TR4_CURSE_NO_DROP) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.cannot_dropped_while_cursed", "It cannot be dropped while cursed."));
 	}
-	if (f3 & (TR3_AUTO_CURSE)) fprintf(fff, "\377DIt can re-curse itself.\n");
+	if (f3 & (TR3_AUTO_CURSE)) fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.can_re_curse_itself", "It can re-curse itself."));
 
 	/* Stormbringer hardcoded note to give a warning!- C. Blue */
-	if (o_ptr->name2 == EGO_STORMBRINGER) fprintf(fff, "\377RIt is possessed by mad wrath, distinguishing not between friend or foe!\n");
+	if (o_ptr->name2 == EGO_STORMBRINGER) fprintf(fff, "\377R%s\n", item_detail(Ind, "msg.fx.inspect.possessed_by_mad_wrath_distinguishing_not_be", "It is possessed by mad wrath, distinguishing not between friend or foe!"));
 
 	/* also show anti-undead/demon life drain */
 	j = anti_undead(o_ptr, pt_ptr);
@@ -6629,14 +6640,14 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 	}
 
 	/* magically returning ranged weapon? */
-	if (o_ptr->tval == TV_BOOMERANG && (o_ptr->name1 || o_ptr->name2 || o_ptr->name2b)) fprintf(fff, "\377WIt always returns to your quiver.\n");
+	if (o_ptr->tval == TV_BOOMERANG && (o_ptr->name1 || o_ptr->name2 || o_ptr->name2b)) fprintf(fff, "\377W%s\n", item_detail(Ind, "msg.fx.inspect.always_returns_quiver", "It always returns to your quiver."));
 	else if (is_ammo(o_ptr->tval)) {
-		if (o_ptr->name2 == EGO_ETHEREAL || o_ptr->name2b == EGO_ETHEREAL) fprintf(fff, "\377WIt magically returns to your quiver most of the time.\n");
-		else if (o_ptr->sval == SV_AMMO_MAGIC || o_ptr->name1) fprintf(fff, "\377WIt always magically returns to your quiver.\n");
+		if (o_ptr->name2 == EGO_ETHEREAL || o_ptr->name2b == EGO_ETHEREAL) fprintf(fff, "\377W%s\n", item_detail(Ind, "msg.fx.inspect.magically_returns_quiver_most_time", "It magically returns to your quiver most of the time."));
+		else if (o_ptr->sval == SV_AMMO_MAGIC || o_ptr->name1) fprintf(fff, "\377W%s\n", item_detail(Ind, "msg.fx.inspect.always_magically_returns_quiver", "It always magically returns to your quiver."));
 	}
 
 	if (((f5 & TR5_NO_ENCHANT) || o_ptr->name1) && is_enchantable_kind(o_ptr))
-		fprintf(fff, "\377WIt cannot be enchanted by any means.\n");
+		fprintf(fff, "\377W%s\n", item_detail(Ind, "msg.fx.inspect.cannot_enchanted_by_any_means", "It cannot be enchanted by any means."));
 
 	strcpy(buf_tmp, "\377WUnaffected by ");
 	buf_tmp_i = buf_tmp_n = 0;
@@ -6790,7 +6801,7 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 				fprintf(fff, "\377WIt recovers its mana fully in %d turns.\n", j);
 			}
 		} else
-			fprintf(fff, "\377DAs an unbeliever you cannot activate this magic device.\n");
+			fprintf(fff, "\377D%s\n", item_detail(Ind, "msg.fx.inspect.as_unbeliever_cannot_activate_magic_device", "As an unbeliever you cannot activate this magic device."));
 	}
 #endif
 
@@ -6827,10 +6838,10 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 
 
 				/* note: some high-cost base items can be excellent without ego power */
-				fprintf(fff, "\377yIt seems to be enchanted or have hidden powers.\n"); //good/excellent
+				fprintf(fff, "\377y%s\n", item_detail(Ind, "msg.fx.inspect.seems_enchanted_or_have_hidden_powers", "It seems to be enchanted or have hidden powers.")); //good/excellent
 
-				fprintf(fff, "\377yIt seems to have hidden powers.\n"); //special
-			} else fprintf(fff, "\377yIt might be enchanted or have hidden powers.\n"); //no pseudo-id
+				fprintf(fff, "\377y%s\n", item_detail(Ind, "msg.fx.inspect.seems_have_hidden_powers", "It seems to have hidden powers.")); //special
+			} else fprintf(fff, "\377y%s\n", item_detail(Ind, "msg.fx.inspect.might_enchanted_or_have_hidden_powers", "It might be enchanted or have hidden powers.")); //no pseudo-id
  #else
 			/* no message maybe */
 			//fprintf(fff, "\377yIt has not been identified yet.\n");
@@ -6838,18 +6849,18 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 
  #if 1
 			/* maybe at least tell the person that this item needs ID */
-			if (!(f3 & TR3_EASY_KNOW)) fprintf(fff, "\377yThis item has not been identified yet.\n");
+			if (!(f3 & TR3_EASY_KNOW)) fprintf(fff, "\377y%s\n", item_detail(Ind, "msg.fx.inspect.item_has_not_been_identified_yet_2", "This item has not been identified yet."));
  #endif
 		}
  #if 0 /* looks better if the text is the same for artifacts as it's for ego items, visually =P */
-		else if (o_ptr->name1) fprintf(fff, "\377yIt seems to have hidden powers.\n"); //art
+		else if (o_ptr->name1) fprintf(fff, "\377y%s\n", item_detail(Ind, "msg.fx.inspect.seems_have_hidden_powers", "It seems to have hidden powers.")); //art
  #endif
-		else fprintf(fff, "\377yIt may have hidden powers.\n"); //ego
+		else fprintf(fff, "\377y%s\n", item_detail(Ind, "msg.fx.inspect.may_have_hidden_powers", "It may have hidden powers.")); //ego
 	}
  #if 1
 	/* maybe at least tell the person that this item needs ID */
 	else if (!id_ok) {
-		if (!(f3 & TR3_EASY_KNOW)) fprintf(fff, "\377yThis item has not been identified yet.\n");
+		if (!(f3 & TR3_EASY_KNOW)) fprintf(fff, "\377y%s\n", item_detail(Ind, "msg.fx.inspect.item_has_not_been_identified_yet_2", "This item has not been identified yet."));
 	}
  #endif
 #endif
@@ -6878,7 +6889,6 @@ bool identify_combo_aux(int Ind, object_type *o_ptr, bool full, int slot, int In
 #endif
 
 	/* Let the client know it's about to get some info */
-	strcpy(p_ptr->cur_file_title, "Item Details");
 	Send_special_other(Ind);
 
 	/* Gave knowledge */
@@ -7618,7 +7628,7 @@ bool can_use_verbose(int Ind, object_type *o_ptr) {
 	if (p_ptr->id == o_ptr->owner || p_ptr->admin_dm) return(TRUE);
 
 	if (o_ptr->level < 1 && o_ptr->owner) {
-		msg_print(Ind, "You must be the owner in order to use it.");
+		msg_colored(Ind, "msg.fx.inspect.must_owner_order_use", "You must be the owner in order to use it.");
 		return(FALSE);
 	}
 
@@ -7636,13 +7646,13 @@ bool can_use_verbose(int Ind, object_type *o_ptr) {
 		o_ptr->owner = p_ptr->id;
 		return(TRUE);
 	} else {
-		msg_print(Ind, "Your level is not high enough yet to use this.");
+		msg_colored(Ind, "msg.fx.inspect.level_not_high_enough_yet_use", "Your level is not high enough yet to use this.");
 		return(FALSE);
 	}
 #else
 	/* Let's still have this restriction - mikaelh */
 	if (o_ptr->level < 1 && o_ptr->owner && p_ptr->id != o_ptr->owner && !p_ptr->admin_dm) {
-		msg_print(Ind, "You must be the owner in order to use it.");
+		msg_colored(Ind, "msg.fx.inspect.must_owner_order_use", "You must be the owner in order to use it.");
 		return(FALSE);
 	}
 
@@ -7840,7 +7850,7 @@ void apply_XID(int Ind, object_type *o_ptr, int slot) {
 
 		/* Can't use them? skip */
 		if (p_ptr->antimagic || get_skill(p_ptr, SKILL_ANTIMAGIC)) {
-			msg_format(Ind, "\377%cYour anti-magic prevents you from using your magic device.", COLOUR_AM_OWN);
+			msg_colored(Ind, "msg.fx.inspect.anti_magic_prevents_using_magic_device", format("\377%cYour anti-magic prevents you from using your magic device.", COLOUR_AM_OWN));
 			failure |= 0x2;
 			break; /* can't activate any other items either */
 		}
@@ -7950,7 +7960,7 @@ void apply_XID(int Ind, object_type *o_ptr, int slot) {
 		else if (tc == 2 && object_has_flavor(o_ptr->k_idx)) continue;
 
 		if (p_ptr->antimagic || get_skill(p_ptr, SKILL_ANTIMAGIC)) {
-			msg_format(Ind, "\377%cYour anti-magic prevents you from using your magic device.", COLOUR_AM_OWN);
+			msg_colored(Ind, "msg.fx.inspect.anti_magic_prevents_using_magic_device", format("\377%cYour anti-magic prevents you from using your magic device.", COLOUR_AM_OWN));
 			failure |= 0x2;
 			break; /* can't activate any other items either */
 		}
@@ -8000,7 +8010,7 @@ void apply_XID(int Ind, object_type *o_ptr, int slot) {
 		}
 
 		if (p_ptr->antimagic || get_skill(p_ptr, SKILL_ANTIMAGIC)) {
-			msg_format(Ind, "\377%cYour anti-magic prevents you from casting your spell.", COLOUR_AM_OWN);
+			msg_colored(Ind, "msg.fx.inspect.anti_magic_prevents_casting_spell", format("\377%cYour anti-magic prevents you from casting your spell.", COLOUR_AM_OWN));
 			failure |= 0x8;
 			break; /* can't activate any other items either */
 		}
@@ -8016,7 +8026,7 @@ void apply_XID(int Ind, object_type *o_ptr, int slot) {
 				if (!exec_lua(Ind, format("return is_ok_spell(%d, %d)", Ind, i_ptr->pval))) {
 					/* Just continue&ignore instead of return, since we
 					   might just have picked up someone else's book! */
-					msg_print(Ind, "\377oYou cannot cast the identify spell of your inscribed spell scroll.");
+					msg_colored(Ind, "msg.fx.inspect.cannot_cast_identify_spell_inscribed_spell_s", "\377oYou cannot cast the identify spell of your inscribed spell scroll.");
 					continue;
 				}
 				/* If so then use it */
@@ -8026,7 +8036,7 @@ void apply_XID(int Ind, object_type *o_ptr, int slot) {
 					p_ptr->current_item = slot;
 			} else {
 				/* Be severe and point out the wrong inscription: */
-				msg_print(Ind, "\377oThe inscribed spell scroll isn't an eligible identify spell.");
+				msg_colored(Ind, "msg.fx.inspect.inscribed_spell_scroll_isn_t_eligible_identi", "\377oThe inscribed spell scroll isn't an eligible identify spell.");
 				continue;
 			}
 		} else {
@@ -8042,7 +8052,7 @@ void apply_XID(int Ind, object_type *o_ptr, int slot) {
 				if (!ID_spell1_found && !ID_spell2_found && //ID_spell1a, ID_spell1b are not supported
 				    !ID_spell3_found && !ID_spell4_found) {
 					/* Be severe and point out the wrong inscription: */
-					msg_print(Ind, "\377oThe inscribed book doesn't contain an eligible identify spell.");
+					msg_colored(Ind, "msg.fx.inspect.inscribed_book_doesn_t_contain_eligible_iden", "\377oThe inscribed book doesn't contain an eligible identify spell.");
 					continue;
 				}
 			} else {
@@ -8057,7 +8067,7 @@ void apply_XID(int Ind, object_type *o_ptr, int slot) {
 				if (!ID_spell1_found && !ID_spell1a_found && !ID_spell1b_found && !ID_spell2_found &&
 				    !ID_spell3_found && !ID_spell4_found) {
 					/* Be severe and point out the wrong inscription: */
-					msg_print(Ind, "\377oThe inscribed book doesn't contain an eligible identify spell.");
+					msg_colored(Ind, "msg.fx.inspect.inscribed_book_doesn_t_contain_eligible_iden", "\377oThe inscribed book doesn't contain an eligible identify spell.");
 					continue;
 				}
 			}
@@ -8088,7 +8098,7 @@ void apply_XID(int Ind, object_type *o_ptr, int slot) {
 		/* Just continue&ignore instead of return, since we
 		   might just have picked up someone else's book! */
 		if (spell == -1) {
-			msg_print(Ind, "\377oYou cannot cast an identify spell in your inscribed book.");
+			msg_colored(Ind, "msg.fx.inspect.cannot_cast_identify_spell_inscribed_book", "\377oYou cannot cast an identify spell in your inscribed book.");
 			continue;
 		}
 
@@ -8112,20 +8122,20 @@ void apply_XID(int Ind, object_type *o_ptr, int slot) {
 	/* Display single failure */
 	switch (failure) {
 	case 0x1:
-		msg_print(Ind, "You cannot read identify scrolls while blinded, confused or without light.");
+		msg_colored(Ind, "msg.fx.inspect.cannot_read_identify_scrolls_while_blinded_c", "You cannot read identify scrolls while blinded, confused or without light.");
 		return;
 	case 0x2:
-		msg_print(Ind, "Your anti-magic prevents using your magic device to identify the item.");
+		msg_colored(Ind, "msg.fx.inspect.anti_magic_prevents_using_magic_device_ident", "Your anti-magic prevents using your magic device to identify the item.");
 		return;
 	case 0x4:
-		msg_print(Ind, "You cannot cast identify spells while blinded, confused or without light.");
+		msg_colored(Ind, "msg.fx.inspect.cannot_cast_identify_spells_while_blinded_co", "You cannot cast identify spells while blinded, confused or without light.");
 		return;
 	case 0x8:
-		msg_print(Ind, "Your anti-magic prevents you from casting your identify spell.");
+		msg_colored(Ind, "msg.fx.inspect.anti_magic_prevents_casting_identify_spell", "Your anti-magic prevents you from casting your identify spell.");
 		return;
 	}
 	/* Multiple failures occurred */
-	if (failure) msg_print(Ind, "You are unable to use any of your identify items.");
+	if (failure) msg_colored(Ind, "msg.fx.inspect.are_unable_use_any_identify_items", "You are unable to use any of your identify items.");
 }
 
 /* Comboset boni: Analyze and reset modified stats (if any) back to normal.

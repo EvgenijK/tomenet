@@ -45,6 +45,7 @@ extern cptr string_exec_lua(int Ind, char *file);
 extern void cat_script(char *name);
 
 extern void prt(cptr str, int row, int col);
+extern cptr spell_display(cptr prefix, cptr english, int width);
 extern void c_prt(byte attr, cptr str, int row, int col);
 extern void cc_prt(byte attr, cptr str, int row, int col);
 

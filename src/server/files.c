@@ -533,6 +533,13 @@ void display_player(int Ind) {
 }
 #endif	// 0
 
+/* These are the two inspection pages that emit localized properties.
+ * The player info file is also reused for unrelated listings. */
+static bool localized_item_file(int Ind, cptr name, cptr what) {
+	return what && (!strcmp(what, "Item Details") || !strcmp(what, "Basic Item Information")) &&
+	    name && !strcmp(name, Players[Ind]->infofile) && player_language(Ind) == LANG_RU;
+}
+
 /*
  * Recursive "help file" perusal.  Return FALSE on "ESCAPE".
  *
@@ -547,6 +554,7 @@ void display_player(int Ind) {
 #define SERVER_SIDE_SEARCH
 static bool do_cmd_help_aux(int Ind, cptr name, cptr what, s32b line, int color, int divl, char *srcstr) {
 	int lines_per_page = 20 + HGT_PLUS;
+	bool item_details = localized_item_file(Ind, name, what);
 	bool searching = (srcstr && srcstr[0]), found = FALSE, reverse = FALSE;
 #ifdef REGEX_SEARCH
 	bool regexp = FALSE;
@@ -684,7 +692,7 @@ static bool do_cmd_help_aux(int Ind, cptr name, cptr what, s32b line, int color,
 	buf_tmp[0] = '\377';
 	while (TRUE) {
 		/* Read a line or stop */
-		if (my_fgets(fff, buf, 1024, FALSE)) break;
+		if (read_display_line(fff, buf, sizeof(buf), item_details)) break;
 
 		/* For help file: XXX Parse "menu" items */
 		if (prefix(buf, "***** ")) {
@@ -814,7 +822,7 @@ static bool do_cmd_help_aux(int Ind, cptr name, cptr what, s32b line, int color,
 #ifdef HELP_AUX_GRABS_TITLE
 		/* Use special 'title' line? -> Skip in regular use. */
 		if (use_title)
-			if (!my_fgets(fff, buf, 1024, FALSE))
+			if (!read_display_line(fff, buf, sizeof(buf), item_details))
 				Send_special_line(Ind, size, -1, TERM_WHITE, buf);
 #endif
 	}
@@ -822,7 +830,7 @@ static bool do_cmd_help_aux(int Ind, cptr name, cptr what, s32b line, int color,
 	/* Skip lines if needed */
 	for (; next < line; next++) {
 		/* Skip a line */
-		if (my_fgets(fff, buf, 1024, FALSE)) break;
+		if (read_display_line(fff, buf, sizeof(buf), item_details)) break;
 	}
 
 	/* Dump the next 20 lines of the file */
@@ -833,7 +841,7 @@ static bool do_cmd_help_aux(int Ind, cptr name, cptr what, s32b line, int color,
 		if (!i) line = next;
 
 		/* Get a line of the file or stop */
-		if (my_fgets(fff, buf, 1024, FALSE)) break;
+		if (read_display_line(fff, buf, sizeof(buf), item_details)) break;
 
 		/* Hack -- skip "special" lines */
 		if (prefix(buf, "***** ")) continue;
@@ -1103,7 +1111,7 @@ void do_cmd_suicide(int Ind) {
 
 	/* Don't allow PvP characters this way to deny their opponent the kill credit */
 	if (in_pvparena(&p_ptr->wpos)) {
-		msg_print(Ind, "\377yGladiators never suicide in the arena! (Use /pvp to leave.)");
+		msg_colored(Ind, "msg.pvp.suicide", "\377yGladiators never suicide in the arena! (Use /pvp to leave.)");
 		return;
 	}
 

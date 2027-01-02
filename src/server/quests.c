@@ -46,6 +46,7 @@
 
 #define SERVER
 #include "angband.h"
+#include "../common/quest-locale.h"
 
 
 /* set log level (0 to disable, 1 for normal logging, 2 for debug logging,
@@ -484,6 +485,49 @@ static void quest_text_replace(char *dest, cptr src, player_type *p_ptr) {
 		dest[pos] = 0;
 		textp = textp2;
 	}
+}
+
+/* Keep the English fallback stable while forwarding messages to ESP
+ * observers. format() uses shared storage that can be reused by msg_print. */
+static void quest_notice(int Ind, cptr key, cptr name, cptr extra, cptr fallback) {
+	char english[MSG_LEN], ru[LOCALE_TEXT * 2];
+	snprintf(english, sizeof(english), "%s", fallback);
+	msg_translated(Ind, quest_expand(ru, sizeof(ru), locale_event(LANG_RU, key),
+		name, extra, NULL, NULL), english);
+}
+
+static void quest_named(int Ind, cptr key, cptr prefix, cptr name, cptr fallback) {
+	cptr translated = quest_lookup(prefix, name);
+	quest_notice(Ind, key, translated ? translated : name, NULL, fallback);
+}
+
+static void quest_amount(int Ind, cptr key, int amount, int stacks, cptr fallback) {
+	char number[16], groups[16];
+	snprintf(number, sizeof(number), "%d", amount);
+	snprintf(groups, sizeof(groups), "%d", stacks);
+	quest_notice(Ind, key, number, groups, fallback);
+}
+
+/* Only called AFTER quest_calls_lua() has processed the original script.
+ * Use the original source for lookup and the rendered English as fallback. */
+static void quest_say(int Ind, cptr source, cptr actor, cptr fallback) {
+	char ru[LOCALE_TEXT * 2], title[MSG_LEN], race[MSG_LEN], english[MSG_LEN];
+	snprintf(english, sizeof(english), "%s", fallback);
+	cptr pattern = quest_dialogue_text(source, QUEST_KEYWORD_HIGHLIGHT);
+	if (!pattern) {
+		msg_print(Ind, english);
+		return;
+	}
+	player_type *p = Players[Ind];
+	cptr npc = actor ? quest_lookup("quest.actor.", actor) : NULL;
+	if (strstr(source, "$$T")) quest_text_replace(title, "$$T", p);
+	else title[0] = 0;
+	if (strstr(source, "$$r")) quest_text_replace(race, "$$r", p);
+	else race[0] = 0;
+	cptr rank = *title ? quest_lookup("quest.rank.", title) : NULL;
+	cptr ancestry = *race ? quest_lookup("quest.role.", race) : NULL;
+	msg_translated(Ind, quest_expand(ru, sizeof(ru), pattern, p->name,
+		rank ? rank : title, ancestry ? ancestry : race, npc ? npc : actor), english);
 }
 
 /* Helper function to pick one *set* flag at random,
@@ -1990,7 +2034,7 @@ static void quest_terminate_individual(int Ind, int q_idx) {
 	p_ptr->quest_idx[j] = -1;
 	//good colours for '***': C-confusion (yay), q-inertia (pft, extended), E-meteor (mh, extended)
 	if (q_ptr->auto_accept != 3) {
-		msg_format(Ind, "\374\377C***\377u You have completed the quest \"\377U%s\377u\"! \377C***", q_name + q_ptr->name);
+		quest_named(Ind, "quest.msg.complete", "quest.title.", q_name + q_ptr->name, format("\374\377C***\377u You have completed the quest \"\377U%s\377u\"! \377C***", q_name + q_ptr->name));
 		//msg_print(Ind, "\374 ");
 
 #ifdef USE_SOUND_2010
@@ -2098,7 +2142,7 @@ static void quest_terminate(int pInd, int q_idx, struct worldpos *wpos) {
 		/* he is no longer on the quest, since the quest has finished */
 		p_ptr->quest_idx[j] = -1;
 		if (q_ptr->auto_accept != 3) {
-			msg_format(i, "\374\377C***\377u You have completed the quest \"\377U%s\377u\"! \377C***", q_name + q_ptr->name);
+			quest_named(i, "quest.msg.complete", "quest.title.", q_name + q_ptr->name, format("\374\377C***\377u You have completed the quest \"\377U%s\377u\"! \377C***", q_name + q_ptr->name));
 			//msg_print(i, "\374 ");
 
 #ifdef USE_SOUND_2010
@@ -3176,7 +3220,7 @@ static byte quest_set_stage_individual(int Ind, int q_idx, int stage, bool quiet
 		/* there is narration to display? */
 		if (anything) {
 			msg_print(Ind, "\374 ");
-			msg_format(Ind, "\374\377u<\377U%s\377u>", q_name + q_ptr->name);
+			quest_named(Ind, "quest.msg.title", "quest.title.", q_name + q_ptr->name, format("\374\377u<\377U%s\377u>", q_name + q_ptr->name));
 			for (k = 0; k < QI_TALK_LINES; k++) {
 				if (!q_stage->narration[k]) break;
 				if ((q_stage->narration_flags[k] & quest_get_flags(Ind, q_idx)) == q_stage->narration_flags[k]) continue;
@@ -3188,7 +3232,7 @@ static byte quest_set_stage_individual(int Ind, int q_idx, int stage, bool quiet
  #ifdef QUESTS_ALLOW_LUA
 				if (!quest_calls_lua(Ind, q_idx, text))
  #endif
-				msg_format(Ind, "\374\377U%s", text);
+				quest_say(Ind, q_stage->narration[k], NULL, format("\374\377U%s", text));
 #endif
 			}
 			//msg_print(Ind, "\374 ");
@@ -3345,7 +3389,7 @@ void quest_set_stage(int pInd, int q_idx, int stage, bool quiet, struct worldpos
 				/* there is narration to display? */
 				if (anything) {
 					msg_print(i, "\374 ");
-					msg_format(i, "\374\377u<\377U%s\377u>", q_name + q_ptr->name);
+					quest_named(i, "quest.msg.title", "quest.title.", q_name + q_ptr->name, format("\374\377u<\377U%s\377u>", q_name + q_ptr->name));
 					for (k = 0; k < QI_TALK_LINES; k++) {
 						if (!q_stage->narration[k]) break;
 						if ((q_stage->narration_flags[k] & quest_get_flags(0, q_idx)) != q_stage->narration_flags[k]) continue;
@@ -3356,7 +3400,7 @@ void quest_set_stage(int pInd, int q_idx, int stage, bool quiet, struct worldpos
  #ifdef QUESTS_ALLOW_LUA
 						if (!quest_calls_lua(i, q_idx, text))
  #endif
-						msg_format(i, "\374\377U%s", text);
+						quest_say(i, q_stage->narration[k], NULL, format("\374\377U%s", text));
 #endif
 					}
 					//msg_print(i, "\374 ");
@@ -3530,7 +3574,7 @@ void quest_acquire_confirmed(int Ind, int q_idx, bool quiet) {
 			if (p_ptr->quest_idx[i] == -1) break;
 		if (i == MAX_CONCURRENT_QUESTS) { /* paranoia - this should not be possible to happen */
 			//if (!quiet)
-				msg_print(Ind, "\377RYou cannot pick up this quest - please tell an admin about this!");
+				quest_notice(Ind, "quest.msg.bug", NULL, NULL, "\377RYou cannot pick up this quest - please tell an admin about this!");
 			return;
 		}
 	}
@@ -3556,13 +3600,13 @@ void quest_acquire_confirmed(int Ind, int q_idx, bool quiet) {
 		//msg_print(Ind, "\374 "); /* results in double empty line, looking bad */
 		//msg_format(Ind, "\374\377U**\377u You have acquired the quest \"\377U%s\377u\". \377U**", q_name + q_ptr->name);
 		switch (q_ptr->privilege) {
-		case 0: msg_format(Ind, "\374\377uYou have acquired the quest \"\377U%s\377u\".", q_name + q_ptr->name);
+		case 0: quest_named(Ind, "quest.msg.acquire", "quest.title.", q_name + q_ptr->name, format("\374\377uYou have acquired the quest \"\377U%s\377u\".", q_name + q_ptr->name));
 			break;
-		case 1: msg_format(Ind, "\374\377uYou have acquired the quest \"\377U%s\377u\". (\377yprivileged\377u)", q_name + q_ptr->name);
+		case 1: quest_named(Ind, "quest.msg.privileged", "quest.title.", q_name + q_ptr->name, format("\374\377uYou have acquired the quest \"\377U%s\377u\". (\377yprivileged\377u)", q_name + q_ptr->name));
 			break;
-		case 2: msg_format(Ind, "\374\377uYou have acquired the quest \"\377U%s\377u\". (\377ohighly privileged\377u)", q_name + q_ptr->name);
+		case 2: quest_named(Ind, "quest.msg.high", "quest.title.", q_name + q_ptr->name, format("\374\377uYou have acquired the quest \"\377U%s\377u\". (\377ohighly privileged\377u)", q_name + q_ptr->name));
 			break;
-		case 3: msg_format(Ind, "\374\377uYou have acquired the quest \"\377U%s\377u\". (\377radmins only\377u)", q_name + q_ptr->name);
+		case 3: quest_named(Ind, "quest.msg.admin", "quest.title.", q_name + q_ptr->name, format("\374\377uYou have acquired the quest \"\377U%s\377u\". (\377radmins only\377u)", q_name + q_ptr->name));
 		}
 		//msg_print(Ind, "\374 "); /* keep one line spacer to echoing our entered keyword */
 	}
@@ -3598,12 +3642,12 @@ static bool quest_acquire(int Ind, int q_idx, bool quiet) {
 
 	/* quest is deactivated? -- paranoia here */
 	if (!q_ptr->active) {
-		msg_print(Ind, qi_msg_deactivated);
+		msg_translated(Ind, locale_event(LANG_RU, "quest.error.deactivated"), qi_msg_deactivated);
 		return(FALSE);
 	}
 	/* quest is on [individual] cooldown? */
 	if (quest_get_cooldown(Ind, q_idx)) {
-		msg_print(Ind, qi_msg_cooldown);
+		msg_translated(Ind, locale_event(LANG_RU, "quest.error.cooldown"), qi_msg_cooldown);
 		return(FALSE);
 	}
 
@@ -3622,26 +3666,26 @@ static bool quest_acquire(int Ind, int q_idx, bool quiet) {
 		for (j = 0; j < MAX_Q_IDX; j++) {
 			if (strcmp(q_info[j].codename, q_ptr->prerequisites[i])) continue;
 			if (!p_ptr->quest_done[j]) {
-				msg_print(Ind, qi_msg_prereq);
+				msg_translated(Ind, locale_event(LANG_RU, "quest.error.prereq"), qi_msg_prereq);
 				return(FALSE);
 			}
 		}
 	}
 	/* level / race / class / mode / body restrictions */
 	if (q_ptr->minlev && q_ptr->minlev > p_ptr->lev) {
-		msg_print(Ind, qi_msg_minlev);
+		msg_translated(Ind, locale_event(LANG_RU, "quest.error.minlev"), qi_msg_minlev);
 		return(FALSE);
 	}
 	if (q_ptr->maxlev && q_ptr->maxlev < p_ptr->max_plv) {
-		msg_print(Ind, qi_msg_maxlev);
+		msg_translated(Ind, locale_event(LANG_RU, "quest.error.maxlev"), qi_msg_maxlev);
 		return(FALSE);
 	}
 	if (!(q_ptr->races & (0x1 << p_ptr->prace))) {
-		msg_print(Ind, qi_msg_race);
+		msg_translated(Ind, locale_event(LANG_RU, "quest.error.race"), qi_msg_race);
 		return(FALSE);
 	}
 	if (!(q_ptr->classes & (0x1 << p_ptr->pclass))) {
-		msg_print(Ind, qi_msg_class);
+		msg_translated(Ind, locale_event(LANG_RU, "quest.error.class"), qi_msg_class);
 		return(FALSE);
 	}
 	ok = FALSE;
@@ -3651,9 +3695,9 @@ static bool quest_acquire(int Ind, int q_idx, bool quiet) {
 	    && q_ptr->must_be_fruitbat != 1) /* hack: disable must_be_monster if must be a TRUE fruit bat.. */
 		ok = TRUE;
 	if (!ok) {
-		if (q_ptr->must_be_fruitbat == 1) msg_print(Ind, qi_msg_truebat);
-		else if (q_ptr->must_be_fruitbat || q_ptr->must_be_monster == 37) msg_print(Ind, qi_msg_bat);
-		else msg_print(Ind, qi_msg_form);
+		if (q_ptr->must_be_fruitbat == 1) msg_translated(Ind, locale_event(LANG_RU, "quest.error.truebat"), qi_msg_truebat);
+		else if (q_ptr->must_be_fruitbat || q_ptr->must_be_monster == 37) msg_translated(Ind, locale_event(LANG_RU, "quest.error.bat"), qi_msg_bat);
+		else msg_translated(Ind, locale_event(LANG_RU, "quest.error.form"), qi_msg_form);
 		return(FALSE);
 	}
 	ok = FALSE;
@@ -3661,13 +3705,13 @@ static bool quest_acquire(int Ind, int q_idx, bool quiet) {
 	if (q_ptr->mode_el && (p_ptr->mode & MODE_EVERLASTING)) ok = TRUE;
 	if (q_ptr->mode_pvp && (p_ptr->mode & MODE_PVP)) ok = TRUE;
 	if (!ok) {
-		msg_print(Ind, qi_msg_mode);
+		msg_translated(Ind, locale_event(LANG_RU, "quest.error.mode"), qi_msg_mode);
 		return(FALSE);
 	}
 
 	/* has the player completed this quest already/too often? */
 	if (p_ptr->quest_done[q_idx] > q_ptr->repeatable && q_ptr->repeatable != -1) {
-		if (!quiet) msg_print(Ind, qi_msg_done);
+		if (!quiet) msg_translated(Ind, locale_event(LANG_RU, "quest.error.done"), qi_msg_done);
 		return(FALSE);
 	}
 
@@ -3677,7 +3721,7 @@ static bool quest_acquire(int Ind, int q_idx, bool quiet) {
 		for (i = 0; i < MAX_CONCURRENT_QUESTS; i++)
 			if (p_ptr->quest_idx[i] == -1) break;
 		if (i == MAX_CONCURRENT_QUESTS) {
-			if (!quiet) msg_print(Ind, qi_msg_max);
+			if (!quiet) msg_translated(Ind, locale_event(LANG_RU, "quest.error.max"), qi_msg_max);
 			return(FALSE);
 		}
 	}
@@ -3928,9 +3972,9 @@ static void quest_dialogue(int Ind, int q_idx, int questor_idx, bool repeat, boo
 			p_ptr->interact_questor_idx = questor_idx;
 			msg_print(Ind, "\374 ");
 			if (q_stage_talk->talk_examine[questor_idx])
-				msg_format(Ind, "\374\377uYou examine <\377B%s\377u>:", q_ptr->questor[questor_idx].name);
+				quest_named(Ind, "quest.msg.examine", "quest.actor.", q_ptr->questor[questor_idx].name, format("\374\377uYou examine <\377B%s\377u>:", q_ptr->questor[questor_idx].name));
 			else
-				msg_format(Ind, "\374\377u<\377B%^s\377u> speaks to you:", q_ptr->questor[questor_idx].name);
+				quest_named(Ind, "quest.msg.speaker", "quest.actor.", q_ptr->questor[questor_idx].name, format("\374\377u<\377B%^s\377u> speaks to you:", q_ptr->questor[questor_idx].name));
 			for (i = 0; i < q_stage_talk->talk_lines[questor_idx]; i++) {
 				if (!q_stage_talk->talk[questor_idx][i]) break;
 				if ((q_stage_talk->talk_flags[questor_idx][i] & quest_get_flags(Ind, q_idx)) != q_stage_talk->talk_flags[questor_idx][i]) continue;
@@ -3942,7 +3986,7 @@ static void quest_dialogue(int Ind, int q_idx, int questor_idx, bool repeat, boo
  #ifdef QUESTS_ALLOW_LUA
 				if (!quest_calls_lua(Ind, q_idx, text))
  #endif
-				msg_format(Ind, "\374\377U%s", text);
+				quest_say(Ind, q_stage_talk->talk[questor_idx][i], NULL, format("\374\377U%s", text));
 #endif
 
 				/* lines that contain obvious keywords, ie those marked by '[[..]]',
@@ -4155,8 +4199,8 @@ void quest_reply(int Ind, int q_idx, char *str) {
 
 	/* echo own reply for convenience */
 	msg_print(Ind, "\374 ");
-	if (!strcmp(str, "y")) msg_print(Ind, "\374\377u>\377UYes");
-	else if (!strcmp(str, "n")) msg_print(Ind, "\374\377u>\377UNo");
+	if (!strcmp(str, "y")) quest_notice(Ind, "quest.msg.yes", NULL, NULL, "\374\377u>\377UYes");
+	else if (!strcmp(str, "n")) quest_notice(Ind, "quest.msg.no", NULL, NULL, "\374\377u>\377UNo");
 	else msg_format(Ind, "\374\377u>\377U%s", str);
 
 	/* default "goodbye" phrases - same as ESC but at least give an answer since they are more polite :D */
@@ -4165,16 +4209,16 @@ void quest_reply(int Ind, int q_idx, char *str) {
 		/* questor can actually speak? */
 		if (!q_ptr->stage[stage].talk_examine[questor_idx]) {
 			msg_print(Ind, "\374 ");
-			msg_format(Ind, "\374\377u<\377B%^s\377u> speaks to you:", q_ptr->questor[questor_idx].name);
+			quest_named(Ind, "quest.msg.speaker", "quest.actor.", q_ptr->questor[questor_idx].name, format("\374\377u<\377B%^s\377u> speaks to you:", q_ptr->questor[questor_idx].name));
 			switch (rand_int(3)) {
 			case 0:
-				msg_print(Ind, "\374\377UGoodbye.");
+				quest_notice(Ind, "quest.msg.bye", NULL, NULL, "\374\377UGoodbye.");
 				break;
 			case 1:
-				msg_print(Ind, "\374\377UFarewell.");
+				quest_notice(Ind, "quest.msg.farewell", NULL, NULL, "\374\377UFarewell.");
 				break;
 			case 2:
-				msg_print(Ind, "\374\377UTake care.");
+				quest_notice(Ind, "quest.msg.care", NULL, NULL, "\374\377UTake care.");
 				break;
 			}
 		}
@@ -4222,9 +4266,9 @@ void quest_reply(int Ind, int q_idx, char *str) {
 				if (q_kwr->keyword_idx[k] == i) {
 					msg_print(Ind, "\374 ");
 					if (q_ptr->stage[stage].talk_examine[questor_idx])
-						msg_format(Ind, "\374\377uYou examine <\377B%s\377u>:", q_ptr->questor[questor_idx].name);
+						quest_named(Ind, "quest.msg.examine", "quest.actor.", q_ptr->questor[questor_idx].name, format("\374\377uYou examine <\377B%s\377u>:", q_ptr->questor[questor_idx].name));
 					else
-						msg_format(Ind, "\374\377u<\377B%^s\377u> speaks to you:", q_ptr->questor[questor_idx].name);
+						quest_named(Ind, "quest.msg.speaker", "quest.actor.", q_ptr->questor[questor_idx].name, format("\374\377u<\377B%^s\377u> speaks to you:", q_ptr->questor[questor_idx].name));
 					/* we can re-use j here ;) */
 					for (j = 0; j < q_kwr->lines; j++) {
 						if ((q_kwr->replyflags[j] & quest_get_flags(Ind, q_idx)) != q_kwr->replyflags[j]) continue;
@@ -4235,7 +4279,7 @@ void quest_reply(int Ind, int q_idx, char *str) {
  #ifdef QUESTS_ALLOW_LUA
 						if (!quest_calls_lua(Ind, q_idx, text))
  #endif
-						msg_format(Ind, "\374\377U%s", text);
+						quest_say(Ind, q_kwr->reply[j], NULL, format("\374\377U%s", text));
 #endif
 					}
 					//msg_print(Ind, "\374 ");
@@ -4264,8 +4308,8 @@ void quest_reply(int Ind, int q_idx, char *str) {
 	/* generic help */
 	if (help && str[0]) { //check that there was no '?' keyword implicitely defined in this quest
 		msg_print(Ind, "\374 ");
-		msg_format(Ind, "\374\377uType any of the keywords that are highlighted in the questor's text,");
-		msg_format(Ind, "\374\377uor press ESC key or type \377%cbye\377u to exit this quest dialogue.", QUEST_KEYWORD_HIGHLIGHT);
+		quest_notice(Ind, "quest.msg.reply", NULL, NULL, format("\374\377uType any of the keywords that are highlighted in the questor's text,"));
+		quest_notice(Ind, "quest.msg.exit", NULL, NULL, format("\374\377uor press ESC key or type \377%cbye\377u to exit this quest dialogue.", QUEST_KEYWORD_HIGHLIGHT));
 		str[0] = 0; /* don't give the 'nothing to say' line */
 	}
 
@@ -4277,9 +4321,9 @@ void quest_reply(int Ind, int q_idx, char *str) {
 		msg_print(Ind, "\374 ");
 		if (!q_ptr->stage[stage].default_reply[questor_idx]) {
 			if (q_ptr->stage[stage].talk_examine[questor_idx])
-				msg_format(Ind, "\374\377uThere is no indication about that on <\377B%s\377u>.", q_ptr->questor[questor_idx].name);
+				quest_named(Ind, "quest.msg.nothing", "quest.actor.", q_ptr->questor[questor_idx].name, format("\374\377uThere is no indication about that on <\377B%s\377u>.", q_ptr->questor[questor_idx].name));
 			else
-				msg_format(Ind, "\374\377u<\377B%s\377u> has nothing to say about that.", q_ptr->questor[questor_idx].name);
+				quest_named(Ind, "quest.msg.silent", "quest.actor.", q_ptr->questor[questor_idx].name, format("\374\377u<\377B%s\377u> has nothing to say about that.", q_ptr->questor[questor_idx].name));
 		} else {
 			char text2[MAX_CHARS * 2];
 			bool pasv = TRUE;
@@ -4312,7 +4356,7 @@ void quest_reply(int Ind, int q_idx, char *str) {
  #ifdef QUESTS_ALLOW_LUA
 			if (!quest_calls_lua(Ind, q_idx, text2))
  #endif
-			msg_format(Ind, "\374\377%c%s", pasv ? 'u' : 'U', text2);
+			quest_say(Ind, q_ptr->stage[stage].default_reply[questor_idx], q_ptr->questor[questor_idx].name, format("\374\377%c%s", pasv ? 'u' : 'U', text2));
 #endif
 		}
 		//msg_print(Ind, "\374 ");
@@ -5212,7 +5256,7 @@ static void quest_reward_exp(int pInd, int q_idx, int exp) {
 
 	if (pInd && q_ptr->individual) { //we should never get an individual quest without a pInd here..
 		gain_exp_onhold(pInd, exp);
-		msg_format(pInd, "The quest awards %d XP to you.", Players[pInd]->gain_exp);
+		quest_amount(pInd, "quest.msg.xp", Players[pInd]->gain_exp, 0, format("The quest awards %d XP to you.", Players[pInd]->gain_exp));
 		apply_exp(pInd);
 		return;
 	}
@@ -5240,7 +5284,7 @@ static void quest_reward_exp(int pInd, int q_idx, int exp) {
 		gain_exp(i, exp);
 #else
 		gain_exp_onhold(i, exp);
-		msg_format(i, "The quest awards %d XP to you.", Players[i]->gain_exp);
+		quest_amount(i, "quest.msg.xp", Players[i]->gain_exp, 0, format("The quest awards %d XP to you.", Players[i]->gain_exp));
 		apply_exp(i);
 #endif
 	}
@@ -5411,13 +5455,13 @@ static void quest_goal_check_reward(int pInd, int q_idx) {
 
 	/* give one unified message per reward type that was handed out */
 	if (pInd && q_ptr->individual) {
-		if (r_obj == 1) msg_print(pInd, "You have received an item.");
+		if (r_obj == 1) quest_notice(pInd, "quest.msg.item", NULL, NULL, "You have received an item.");
 		else if (r_obj) {
-			if (r_obj_s == 1) msg_format(pInd, "You have received %d items.", r_obj);
-			else msg_format(pInd, "You have received %d items in %d stacks.", r_obj, r_obj_s);
+			if (r_obj_s == 1) quest_amount(pInd, "quest.msg.items", r_obj, 0, format("You have received %d items.", r_obj));
+			else quest_amount(pInd, "quest.msg.stacks", r_obj, r_obj_s, format("You have received %d items in %d stacks.", r_obj, r_obj_s));
 		}
-		if (r_gold) msg_format(pInd, "You have received %d gold piece%s.", r_gold, r_gold == 1 ? "" : "s");
-		if (r_exp) msg_format(pInd, "You have received %d experience point%s.", r_exp, r_exp == 1 ? "" : "s");
+		if (r_gold) quest_amount(pInd, "quest.msg.gold", r_gold, 0, format("You have received %d gold piece%s.", r_gold, r_gold == 1 ? "" : "s"));
+		if (r_exp) quest_amount(pInd, "quest.msg.exp", r_exp, 0, format("You have received %d experience point%s.", r_exp, r_exp == 1 ? "" : "s"));
 #ifdef USE_SOUND_2010
 		if (r_obj || r_gold || r_exp) sound(pInd, "success", NULL, SFX_TYPE_MISC, FALSE);
 #endif
@@ -5433,13 +5477,13 @@ static void quest_goal_check_reward(int pInd, int q_idx) {
 			if (inarea(&Players[i]->wpos, &q_ptr->questor[j].current_wpos)) break;
 		if (j == q_ptr->questors) continue;
 
-		if (r_obj == 1) msg_print(i, "You have received an item.");
+		if (r_obj == 1) quest_notice(i, "quest.msg.item", NULL, NULL, "You have received an item.");
 		else if (r_obj) {
-			if (r_obj_s == 1) msg_format(i, "You have received %d items.", r_obj);
-			else msg_format(i, "You have received %d items in %d stacks.", r_obj, r_obj_s);
+			if (r_obj_s == 1) quest_amount(i, "quest.msg.items", r_obj, 0, format("You have received %d items.", r_obj));
+			else quest_amount(i, "quest.msg.stacks", r_obj, r_obj_s, format("You have received %d items in %d stacks.", r_obj, r_obj_s));
 		}
-		if (r_gold) msg_format(i, "You have received %d gold piece%s.", r_gold, r_gold == 1 ? "" : "s");
-		if (r_exp) msg_format(i, "You have received %d experience point%s.", r_exp, r_exp == 1 ? "" : "s");
+		if (r_gold) quest_amount(i, "quest.msg.gold", r_gold, 0, format("You have received %d gold piece%s.", r_gold, r_gold == 1 ? "" : "s"));
+		if (r_exp) quest_amount(i, "quest.msg.exp", r_exp, 0, format("You have received %d experience point%s.", r_exp, r_exp == 1 ? "" : "s"));
 
 #ifdef USE_SOUND_2010
 		if (r_obj || r_gold || r_exp) sound(i, "success", NULL, SFX_TYPE_MISC, FALSE);
@@ -5681,13 +5725,13 @@ void quest_log(int Ind, int py_q_idx) {
 
 	if (!anything) {
 		msg_print(Ind, " ");
-		msg_format(Ind, "\377uThere is currently no log for quest <\377U%s\377u>", q_name + q_ptr->name);
+		quest_named(Ind, "quest.msg.empty", "quest.title.", q_name + q_ptr->name, format("\377uThere is currently no log for quest <\377U%s\377u>", q_name + q_ptr->name));
 		msg_print(Ind, " ");
 		return;
 	}
 
 	msg_print(Ind, " ");
-	msg_format(Ind, "\377uLog for quest <\377U%s\377u>:", q_name + q_ptr->name);
+	quest_named(Ind, "quest.msg.log", "quest.title.", q_name + q_ptr->name, format("\377uLog for quest <\377U%s\377u>:", q_name + q_ptr->name));
 	for (k = 0; k < QI_LOG_LINES; k++) {
 		if (!q_stage->log[k]) break;
 		if ((q_stage->log_flags[k] & quest_get_flags(pInd, q_idx)) != q_stage->log_flags[k]) continue;
@@ -5698,7 +5742,7 @@ void quest_log(int Ind, int py_q_idx) {
  #ifdef QUESTS_ALLOW_LUA
 		if (!quest_calls_lua(Ind, q_idx, text))
  #endif
-		msg_format(Ind, "\377U%s", text);
+		quest_say(Ind, q_stage->log[k], NULL, format("\377U%s", text));
 #endif
 	}
 	msg_print(Ind, " ");

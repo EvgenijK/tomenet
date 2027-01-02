@@ -24,6 +24,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Check EN/RU catalogs, gameplay, chat and updates
+        run: tests/i18n/check.sh
+
       - name: Resolve image repo name
         id: image_repo
         uses: ./.github/actions/ci-image-repo

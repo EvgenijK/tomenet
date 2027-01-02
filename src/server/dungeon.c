@@ -13,6 +13,7 @@
 
 #include "angband.h"
 #include "externs.h"
+#include "../common/item-locale.h"
 
 /* chance of townie respawning like other monsters, rand_int(chance)==0 means respawn */
  /* Default */
@@ -709,15 +710,15 @@ static void sense_inventory(int Ind) {
 		}
 
 		if (!p_ptr->warning_id && (streq(feel, "good") || streq(feel, "excellent") || streq(feel, "special"))) {
-			msg_print(Ind, "\374\377yHINT: If you sense that an unknown item you found is 'good' or even better, make");
-			msg_print(Ind, "\374\377y      sure to identify it, eg with a \377oScroll of Identify\377y from the alchemist shop!");
+			msg_colored(Ind, "msg.world.dungeon.hint.if.sense.that.unknown.item", "\374\377yHINT: If you sense that an unknown item you found is 'good' or even better, make");
+			msg_colored(Ind, "msg.world.dungeon.sure.identify.it.eg.with.scroll", "\374\377y      sure to identify it, eg with a \377oScroll of Identify\377y from the alchemist shop!");
 			s_printf("warning_id: %s\n", p_ptr->name);
 			p_ptr->warning_id = 1;
 		}
 		if (!p_ptr->warning_empty && o_ptr->tval == TV_POTION && (streq(feel, "worthless") || streq(feel, "bad"))) {
-			msg_print(Ind, "\374\377yHINT: Use the \377o/empty\377y command on worthless potions to obtain empty bottles.");
-			msg_print(Ind, "\374\377y      Those in turn you can fill up at fountains using the \377o/fill\377y command.");
-			msg_print(Ind, "\374\377y      However, there are other options, eg throwing the potions at monsters.");
+			msg_colored(Ind, "msg.world.dungeon.hint.use.empty.command.on.worthless", "\374\377yHINT: Use the \377o/empty\377y command on worthless potions to obtain empty bottles.");
+			msg_colored(Ind, "msg.world.dungeon.those.turn.fill.up.at.fountains", "\374\377y      Those in turn you can fill up at fountains using the \377o/fill\377y command.");
+			msg_colored(Ind, "msg.world.dungeon.however.there.other.options.eg.throwing", "\374\377y      However, there are other options, eg throwing the potions at monsters.");
 			s_printf("warning_empty: %s\n", p_ptr->name);
 			p_ptr->warning_empty = 1;
 		}
@@ -2205,7 +2206,7 @@ static void sun_rises(void) {
 		p_ptr = Players[i];
 		if (p_ptr->conn == NOT_CONNECTED) continue;
 		if (player_day(i)) {
-			msg_print(i, "The sun has risen.");
+			msg_event(i, "world.sunrise", "The sun has risen.");
 			if (p_ptr->prace == RACE_VAMPIRE || (p_ptr->body_monster && r_info[p_ptr->body_monster].d_char == 'V')) grid_affects_player(i, p_ptr->px, p_ptr->py); /* sunlight damage */
 		}
 	}
@@ -2233,7 +2234,7 @@ static void night_falls(void) {
 		p_ptr = Players[i];
 		if (p_ptr->conn == NOT_CONNECTED) continue;
 		if (player_night(i)) {
-			msg_print(i, "The sun has fallen.");
+			msg_event(i, "world.sunset", "The sun has fallen.");
 			if (p_ptr->prace == RACE_VAMPIRE || (p_ptr->body_monster && r_info[p_ptr->body_monster].d_char == 'V')) grid_affects_player(i, p_ptr->px, p_ptr->py); /* sunlight damage */
 		}
 	}
@@ -2978,7 +2979,7 @@ static void process_world_player(int Ind) {
 	 */
 	/* Probably better done in process_player_end?	- Jir - */
 	if (!(turn % (cfg.fps * 50)) && p_ptr->black_breath) {
-		msg_print(Ind, "\377WThe Black Breath saps your soul!");
+		msg_colored(Ind, "breath.black", "\377WThe Black Breath saps your soul!");
 
 		/* alert to the neighbors also */
 		msg_format_near(Ind, "\377WA dark aura seems to surround %s!", p_ptr->name);
@@ -2989,7 +2990,7 @@ static void process_world_player(int Ind) {
 	/* Cold Turkey  */
 	i = (p_ptr->csane << 7) / p_ptr->msane;
 	if (!(turn % (cfg.fps * 70)) && !magik(i)) {
-		msg_print(Ind, "\377rA flashback storms your head!");
+		msg_colored(Ind, "msg.world.dungeon.flashback.storms.head", "\377rA flashback storms your head!");
 
 		/* alert to the neighbors also */
 		if (magik(20)) {
@@ -4100,7 +4101,7 @@ static void process_player_begin(int Ind) {
 		zcave[20][0].feat = FEAT_GLIT_WATER;
 		zcave[20][65].feat = FEAT_GLIT_WATER;
 		/* Some lil hacks */
-		msg_format(Ind, "\377%cYou enter the shores of Valinor..", COLOUR_DUNGEON);
+		msg_colored(Ind, "msg.world.dungeon.enter.shores.valinor", format("\377%cYou enter the shores of Valinor..", COLOUR_DUNGEON));
 		wiz_lite_extra(Ind);
 		/* Move @ to designated starting position (level_rand_x/y()) and redraw */
 		oy = p_ptr->py;
@@ -4128,21 +4129,21 @@ static void process_player_begin(int Ind) {
 	case AT_VALINOR3:	/* Orome mumbles */
 		if (turn < p_ptr->auto_transport_turn + cfg.fps * 1) break; /* cool down.. */
 		msg_print(Ind, "\374 ");
-		msg_print(Ind, "\374\377oOrome, the Hunter, mumbles something about a spear..");
+		msg_colored(Ind, "msg.world.dungeon.orome.hunter.mumbles.something.about", "\374\377oOrome, the Hunter, mumbles something about a spear..");
 		p_ptr->auto_transport = AT_VALINOR4;
 		p_ptr->auto_transport_turn = turn;
 		break;
 	case AT_VALINOR4:	/* Orome looks */
 		if (turn < p_ptr->auto_transport_turn + cfg.fps * 5) break; /* cool down.. */
 		msg_print(Ind, "\374 ");
-		msg_print(Ind, "\374\377oOrome, the Hunter, notices you and surprise crosses his face!");
+		msg_colored(Ind, "msg.world.dungeon.orome.hunter.notices.and.surprise", "\374\377oOrome, the Hunter, notices you and surprise crosses his face!");
 		p_ptr->auto_transport = AT_VALINOR5;
 		p_ptr->auto_transport_turn = turn;
 		break;
 	case AT_VALINOR5:	/* Orome laughs */
 		if (turn < p_ptr->auto_transport_turn + cfg.fps * 4) break; /* cool down.. */
 		msg_print(Ind, "\374 ");
-		msg_print(Ind, "\374\377oOrome, the Hunter, laughs out loudly!");
+		msg_colored(Ind, "msg.world.dungeon.orome.hunter.laughs.out.loudly", "\374\377oOrome, the Hunter, laughs out loudly!");
 #if 0
 		set_afraid(Ind, 1 + 2 * (1 + get_skill_scale(p_ptr, SKILL_COMBAT, 3 + 1)));
 #else
@@ -4157,16 +4158,16 @@ static void process_player_begin(int Ind) {
 	case AT_VALINOR6:	/* Orome offers */
 		if (turn < p_ptr->auto_transport_turn + cfg.fps * 8) break; /* cool down.. */
 		msg_print(Ind, "\374 ");
-		msg_print(Ind, "\374\377oOrome, the Hunter, offers you to stay here!");
-		msg_print(Ind, "\374\377y  (You may hit the suicide keys in order to retire here,");
-		msg_print(Ind, "\374\377y  or take the staircase back to the mundane world.)");
+		msg_colored(Ind, "msg.world.dungeon.orome.hunter.offers.stay.here", "\374\377oOrome, the Hunter, offers you to stay here!");
+		msg_colored(Ind, "msg.world.dungeon.may.hit.suicide.keys.order.retire", "\374\377y  (You may hit the suicide keys in order to retire here,");
+		msg_colored(Ind, "msg.world.dungeon.take.staircase.back.mundane.world", "\374\377y  or take the staircase back to the mundane world.)");
 		msg_print(Ind, "\374 ");
 		p_ptr->auto_transport = 0;
 		break;
 	case AT_VALINORX:	/* Orome pats */
 		if (turn < p_ptr->auto_transport_turn + cfg.fps * 3) break; /* cool down.. */
 		msg_print(Ind, "\374 ");
-		msg_print(Ind, "\374\377oOrome, the Hunter, heartily *pats* you on the back!");
+		msg_colored(Ind, "msg.world.dungeon.orome.hunter.heartily.pats.on.back", "\374\377oOrome, the Hunter, heartily *pats* you on the back!");
 		bypass_invuln = TRUE;
 		take_hit(Ind, p_ptr->chp / 6, "a *pat* on the back", 0);
 		bypass_invuln = FALSE;
@@ -4217,7 +4218,7 @@ static void process_player_begin(int Ind) {
 		break;
 	case AT_MUMBLE:
 		if (turn < p_ptr->auto_transport_turn + cfg.fps * 2) break; /* cool down.. */
-		msg_print(Ind, "\374\377BYou hear some very annoyed mumbling...");
+		msg_colored(Ind, "msg.world.dungeon.hear.some.very.annoyed.mumbling", "\374\377BYou hear some very annoyed mumbling...");
 		p_ptr->auto_transport = 0;
 		break;
 	}
@@ -4361,7 +4362,14 @@ void summon_player(int victim, struct worldpos *wpos, char *message) {
 /* Actually recall a player with no questions asked.
    For player-initiated recall, this function is only called from do_recall(),
    but for special purpose (admin/events..) it can be called directly. */
+static void recall_with_notice(int Ind, char *message, const char *key);
+
+/* Messages supplied by callers, including admins, stay literal. */
 void recall_player(int Ind, char *message) {
+	recall_with_notice(Ind, message, NULL);
+}
+
+static void recall_with_notice(int Ind, char *message, const char *key) {
 	struct player_type *p_ptr;
 	cave_type **zcave;
 	struct worldpos old_wpos;
@@ -4412,7 +4420,8 @@ void recall_player(int Ind, char *message) {
 	/* Show everyone that he's left */
 	everyone_lite_spot(&p_ptr->wpos, p_ptr->py, p_ptr->px);
 
-	msg_print(Ind, message);
+	if (key) msg_colored(Ind, key, message);
+	else msg_print(Ind, message);
 
 	/* Forget his lite and view */
 	forget_lite(Ind);
@@ -4546,15 +4555,15 @@ void recall_player(int Ind, char *message) {
 #endif
 			if (p_ptr->iron_winner < 250) p_ptr->iron_winner++; /* actually count xD (byte, but need -1 for conversion from old bool type in load2.c) */
 			if (p_ptr->iron_winner == 1) {
-				msg_print(Ind, "\374\377L***\377aYou made it through the Ironman Deep Dive challenge!\377L***");
+				msg_colored(Ind, "msg.world.dungeon.made.it.through.ironman.deep.dive", "\374\377L***\377aYou made it through the Ironman Deep Dive challenge!\377L***");
 				sprintf(buf, "\374\377L***\377a%s made it through the Ironman Deep Dive challenge!\377L***", p_ptr->name);
 				l_printf("%s \\{U%s (%d) made it through the Ironman Deep Dive challenge\n", showdate(), p_ptr->name, p_ptr->lev);
 			} else if (p_ptr->iron_winner <= 99) {
-				msg_format(Ind, "\374\377L***\377aYou made it through the Ironman Deep Dive challenge (x%d)!\377L***", p_ptr->iron_winner);
+				msg_colored_int(Ind, "msg.world.dungeon.made.it.through.ironman.deep.dive.25", p_ptr->iron_winner, "\374\377L***\377aYou made it through the Ironman Deep Dive challenge (x{n})!\377L***");
 				sprintf(buf, "\374\377L***\377a%s made it through the Ironman Deep Dive challenge (x%d)!\377L***", p_ptr->name, p_ptr->iron_winner);
 				l_printf("%s \\{U%s (%d) made it through the Ironman Deep Dive challenge (x%d)\n", showdate(), p_ptr->name, p_ptr->lev, p_ptr->iron_winner);
 			} else { /* Nobody could be this insane, RIIIIIGHT? */
-				msg_print(Ind, "\374\377L***\377aYou made it through the Ironman Deep Dive challenge (x99+)!\377L***");
+				msg_colored(Ind, "msg.world.dungeon.made.it.through.ironman.deep.dive.26", "\374\377L***\377aYou made it through the Ironman Deep Dive challenge (x99+)!\377L***");
 				sprintf(buf, "\374\377L***\377a%s made it through the Ironman Deep Dive challenge (x99+)!\377L***", p_ptr->name);
 				l_printf("%s \\{U%s (%d) made it through the Ironman Deep Dive challenge (x99+)\n", showdate(), p_ptr->name, p_ptr->lev);
 			}
@@ -4564,8 +4573,8 @@ void recall_player(int Ind, char *message) {
 #endif
 			/* enforce dedicated Ironman Deep Dive Challenge character slot usage */
 			if (p_ptr->mode & MODE_DED_IDDC) {
-				msg_print(Ind, "\377aYou return to town and may retire ('Q') when ready.");
-				msg_print(Ind, "\377aIf you enter a dungeon or tower, \377Rretirement\377a is assumed \377Rautomatically\377a.");
+				msg_colored(Ind, "msg.world.dungeon.return.town.and.may.retire.q", "\377aYou return to town and may retire ('Q') when ready.");
+				msg_colored(Ind, "msg.world.dungeon.if.enter.dungeon.tower.retirement", "\377aIf you enter a dungeon or tower, \377Rretirement\377a is assumed \377Rautomatically\377a.");
 
 				process_player_change_wpos(Ind);
 				p_ptr->recall_pos = BREE_WPOS;
@@ -4591,7 +4600,7 @@ void recall_player(int Ind, char *message) {
 		} else {
 			/* enforce dedicated Ironman Deep Dive Challenge character slot usage */
 			if (p_ptr->mode & MODE_DED_IDDC) {
-				msg_print(Ind, "\377RYou failed to complete the Ironman Deep Dive Challenge!");
+				msg_colored(Ind, "msg.world.dungeon.failed.complete.ironman.deep.dive", "\377RYou failed to complete the Ironman Deep Dive Challenge!");
 				strcpy(p_ptr->died_from, "indetermination");
 				p_ptr->died_from_ridx = 0;
 				p_ptr->deathblow = 0;
@@ -4638,7 +4647,7 @@ void recall_player(int Ind, char *message) {
 	   Those are now ironman, so they're a 'pure', traditional ironman challenge.
 	   However, this dungeon can be entered at any level, so it might be less of a challenge. */
 	if (in_hallsofmandos(&old_wpos) && !is_admin(p_ptr)) {
-		msg_print(Ind, "\374\377a***\377sYou made it through the Halls of Mandos!\377a***");
+		msg_colored(Ind, "msg.world.dungeon.made.it.through.halls.mandos", "\374\377a***\377sYou made it through the Halls of Mandos!\377a***");
 		sprintf(buf, "\374\377a***\377s%s made it through the Halls of Mandos!\377a***", p_ptr->name);
 		msg_broadcast(Ind, buf);
 		l_printf("%s \\{U%s (%d) made it through the Halls of Mandos\n", showdate(), p_ptr->name, p_ptr->lev);
@@ -4646,7 +4655,7 @@ void recall_player(int Ind, char *message) {
 #ifdef DED_IDDC_MANDOS
 		/* enforce dedicated Ironman Deep Dive Challenge character slot usage */
 		if (p_ptr->mode & MODE_DED_IDDC) {
-			msg_print(Ind, "\377aYou return to town and may retire ('Q') when ready.");
+			msg_colored(Ind, "msg.world.dungeon.return.town.and.may.retire.q", "\377aYou return to town and may retire ('Q') when ready.");
 			//msg_print(Ind, "\377aIf you enter a dungeon or tower, \377Rretirement\377a is assumed \377Rautomatically\377a.");
 
 			process_player_change_wpos(Ind);
@@ -4730,6 +4739,22 @@ int can_use_wordofrecall(player_type *p_ptr) {
 	return(0);
 }
 
+static void recall_location(int Ind, const char *key, const char *english, const char *place) {
+	const char *id = locale_key_for("place.", place);
+	const char *ru = id ? locale_event(LANG_RU, id) : NULL;
+	msg_composed(Ind, key, (struct locale_args){.name = ru ? ru : place},
+	    format(english, COLOUR_DUNGEON, place));
+}
+
+static void recharge_notice(int Ind, object_type *obj, const char *visible, char slot, char subslot) {
+	char caption[ITEM_DISPLAY_BYTES], label[8];
+	if (subslot) snprintf(label, sizeof(label), "(%c)(%c)", slot, subslot);
+	else snprintf(label, sizeof(label), "(%c)", slot);
+	display_item_ru(caption, obj, visible);
+	msg_composed(Ind, "msg.world.dungeon.recharge", (struct locale_args){.name = caption, .extra = label},
+	    format("Your %s %s ha%s finished charging.", visible, label, obj->number == 1 ? "s" : "ve"));
+}
+
 /* Handles WoR
  * XXX dirty -- REWRITEME
  * bypass : ignore any normal restrictions (ironman, fear..) - this is unused actually, instead, this function performs admin checks that ignore such restrictions.
@@ -4737,6 +4762,7 @@ int can_use_wordofrecall(player_type *p_ptr) {
 static void do_recall(int Ind, bool bypass) {
 	player_type *p_ptr = Players[Ind];
 	char *message = NULL;
+	const char *notice = NULL;
 	bool pass = (p_ptr->global_event_temp & PEVF_PASS_00);
 
 	/* Always clear exception-flag */
@@ -4754,7 +4780,7 @@ static void do_recall(int Ind, bool bypass) {
 	    (!p_ptr->recall_pos.wx && !p_ptr->recall_pos.wy) ||
 	    (!p_ptr->wpos.wx && !p_ptr->wpos.wy))) {
 		if (!pass) {
-			msg_print(Ind, "\377oA tension leaves the air around you...");
+			msg_colored(Ind, "msg.world.dungeon.tension.leaves.air.around", "\377oA tension leaves the air around you...");
 			p_ptr->redraw |= (PR_DEPTH);
 			p_ptr->recall_x = p_ptr->recall_y = 0;
 			return;
@@ -4774,8 +4800,8 @@ static void do_recall(int Ind, bool bypass) {
 		if (d_ptr) {
 			if ((d_ptr->type && d_info[d_ptr->type].min_plev > p_ptr->lev) ||
 			    (!d_ptr->type && d_ptr->baselevel <= (p_ptr->lev * 3) / 2 + 7)) {
-				msg_print(Ind, "\377rAs you attempt to recall, you are gripped by an uncontrollable fear.");
-				msg_print(Ind, "\377oA tension leaves the air around you...");
+				msg_colored(Ind, "recall.fear", "\377rAs you attempt to recall, you are gripped by an uncontrollable fear.");
+				msg_colored(Ind, "msg.world.dungeon.tension.leaves.air.around", "\377oA tension leaves the air around you...");
 				p_ptr->redraw |= (PR_DEPTH);
 				if (!is_admin(p_ptr)) {
 					p_ptr->recall_x = p_ptr->recall_y = 0;
@@ -4787,7 +4813,7 @@ static void do_recall(int Ind, bool bypass) {
 #endif
 		/* Nether Realm only for Kings/Queens (currently paranoia, since NR is NO_RECALL_INTO) */
 		if (d_ptr && (d_ptr->type == DI_NETHER_REALM) && !p_ptr->total_winner) {
-			msg_print(Ind, "\377rAs you attempt to recall, you are gripped by an uncontrollable fear.");
+			msg_colored(Ind, "recall.fear", "\377rAs you attempt to recall, you are gripped by an uncontrollable fear.");
 			if (!is_admin(p_ptr)) {
 				p_ptr->recall_x = p_ptr->recall_y = 0;
 				set_afraid(Ind, 10);//+(d_ptr->baselevel-p_ptr->max_dlv));
@@ -4806,7 +4832,7 @@ static void do_recall(int Ind, bool bypass) {
 		if ((((d_ptr->flags2 & DF2_IRON) || (d_ptr->flags1 & DF1_FORCE_DOWN)) && d_ptr->maxdepth > ABS(p_ptr->wpos.wz)) ||
 		    (d_ptr->flags1 & DF1_NO_RECALL) || (d_ptr->flags2 & DF2_NO_EXIT_WOR)) {
 			if (!(getfloor(&p_ptr->wpos)->flags1 & LF1_IRON_RECALL)) {
-				msg_print(Ind, "You feel yourself being pulled toward the surface!");
+				msg_colored(Ind, "msg.world.dungeon.feel.yourself.being.pulled.toward", "You feel yourself being pulled toward the surface!");
 				if (!is_admin(p_ptr)) {
 					recall_ok = FALSE;
 					/* Redraw the depth(colour) */
@@ -4814,7 +4840,7 @@ static void do_recall(int Ind, bool bypass) {
 					p_ptr->recall_x = p_ptr->recall_y = 0;
 				}
 			} else if ((p_ptr->mode & MODE_DED_IDDC) && in_irondeepdive(&p_ptr->wpos)) {
-				msg_print(Ind, "You have dedicated yourself to the Ironman Deep Dive Challenge!");
+				msg_colored(Ind, "msg.world.dungeon.have.dedicated.yourself.ironman.deep", "You have dedicated yourself to the Ironman Deep Dive Challenge!");
 				if (!is_admin(p_ptr)) {
 					recall_ok = FALSE;
 					/* Redraw the depth(colour) */
@@ -4824,12 +4850,14 @@ static void do_recall(int Ind, bool bypass) {
 			}
 		}
 		if (recall_ok) {
-			msg_format(Ind, "\377%cYou are transported out of %s..", COLOUR_DUNGEON, get_dun_name(p_ptr->wpos.wx, p_ptr->wpos.wy, p_ptr->wpos.wz > 0, d_ptr, 0, FALSE));
+			recall_location(Ind, "msg.world.dungeon.transported.out", "\377%cYou are transported out of %s..", get_dun_name(p_ptr->wpos.wx, p_ptr->wpos.wy, p_ptr->wpos.wz > 0, d_ptr, 0, FALSE));
 			if (p_ptr->wpos.wz > 0) {
 				message = "You feel yourself yanked downwards!";
+				notice = "msg.world.recall.downwards";
 				msg_format_near(Ind, "%s is yanked downwards!", p_ptr->name);
 			} else {
 				message = "You feel yourself yanked upwards!";
+				notice = "msg.world.recall.upwards";
 				msg_format_near(Ind, "%s is yanked upwards!", p_ptr->name);
 			}
 
@@ -4882,6 +4910,7 @@ static void do_recall(int Ind, bool bypass) {
 
 		/* Messages */
 		message = "You feel yourself yanked sideways!";
+		notice = "msg.world.recall.sideways";
 		msg_format_near(Ind, "%s is yanked sideways!", p_ptr->name);
 
 		/* New location */
@@ -4940,7 +4969,8 @@ static void do_recall(int Ind, bool bypass) {
 				p_ptr->recall_pos.wz = 0;
 			} else {
 				message = "You feel yourself yanked downwards!";
-				msg_format(Ind, "\377%cYou are transported into %s..", COLOUR_DUNGEON, get_dun_name(p_ptr->recall_pos.wx, p_ptr->recall_pos.wy, FALSE, d_ptr, 0, FALSE));
+				notice = "msg.world.recall.downwards";
+				recall_location(Ind, "msg.world.dungeon.transported.into", "\377%cYou are transported into %s..", get_dun_name(p_ptr->recall_pos.wx, p_ptr->recall_pos.wy, FALSE, d_ptr, 0, FALSE));
 				msg_format_near(Ind, "%s is yanked downwards!", p_ptr->name);
 			}
 		}
@@ -4990,7 +5020,8 @@ static void do_recall(int Ind, bool bypass) {
 				p_ptr->recall_pos.wz = 0;
 			} else {
 				message = "You feel yourself yanked upwards!";
-				msg_format(Ind, "\377%cYou are transported into %s..", COLOUR_DUNGEON, get_dun_name(p_ptr->recall_pos.wx, p_ptr->recall_pos.wy, TRUE, d_ptr, 0, FALSE));
+				notice = "msg.world.recall.upwards";
+				recall_location(Ind, "msg.world.dungeon.transported.into", "\377%cYou are transported into %s..", get_dun_name(p_ptr->recall_pos.wx, p_ptr->recall_pos.wy, TRUE, d_ptr, 0, FALSE));
 				msg_format_near(Ind, "%s is yanked upwards!", p_ptr->name);
 			}
 		} else {
@@ -5010,6 +5041,7 @@ static void do_recall(int Ind, bool bypass) {
 		new_pos.wz = p_ptr->recall_pos.wz;
 		if (p_ptr->recall_pos.wz == 0) {
 			message = "You feel yourself yanked toward nowhere...";
+			notice = "msg.world.recall.nowhere";
 			p_ptr->new_level_method = LEVEL_OUTSIDE_RAND;
 		}
 		else p_ptr->new_level_method = LEVEL_RAND;
@@ -5023,7 +5055,7 @@ static void do_recall(int Ind, bool bypass) {
 	if (recall_ok) {
 		/* back into here */
 		wpcopy(&p_ptr->recall_pos, &new_pos);
-		recall_player(Ind, message);
+		recall_with_notice(Ind, message, notice);
 	}
 }
 
@@ -5312,7 +5344,7 @@ static bool process_player_end_aux(int Ind) {
 
 		if (p_ptr->mycorrhiza_dur) {
 			p_ptr->mycorrhiza_dur--;
-			if (!p_ptr->mycorrhiza_dur) msg_print(Ind, "\376\377GYour state of mycorrhiza has reached perfect symbiosis.");
+			if (!p_ptr->mycorrhiza_dur) msg_colored(Ind, "msg.world.dungeon.state.mycorrhiza.has.reached.perfect", "\376\377GYour state of mycorrhiza has reached perfect symbiosis.");
 		}
 
 		switch (p_ptr->mycorrhiza - 1) {
@@ -5483,11 +5515,11 @@ static bool process_player_end_aux(int Ind) {
 								if (p_ptr->oppose_cold) i = (i + 2) / 3;
 								hit += i;
 #ifdef TEST_SERVER
-								msg_format(Ind, "\377rYou're drowning in freezing water for %d damage!", hit);
-							} else msg_format(Ind, "\377rYou're drowning for %d damage!", hit);
+								msg_colored_int(Ind, "water.cold", hit, "\377rYou're drowning in freezing water for {n} damage!");
+							} else msg_colored_int(Ind, "water.hurt", hit, "\377rYou're drowning for {n} damage!");
 #else
-								msg_print(Ind, "\377rYou're drowning in freezing water!");
-							} else msg_print(Ind, "\377rYou're drowning!");
+								msg_colored(Ind, "water.icy", "\377rYou're drowning in freezing water!");
+							} else msg_colored(Ind, "water.drown", "\377rYou're drowning!");
 #endif
 							take_hit(Ind, hit, "drowning", 0);
 						}
@@ -5496,13 +5528,13 @@ static bool process_player_end_aux(int Ind) {
 #if 0 /* would require hacking the stat-autorestoration duration to be much shorter for this, or it's too annoying */
 					/* Swimming, whether successful or not, can drain STR. */
 					if (!rand_int(adj_str_wgt[p_ptr->stat_ind[A_CON]]) && !p_ptr->sustain_str) {
-						msg_print(Ind, "\377oYou are weakened by the exertion of swimming!");
+						msg_colored(Ind, "water.weak", "\377oYou are weakened by the exertion of swimming!");
 						dec_stat(Ind, A_STR, 10, STAT_DEC_TEMPORARY);
 					}
 #else /* this is a more elegant solution perhaps? */
 					/* Swimming, whether successful or not, can drain ST. */
 					if (p_ptr->cst) {
-						msg_print(Ind, "\377oYou are exhausted by the exertion of swimming!");
+						msg_colored(Ind, "water.tired", "\377oYou are exhausted by the exertion of swimming!");
 						p_ptr->cst--;
 						p_ptr->redraw |= PR_STAMINA;
 					}
@@ -5514,7 +5546,7 @@ static bool process_player_end_aux(int Ind) {
 					/* Special flavour message when not drowning and carrying a huge block of wood */
 					if (huge_wood && !is_ent && !rand_int(5)) {
 						/* Give specific message for flavour, about clinging to the massive piece of wood, being our 'main relief' ;) */
-						msg_print(Ind, "You float in the water safely, clinging to the wood.");
+						msg_localized(Ind, "water.wood", "You float in the water safely, clinging to the wood.");
 					}
 
 					/* Freezing place, still take cold damage? */
@@ -5524,9 +5556,9 @@ static bool process_player_end_aux(int Ind) {
 						if (p_ptr->resist_cold) i = (i + 2) / 3;
 						if (p_ptr->oppose_cold) i = (i + 2) / 3;
 #ifdef TEST_SERVER
-						msg_format(Ind, "\377rYou're freezing for %d damage!", i);
+						msg_colored_int(Ind, "cold.hurt", i, "\377rYou're freezing for {n} damage!");
 #else
-						msg_print(Ind, "\377rYou're freezing!");
+						msg_colored(Ind, "cold.freeze", "\377rYou're freezing!");
 #endif
 						take_hit(Ind, i, "freezing water", 0);
 					}
@@ -5569,13 +5601,13 @@ static bool process_player_end_aux(int Ind) {
 
 			if (hit) {
 				if (!feat_is_shal_water(c_ptr->feat))
-					msg_print(Ind, "\377rYou cannot breathe air!");
+					msg_colored(Ind, "breath.air", "\377rYou cannot breathe air!");
 				else
-					msg_print(Ind, "\377rThere's not enough water to breathe!");
+					msg_colored(Ind, "breath.water", "\377rThere's not enough water to breathe!");
 			}
 
 			if (randint(1000) < 10) {
-				msg_print(Ind, "\377rYou find it hard to stir!");
+				msg_colored(Ind, "move.difficult", "\377rYou find it hard to stir!");
 				//do_dec_stat(Ind, A_DEX, STAT_DEC_TEMPORARY);
 				dec_stat(Ind, A_DEX, 10, STAT_DEC_TEMPORARY);
 			}
@@ -5661,7 +5693,7 @@ static bool process_player_end_aux(int Ind) {
 					dam = randint(40);
 					if (!rand_int(3)) destroy = TRUE;
 				}
-				msg_format(Ind, "You are hit by freezing winds for \377o%d\377w damage.", dam);
+				msg_colored_int(Ind, "notice.wind", dam, "You are hit by freezing winds for \377o{n}\377w damage.");
 				bypass_invuln = FALSE; /* Disruption shield protects from this type of damage */
 				take_hit(Ind, dam, "freezing winds", 0);
 				bypass_invuln = TRUE;
@@ -5686,7 +5718,7 @@ static bool process_player_end_aux(int Ind) {
 			autofood = 0;
 
 		if (autofood > 0 && set_food(Ind, p_ptr->food + autofood)) {
-			msg_print(Ind, "You gain some nourishment from around you.");
+			msg_localized(Ind, "food.absorb", "You gain some nourishment from around you.");
 #if 0 /* spammy in town */
 			switch (autofood) {
 			case 70:
@@ -5764,7 +5796,7 @@ static bool process_player_end_aux(int Ind) {
 			/* Faint occasionally */
 			if (!p_ptr->paralyzed && (rand_int(100) < 10)) {
 				/* Message */
-				msg_print(Ind, "You faint from the lack of food.");
+				msg_event(Ind, "hunger.faint", "You faint from the lack of food.");
 				disturb(Ind, 1, 0);
 
 				/* Hack -- faint (bypass free action) */
@@ -5844,7 +5876,7 @@ static bool process_player_end_aux(int Ind) {
 		if (p_ptr->tim_regen_pow > 0) {
 			/* Actually 'quiet' HP heal, add the actual message afterwards here */
 			i = hp_player(Ind, p_ptr->tim_regen_pow / 10 + (magik((p_ptr->tim_regen_pow % 10) * 10) ? 1 : 0), TRUE, TRUE);
-			if (i) msg_format(Ind, "\377gYou are healed for %d points.", i);
+			if (i) msg_colored_int(Ind, "hp.restore", i, "\377gYou are healed for {n} points.");
 
 			/* For spell: Also heal cuts */
 			if ((p_ptr->cut || p_ptr->cut_bandaged) && !p_ptr->tim_regen_cost &&
@@ -5880,7 +5912,7 @@ static bool process_player_end_aux(int Ind) {
 				/* (Cannot be using Martyr as true vampire, so no need to check for regen inhibition, but hp_player_quiet() does check for it anyway.)
 				   Actually 'quiet' and give msg afterwards */
 				i = hp_player(Ind, (-p_ptr->tim_regen_pow) / 10 + (magik(((-p_ptr->tim_regen_pow) % 10) * 10) ? 1 : 0), TRUE, TRUE);
-				if (i) msg_format(Ind, "\377gYou are healed for %d points.", i);
+				if (i) msg_colored_int(Ind, "hp.restore", i, "\377gYou are healed for {n} points.");
 			} else (void)set_tim_mp2hp(Ind, 0, 0, 0);  /* End prematurely when OOM */
 		}
 	}
@@ -5955,7 +5987,7 @@ static bool process_player_end_aux(int Ind) {
 			p_ptr->blood_frenzy_rage = 0; //reset completely(!)
 			p_ptr->blood_frenzy_active = FALSE;
 			p_ptr->update |= PU_BONUS;
-			msg_print(Ind, "\377WYour blood frenzy ceases.");
+			msg_colored(Ind, "frenzy.end", "\377WYour blood frenzy ceases.");
 		}
 	}
 #endif
@@ -6035,10 +6067,10 @@ static bool process_player_end_aux(int Ind) {
 			p_ptr->tim_pkill--;
 			if (!p_ptr->tim_pkill) {
 				if (p_ptr->pkill & PKILL_SET) {
-					msg_print(Ind, "You may now kill other players");
+					msg_colored(Ind, "msg.world.dungeon.may.now.kill.other.players", "You may now kill other players");
 					p_ptr->pkill |= PKILL_KILLER;
 				} else {
-					msg_print(Ind, "You are now protected from other players");
+					msg_colored(Ind, "msg.world.dungeon.now.protected.from.other.players", "You are now protected from other players");
 					p_ptr->pkill &= ~PKILL_KILLABLE;
 				}
 			}
@@ -6058,7 +6090,7 @@ static bool process_player_end_aux(int Ind) {
 		p_ptr->tim_wraithstep -= 0x10;
 		if (!(p_ptr->tim_wraithstep & 0xF0)) {
 			p_ptr->tim_wraithstep &= ~0x1;
-			msg_print(Ind, "The boundary to the immaterium returns to normal.");
+			msg_colored(Ind, "msg.world.dungeon.boundary.immaterium.returns.normal", "The boundary to the immaterium returns to normal.");
 			p_ptr->redraw |= PR_BPR_WRAITH_PROB;
 		}
 	}
@@ -6087,7 +6119,7 @@ static bool process_player_end_aux(int Ind) {
 	/* Timed invisibility */
 	if (p_ptr->tim_invisibility) {
 		if (p_ptr->aggravate) {
-			msg_print(Ind, "Your invisibility is broken by your aggravation.");
+			msg_colored(Ind, "msg.world.dungeon.invisibility.broken.by.aggravation", "Your invisibility is broken by your aggravation.");
 			(void)set_invis(Ind, 0, 0);
 		} else {
 			(void)set_invis(Ind, p_ptr->tim_invisibility - minus_magic, p_ptr->tim_invis_power2);
@@ -6194,7 +6226,7 @@ static bool process_player_end_aux(int Ind) {
 	if (p_ptr->cloak_neutralized) p_ptr->cloak_neutralized--;
 	if (p_ptr->cloaked > 1) {
 		if (--p_ptr->cloaked == 1) {
-			msg_print(Ind, "\377DYou cloaked your appearance!");
+			msg_colored(Ind, "cloak.start", "\377DYou cloaked your appearance!");
 			msg_format_near(Ind, "\377w%s disappears before your eyes!", p_ptr->name);
 			p_ptr->update |= (PU_BONUS | PU_MONSTERS);
 			p_ptr->redraw |= (PR_STATE | PR_SPEED);
@@ -6428,7 +6460,7 @@ static bool process_player_end_aux(int Ind) {
 		if (p_ptr->cut) (void)set_cut(Ind, p_ptr->cut - adjust * (minus_health + 1), p_ptr->cut_attacker, FALSE);
 		else if (adjust >= p_ptr->cut_bandaged) {
 			p_ptr->cut_bandaged = p_ptr->cut_attacker = 0;
-			msg_print(Ind, "\376Your wound seems healed, you remove the bandage.");
+			msg_colored(Ind, "msg.world.dungeon.wound.seems.healed.remove.bandage", "\376Your wound seems healed, you remove the bandage.");
 		} else p_ptr->cut_bandaged -= adjust;
 	}
 
@@ -6447,12 +6479,12 @@ static bool process_player_end_aux(int Ind) {
 
 				if (dam && p_ptr->chp > dam) {
 					//msg_format(Ind, "The winds are freezing you for \377o%d\377w damage.", dam);
-					if (!rand_int(3)) msg_format(Ind, "\377wThe wind is freezing you!"); //less spam
+					if (!rand_int(3)) msg_colored(Ind, "wind.cold", "\377wThe wind is freezing you!"); //less spam
 					bypass_invuln = FALSE; /* Disruption shield protects from this type of damage */
 					take_hit(Ind, dam, "freezing winds", 0);
 					bypass_invuln = TRUE;
 					/* Note: No inventory damage =p */
-				} else msg_format(Ind, "\377wThe wind is freezing you!");
+				} else msg_colored(Ind, "wind.cold", "\377wThe wind is freezing you!");
 			}
 			break;
 		case 3: //sandstorm
@@ -6460,7 +6492,7 @@ static bool process_player_end_aux(int Ind) {
 			    || get_skill(p_ptr, SKILL_EARTH) >= 30)
 				break;
 			if (!rand_int(15)) {
-				msg_format(Ind, "\377yThe sand storm is blinding you!");
+				msg_colored(Ind, "sand.blind", "\377yThe sand storm is blinding you!");
 				set_blind_quiet(Ind, p_ptr->blind + rand_int(7));
 			}
 			break;
@@ -6515,18 +6547,18 @@ static bool process_player_end_aux(int Ind) {
 				/* Hack -- notice interesting fuel steps */
 				if ((o_ptr->timeout_magic > 0) && (o_ptr->timeout_magic < 100) && !(o_ptr->timeout_magic % 10)) {
 					if (p_ptr->disturb_minor) disturb(Ind, 0, 0);
-					msg_print(Ind, "\376\377LYour ring flickers and fades, flashes of light run over its surface.");
+					msg_colored(Ind, "msg.world.dungeon.ring.flickers.and.fades.flashes.light", "\376\377LYour ring flickers and fades, flashes of light run over its surface.");
 					/* Window stuff */
 					p_ptr->window |= PW_EQUIP;
 				} else if (o_ptr->timeout_magic == 0) {
 					disturb(Ind, 0, 0);
-					msg_print(Ind, "\376\377LYour ring disintegrates!");
+					msg_colored(Ind, "msg.world.dungeon.ring.disintegrates", "\376\377LYour ring disintegrates!");
 
 					if ((p_ptr->body_monster == o_ptr->pval) &&
 					    ((p_ptr->r_mimicry[p_ptr->body_monster] < r_info[p_ptr->body_monster].level) ||
 					    (get_skill_scale(p_ptr, SKILL_MIMIC, 100) < r_info[p_ptr->body_monster].level))) {
 						/* If player hasn't got high enough kill count anymore now, poly back to player form! */
-						msg_print(Ind, "You polymorph back to your normal form.");
+						msg_event(Ind, "form.normal", "You polymorph back to your normal form.");
 						do_mimic_change(Ind, 0, TRUE);
 					}
 
@@ -6573,7 +6605,7 @@ static bool process_player_end_aux(int Ind) {
 					char o_name[ONAME_LEN];
 
 					object_desc(Ind, o_name, o_ptr, TRUE, 3);
-					msg_format(Ind, "\376\377LYour %s flickers and flashes...", o_name);
+					msg_item(Ind, "msg.flash", o_ptr, o_name, 0, format("\376\377LYour %s flickers and flashes...", o_name));
 				}
 			} else if (o_ptr->timeout == 0) {
 				disturb(Ind, 0, 0);
@@ -6582,13 +6614,13 @@ static bool process_player_end_aux(int Ind) {
 					char o_name[ONAME_LEN];
 
 					object_desc(Ind, o_name, o_ptr, TRUE, 3);
-					msg_format(Ind, "\376\377LYour %s disintegrates!", o_name);
+					msg_item(Ind, "msg.disintegrate", o_ptr, o_name, 0, format("\376\377LYour %s disintegrates!", o_name));
 
 					/* Decrease the item, optimize. */
 					inven_item_increase(Ind, i, -1);
 					inven_item_optimize(Ind, i);
 				} else {
-					msg_format(Ind, "\376\377LYour armour is out of energy and suddenly becomes almost impossible to move!");
+					msg_colored(Ind, "msg.world.dungeon.armour.out.energy.and.suddenly.becomes", format("\376\377LYour armour is out of energy and suddenly becomes almost impossible to move!"));
 					o_ptr->name1 = ART_ANTIRIAD_DEPLETED;
 					o_ptr->weight = a_info[o_ptr->name1].weight;
 					//handle_art_i(ART_ANTIRIAD_DEPLETED);
@@ -6664,21 +6696,21 @@ static bool process_player_end_aux(int Ind) {
 
 				/* If flint is ready, refill at once */
 				if (TOOL_EQUIPPED(p_ptr) == SV_TOOL_FLINT && !p_ptr->paralyzed) {
-					msg_print(Ind, "You prepare a flint...");
+					msg_event(Ind, "lamp.flint", "You prepare a flint...");
 					refilled = do_auto_refill(Ind);
 					if (!refilled)
-						msg_print(Ind, "Oops, you're out of fuel!");
+						msg_event(Ind, "lamp.empty", "Oops, you're out of fuel!");
 				}
 
 				if (!refilled) {
-					msg_print(Ind, "Your light has gone out!");
+					msg_event(Ind, "lamp.out", "Your light has gone out!");
 					/* Calculate torch radius */
 					p_ptr->update |= (PU_TORCH | PU_BONUS);
 
 					if (!p_ptr->warning_lite_refill) {
 						p_ptr->warning_lite_refill = 1;
-						msg_print(Ind, "\374\377yHINT: Press \377oSHIFT+f\377y to refill your light source. You will need a flask of");
-						msg_print(Ind, "\374\377y      oil for lanterns, or another torch to combine with an extinct torch.");
+						msg_colored(Ind, "msg.world.dungeon.hint.press.shift.f.refill.light", "\374\377yHINT: Press \377oSHIFT+f\377y to refill your light source. You will need a flask of");
+						msg_colored(Ind, "msg.world.dungeon.oil.for.lanterns.another.torch.combine", "\374\377y      oil for lanterns, or another torch to combine with an extinct torch.");
 						s_printf("warning_lite_refill: %s\n", p_ptr->name);
 					}
 				}
@@ -6696,7 +6728,7 @@ static bool process_player_end_aux(int Ind) {
 			/* The light is getting dim */
 			else if ((o_ptr->timeout < 100) && (!(o_ptr->timeout % 10))) {
 				if (p_ptr->disturb_minor) disturb(Ind, 0, 0);
-				msg_print(Ind, HCMSG_LIGHT_FAINT);
+				msg_event(Ind, "lamp.faint", HCMSG_LIGHT_FAINT);
 			}
 		}
 	}
@@ -6711,12 +6743,12 @@ static bool process_player_end_aux(int Ind) {
 		if (p_ptr->corner_turn > 25) {
 			p_ptr->corner_turn = 0;
 			disturb(Ind, 0, 0);
-			msg_print(Ind, "\377oYour head feels dizzy!");
+			msg_colored(Ind, "dizzy", "\377oYour head feels dizzy!");
 			msg_format_near(Ind, "%s looks dizzy!", p_ptr->name);
 			set_confused(Ind, 10 + rand_int(5));
 			if (magik(50)) {
 				if (!p_ptr->suscep_life && p_ptr->prace != RACE_ENT) {
-					msg_print(Ind, "\377oYou vomit!");
+					msg_colored(Ind, "vomit", "\377oYou vomit!");
 					msg_format_near(Ind, "%s vomits!", p_ptr->name);
 					take_hit(Ind, 1, "circulation collapse", 0);
 					//? if (p_ptr->chp < p_ptr->mhp) /* *invincibility* fix */
@@ -6771,9 +6803,9 @@ static bool process_player_end_aux(int Ind) {
 	    (rand_int(p_ptr->wpos.wz != 0 ? 200 : (town || dungeontown ? 0 : 500)) == 1) &&
 	    (get_skill(p_ptr, SKILL_HSUPPORT) < 40)) {
 		if (magik(105 - p_ptr->skill_sav)) {
-			msg_print(Ind, "An ancient foul curse touches you but you resist!");
+			msg_colored(Ind, "msg.world.dungeon.ancient.foul.curse.touches.but.resist", "An ancient foul curse touches you but you resist!");
 		} else {
-			msg_print(Ind, "An ancient foul curse shakes your body!");
+			msg_colored(Ind, "msg.world.dungeon.ancient.foul.curse.shakes.body", "An ancient foul curse shakes your body!");
 #if 0
 			if (rand_int(2))
 			(void)do_dec_stat(Ind, rand_int(C_ATTRIBUTES), STAT_DEC_NORMAL);
@@ -6793,7 +6825,7 @@ static bool process_player_end_aux(int Ind) {
 #ifdef USE_SOUND_2010
 			sound(Ind, "am_field", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-			msg_format(anti_Ind, "\377%cA curse builds up but dissipates in your anti-magic field.", COLOUR_AM_GOOD);
+			msg_colored(anti_Ind, "msg.world.dungeon.curse.builds.up.but.dissipates.anti", format("\377%cA curse builds up but dissipates in your anti-magic field.", COLOUR_AM_GOOD));
 
 			switch (Players[anti_Ind]->name[strlen(Players[anti_Ind]->name) - 1]) {
 			case 's': case 'x': case 'z':
@@ -6803,7 +6835,7 @@ static bool process_player_end_aux(int Ind) {
 				msg_format_near(anti_Ind, "\377%cA curse builds up but dissipates in %s's anti-magic field.", COLOUR_AM_NEAR, Players[anti_Ind]->name);
 			}
 		} else {
-			msg_print(Ind, "An ancient morgothian curse calls out!");
+			msg_colored(Ind, "msg.world.dungeon.ancient.morgothian.curse.calls.out", "An ancient morgothian curse calls out!");
 #ifdef USE_SOUND_2010
 			if (summon_specific(&p_ptr->wpos, p_ptr->py, p_ptr->px, -((p_ptr->lev + getlevel(&p_ptr->wpos) + 1) / 2 + 1), 100, SUMMON_MONSTER, 0, 0))
 				sound_near_site(p_ptr->py, p_ptr->px, &p_ptr->wpos, 0, "summon", NULL, SFX_TYPE_MISC, FALSE);
@@ -6945,7 +6977,7 @@ static bool process_player_end_aux(int Ind) {
 						char o_name[ONAME_LEN];
 
 						object_desc(Ind, o_name, o_ptr, FALSE, 3);
-						msg_format(Ind, "Your %s %s gone bad.", o_name, o_ptr->number == 1 ? "has" : "have");
+						msg_item(Ind, "msg.world.dungeon.gone.bad", o_ptr, o_name, 0, format("Your %s %s gone bad.", o_name, o_ptr->number == 1 ? "has" : "have"));
 
 						inven_item_increase(Ind, i, -o_ptr->number);
 						inven_item_describe(Ind, i);
@@ -6970,7 +7002,7 @@ static bool process_player_end_aux(int Ind) {
 						char o_name[ONAME_LEN];
 
 						object_desc(Ind, o_name, o_ptr, FALSE, 3);
-						msg_format(Ind, "Your %s %s!", o_name, o_ptr->number == 1 ? "melts" : "melt");
+						msg_item(Ind, "msg.world.dungeon.snow.melt", o_ptr, o_name, 0, format("Your %s %s!", o_name, o_ptr->number == 1 ? "melts" : "melt"));
 
 						inven_item_increase(Ind, i, -o_ptr->number);
 						inven_item_describe(Ind, i);
@@ -7000,7 +7032,7 @@ static bool process_player_end_aux(int Ind) {
 			/* Notice changes */
 			if (!(o_ptr->recharging)) {
 				object_desc(Ind, o_name, o_ptr, FALSE, 256);
-				msg_format(Ind, "Your %s (%c) ha%s finished charging.", o_name, index_to_label(i), o_ptr->number == 1 ? "s" : "ve");
+				recharge_notice(Ind, o_ptr, o_name, index_to_label(i), 0);
 				j++;
 			}
 		}
@@ -7041,7 +7073,7 @@ static bool process_player_end_aux(int Ind) {
 			if (!(o_ptr->pval)) {
 				if (check_guard_inscription(o_ptr->note, 'C')) {
 					object_desc(Ind, o_name, o_ptr, FALSE, 256);
-					msg_format(Ind, "Your %s (%c) ha%s finished charging.", o_name, index_to_label(i), o_ptr->number == 1 ? "s" : "ve");
+					recharge_notice(Ind, o_ptr, o_name, index_to_label(i), 0);
 				}
 				j++;
 			}
@@ -7076,7 +7108,7 @@ static bool process_player_end_aux(int Ind) {
 					if (!(o_ptr->pval)) {
 						if (check_guard_inscription(o_ptr->note, 'C')) {
 							object_desc(Ind, o_name, o_ptr, FALSE, 256);
-							msg_format(Ind, "Your %s (%c)(%c) ha%s finished charging.", o_name, index_to_label(i), index_to_label(k), o_ptr->number == 1 ? "s" : "ve");
+							recharge_notice(Ind, o_ptr, o_name, index_to_label(i), index_to_label(k));
 						}
 						j++; //not needed, since we redraw subinven here directly instead of using PW_INVEN. Todo: Implement PW_SUBINVEN and all (slide inven etc).
 						/* Redraw subinven item */
@@ -7115,8 +7147,8 @@ static bool process_player_end_aux(int Ind) {
 
 			if ((Ind2 = get_esp_link(Ind, 0x0, &p_ptr2))) {
 				if (!(p_ptr->esp_link_flags & LINKF_HIDDEN)) {
-					msg_format(Ind, "\377RYou break the mind link with %s.", p_ptr2->name);
-					msg_format(Ind2, "\377R%s breaks the mind link with you.", p_ptr->name);
+					msg_composed(Ind, "msg.world.dungeon.break.mind.link.with", (struct locale_args){.name = p_ptr2->name}, format("\377RYou break the mind link with %s.", p_ptr2->name));
+					msg_composed(Ind2, "msg.world.dungeon.breaks.mind.link.with", (struct locale_args){.name = p_ptr->name}, format("\377R%s breaks the mind link with you.", p_ptr->name));
 				}
 				if (p_ptr->esp_link_flags & LINKF_VIEW_DEDICATED) p_ptr->update |= PU_MUSIC;
 				if (p_ptr2->esp_link_flags & LINKF_VIEW_DEDICATED) p_ptr2->update |= PU_MUSIC;
@@ -7177,7 +7209,7 @@ static bool process_player_end_aux(int Ind) {
 		/* Count down towards turnout */
 		p_ptr->pstealing--;
 		//if (!p_ptr->pstealing) msg_print(Ind, "You're calm enough to steal from another player.");
-		if (!p_ptr->pstealing) msg_print(Ind, "You're calm enough to attempt to steal something.");
+		if (!p_ptr->pstealing) msg_colored(Ind, "msg.world.dungeon.re.calm.enough.attempt.steal.something", "You're calm enough to attempt to steal something.");
 	}
 
 	/* Delayed Word-of-Recall */
@@ -7190,7 +7222,7 @@ static bool process_player_end_aux(int Ind) {
  #endif
 #endif
 		    ) {
-			msg_print(Ind, "\377oA tension leaves the air around you...");
+			msg_colored(Ind, "msg.world.dungeon.tension.leaves.air.around", "\377oA tension leaves the air around you...");
 			p_ptr->word_recall = 0;
 			p_ptr->recall_x = p_ptr->recall_y = 0;
 			if (p_ptr->disturb_state) disturb(Ind, 0, 0);
@@ -7224,7 +7256,7 @@ static bool process_player_end_aux(int Ind) {
 		if (zcave[p_ptr->py][p_ptr->px].info & CAVE_STCK) {
 			p_ptr->tim_wraith = 0;
 			p_ptr->tim_wraithstep &= ~0x1; //hack: mark as normal wraithform, to distinguish from wraithstep
-			msg_print(Ind, "You lose your wraith powers.");
+			msg_event(Ind, "wraith.end", "You lose your wraith powers.");
 			p_ptr->redraw |= PR_BPR_WRAITH_PROB;
 			msg_format_near(Ind, "%s loses %s wraith powers.", p_ptr->name, p_ptr->male ? "his" : "her");
 		}
@@ -7232,7 +7264,7 @@ static bool process_player_end_aux(int Ind) {
 		else if (l_ptr && (l_ptr->flags1 & LF1_NO_MAGIC)) {
 			p_ptr->tim_wraith = 0;
 			p_ptr->tim_wraithstep &= ~0x1; //hack: mark as normal wraithform, to distinguish from wraithstep
-			msg_print(Ind, "You lose your wraith powers.");
+			msg_event(Ind, "wraith.end", "You lose your wraith powers.");
 			p_ptr->redraw |= PR_BPR_WRAITH_PROB;
 			msg_format_near(Ind, "%s loses %s wraith powers.", p_ptr->name, p_ptr->male ? "his" : "her");
 		}
@@ -7263,13 +7295,13 @@ static void process_games(int Ind) {
 			if (p_ptr->team == 1 && c_ptr->feat == FEAT_BGOAL) {
 				teamscore[0]++;
 				msg_format_near(Ind, "\377R%s scored a goal!!!", p_ptr->name);
-				msg_print(Ind, "\377rYou scored a goal!!!");
+				msg_colored(Ind, "msg.world.dungeon.scored.goal", "\377rYou scored a goal!!!");
 				score = 1;
 			}
 			if (p_ptr->team == 2 && c_ptr->feat == FEAT_AGOAL) {
 				teamscore[1]++;
 				msg_format_near(Ind, "\377B%s scored a goal!!!", p_ptr->name);
-				msg_print(Ind, "\377gYou scored a goal!!!");
+				msg_colored(Ind, "msg.world.dungeon.scored.goal", "\377gYou scored a goal!!!");
 				score = 1;
 			}
 			if (score) {
@@ -7373,12 +7405,12 @@ static void process_player_end(int Ind) {
 						}
 					}
 					if (found) {
-						msg_format(Ind, "The jailer discharges your rod%s of recall.", one ? "" : "s");
+						msg_composed(Ind, one ? "msg.admin.jail.rod.one" : "msg.admin.jail.rod", (struct locale_args){0}, format("The jailer discharges your rod%s of recall.", one ? "" : "s"));
 						p_ptr->window |= PW_INVEN;
 					}
 #endif
 
-					msg_print(Ind, "\377GYou are free to go!");
+					msg_colored(Ind, "jail.free", "\377GYou are free to go!");
 #ifdef JAIL_KICK
 					p_ptr->tim_jail_delay = JAIL_KICK + 1;
 #else
@@ -7391,7 +7423,7 @@ static void process_player_end(int Ind) {
 			p_ptr->tim_jail_delay--;
 			if (!p_ptr->tim_jail_delay) {
 #ifdef JAIL_KICK
-				if (JAIL_KICK > 0) msg_print(Ind, "\377sThe prison guards are out of patience and escort you out.");
+				if (JAIL_KICK > 0) msg_colored(Ind, "jail.escort", "\377sThe prison guards are out of patience and escort you out.");
 #endif
 				/* Get the jail door location */
 				if (!p_ptr->house_num) teleport_player_force(Ind, 1); //should no longer happen as house_num is saved now between logins
@@ -7405,14 +7437,14 @@ static void process_player_end(int Ind) {
 
 					/* Hack: We started on the prison door, which isn't CAVE_STCK.
 					   So we have to manually add a message and redraw the no-tele indicators. */
-					msg_print(Ind, "\377sFresh air greets you as you leave the prison.");
+					msg_colored(Ind, "jail.air", "\377sFresh air greets you as you leave the prison.");
 					p_ptr->redraw |= PR_DEPTH; /* hack: depth colour indicates no-tele */
 					p_ptr->redraw |= PR_BPR_WRAITH_PROB;
 				}
 			}
 #ifdef JAIL_KICK
 			else if (JAIL_KICK >= 12 && p_ptr->tim_jail_delay == JAIL_KICK / 2)
-				msg_print(Ind, "\377sThe prison guards are waiting for you to leave the prison...");
+				msg_colored(Ind, "jail.wait", "\377sThe prison guards are waiting for you to leave the prison...");
 #endif
 		}
 	}
@@ -7660,10 +7692,10 @@ static void process_player_end(int Ind) {
 				    || p_ptr->pclass == CLASS_CPRIEST
  #endif
 				    ))
-					msg_print(Ind, "\376The maelstrom of chaos is ready to accept your sacrifice.");
+					msg_colored(Ind, "msg.world.dungeon.maelstrom.chaos.ready.accept.sacrifice", "\376The maelstrom of chaos is ready to accept your sacrifice.");
 				else
 #endif
-				msg_print(Ind, "\376The heavens are ready to accept your martyrium.");
+				msg_colored(Ind, "msg.world.dungeon.heavens.ready.accept.martyrium", "\376The heavens are ready to accept your martyrium.");
 			}
 		}
 
@@ -8528,11 +8560,11 @@ static void process_various(void) {
 
 				// Alert him
 				if (j <= 60)
-					msg_format(i, "\377rYou have %d minute%s of tenure left.", j, j > 1 ? "s" : "");
+					msg_composed(i, "msg.world.dungeon.tenure.minutes", (struct locale_args){.number = j}, format("\377rYou have %d minute%s of tenure left.", j, j > 1 ? "s" : ""));
 				else if (j <= 1440 && !(k % 60))
-					msg_format(i, "\377yYou have %d hours of tenure left.", j / 60);
+					msg_colored_int(i, "msg.world.dungeon.tenure.hours", j / 60, "\377yYou have {n} hours of tenure left.");
 				else if (!(k % 1440))
-					msg_format(i, "\377GYou have %d days of tenure left.", j / 1440);
+					msg_colored_int(i, "msg.world.dungeon.tenure.days", j / 1440, "\377GYou have {n} days of tenure left.");
 
 				// If the timer runs out, forcibly retire
 				// this character.
@@ -8686,7 +8718,7 @@ static void process_world(void) {
 			break;
 		}
 		if (!i && (n <= 3)) {
-			msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+			msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 			cfg.runlevel = 2049;
 		}
 	/* /shutxxlow */
@@ -8719,7 +8751,7 @@ static void process_world(void) {
 			break;
 		}
 		if (!i && (n <= 2)) {
-			msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+			msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 			cfg.runlevel = 2049;
 		}
 	}
@@ -8786,7 +8818,7 @@ static void process_world(void) {
 			break;
 		}
 		if (!i && j == max_connections) {
-			msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+			msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 			cfg.runlevel = 2049;
 		}
 	/* /shutlow */
@@ -8819,7 +8851,7 @@ static void process_world(void) {
 			break;
 		}
 		if (!i && (n <= 5)) {
-			msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+			msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 			cfg.runlevel = 2049;
 		}
 	/* /shutvlow */
@@ -8852,7 +8884,7 @@ static void process_world(void) {
 			break;
 		}
 		if (!i && (n <= 4)) {
-			msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+			msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 			cfg.runlevel = 2049;
 		}
 	/* /shutnone */
@@ -8893,7 +8925,7 @@ static void process_world(void) {
 			break;
 		}
 		if (!n && j == max_connections) {
-			msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+			msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 			cfg.runlevel = 2049;
 		}
 	/* /shutactivevlow */
@@ -8930,7 +8962,7 @@ static void process_world(void) {
 			break;
 		}
 		if (!i && (n <= 4)) {
-			msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+			msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 			cfg.runlevel = 2049;
 		}
 	}
@@ -8939,23 +8971,23 @@ static void process_world(void) {
 	if (cfg.runlevel == 2043 || cfg.runlevel == 2042) {
 		if (shutdown_recall_timer <= 60 && shutdown_recall_state < 3) {
 			if (cfg.runlevel == 2043)
-				msg_broadcast(0, "\374\377I*** \377RServer restart in max 1 minute (auto-recall). \377I***");
+				msg_broadcast_composed(0, "msg.admin.timer.restart", (struct locale_args){.number = 1}, "\374\377I*** \377RServer restart in max 1 minute (auto-recall). \377I***");
 			else
-				msg_broadcast(0, "\374\377I*** \377RServer shutdown in max 1 minute (auto-recall). \377I***");
+				msg_broadcast_composed(0, "msg.admin.timer.shutdown", (struct locale_args){.number = 1}, "\374\377I*** \377RServer shutdown in max 1 minute (auto-recall). \377I***");
 			shutdown_recall_state = 3;
 		}
 		else if (shutdown_recall_timer <= 300 && shutdown_recall_state < 2) {
 			if (cfg.runlevel == 2043)
-				msg_broadcast(0, "\374\377I*** \377RServer restart in max 5 minutes (auto-recall). \377I***");
+				msg_broadcast_composed(0, "msg.admin.timer.restart", (struct locale_args){.number = 5}, "\374\377I*** \377RServer restart in max 5 minutes (auto-recall). \377I***");
 			else
-				msg_broadcast(0, "\374\377I*** \377RServer shutdown in max 5 minutes (auto-recall). \377I***");
+				msg_broadcast_composed(0, "msg.admin.timer.shutdown", (struct locale_args){.number = 5}, "\374\377I*** \377RServer shutdown in max 5 minutes (auto-recall). \377I***");
 			shutdown_recall_state = 2;
 		}
 		else if (shutdown_recall_timer <= 900 && shutdown_recall_state < 1) {
 			if (cfg.runlevel == 2043)
-				msg_broadcast(0, "\374\377I*** \377RServer restart in max 15 minutes (auto-recall). \377I***");
+				msg_broadcast_composed(0, "msg.admin.timer.restart", (struct locale_args){.number = 15}, "\374\377I*** \377RServer restart in max 15 minutes (auto-recall). \377I***");
 			else
-				msg_broadcast(0, "\374\377I*** \377RServer shutdown in max 15 minutes (auto-recall). \377I***");
+				msg_broadcast_composed(0, "msg.admin.timer.shutdown", (struct locale_args){.number = 15}, "\374\377I*** \377RServer shutdown in max 15 minutes (auto-recall). \377I***");
 			shutdown_recall_state = 1;
 		}
 		if (!shutdown_recall_timer) {
@@ -8978,10 +9010,10 @@ static void process_world(void) {
 				}
 			}
 			if (cfg.runlevel == 2043) {
-				msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+				msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 				cfg.runlevel = 2049;
 			} else { //if (cfg.runlevel == 2042) {
-				msg_broadcast(-1, "\374\377G<<<\377oServer is now going down for maintenance.\377G>>>");
+				msg_broadcast_composed(-1, "msg.admin.maintenance", (struct locale_args){0}, "\374\377G<<<\377oServer is now going down for maintenance.\377G>>>");
 				cfg.runlevel = 2052;
 			}
 		} else {
@@ -9010,10 +9042,10 @@ static void process_world(void) {
 			}
 			if (!i) {
 				if (cfg.runlevel == 2043) {
-					msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+					msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 					cfg.runlevel = 2049;
 				} else { //if (cfg.runlevel == 2042)
-					msg_broadcast(-1, "\374\377G<<<\377oServer is now going down for maintenance.\377G>>>");
+					msg_broadcast_composed(-1, "msg.admin.maintenance", (struct locale_args){0}, "\374\377G<<<\377oServer is now going down for maintenance.\377G>>>");
 					cfg.runlevel = 2052;
 				}
 			}
@@ -9049,7 +9081,7 @@ static void process_world(void) {
 			break;
 		}
 		if (!i && (n <= 1)) {
-			msg_broadcast(-1, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
+			msg_broadcast_composed(-1, "msg.admin.update", (struct locale_args){0}, "\374\377G<<<\377oServer is being updated, but will be up again in no time.\377G>>>");
 			cfg.runlevel = 2049;
 		}
 	}
@@ -9214,7 +9246,7 @@ static void process_artifacts(void) {
 					if (p_ptr->inventory[k].name1 != i) continue;
 					if (!(p_ptr->inventory[k].ident & ID_MENTAL)) continue;
 					object_desc(j, o_name, &p_ptr->inventory[k], TRUE, 128 + 256);
-					msg_format(j, "\374\377RYour %s will vanish soon!", o_name);
+					msg_item(j, "msg.world.dungeon.will.vanish.soon", &p_ptr->inventory[k], o_name, 0, format("\374\377RYour %s will vanish soon!", o_name));
 					j = NumPlayers;
 					break;
 				}
@@ -9261,9 +9293,9 @@ static void process_merchant_mail(void) {
 					for (j = 1; j <= NumPlayers; j++) {
 						if (strcmp(Players[j]->accountname, mail_target_acc[i])) continue;
 						if (strcmp(Players[j]->name, mail_target[i])) {
-							msg_format(j, "\374\377yThe merchants guild has mail for your character '%s'!", mail_target[i]);
+							msg_composed(j, "msg.world.dungeon.merchants.guild.has.mail.for.character", (struct locale_args){.name = mail_target[i]}, format("\374\377yThe merchants guild has mail for your character '%s'!", mail_target[i]));
  #ifndef MERCHANT_MAIL_INFINITE
-							if (erase) msg_print(j, "\374\377yWarning - if you don't pick it up in time, the guild bureau will confiscate it!");
+							if (erase) msg_colored(j, "msg.world.dungeon.warning.if.don.t.pick.it", "\374\377yWarning - if you don't pick it up in time, the guild bureau will confiscate it!");
  #endif
  #ifdef USE_SOUND_2010
 							sound(j, "store_doorbell_leave", NULL, SFX_TYPE_MISC, FALSE);
@@ -9275,12 +9307,12 @@ static void process_merchant_mail(void) {
  #endif
 								merchant_mail_delivery(j);
 							} else {
-								msg_print(j, "\374\377yThe merchants guild has mail for you!");
+								msg_colored(j, "msg.world.dungeon.merchants.guild.has.mail.for", "\374\377yThe merchants guild has mail for you!");
 								/* This doesn't work well right now because the receipient might have re-created a character of the same name,
 								   which would cause this message to get omitted, confusingly for the sender: */
 								//if (!lookup_player_id(mail_sender[i])) msg_print(j, "\374\377yAccording to the offices' information the receipient unfortunately is deceased.");
  #ifndef MERCHANT_MAIL_INFINITE
-								if (erase) msg_print(j, "\374\377yWarning - if you don't pick it up in time, the guild bureau will confiscate it!");
+								if (erase) msg_colored(j, "msg.world.dungeon.warning.if.don.t.pick.it", "\374\377yWarning - if you don't pick it up in time, the guild bureau will confiscate it!");
  #endif
  #ifdef USE_SOUND_2010
 								sound(j, "store_doorbell_leave", NULL, SFX_TYPE_MISC, FALSE);
@@ -9320,9 +9352,9 @@ static void process_merchant_mail(void) {
 					for (j = 1; j <= NumPlayers; j++) {
 						if (!strcmp(Players[j]->accountname, mail_target_acc[i])) {
 							if (strcmp(Players[j]->name, mail_target[i]))
-								msg_print(j, "\374\377yA mail package for another character of yours just expired!");
+								msg_colored(j, "msg.world.dungeon.mail.package.for.another.character.yours", "\374\377yA mail package for another character of yours just expired!");
 							else
-								msg_print(j, "\374\377yA mail package for you just expired!");
+								msg_colored(j, "msg.world.dungeon.mail.package.for.just.expired", "\374\377yA mail package for you just expired!");
 						}
 					}
   #endif
@@ -9355,9 +9387,9 @@ static void process_merchant_mail(void) {
 					for (j = 1; j <= NumPlayers; j++) {
 						if (!strcmp(Players[j]->accountname, mail_target_acc[i])) {
 							if (strcmp(Players[j]->name, mail_target[i]))
-								msg_print(j, "\374\377yA mail package for another character of yours just expired and was returned!");
+								msg_colored(j, "msg.world.dungeon.mail.package.for.another.character.yours.89", "\374\377yA mail package for another character of yours just expired and was returned!");
 							else
-								msg_print(j, "\374\377yA mail package for you just expired and was returned to the sender!");
+								msg_colored(j, "msg.world.dungeon.mail.package.for.just.expired.and", "\374\377yA mail package for you just expired and was returned to the sender!");
 						}
 					}
 
@@ -9443,7 +9475,7 @@ void process_player_change_wpos(int Ind) {
 	if (!p_ptr->wpos_old.wz && p_ptr->wpos.wz) p_ptr->reskill_possible &= ~RESKILL_F_UNDO;
 
 	if (p_ptr->steamblast) {
-		msg_print(Ind, "You cancel your preparations for a steam blast charge.");
+		msg_colored(Ind, "msg.world.dungeon.cancel.preparations.for.steam.blast", "You cancel your preparations for a steam blast charge.");
 		p_ptr->steamblast = 0;
 	}
 
@@ -9564,7 +9596,7 @@ void process_player_change_wpos(int Ind) {
 			object_desc(0, o_name_short, o_ptr, TRUE, 256);
 
 			/* Message */
-			msg_format(Ind, "\377y%s bids farewell to you...", o_name);
+			msg_item(Ind, "msg.world.dungeon.bids.farewell", o_ptr, o_name, 0, format("\377y%s bids farewell to you...", o_name));
 			handle_art_d(o_ptr->name1);
 
 			/* Eliminate the item  */
@@ -10161,7 +10193,7 @@ void process_player_change_wpos(int Ind) {
 			cptr p = lookup_player_name(wild_info[wpos->wy][wpos->wx].own);
 
 			if (p == NULL) p = "Someone";
-			msg_format(Ind, "You enter the land of %s.", p);
+			msg_composed(Ind, "msg.world.dungeon.enter.land", (struct locale_args){.name = p}, format("You enter the land of %s.", p));
 		}
 	}
 
@@ -10171,10 +10203,10 @@ void process_player_change_wpos(int Ind) {
 	/* Is arriving in a fixed IDDC-town noteworthy maybe? */
 	if (is_fixed_irondeepdive_town(&p_ptr->wpos, dlv) && !is_admin(p_ptr)) {
 		if (dlv == IDDC_TOWN1_FIXED) {
-			msg_broadcast_format(0, "\374\377s%s has reached Menegroth.", p_ptr->name);
+			msg_broadcast_composed(0, "msg.world.dungeon.has.reached.menegroth", (struct locale_args){.name = p_ptr->name}, format("\374\377s%s has reached Menegroth.", p_ptr->name));
 			l_printf("%s \\{s%s reached Menegroth\n", showdate(), p_ptr->name);
 		} else if (dlv == IDDC_TOWN2_FIXED) {
-			msg_broadcast_format(0, "\374\377s%s has reached Nargothrond.", p_ptr->name);
+			msg_broadcast_composed(0, "msg.world.dungeon.has.reached.nargothrond", (struct locale_args){.name = p_ptr->name}, format("\374\377s%s has reached Nargothrond.", p_ptr->name));
 			l_printf("%s \\{s%s reached Nargothrond\n", showdate(), p_ptr->name);
 		}
 	}
@@ -10183,10 +10215,10 @@ void process_player_change_wpos(int Ind) {
 		/* Too low to get any exp? */
 		if (dlv < det_req_level(p_ptr->lev) - 5) {
 			if (p_ptr->warning_depth != 2 ) {
-				msg_print(Ind, "\377yYour level is very high compared to the dungeon floor you're currently on!");
-				msg_print(Ind, "\377yFor that reason the depth is shown in grey colour (instead of white) in the");
-				msg_print(Ind, "\377ybottom right corner of the main window, indicating that you will not gain any");
-				msg_print(Ind, "\377yexperience from monster kills here due to the very low amount of threat.");
+				msg_colored(Ind, "msg.world.dungeon.level.very.high.compared.dungeon.floor", "\377yYour level is very high compared to the dungeon floor you're currently on!");
+				msg_colored(Ind, "msg.world.dungeon.for.that.reason.depth.shown.grey", "\377yFor that reason the depth is shown in grey colour (instead of white) in the");
+				msg_colored(Ind, "msg.world.dungeon.bottom.right.corner.main.window", "\377ybottom right corner of the main window, indicating that you will not gain any");
+				msg_colored(Ind, "msg.world.dungeon.experience.from.monster.kills.here.due", "\377yexperience from monster kills here due to the very low amount of threat.");
 				s_printf("warning_depth=2: %s\n", p_ptr->name);
 				p_ptr->warning_depth = 2;
 			}
@@ -10194,10 +10226,10 @@ void process_player_change_wpos(int Ind) {
 		/* Too low to get 100% exp? */
 		else if (dlv < det_req_level(p_ptr->lev)) {
 			if (!p_ptr->warning_depth) {
-				msg_print(Ind, "\377yYour level is quite high compared to the dungeon floor you're currently on!");
-				msg_print(Ind, "\377yFor that reason the depth is shown in yellow colour (instead of white) in the");
-				msg_print(Ind, "\377ybottom right corner of the main window, indicating that you will gain reduced");
-				msg_print(Ind, "\377yamounts of experience from monster kills here due to the low amount of threat.");
+				msg_colored(Ind, "msg.world.dungeon.level.quite.high.compared.dungeon.floor", "\377yYour level is quite high compared to the dungeon floor you're currently on!");
+				msg_colored(Ind, "msg.world.dungeon.for.that.reason.depth.shown.yellow", "\377yFor that reason the depth is shown in yellow colour (instead of white) in the");
+				msg_colored(Ind, "msg.world.dungeon.bottom.right.corner.main.window.103", "\377ybottom right corner of the main window, indicating that you will gain reduced");
+				msg_colored(Ind, "msg.world.dungeon.amounts.experience.from.monster.kills", "\377yamounts of experience from monster kills here due to the low amount of threat.");
 				s_printf("warning_depth=1: %s\n", p_ptr->name);
 				p_ptr->warning_depth = 1;
 			}
@@ -10215,74 +10247,74 @@ void process_player_change_wpos(int Ind) {
 		    /* and don't spam Martial Arts users or mage-staff wielders ;) */
 		    p_ptr->inventory[INVEN_WIELD].k_idx && is_melee_weapon(p_ptr->inventory[INVEN_WIELD].tval)) {
 			p_ptr->warning_bpr2 = p_ptr->warning_bpr3 = 1;
-			msg_print(Ind, "\374\377yWARNING! You can currently perform only ONE 'blow per round' (attack).");
-			msg_print(Ind, "\374\377y    If you rely on close combat, you should get at least 2 BpR!");
-			msg_print(Ind, "\374\377y    Possible reasons: Weapon is too heavy or your strength is too low.");
+			msg_colored(Ind, "msg.world.dungeon.warning.currently.perform.only.one.blow", "\374\377yWARNING! You can currently perform only ONE 'blow per round' (attack).");
+			msg_colored(Ind, "msg.world.dungeon.if.rely.on.close.combat.should", "\374\377y    If you rely on close combat, you should get at least 2 BpR!");
+			msg_colored(Ind, "msg.world.dungeon.possible.reasons.weapon.too.heavy", "\374\377y    Possible reasons: Weapon is too heavy or your strength is too low.");
 			if (p_ptr->inventory[INVEN_ARM].tval == TV_SHIELD) {
 				if (p_ptr->rogue_like_commands)
-					msg_print(Ind, "\374\377y    Try taking off your shield (\377oSHIFT+t\377y) and see if that helps.");
+					msg_colored(Ind, "msg.world.dungeon.try.taking.off.shield.shift.t", "\374\377y    Try taking off your shield (\377oSHIFT+t\377y) and see if that helps.");
 				else
-					msg_print(Ind, "\374\377y    Try taking off your shield ('\377ot\377y' key) and see if that helps.");
+					msg_colored(Ind, "msg.world.dungeon.try.taking.off.shield.t.key", "\374\377y    Try taking off your shield ('\377ot\377y' key) and see if that helps.");
 			}
 			switch (p_ptr->pclass) {
 			case CLASS_WARRIOR:
-				msg_print(Ind, "\374\377y    Warriors should try either a dagger, whip, spear or cleaver.");
+				msg_colored(Ind, "msg.world.dungeon.warriors.should.try.either.dagger.whip", "\374\377y    Warriors should try either a dagger, whip, spear or cleaver.");
 				break;
 			case CLASS_PALADIN:
-				msg_print(Ind, "\374\377y    Paladins should try either a dagger, whip, spear or cleaver.");
+				msg_colored(Ind, "msg.world.dungeon.paladins.should.try.either.dagger.whip", "\374\377y    Paladins should try either a dagger, whip, spear or cleaver.");
 				break;
 #ifdef ENABLE_DEATHKNIGHT
 			case CLASS_DEATHKNIGHT:
-				msg_print(Ind, "\374\377y    Death Knights should try either a dagger, spear or cleaver.");
+				msg_colored(Ind, "msg.world.dungeon.death.knights.should.try.either.dagger", "\374\377y    Death Knights should try either a dagger, spear or cleaver.");
 				break;
 #endif
 #ifdef ENABLE_HELLKNIGHT
 			case CLASS_HELLKNIGHT:
 				//msg_print(Ind, "\374\377y    Hell Knights should try either a dagger, spear or cleaver.");
-				msg_print(Ind, "\374\377y    Hell Knights should try either a dagger, whip, spear or cleaver.");
+				msg_colored(Ind, "msg.world.dungeon.hell.knights.should.try.either.dagger", "\374\377y    Hell Knights should try either a dagger, whip, spear or cleaver.");
 				break;
 #endif
 			case CLASS_MIMIC:
-				msg_print(Ind, "\374\377y    Mimics should try either a dagger, whip, spear or cleaver.");
+				msg_colored(Ind, "msg.world.dungeon.mimics.should.try.either.dagger.whip", "\374\377y    Mimics should try either a dagger, whip, spear or cleaver.");
 				break;
 			case CLASS_ROGUE:
-				msg_print(Ind, "\374\377y    Rogues should try dual-wielding two daggers or main gauches.");
+				msg_colored(Ind, "msg.world.dungeon.rogues.should.try.dual.wielding.two", "\374\377y    Rogues should try dual-wielding two daggers or main gauches.");
 				break;
 			case CLASS_RANGER:
-				msg_print(Ind, "\374\377y    Rangers should try dual-wielding two daggers or sword & dagger.");
+				msg_colored(Ind, "msg.world.dungeon.rangers.should.try.dual.wielding.two", "\374\377y    Rangers should try dual-wielding two daggers or sword & dagger.");
 				break;
 			}
 			s_printf("warning_bpr23: %s\n", p_ptr->name);
 		} else if (p_ptr->warning_wield == 0 &&
 		    p_ptr->num_blow == 1 && !p_ptr->inventory[INVEN_WIELD].k_idx) {
 			p_ptr->warning_wield = 1;
-			msg_print(Ind, "\374\377yWARNING: You don't wield a weapon at the moment!");
-			msg_print(Ind, "\374\377y    Press '\377Rw\377y' key. It lets you pick a weapon (as well as other items)");
-			msg_print(Ind, "\374\377y    from your inventory to wield!");
-			msg_print(Ind, "\374\377y    (If you plan to train 'Martial Arts' skill, ignore this warning.)");
+			msg_colored(Ind, "msg.world.dungeon.warning.don.t.wield.weapon.at", "\374\377yWARNING: You don't wield a weapon at the moment!");
+			msg_colored(Ind, "msg.world.dungeon.press.w.key.it.lets.pick", "\374\377y    Press '\377Rw\377y' key. It lets you pick a weapon (as well as other items)");
+			msg_colored(Ind, "msg.world.dungeon.from.inventory.wield", "\374\377y    from your inventory to wield!");
+			msg_colored(Ind, "msg.world.dungeon.if.plan.train.martial.arts.skill", "\374\377y    (If you plan to train 'Martial Arts' skill, ignore this warning.)");
 			s_printf("warning_wield: %s\n", p_ptr->name);
 		}
 		if (p_ptr->warning_lite == 0 && p_ptr->cur_lite == 0 &&
 		    (p_ptr->wpos.wz < 0 || (p_ptr->wpos.wz == 0 && night_surface))) { //Training Tower currently exempt
 			if (p_ptr->wpos.wz < 0) p_ptr->warning_lite = 1;
-			msg_print(Ind, "\374\377yHINT: You don't wield any light source at the moment!");
-			msg_print(Ind, "\374\377y      Press '\377ow\377y' to wield a torch or lantern (or other items).");
+			msg_colored(Ind, "msg.world.dungeon.hint.don.t.wield.any.light", "\374\377yHINT: You don't wield any light source at the moment!");
+			msg_colored(Ind, "msg.world.dungeon.press.w.wield.torch.lantern.other", "\374\377y      Press '\377ow\377y' to wield a torch or lantern (or other items).");
 			s_printf("warning_lite: %s\n", p_ptr->name);
 		}
 	}
 #if 1
 	if (p_ptr->warning_run < 3) {
 		p_ptr->warning_run++;
-		msg_print(Ind, "\374\377yHINT: To run fast, use \377oSHIFT+direction\377y keys.");
-		msg_print(Ind, "\374\377y      For that, \377oNUMLOCK\377y key must be OFF and no awake monster in sight!");
+		msg_colored(Ind, "hint.run", "\374\377yHINT: To run fast, use \377oSHIFT+direction\377y keys.");
+		msg_colored(Ind, "hint.run.rule", "\374\377y      For that, \377oNUMLOCK\377y key must be OFF and no awake monster in sight!");
 		s_printf("warning_run: %s\n", p_ptr->name);
 	}
 #endif
 	if (!p_ptr->warning_worldmap && p_ptr->wpos.wz == 0 &&
 	    !in_sector000(&p_ptr->wpos) &&
 	    (ABS(p_ptr->wpos.wx - 32) >= 2 || ABS(p_ptr->wpos.wy - 32) >= 2)) {
-		msg_print(Ind, "\374\377yHINT: You can press '\377oM\377y' or '\377o~0\377y'to browse a worldmap.");
-		msg_print(Ind, "\374\377y      Towns, for example Bree, are denoted as yellow 'T'.");
+		msg_colored(Ind, "msg.world.dungeon.hint.press.m.0.browse.worldmap", "\374\377yHINT: You can press '\377oM\377y' or '\377o~0\377y'to browse a worldmap.");
+		msg_colored(Ind, "msg.world.dungeon.towns.for.example.bree.denoted.yellow", "\374\377y      Towns, for example Bree, are denoted as yellow 'T'.");
 		s_printf("warning_worldmap: %s\n", p_ptr->name);
 		p_ptr->warning_worldmap = 1;
 	}
@@ -10290,8 +10322,8 @@ void process_player_change_wpos(int Ind) {
 	if (!p_ptr->warning_dungeon && p_ptr->wpos.wz == 0 &&
 	    !in_sector000(&p_ptr->wpos) &&
 	    (ABS(p_ptr->wpos.wx - 32) >= 3 || ABS(p_ptr->wpos.wy - 32) >= 3)) {
-		msg_print(Ind, "\374\377yHINT: Consider going to the Training Tower first, to gain some levels.");
-		msg_print(Ind, "\374\377y      After that, seek out a dungeon. The tower is located in Bree.");
+		msg_colored(Ind, "msg.world.dungeon.hint.consider.going.training.tower.first", "\374\377yHINT: Consider going to the Training Tower first, to gain some levels.");
+		msg_colored(Ind, "msg.world.dungeon.after.that.seek.out.dungeon.tower", "\374\377y      After that, seek out a dungeon. The tower is located in Bree.");
 		s_printf("warning_dungeon: %s\n", p_ptr->name);
 		p_ptr->warning_dungeon = 1;
 	}
@@ -10315,16 +10347,16 @@ void process_player_change_wpos(int Ind) {
 			}
 		}
 		if (books && !p_ptr->warning_powins) {
-			msg_print(Ind, "\374\377yHINT: Press \377o{\377- to power-inscribe your custom books, eg a codex.");
-			msg_print(Ind, "\374\377y      When prompted for inscription, just enter: \377o@@@");
-			msg_print(Ind, "\374\377y      This works for handbooks or tomes too. '\377o@@\377y' shows full spell names.");
+			msg_composed(Ind, "msg.world.dungeon.hint.press.power.inscribe.custom.books", (struct locale_args){.name = "{"}, "\374\377yHINT: Press \377o{\377- to power-inscribe your custom books, eg a codex.");
+			msg_colored(Ind, "msg.world.dungeon.when.prompted.for.inscription.just.enter", "\374\377y      When prompted for inscription, just enter: \377o@@@");
+			msg_colored(Ind, "msg.world.dungeon.this.works.for.handbooks.tomes.too", "\374\377y      This works for handbooks or tomes too. '\377o@@\377y' shows full spell names.");
 			s_printf("warning_powins: %s\n", p_ptr->name);
 			p_ptr->warning_powins = 1;
 		}
 	}
 
 	if (!p_ptr->warning_AMC && ge_special_sector && in_arena(&p_ptr->wpos)) {
-		msg_print(Ind, "\374\377yHINT: This upper floor of the tower currently hosts the 'AMC' event for 30 min.");
+		msg_colored(Ind, "msg.world.dungeon.hint.this.upper.floor.tower.currently", "\374\377yHINT: This upper floor of the tower currently hosts the 'AMC' event for 30 min.");
 		//msg_print(Ind, "\374\377y      You can enter the '\377o/evinfo\377y' command in chat to find out more."); --already printed by AMC-related event message on entering the AMC
 		s_printf("warning_AMC: %s\n", p_ptr->name);
 		p_ptr->warning_AMC = 1;
@@ -10372,8 +10404,8 @@ void process_player_change_wpos(int Ind) {
 		/* Also tell him about this place */
 		for (j = 0; j < MAX_GLOBAL_EVENTS; j++) {
 			if (global_event[j].getype != GE_ARENA_MONSTER) continue;
-			msg_print(Ind, "\377uYou enter the Arena Monster Challenge!");
-			msg_format(Ind, "\377uType '\377U/evinfo %d\377u' to learn more or '\377U/evsign %d\377u' to challenge.", j + 1, j + 1);
+			msg_colored(Ind, "msg.world.dungeon.enter.arena.monster.challenge", "\377uYou enter the Arena Monster Challenge!");
+			msg_composed(Ind, "msg.world.dungeon.type.evinfo.learn.more.evsign.challenge", (struct locale_args){.number = j + 1, .amount = j + 1}, format("\377uType '\377U/evinfo %d\377u' to learn more or '\377U/evsign %d\377u' to challenge.", j + 1, j + 1));
 			break;
 		}
 	}
@@ -10402,7 +10434,7 @@ void process_player_change_wpos(int Ind) {
 				p_ptr->recall_pos.wy = p_ptr->wpos.wy;
 				//set_recall_timer(Ind, 1);
 				p_ptr->word_recall = 1;
-				msg_print(Ind, "\377yYou have sudden visions of a bawking chicken while being recalled!");
+				msg_colored(Ind, "msg.world.dungeon.have.sudden.visions.bawking.chicken", "\377yYou have sudden visions of a bawking chicken while being recalled!");
 			}
 		}
 	}
@@ -10419,9 +10451,9 @@ void process_player_change_wpos(int Ind) {
 			    p_ptr->stat_cur[A_DEX] != p_ptr->stat_max[A_DEX] ||
 			    p_ptr->stat_cur[A_CON] != p_ptr->stat_max[A_CON] ||
 			    p_ptr->stat_cur[A_CHR] != p_ptr->stat_max[A_CHR]) {
-				msg_print(Ind, "\374\377yHINT: When your attributes (STR/INT/WIS/DEX/CON/CHR) or experience (XP) are");
-				msg_print(Ind, "\374\377y      drained they are displayed in yellow colour. Buy a potion in town to");
-				msg_print(Ind, "\374\377y      restore them! The alchemist sells potions for stats, the temple for xp.");
+				msg_colored(Ind, "msg.world.dungeon.hint.when.attributes.str.int.wis", "\374\377yHINT: When your attributes (STR/INT/WIS/DEX/CON/CHR) or experience (XP) are");
+				msg_colored(Ind, "msg.world.dungeon.drained.they.displayed.yellow.colour.buy", "\374\377y      drained they are displayed in yellow colour. Buy a potion in town to");
+				msg_colored(Ind, "msg.world.dungeon.restore.them.alchemist.sells.potions.for", "\374\377y      restore them! The alchemist sells potions for stats, the temple for xp.");
 				s_printf("warning_drained: %s\n", p_ptr->name);
 				p_ptr->warning_drained = 1;
 			}
@@ -10442,16 +10474,16 @@ void process_player_change_wpos(int Ind) {
 				found_items = TRUE;
 		}
 		if (!found_items) {
-			msg_print(Ind, "\374\377yHINT: You can use scrolls of \377Rword-of-recall\377y to teleport out of a dungeon");
-			msg_print(Ind, "\374\377y      or back into it, making the tedious search for stairs obsolete!");
+			msg_colored(Ind, "msg.world.dungeon.hint.use.scrolls.word.recall.teleport", "\374\377yHINT: You can use scrolls of \377Rword-of-recall\377y to teleport out of a dungeon");
+			msg_colored(Ind, "msg.world.dungeon.back.into.it.making.tedious.search", "\374\377y      or back into it, making the tedious search for stairs obsolete!");
 			s_printf("warning_wor2: %s\n", p_ptr->name);
 		}
 		p_ptr->warning_wor2 = 1;
 	}
 
 	if (!p_ptr->warning_elder && p_ptr->wpos.wx == cfg.town_x && p_ptr->wpos.wy == cfg.town_y && p_ptr->wpos.wz == 0 && p_ptr->max_plv >= 5) {
-		msg_print(Ind, "\374\377yHINT: You can ask the town elder in Bree from time to time about \"\377Uadvice\377y\"!");
-		msg_print(Ind, "\374\377y      Based on your level, skills, items she might have life-saving suggestions.");
+		msg_colored(Ind, "msg.world.dungeon.hint.ask.town.elder.bree.from", "\374\377yHINT: You can ask the town elder in Bree from time to time about \"\377Uadvice\377y\"!");
+		msg_colored(Ind, "msg.world.dungeon.based.on.level.skills.items.she", "\374\377y      Based on your level, skills, items she might have life-saving suggestions.");
 		s_printf("warning_elder: %s\n", p_ptr->name);
 		p_ptr->warning_elder = 1;
 	}
@@ -10801,7 +10833,7 @@ void dungeon(void) {
 			if (p_ptr->custom_timer) {
 				p_ptr->custom_timer--;
 				if (p_ptr->custom_timer == -86400 - 1) {
-					msg_print(i, "\376\377vYour custom timer reached max count of 86400s (1 day).");
+					msg_colored(i, "msg.world.dungeon.custom.timer.reached.max.count.86400s", "\376\377vYour custom timer reached max count of 86400s (1 day).");
 #ifdef USE_SOUND_2010
 					if (p_ptr->audio_sfx) sound(i, "gong", "bell", SFX_TYPE_ALERT, FALSE);
 					else Send_warning_beep(i);
@@ -10810,7 +10842,7 @@ void dungeon(void) {
 #endif
 					p_ptr->custom_timer = 0;
 				} else if (!p_ptr->custom_timer) {
-					msg_print(i, "\376\377vYour custom timer finished.");
+					msg_colored(i, "msg.world.dungeon.custom.timer.finished", "\376\377vYour custom timer finished.");
 #ifdef USE_SOUND_2010
 					if (p_ptr->audio_sfx) sound(i, "gong", "bell", SFX_TYPE_ALERT, FALSE);
 					else Send_warning_beep(i);
@@ -10820,8 +10852,8 @@ void dungeon(void) {
 				} else if (p_ptr->custom_timer_notification_interval) {
 					p_ptr->custom_timer_notification_timer--;
 					if (!p_ptr->custom_timer_notification_timer) {
-						if (p_ptr->custom_timer > 0) msg_format(i, "\376Your custom timer reached: \377B%ds\377w.", p_ptr->custom_timer);
-						else msg_format(i, "\376Your custom timer reached: \377B%ds\377w.", -p_ptr->custom_timer - 1);
+						if (p_ptr->custom_timer > 0) msg_colored_int(i, "msg.world.dungeon.custom.timer.reached.ds", p_ptr->custom_timer, "\376Your custom timer reached: \377B{n}s\377w.");
+						else msg_colored_int(i, "msg.world.dungeon.custom.timer.reached.ds", -p_ptr->custom_timer - 1, "\376Your custom timer reached: \377B{n}s\377w.");
 						p_ptr->custom_timer_notification_timer = p_ptr->custom_timer_notification_interval;
 					}
 				}
@@ -10830,7 +10862,7 @@ void dungeon(void) {
 			/* Temporary public-chat-muting from spam */
 			if (p_ptr->mutedtemp) {
 				p_ptr->mutedtemp--;
-				if (!p_ptr->mutedtemp) msg_print(i, "You are no longer muted.");
+				if (!p_ptr->mutedtemp) msg_colored(i, "msg.admin.chat.restored", "You are no longer muted.");
 			}
 
 #ifdef USE_SOUND_2010
@@ -11099,7 +11131,7 @@ void dungeon(void) {
 		/* the_sandman prints a rumour */
 		if (NumPlayers) {
 			/* Pick the 1st player arbitrarily, it's broadcast to the rest due to how fortune() works.. */
-			msg_print(1, "Suddenly a thought comes to your mind:");
+			msg_colored(1, "msg.world.dungeon.suddenly.thought.comes.mind", "Suddenly a thought comes to your mind:");
 			fortune(1, 2);
 		}
 #endif
@@ -11452,27 +11484,27 @@ void set_runlevel(int val) {
 			shutdown_server();
 		case 1:
 			/* Logout all remaining players except admins */
-			msg_broadcast(0, "\377rServer shutdown imminent!");
+			msg_broadcast_composed(0, "msg.admin.shutdown.imminent", (struct locale_args){0}, "\377rServer shutdown imminent!");
 			break;
 		case 2:
 			/* Force recalling of all players to town if
 			   configured */
-			msg_broadcast(0, "\377rServer about to close down. Recall soon");
+			msg_broadcast_composed(0, "msg.world.dungeon.server.about.close.down.recall.soon", (struct locale_args){0}, "\377rServer about to close down. Recall soon");
 			break;
 		case 3:
 			/* Hide from the meta - server socket still open */
 			Report_to_meta(META_DIE);
 			//meta = FALSE;
-			msg_broadcast(0, "\377rServer will close soon.");
+			msg_broadcast_composed(0, "msg.world.dungeon.server.will.close.soon", (struct locale_args){0}, "\377rServer will close soon.");
 			break;
 		case 4:
 			/* Dungeons are closed */
-			msg_broadcast(0, "\377yThe dungeons are now closed.");
+			msg_broadcast_composed(0, "msg.world.dungeon.dungeons.now.closed", (struct locale_args){0}, "\377yThe dungeons are now closed.");
 			break;
 		case 5:
 			/* Shutdown warning mode, automatic timer */
 			//msg_broadcast(0, "\377yWarning. Server shutdown will take place in five minutes.");
-			msg_broadcast(0, "\374\377yWarning. Server shutdown will take place in ten minutes.");
+			msg_broadcast_composed(0, "msg.admin.shutdown.ten", (struct locale_args){0}, "\374\377yWarning. Server shutdown will take place in ten minutes.");
 			break;
 		case 1024:
 			Report_to_meta(META_DIE);
@@ -11498,7 +11530,7 @@ void set_runlevel(int val) {
 			/* Running */
 		default:
 			/* Cancelled shutdown */
-			if (cfg.runlevel != 6) msg_broadcast(0, "\377GServer shutdown cancelled.");
+			if (cfg.runlevel != 6) msg_broadcast_composed(0, "msg.admin.shutdown.clear", (struct locale_args){0}, "\377GServer shutdown cancelled.");
 			Report_to_meta(META_START);
 			//meta = TRUE;
 			val = 6;
@@ -11992,7 +12024,7 @@ void pack_overflow(int Ind) {
 	object_desc(Ind, o_name, o_ptr, TRUE, 3);
 
 	/* Message */
-	msg_format(Ind, "\376\377oYour pack overflows! You drop %s.", o_name);
+	msg_item(Ind, "msg.overflow", o_ptr, o_name, 0, format("\376\377oYour pack overflows! You drop %s.", o_name));
 
 #ifdef USE_SOUND_2010
 	sound_item(Ind, o_ptr->tval, o_ptr->sval, "drop_");
@@ -12050,8 +12082,8 @@ void process_timers(void) {
 //#if WARNING_REST_TIMES > 0 /* comment in, then move this to Receive_run() and Receive_walk()? */
 			if (!p_ptr->warning_rest_cooldown &&
 			    ((p_ptr->chp * 10) / p_ptr->mhp <= 5 || (p_ptr->mmp && ((p_ptr->cmp * 10) / p_ptr->mmp <= 2)))) {
-				msg_print(i, "\374\377RHINT: Press \377oSHIFT+r\377R to rest, so your hit points will");
-				msg_print(i, "\374\377R      regenerate faster! Also true for mana and stamina!");
+				msg_colored(i, "hint.rest", "\374\377RHINT: Press \377oSHIFT+r\377R to rest, so your hit points will");
+				msg_colored(i, "hint.rest.regen", "\374\377R      regenerate faster! Also true for mana and stamina!");
 				p_ptr->warning_rest_cooldown = 60;
  #if WARNING_REST_TIMES > 0
 				p_ptr->warning_rest++;
@@ -13387,9 +13419,9 @@ void timed_shutdown(int k, bool terminate) {
 
 	//msg_admins(0, format("\377w* Shutting down in %d minutes *", k));
 	if (terminate)
-		msg_broadcast_format(0, "\374\377I*** \377RAutomatic recall and server maintenance shutdown in max %d minute%s. \377I***", k, (k == 1) ? "" : "s");
+		msg_broadcast_composed(0, "msg.admin.notice.maintenance", (struct locale_args){.number = k}, format("\374\377I*** \377RAutomatic recall and server maintenance shutdown in max %d minute%s. \377I***", k, (k == 1) ? "" : "s"));
 	else
-		msg_broadcast_format(0, "\374\377I*** \377RAutomatic recall and server restart in max %d minute%s. \377I***", k, (k == 1) ? "" : "s");
+		msg_broadcast_composed(0, "msg.admin.notice.restart", (struct locale_args){.number = k}, format("\374\377I*** \377RAutomatic recall and server restart in max %d minute%s. \377I***", k, (k == 1) ? "" : "s"));
 
 	for (i = 1; i <= NumPlayers; i++) {
 		if (Players[i]->conn == NOT_CONNECTED) continue;

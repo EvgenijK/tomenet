@@ -9,7 +9,7 @@ STARIDENTIFY = add_spell {
 	["mana"] = 	30,
 	["mana_max"] = 	30,
 	["fail"] = 	-25,
-	["extra"] = 	function () return get_check2("Cast on yourself?", FALSE) end,
+	["extra"] = 	function () return get_check2(spell_display("spell.", "Cast on yourself?", 0), FALSE) end,
 	["spell"] = 	function (args)
 			if args.aux == TRUE then
 				self_knowledge(Ind)

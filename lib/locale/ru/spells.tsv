@@ -1,0 +1,810 @@
+spell.name.accelerate_nerves	Разгон нервов
+spell.name.acid_bolt_i	Кислотный снаряд I
+spell.name.acid_bolt_ii	Кислотный снаряд II
+spell.name.acid_bolt_iii	Кислотный снаряд III
+spell.name.ancient_lore	Древнее знание
+spell.name.apathy_i	Апатия I
+spell.name.apathy_ii	Апатия II
+spell.name.aspect_of_peril	Облик опасности
+spell.name.autokinesis_i	Автокинез I
+spell.name.autokinesis_ii	Автокинез II
+spell.name.autokinesis_iii	Автокинез III
+spell.name.blessing_i	Благословение I
+spell.name.blessing_ii	Благословение II
+spell.name.blessing_iii	Благословение III
+spell.name.blindness	Слепота
+spell.name.blood_sacrifice	Жертва крови
+spell.name.boundless_rage_i	Безудержная ярость I
+spell.name.boundless_rage_ii	Безудержная ярость II
+spell.name.break_curses_i	Разрыв проклятий I
+spell.name.break_curses_ii	Разрыв проклятий II
+spell.name.call_light_i	Призыв света I
+spell.name.call_light_ii	Призыв света II
+spell.name.call_of_the_forest	Зов леса
+spell.name.cause_fear_i	Устрашение I
+spell.name.cause_fear_ii	Устрашение II
+spell.name.cause_wounds_i	Нанесение ран I
+spell.name.cause_wounds_ii	Нанесение ран II
+spell.name.cause_wounds_iii	Нанесение ран III
+spell.name.chaos_bolt	Стрела хаоса
+spell.name.charm	Очарование
+spell.name.charm_i	Очарование I
+spell.name.charm_ii	Очарование II
+spell.name.charm_iii	Очарование III
+spell.name.cleansing_light_i	Очищающий свет I
+spell.name.cleansing_light_ii	Очищающий свет II
+spell.name.cleansing_light_iii	Очищающий свет III
+spell.name.clear_mind	Ясный ум
+spell.name.confuse_i	Замешательство I
+spell.name.confuse_ii	Замешательство II
+spell.name.confusion_i	Смятение I
+spell.name.confusion_ii	Смятение II
+spell.name.cryokinesis_i	Криокинез I
+spell.name.cryokinesis_ii	Криокинез II
+spell.name.cure_wounds_i	Лечение ран I
+spell.name.cure_wounds_ii	Лечение ран II
+spell.name.curing_i	Очищение I
+spell.name.curing_ii	Очищение II
+spell.name.curing_iii	Очищение III
+spell.name.curse_i	Проклятие I
+spell.name.curse_ii	Проклятие II
+spell.name.curse_iii	Проклятие III
+spell.name.darkness	Тьма
+spell.name.darkness_rift_i	Разлом тьмы I
+spell.name.darkness_rift_ii	Разлом тьмы II
+spell.name.darkness_storm	Буря тьмы
+spell.name.death_s_embrace	Объятия смерти
+spell.name.demonic_strength	Сила демона
+spell.name.detect_evil	Поиск зла
+spell.name.detect_invisible	Поиск невидимых
+spell.name.detect_lifeforce	Поиск жизни
+spell.name.detect_monsters	Поиск монстров
+spell.name.dig	Копание
+spell.name.disarm	Обезвреживание
+spell.name.disenchantment_ray	Луч развоплощения
+spell.name.dispel_magic	Снятие магии
+spell.name.disperse_magic	Рассеяние магии
+spell.name.dispersion	Рассеивание
+spell.name.disruption_shield	Щит разрушения
+spell.name.doomed_grounds	Обречённая земля
+spell.name.drain	Истощение
+spell.name.drain_life	Похищение жизни
+spell.name.earthquake	Землетрясение
+spell.name.elemental_shield_i	Щит стихий I
+spell.name.elemental_shield_ii	Щит стихий II
+spell.name.empowerment	Усиление
+spell.name.ent_s_potion	Зелье энта
+spell.name.essence_of_speed	Суть скорости
+spell.name.ethereal_eye	Эфирное око
+spell.name.exorcism_i	Изгнание I
+spell.name.exorcism_ii	Изгнание II
+spell.name.extra_growth_i	Бурный рост I
+spell.name.extra_growth_ii	Бурный рост II
+spell.name.faithful_focus	Сила веры
+spell.name.fatigue_i	Усталость I
+spell.name.fatigue_ii	Усталость II
+spell.name.feedback	Обратная связь
+spell.name.fiery_shield_i	Огненный щит I
+spell.name.fiery_shield_ii	Огненный щит II
+spell.name.fire_ball_i	Огненный шар I
+spell.name.fire_ball_ii	Огненный шар II
+spell.name.fire_bolt_i	Огненная стрела I
+spell.name.fire_bolt_ii	Огненная стрела II
+spell.name.fire_bolt_iii	Огненная стрела III
+spell.name.fireflash_i	Вспышка огня I
+spell.name.fireflash_ii	Вспышка огня II
+spell.name.firewall_i	Стена огня I
+spell.name.firewall_ii	Стена огня II
+spell.name.flame_wave_i	Волна пламени I
+spell.name.flame_wave_ii	Волна пламени II
+spell.name.focus_i	Сосредоточение I
+spell.name.focus_ii	Сосредоточение II
+spell.name.forest_s_embrace_i	Объятия леса I
+spell.name.forest_s_embrace_ii	Объятия леса II
+spell.name.forest_s_embrace_iii	Объятия леса III
+spell.name.frost_ball_i	Ледяной шар I
+spell.name.frost_ball_ii	Ледяной шар II
+spell.name.frost_barrier_i	Ледяной барьер I
+spell.name.frost_barrier_ii	Ледяной барьер II
+spell.name.frost_bolt_i	Ледяная стрела I
+spell.name.frost_bolt_ii	Ледяная стрела II
+spell.name.frost_bolt_iii	Ледяная стрела III
+spell.name.garden_of_the_gods	Сад богов
+spell.name.gateway	Врата
+spell.name.genocide	Геноцид
+spell.name.globe_of_light_i	Сфера света I
+spell.name.globe_of_light_ii	Сфера света II
+spell.name.glyph_of_warding	Охранный знак
+spell.name.grasping_vines_i	Цепкие лозы I
+spell.name.grasping_vines_ii	Цепкие лозы II
+spell.name.greater_identify	Полное опознание
+spell.name.grow_trees	Рост деревьев
+spell.name.guardian_spirit_i	Дух-хранитель I
+spell.name.guardian_spirit_ii	Дух-хранитель II
+spell.name.hailstorm	Град
+spell.name.heal_i	Лечение I
+spell.name.heal_ii	Лечение II
+spell.name.heal_iii	Лечение III
+spell.name.healing_i	Исцеление I
+spell.name.healing_ii	Исцеление II
+spell.name.healing_iii	Исцеление III
+spell.name.hellfire_i	Адское пламя I
+spell.name.hellfire_ii	Адское пламя II
+spell.name.hellfire_iii	Адское пламя III
+spell.name.herbal_tea	Травяной чай
+spell.name.holy_resistance_i	Святая стойкость I
+spell.name.holy_resistance_ii	Святая стойкость II
+spell.name.holy_resistance_iii	Святая стойкость III
+spell.name.hypnosis_i	Гипноз I
+spell.name.hypnosis_ii	Гипноз II
+spell.name.identify_i	Опознание I
+spell.name.identify_ii	Опознание II
+spell.name.identify_iii	Опознание III
+spell.name.ignore_fear	Подавление страха
+spell.name.impaling_spikes	Острые шипы
+spell.name.invisibility	Невидимость
+spell.name.kinetic_shield	Кинетический щит
+spell.name.levitation	Левитация
+spell.name.lift_curses_i	Изгнание проклятий I
+spell.name.lift_curses_ii	Изгнание проклятий II
+spell.name.lightning_bolt_i	Разряд молнии I
+spell.name.lightning_bolt_ii	Разряд молнии II
+spell.name.lightning_bolt_iii	Разряд молнии III
+spell.name.lightning_i	Молния I
+spell.name.lightning_ii	Молния II
+spell.name.lightning_iii	Молния III
+spell.name.magelock_i	Магический замок I
+spell.name.magelock_ii	Магический замок II
+spell.name.manathrust_i	Удар маны I
+spell.name.manathrust_ii	Удар маны II
+spell.name.manathrust_iii	Удар маны III
+spell.name.martyrdom	Мученичество
+spell.name.mass_stasis	Массовый стазис
+spell.name.meditation	Медитация
+spell.name.mirage_mirror	Зеркало миражей
+spell.name.mists_of_decay_i	Туман тления I
+spell.name.mists_of_decay_ii	Туман тления II
+spell.name.nature_s_call	Зов природы
+spell.name.nether_bolt	Стрела пустоты
+spell.name.nether_sap	Иссушение пустоты
+spell.name.noxious_cloud_i	Ядовитое облако I
+spell.name.noxious_cloud_ii	Ядовитое облако II
+spell.name.noxious_cloud_iii	Ядовитое облако III
+spell.name.obliteration	Уничтожение
+spell.name.orb_of_draining_i	Сфера истощения I
+spell.name.orb_of_draining_ii	Сфера истощения II
+spell.name.paralyze	Паралич
+spell.name.permeation	Проникновение
+spell.name.phase_door	Фазовая дверь
+spell.name.poison_blood	Ядовитая кровь
+spell.name.possess_i	Одержимость I
+spell.name.possess_ii	Одержимость II
+spell.name.possess_iii	Одержимость III
+spell.name.power_blast_i	Взрыв силы I
+spell.name.power_blast_ii	Взрыв силы II
+spell.name.power_blast_iii	Взрыв силы III
+spell.name.power_bolt_i	Стрела силы I
+spell.name.power_bolt_ii	Стрела силы II
+spell.name.power_bolt_iii	Стрела силы III
+spell.name.power_ray_i	Луч силы I
+spell.name.power_ray_ii	Луч силы II
+spell.name.power_ray_iii	Луч силы III
+spell.name.probability_travel	Шаг вероятности
+spell.name.project_spells	Проекция чар
+spell.name.protection_from_evil	Защита от зла
+spell.name.psi_storm_i	Пси-буря I
+spell.name.psi_storm_ii	Пси-буря II
+spell.name.psionic_blast_i	Пси-взрыв I
+spell.name.psionic_blast_ii	Пси-взрыв II
+spell.name.psionic_blast_iii	Пси-взрыв III
+spell.name.psychic_hammer	Молот разума
+spell.name.psychic_suppression	Подавление разума
+spell.name.psychic_warp	Искажение разума
+spell.name.psychokinesis	Психокинез
+spell.name.purification_rites_i	Обряд очищения I
+spell.name.purification_rites_ii	Обряд очищения II
+spell.name.pyrokinesis_i	Пирокинез I
+spell.name.pyrokinesis_ii	Пирокинез II
+spell.name.quickfeet	Лёгкая поступь
+spell.name.ray_of_light	Луч света
+spell.name.recall	Возвращение
+spell.name.recharge_i	Перезарядка I
+spell.name.recharge_ii	Перезарядка II
+spell.name.recharge_iii	Перезарядка III
+spell.name.recognition	Распознавание
+spell.name.recovery_i	Восстановление I
+spell.name.recovery_ii	Восстановление II
+spell.name.redemption_i	Искупление I
+spell.name.redemption_ii	Искупление II
+spell.name.redemption_iii	Искупление III
+spell.name.regeneration	Регенерация
+spell.name.relocation	Астральный перенос
+spell.name.remote_vision	Дальнее зрение
+spell.name.remove_curses_i	Снятие проклятий I
+spell.name.remove_curses_ii	Снятие проклятий II
+spell.name.remove_fear	Снятие страха
+spell.name.restoration	Восполнение
+spell.name.resurrection	Воскрешение
+spell.name.retreat	Отступление
+spell.name.reveal_ways	Поиск путей
+spell.name.rift	Разлом
+spell.name.robes_of_havoc	Мантия хаоса
+spell.name.sanctuary_i	Святилище I
+spell.name.sanctuary_ii	Святилище II
+spell.name.satisfy_hunger	Утоление голода
+spell.name.scare_i	Испуг I
+spell.name.scare_ii	Испуг II
+spell.name.self_reflection	Самопознание
+spell.name.sense_hidden_i	Поиск скрытого I
+spell.name.sense_hidden_ii	Поиск скрытого II
+spell.name.sense_minds	Поиск разумов
+spell.name.sense_monsters	Чутьё монстров
+spell.name.sense_surroundings_i	Чутьё местности I
+spell.name.sense_surroundings_ii	Чутьё местности II
+spell.name.shadow_bolt_i	Стрела тени I
+spell.name.shadow_bolt_ii	Стрела тени II
+spell.name.shadow_bolt_iii	Стрела тени III
+spell.name.shadow_gate	Врата тени
+spell.name.shadow_shroud	Покров тени
+spell.name.shadow_stream	Поток тени
+spell.name.shake	Встряска
+spell.name.siphon_life	Поглощение жизни
+spell.name.slow_monster_i	Замедление I
+spell.name.slow_monster_ii	Замедление II
+spell.name.soul_curing	Исцеление души
+spell.name.spear_of_light_i	Копьё света I
+spell.name.spear_of_light_ii	Копьё света II
+spell.name.spear_of_light_iii	Копьё света III
+spell.name.sphere_of_destruction	Сфера разрушения
+spell.name.stabilize_thoughts	Ясность мысли
+spell.name.starlight_i	Звёздный свет I
+spell.name.starlight_ii	Звёздный свет II
+spell.name.stone_prison	Каменная темница
+spell.name.stone_skin	Каменная кожа
+spell.name.stop_charm	Снять чары
+spell.name.stop_dispersion	Собрать форму
+spell.name.stop_possess	Выйти из тела
+spell.name.stop_wraithform	Вернуть тело
+spell.name.strike_i	Удар I
+spell.name.strike_ii	Удар II
+spell.name.stun_i	Оглушение I
+spell.name.stun_ii	Оглушение II
+spell.name.subjugation	Подчинение
+spell.name.tainted_grounds	Проклятая земля
+spell.name.tame_fear	Укрощение страха
+spell.name.telekinesis_i	Телекинез I
+spell.name.telekinesis_ii	Телекинез II
+spell.name.telepathy	Телепатия
+spell.name.teleport_away_i	Изгнание прочь I
+spell.name.teleport_away_ii	Изгнание прочь II
+spell.name.teleportation	Телепортация
+spell.name.terror_i	Ужас I
+spell.name.terror_ii	Ужас II
+spell.name.the_silent_force	Безмолвная сила
+spell.name.thunderstorm	Гроза
+spell.name.tidal_wave_i	Приливная волна I
+spell.name.tidal_wave_ii	Приливная волна II
+spell.name.touch_of_hunger	Касание голода
+spell.name.toxic_moisture_i	Ядовитая влага I
+spell.name.toxic_moisture_ii	Ядовитая влага II
+spell.name.toxic_moisture_iii	Ядовитая влага III
+spell.name.trance	Транс
+spell.name.vapor_i	Пар I
+spell.name.vapor_ii	Пар II
+spell.name.vapor_iii	Пар III
+spell.name.veil_of_night_i	Покров ночи I
+spell.name.veil_of_night_ii	Покров ночи II
+spell.name.vengeance	Возмездие
+spell.name.vermin_control	Борьба с вредителями
+spell.name.vision_i	Видение I
+spell.name.vision_ii	Видение II
+spell.name.water_bolt_i	Стрела воды I
+spell.name.water_bolt_ii	Стрела воды II
+spell.name.water_bolt_iii	Стрела воды III
+spell.name.wicked_oath	Нечестивая клятва
+spell.name.willpower	Сила воли
+spell.name.wings_of_winds	Крылья ветра
+spell.name.wraithform	Призрачный облик
+spell.name.wraithstep	Призрачный шаг
+spell.name.wrathflame	Пламя гнева
+spell.name.zeal_i	Рвение I
+spell.name.zeal_ii	Рвение II
+spell.name.zeal_iii	Рвение III
+spell.school.conveyance	Перемещение
+spell.school.mana	Мана
+spell.school.fire	Огонь
+spell.school.air	Воздух
+spell.school.water	Вода
+spell.school.earth	Земля
+spell.school.temporal	Время
+spell.school.nature	Природа
+spell.school.meta	Метамагия
+spell.school.mind	Разум
+spell.school.divination	Прорицание
+spell.school.udun	Удун
+spell.school.holy_offense	Св. атака
+spell.school.holy_defense	Св. защита
+spell.school.holy_curing	Св. лечение
+spell.school.holy_support	Св. помощь
+spell.school.arcane_lore	Тайное знание
+spell.school.physical_lore	Тело
+spell.school.astral_knowledge	Астрал
+spell.school.psycho_power	Пси-сила
+spell.school.attunement	Настройка
+spell.school.mental_intrusion	Вторжение
+spell.school.shadow	Тень
+spell.school.spirit	Дух
+spell.school.necromancy	Некромантия
+spell.school.hereticism	Ересь
+spell.school.unlife	Нежизнь
+spell.header	   Название              Школа          Уров. Цена Сбой Эффект
+spell.piety	Для применения требуется благочестие.
+spell.blind	Можно применять даже в слепоте.
+spell.confused	Можно применять даже в замешательстве.
+spell.mana	Недостаточно маны для заклинания «{spell}».
+spell.success	Вы применили заклинание «{spell}».
+spell.fail	Не удалось применить заклинание «{spell}»!
+spell.notice.cast	Вы не можете применить это заклинание!
+spell.notice.blind	Вы ничего не видите!
+spell.notice.confused	Вы слишком растеряны!
+spell.notice.skill	Вам не хватает мастерства!
+spell.notice.direction	Укажите направление заклинания.
+spell.notice.light	Вас окружает сфера света.
+spell.notice.white	Вас окружает белый свет.
+spell.notice.dark	Вас окутывает тьма.
+spell.notice.curse	Проклятие снято!
+spell.notice.mind	Ваш разум снова ясен.
+spell.notice.warmth	Ваша душа наполняется умиротворяющим теплом.
+spell.notice.breath	Вы освободились от Чёрного Дыхания!
+spell.notice.taste	Горько-сладкий вкус.
+spell.notice.martyr	Небеса пока не готовы принять вашу жертву.
+spell.notice.telekinesis	Телекинез отменён.
+spell.notice.ent	Зелье энта утоляет ваш голод.
+spell.notice.nether	Вы вздрагиваете. Потоки пустоты окутывают вас и тут же исчезают.
+spell.notice.ghost	Вы вздрагиваете, когда мимо проносятся призрачные силы.
+spell.notice.shadow	Тень подземного мира ещё далеко.
+spell.notice.death	Вы в упоении предвкушаете объятия смерти.
+spell.notice.chaos	Вихрь хаоса пока отвергает вашу кровавую жертву.
+spell.notice.possess	Искажённые силы хаоса овладевают вашим телом и разумом.
+spell.notice.reject	Вихрь хаоса не помогает таким, как вы.
+spell.notice.project	Теперь вспомогательные заклинания действуют только на вас.
+spell.desc.s_fire.1	Создаёт сферу волшебного света.
+spell.desc.s_fire.2	С 10-го уровня наносит урон чувствительным к свету монстрам.
+spell.desc.s_fire.3	Создаёт яркую сферу света, способную ранить монстров.
+spell.desc.s_fire.4	Выпускает мощную огненную стрелу.
+spell.desc.s_fire.5	Создаёт огненный шар, испепеляющий врагов.
+spell.desc.s_fire.6	Создаёт шар священного огня, испепеляющий врагов.
+spell.desc.s_fire.7	Священный огонь наносит огромный урон злым существам,
+spell.desc.s_fire.8	но не причиняет вреда добрым.
+spell.desc.s_fire.9	Окружает вас щитом из яростного пламени.
+spell.desc.s_fire.10	С 8-го уровня пламя становится сильнее и игнорирует сопротивление.
+spell.desc.s_fire.11	Создаёт стену огня, сжигающую монстров при попытке пройти сквозь неё.
+spell.desc.s_mana.12	Выпускает стрелу маны, от которой почти нет защиты.
+spell.desc.s_mana.13	Использует окружающую ману для перезарядки жезла или посоха.
+spell.desc.s_mana.14	Использует окружающую ману для перезарядки магического устройства.
+spell.desc.s_mana.15	Снимает с вас многие магические эффекты, как полезные, так и вредные.
+spell.desc.s_mana.16	С 1-го уровня снимает слепоту и замешательство.
+spell.desc.s_mana.17	С 10-го уровня снимает галлюцинации.
+spell.desc.s_mana.18	С 15-го уровня снимает ускорение, замедление и оглушение.
+spell.desc.s_mana.19	Перенаправляет получаемый урон на запас маны, сохраняя здоровье.
+spell.desc.s_air.20	Создаёт облако яда.
+spell.desc.s_air.21	Несколько ходов оно наносит урон всем проходящим сквозь него монстрам.
+spell.desc.s_air.22	Создаёт густое облако газа, которое отравляет живых существ
+spell.desc.s_air.23	и мешает им дышать. Облако держится несколько ходов.
+spell.desc.s_air.24	Выпускает мощный разряд молнии.
+spell.desc.s_air.25	Позволяет плавно падать.
+spell.desc.s_air.26	С 15-го уровня позволяет левитировать.
+spell.desc.s_air.27	Дарует невидимость.
+spell.desc.s_air.28	Даёт сопротивление яду и добавляет яд к ударам в ближнем бою.
+spell.desc.s_air.29	Заряжает воздух вокруг вас электричеством.
+spell.desc.s_air.30	Молнии бьют случайных монстров в поле зрения.
+spell.desc.s_air.31	Молнии наносят урон электричеством, звуком и светом.
+spell.desc.s_air.32	Из влаги в воздухе создаёт осязаемый мираж,
+spell.desc.s_air.33	который отражает снаряды, как волшебное зеркало.
+spell.desc.s_air.34	Вызывает разрушительный град ледяных осколков.
+spell.desc.s_earth.35	Окружает вас защитным земляным щитом.
+spell.desc.s_earth.36	С 25-го уровня щит наносит урон нападающим.
+spell.desc.s_earth.37	Пробивает проход в стене быстрее любой лопаты.
+spell.desc.s_earth.38	Выпускает мощную стрелу едкой кислоты.
+spell.desc.s_earth.39	Окружает вас каменными стенами.
+spell.desc.s_earth.40	Выпускает стрелу силы, способную оглушить врагов.
+spell.desc.s_earth.41	Создаёт небольшой шар силы, способный оглушить врагов.
+spell.desc.s_earth.42	Вызывает местное землетрясение.
+spell.desc.s_earth.43	Из земли вырываются каменные шипы, пронзая врагов.
+spell.desc.s_earth.44	Земля проваливается, и враги могут попасть в ловушку.
+spell.desc.s_water.45	Собирает ледяную влагу в мощную стрелу холода.
+spell.desc.s_water.46	Собирает воду в мощную стрелу.
+spell.desc.s_water.47	Вызывает огромную приливную волну, которая расширяется
+spell.desc.s_water.48	и сокрушает монстров на своём пути.
+spell.desc.s_water.49	Окружает вас ледяным вихрем, поражающим всех врагов поблизости.
+spell.desc.s_water.50	Окружает вас вихрем сверкающего льда, поражающим всех врагов поблизости.
+spell.desc.s_water.51	Утоляет голод.
+spell.desc.s_water.52	С 5-го уровня придаёт храбрости.
+spell.desc.s_water.53	С 12-го уровня дарует героизм.
+spell.desc.s_water.54	***Автоматически действует на союзников***
+spell.desc.s_water.55	Насыщает воздух ядовитой влагой, истребляя мелких вредителей.
+spell.desc.s_water.56	Создаёт шар холода, разбивающий врагов на куски.
+spell.desc.s_convey.57	Телепортирует вас на небольшое расстояние.
+spell.desc.s_convey.58	Уничтожает ловушки, обнаруживает и отпирает двери.
+spell.desc.s_convey.59	Телепортирует вас в другое место на уровне.
+spell.desc.s_convey.60	Телепортирует прочь монстров на одной линии.
+spell.desc.s_convey.61	Некоторые существа могут сопротивляться в зависимости от их уровня.
+spell.desc.s_convey.62	Не действует на уникальных существ и тех, кто устойчив к телепортации.
+spell.desc.s_convey.63	При применении на себя переносит на поверхность или в подземелье.
+spell.desc.s_convey.64	Делает вас нестабильным. Коснувшись стены, вы мгновенно окажетесь
+spell.desc.s_convey.65	по другую её сторону. Также можно подниматься и опускаться по желанию.
+spell.desc.s_convey.66	Добавьте к книге надпись @Pимя_игрока, примените чары и выберите предмет.
+spell.desc.s_convey.67	Предмет перенесётся к этому игроку, где бы он ни находился.
+spell.desc.s_divin.68	Полностью опознаёт предмет и раскрывает все его свойства.
+spell.desc.s_divin.69	При применении на себя показывает ваши способности.
+spell.desc.s_divin.70	Позволяет выбрать и опознать предмет.
+spell.desc.s_divin.71	Опознаёт все предметы в вашем рюкзаке.
+spell.desc.s_divin.72	Опознаёт все предметы в рюкзаке и на земле вокруг вас,
+spell.desc.s_divin.73	а также раскрывает сведения о монстрах в этом радиусе.
+spell.desc.s_divin.74	Раскрывает план окрестностей.
+spell.desc.s_divin.75	Дарует ясновидение, открывая карту и освещая всё подземелье.
+spell.desc.s_divin.76	Обнаруживает ловушки в некотором радиусе вокруг вас.
+spell.desc.s_divin.77	Обнаруживает ловушки вокруг вас
+spell.desc.s_divin.78	и временно позволяет видеть невидимое.
+spell.desc.s_divin.79	Обнаруживает двери, лестницы и проходы поблизости.
+spell.desc.s_divin.80	Обнаруживает всех существ поблизости, кроме невидимых.
+spell.desc.s_divin.81	На время позволяет чувствовать разум всех монстров.
+spell.desc.s_tempo.82	Запирает дверь магией.
+spell.desc.s_tempo.83	Создаёт охранный знак.
+spell.desc.s_tempo.84	Замедляет ход времени вокруг монстра.
+spell.desc.s_tempo.85	Замедляет ход времени в небольшой области.
+spell.desc.s_tempo.86	Ускоряет ход времени вокруг вас.
+spell.desc.s_tempo.87	Сила заклинаний увеличивает прибавку к скорости до +14.
+spell.desc.s_tempo.88	Пытается заключить всех монстров поблизости в пузырь времени.
+spell.desc.s_nature.89	Резко ускоряет рост деревьев вокруг вас.
+spell.desc.s_nature.90	Восстанавливает долю здоровья. Предел зависит от уровня заклинания.
+spell.desc.s_nature.91	При проекции союзники рядом получают 3/4 лечения.
+spell.desc.s_nature.92	Предел — 400. При проекции союзники рядом получают 3/4 лечения.
+spell.desc.s_nature.93	Снимает отравление, порезы, замешательство, слепоту и оглушение.
+spell.desc.s_nature.94	Лечит отравление, болезни, порезы, замешательство,
+spell.desc.s_nature.95	слепоту и оглушение. Восстанавливает характеристики и опыт.
+spell.desc.s_nature.96	Ускоряет регенерацию,
+spell.desc.s_nature.97	помогая быстрее восстанавливать здоровье и залечивать раны.
+spell.desc.s_nature.98	Лишает вредителей способности размножаться.
+spell.desc.s_nature.99	Даёт сопротивление жаре и холоду.
+spell.desc.s_nature.100	Даёт сопротивление четырём основным стихиям —
+spell.desc.s_nature.101	жаре, холоду, электричеству и кислоте.
+spell.desc.s_nature.102	Пытается снять проклятия с ваших предметов.
+spell.desc.s_nature.103	Снимает с ваших предметов все обычные и тяжёлые проклятия.
+spell.desc.s_nature.104	Лозы опутывают противника и замедляют его.
+spell.desc.s_nature.105	Лозы опутывают и замедляют всех видимых врагов.
+spell.desc.p_curing.106	Восстанавливает часть здоровья союзника.
+spell.desc.p_curing.107	Предел — 9d8, как у зелья лечения критических ран.
+spell.desc.p_curing.108	Предел — 14d8, как у зелья лечения критических ран.
+spell.desc.p_curing.109	Снимает с ваших предметов все проклятия, включая тяжёлые.
+spell.desc.p_curing.110	Непрерывно лечит вас и всех вокруг.
+spell.desc.p_curing.111	Наносит урон нежити.
+spell.desc.p_curing.112	Лечит боль в животе и порезы, замедляет действие яда.
+spell.desc.p_curing.113	Лечит боль в животе, нейтрализует яд, заживляет порезы,
+spell.desc.p_curing.114	снимает слепоту и замешательство.
+spell.desc.p_curing.115	После лечения от яда новые отравления некоторое время замедляются.
+spell.desc.p_curing.116	Лечит боль в животе, отравления, болезни, порезы,
+spell.desc.p_curing.117	слепоту, замешательство, оглушение и галлюцинации.
+spell.desc.p_curing.118	Восстанавливает сниженные характеристики и потерянный опыт.
+spell.desc.p_curing.119	Избавляет разум от страха, замешательства и галлюцинаций,
+spell.desc.p_curing.120	а также частично восстанавливает рассудок.
+spell.desc.p_curing.121	Возвращает призрак другого игрока к жизни.
+spell.desc.p_curing.122	Призрак должен находиться рядом с вами.
+spell.desc.p_curing.123	Чем выше навык, тем меньше опыта потеряет игрок.
+spell.desc.p_curing.124	Лечит Чёрное Дыхание.
+spell.desc.p_offense.125	Случайно наносит урон смятением, замедляет или ослепляет.
+spell.desc.p_offense.126	Случайно наносит урон смятением, замедляет или ослепляет
+spell.desc.p_offense.127	монстров на одной линии, проходя сквозь них.
+spell.desc.p_offense.128	всех монстров в поле зрения.
+spell.desc.p_offense.129	Создаёт сферу чистого света.
+spell.desc.p_offense.130	С 3-го уровня наносит урон чувствительным к свету монстрам.
+spell.desc.p_offense.131	Создаёт мощную сферу чистого света, поражающую всех врагов.
+spell.school.attunement.mintrusion	Настр./Вторжение
+spell.school.attunement.ppower	Настр./Пси-сила
+spell.school.oshadow.conveyance	Тень/Перемещ.
+spell.school.oshadow.hoffense	Тень/Св. атака
+spell.school.oshadow.necromancy	Тень/Некромантия
+spell.school.ounlife.necromancy	Нежизнь/Некром.
+spell.school.ounlife.oshadow	Нежизнь/Тень
+spell.school.hoffense.hsupport	Св. атака/помощь
+spell.school.hoffense.oshadow	Св. атака/Тень
+spell.school.air.nature	Воздух/Природа
+spell.school.air.water	Воздух/Вода
+spell.school.mind.conveyance	Разум/Перемещ.
+spell.school.fire.water	Огонь/Вода
+spell.school.fire.water.air.earth	Ог./Вод./Воз./З.
+spell.school.temporal.conveyance	Время/Перемещ.
+spell.desc.d_astral.132	Просветлённый выпускает мощный снаряд маны.
+spell.desc.d_astral.133	Осквернённый выпускает мощный рассеивающий снаряд.
+spell.desc.d_astral.134	Нейтральный бьёт молнией.
+spell.desc.d_astral.135	Просветлённый создаёт мощный луч света.
+spell.desc.d_astral.136	Осквернённый создаёт мощный луч тьмы.
+spell.desc.d_astral.137	Нейтральный направляет луч молнии.
+spell.desc.d_astral.138	Просветлённый создаёт мощную сферу маны.
+spell.desc.d_astral.139	Осквернённый создаёт мощную сферу рассеивания.
+spell.desc.d_astral.140	Нейтральный создаёт шаровую молнию.
+spell.desc.d_astral.141	Переносит в подземелье, на поверхность или в другую часть мира.
+spell.desc.d_astral.142	Просветлённый призывает членов группы с этого этажа и всех видимых монстров,
+spell.desc.d_astral.143	а за каждого призванного игрока ещё и одного дополнительного монстра.
+spell.desc.d_astral.144	Осквернённый рассеивает всех видимых монстров.
+spell.desc.d_astral.145	Просветлённый впадает в ярость.
+spell.desc.d_astral.146	Осквернённый увеличивает свой запас здоровья.
+spell.desc.d_astral.147	Просветлённый замедляет видимых монстров и временно получает защиту от маны.
+spell.desc.d_astral.148	Осквернённый повышает свой шанс критического удара.
+spell.desc.d_astral.149	Просветлённый вызывает бурю маны.
+spell.desc.d_astral.150	Осквернённый вызывает бушующее пламя.
+spell.desc.d_astral.151	Требует астральных знаний 50-го уровня и уровня персонажа не ниже 62.
+spell.desc.d_astral.152	Просветлённый почти мгновенно отзывает всех членов группы на этаже.
+spell.desc.d_astral.153	Осквернённый создаёт врата пустоты. Примените в начале и конце пути.
+spell.desc.dr_arcane.154	Ускоряет рост саженцев вокруг вас,
+spell.desc.dr_arcane.155	окружая вас пышной зеленью!
+spell.desc.dr_arcane.156	Создаёт облако ядовитой влаги.
+spell.desc.dr_arcane.157	Создаёт облако ядовитой влаги и горячего пара.
+spell.desc.dr_arcane.158	Создаёт облако ядовитой влаги и осколков льда.
+spell.desc.dr_arcane.159	Опознаёт содержимое рюкзака.
+spell.desc.dr_arcane.160	Превращает стены в деревья.
+spell.desc.dr_arcane.161	Изгоняет зверей в родные края!
+spell.desc.dr_physical.162	Ускоряет шаг вам и всем рядом. Автоматически действует на окружающих.
+spell.desc.dr_physical.163	Насыщает вас и всех рядом. Автоматически действует на окружающих.
+spell.desc.dr_physical.164	С 8-го уровня чай также нейтрализует яд в крови.
+spell.desc.dr_physical.165	С 20-го уровня напиток восстанавливает потерянный опыт.
+spell.desc.dr_physical.166	С 25-го уровня чай восстанавливает характеристики.
+spell.desc.dr_physical.167	С 35-го уровня крепчайший чай исцеляет даже Чёрное Дыхание.
+spell.desc.dr_physical.168	С 1-го уровня повышает силу.
+spell.desc.dr_physical.169	С 5-го уровня также повышает ловкость.
+spell.desc.dr_physical.170	Также ускоряет восстановление здоровья.
+spell.desc.dr_physical.171	Повышает силу, ловкость и телосложение.
+spell.desc.dr_physical.172	С 11-го уровня также повышает интеллект.
+spell.desc.dr_physical.173	Повышает точность до +10. Автоматически действует на окружающих.
+spell.desc.dr_physical.174	Повышает точность до +25. Автоматически действует на окружающих.
+spell.desc.m_attunement.175	Позволяет лучше узнать себя.
+spell.desc.m_attunement.176	Укрепляет волю и раскрывает скрытые способности,
+spell.desc.m_attunement.177	повышая вашу эффективность и устойчивость к различным воздействиям.
+spell.desc.m_attunement.178	С 25-го уровня также позволяет атаковать немного быстрее.
+spell.desc.m_attunement.179	Силой мысли ускоряет работу нервной системы и обмен веществ,
+spell.desc.m_attunement.180	повышая вашу скорость.
+spell.desc.m_attunement.181	Очищает разум от страха, замешательства (с 5-го уровня)
+spell.desc.m_attunement.182	и галлюцинаций (с 10-го уровня).
+spell.desc.m_attunement.183	Частично восстанавливает рассудок и снимает вредные эффекты.
+spell.desc.m_attunement.184	Позволяет некоторое время чувствовать присутствие существ.
+spell.desc.m_attunement.185	Распознаёт магию и позволяет опознать предмет.
+spell.desc.m_mintrusion.186	Пытается напугать соседних монстров, воздействуя на их разум.
+spell.desc.m_mintrusion.187	Пытается напугать всех видимых монстров, воздействуя на их разум.
+spell.desc.m_mintrusion.188	Пытается сбить монстра с толку, воздействуя на его разум.
+spell.desc.m_mintrusion.189	Пытается смутить всех видимых монстров, воздействуя на их разум.
+spell.desc.m_mintrusion.190	Мгновенно усыпляет цель.
+spell.desc.m_mintrusion.191	Мгновенно усыпляет всех видимых монстров.
+spell.desc.m_mintrusion.192	Заставляет противника замешкаться и замедляет его.
+spell.desc.m_mintrusion.193	Заставляет всех видимых противников замешкаться и замедляет их.
+spell.desc.m_mintrusion.194	Поражает разум цели всплеском псионической энергии.
+spell.desc.m_mintrusion.195	Псионическая буря ранит и тревожит все разумы в области действия.
+spell.desc.m_mintrusion.196	Истощает психическую энергию цели, мешая ей применять заклинания.
+spell.desc.m_mintrusion.197	Позволяет силой завладеть зрением разумных существ поблизости.
+spell.desc.m_mintrusion.198	Эффект затронет и союзников с открытым разумом на том же этаже,
+spell.desc.m_mintrusion.199	если ваш навык настройки достиг 20.
+spell.desc.m_mintrusion.200	Пытается подчинить разум монстра,
+spell.desc.m_mintrusion.201	чтобы за счёт вашей маны отвлечь от вас внимание.
+spell.desc.m_mintrusion.202	Пытается подчинить разум цели и существ вокруг неё,
+spell.desc.m_mintrusion.203	Пытается подчинить разум всех видимых монстров,
+spell.desc.m_mintrusion.204	Снимает чары со всех зачарованных монстров.
+spell.desc.m_ppower.205	Наносит противнику удар сосредоточенной силой телекинеза.
+spell.desc.m_ppower.206	Переносит вас к ближайшему союзнику с открытым разумом.
+spell.desc.m_ppower.207	Пытается телепортировать противника прочь.
+spell.desc.m_ppower.208	Силой мысли разрушает ловушки и замки,
+spell.desc.m_ppower.209	заодно обнаруживая потайные двери.
+spell.desc.m_ppower.210	Сила мысли позволяет вам плавно опускаться, словно перо.
+spell.desc.m_ppower.211	С 15-го уровня силы хватает для левитации.
+spell.desc.m_ppower.212	Вызывает сильную вспышку пламени, обжигающую противника.
+spell.desc.m_ppower.213	Резко понижает температуру тела противника.
+spell.desc.m_ppower.214	Создаёт телекинетический щит, отражающий до половины
+spell.desc.m_ppower.215	всех ударов в ближнем бою и физических снарядов.
+spell.desc.mimicry.216	Вы издаёте пронзительный крик.
+spell.desc.o_hereticism.217	Вторгается в разум цели, сбивая её с толку и пугая.
+spell.desc.o_hereticism.218	Вторгается в разум всех соседних врагов, сбивая их с толку и пугая.
+spell.desc.o_hereticism.219	На время избавляет от слабости невежд — страха.
+spell.desc.o_hereticism.220	Временно наделяет ваше оружие ближнего боя силой огня.
+spell.desc.o_hereticism.221	С 7-го уровня даёт временное сопротивление огню.
+spell.desc.o_hereticism.222	С 21-го уровня пламя становится адским.
+spell.desc.o_hereticism.223	Временно повышает силу и телосложение, защищая их от снижения.
+spell.desc.o_hereticism.224	Направляет силы хаоса в один снаряд.
+spell.desc.o_hereticism.225	Дарует способность к левитации.
+spell.desc.o_hereticism.226	Окутывает вас адским пламенем, испепеляющим противников.
+spell.desc.o_hereticism.227	Создаёт сферу адского огня, испепеляющую врагов.
+spell.desc.o_hereticism.228	Нанесите себе смертельную рану, и извращённые силы хаоса
+spell.desc.o_hereticism.229	на время превратят вас в ужасающего Кровожада.
+spell.desc.o_hereticism.230	Прежде чем примут новую жертву, придётся подождать (команда /sacrifice).
+spell.desc.o_hereticism.231	Доступно только осквернённым жрецам и рыцарям Ада.
+spell.desc.o_hereticism.232	Истребляет жалких тварей, посмевших вам досаждать.
+spell.desc.o_hereticism.233	Даёт одну дополнительную атаку в ближнем бою за раунд на 9+d5 ходов.
+spell.desc.o_hereticism.234	Травматургия позволяет продлить действие заклинания.
+spell.desc.o_hereticism.235	Даёт две дополнительные атаки в ближнем бою за раунд на 9+d5 ходов.
+spell.desc.o_shadow.236	На время пугает всех соседних существ.
+spell.desc.o_shadow.237	На время пугает всех видимых существ.
+spell.desc.o_shadow.238	Временно ослепляет цель.
+spell.desc.o_shadow.239	Вызывает всплеск тьмы вокруг вас, ослепляя ближайших врагов.
+spell.desc.o_shadow.240	Обнаруживает всех невидимых существ поблизости.
+spell.desc.o_shadow.241	Расширяющаяся пелена усыпляет монстров.
+spell.desc.o_shadow.242	Сгущает тьму в мощный снаряд.
+spell.desc.o_shadow.243	Временно наделяет ваше оружие ближнего боя ядовитым касанием.
+spell.desc.o_shadow.244	С 10-го уровня даёт временное сопротивление яду.
+spell.desc.o_shadow.245	Позволяет скрыться от текущей цели, если она есть.
+spell.desc.o_shadow.246	Переносит вас к ближайшему видимому противнику.
+spell.desc.o_shadow.247	Предельная дальность растёт вместе с навыком.
+spell.desc.o_shadow.248	Если сразу же нанести удар, он будет критическим
+spell.desc.o_shadow.249	(если попадёте) и двойным (если держите оружие в каждой руке).
+spell.desc.o_shadow.250	Позволяет плавно опускаться, словно перо.
+spell.desc.o_shadow.251	С 10-го уровня позволяет парить на потоке теней.
+spell.desc.o_shadow.252	Создаёт длинный разлом непроглядной тьмы.
+spell.desc.o_shadow.253	Если вы стоите в тёмной клетке и не используете источник света,
+spell.desc.o_shadow.254	монстрам будет особенно трудно попасть по вам в ближнем бою.
+spell.desc.o_shadow.255	Обращает вас в тень, позволяя уклоняться от ударов и снарядов.
+spell.desc.o_shadow.256	Каждое уклонение с некоторой вероятностью расходует 1 ед. выносливости.
+spell.desc.o_shadow.257	Когда выносливость иссякнет, заклинание прекратит действовать.
+spell.desc.o_shadow.258	Пока действует «Рассеивание», выносливость не восстанавливается.
+spell.desc.o_shadow.259	Прекращает рассеивание в тени.
+spell.desc.o_shadow.260	Вытягивает жизнь из цели. Не действует на неживых существ и нежить.
+spell.desc.o_shadow.261	Призывает бурю тьмы.
+spell.desc.o_spirit.262	Проклинает врага, нанося ему раны.
+spell.desc.o_spirit.263	Не действует на существ, неспособных истекать кровью.
+spell.desc.o_spirit.264	Не действует на ангелов.
+spell.desc.o_spirit.265	На время изгоняет страх из вашего сердца.
+spell.desc.o_spirit.266	Создаёт сферу звёздного света.
+spell.desc.o_spirit.267	Создаёт сферу звёздного света, поражающую всех врагов.
+spell.desc.o_spirit.268	Излечивает слепоту и замешательство.
+spell.desc.o_spirit.269	С 18-го уровня также восстанавливает сниженные характеристики.
+spell.desc.o_spirit.270	С 28-го уровня также восстанавливает потерянный опыт.
+spell.desc.o_spirit.271	Обнаруживает всех существ поблизости.
+spell.desc.o_spirit.272	Собирает духовный свет в мощный луч.
+spell.desc.o_spirit.273	Обращает духовную силу в разряд молнии.
+spell.desc.o_spirit.274	Все призраки, духи и элементали, которые вас видят,
+spell.desc.o_spirit.275	мгновенно погружаются в глубокий духовный сон.
+spell.desc.o_spirit.276	чтобы за счёт вашей маны заставить его игнорировать вас.
+spell.desc.o_spirit.277	Призывает духа-хранителя, который направляет и защищает вас.
+spell.desc.o_spirit.278	Максимально повышает спасбросок и защищает от зла.
+spell.desc.o_spirit.279	Любая физическая атака может пройти мимо вас за счёт вашей маны.
+spell.desc.o_spirit.280	Изгоняет нежить поблизости.
+spell.desc.o_unlife.281	Временно парализует цель.
+spell.desc.o_unlife.282	Обессиливает мышцы противника, замедляя его.
+spell.desc.o_unlife.283	Обессиливает мышцы всех видимых противников, замедляя их.
+spell.desc.o_unlife.284	Обнаруживает живых существ поблизости.
+spell.desc.o_unlife.285	Черпает силу из глубин пустоты, восстанавливая ваше здоровье.
+spell.desc.o_unlife.286	Заклинание прекратит действовать раньше срока, если у вас кончится мана.
+spell.desc.o_unlife.287	Мана расходуется, даже если здоровье полностью восстановлено.
+spell.desc.o_unlife.288	Доступно только истинным вампирам.
+spell.desc.o_unlife.289	Пытается подчинить всю нежить слабее вас.
+spell.desc.o_unlife.290	Собирает остаточную энергию пустоты в снаряд.
+spell.desc.o_unlife.291	Временно наделяет ваши атаки в ближнем бою силой вампиризма.
+spell.desc.o_unlife.292	Чем ближе тень жнеца, тем сильнее зов продолжить путь.
+spell.desc.o_unlife.293	Чем тяжелее ваши раны, тем больше временная прибавка к характеристикам
+spell.desc.o_unlife.294	и классу брони. Сразу восстанавливает 700 ед. здоровья.
+spell.desc.o_unlife.295	На несколько ходов ослабляет преграду между вами и миром духов.
+spell.desc.o_unlife.296	Если за это время вы войдёте в непроходимое для вас место,
+spell.desc.o_unlife.297	то останетесь бесплотным, пока не выйдете на открытый участок.
+spell.desc.o_unlife.298	Подавляет естественную регенерацию соседних врагов.
+spell.desc.o_unlife.299	Слабее действует на врагов, чей уровень превышает силу заклинания.
+spell.desc.p_defense.300	Защищает вас щитом праведности.
+spell.desc.p_defense.301	Также повышает точность на половину прибавки к классу брони.
+spell.desc.p_defense.302	Позволяет противостоять жаре и холоду.
+spell.desc.p_defense.303	Даёт сопротивление жаре, холоду, электричеству и кислоте.
+spell.desc.p_defense.304	Даёт сопротивление жаре, холоду, электричеству, кислоте и яду.
+spell.desc.p_defense.305	Отталкивает злых существ, пытающихся вас ударить.
+spell.desc.p_defense.306	С 7-го уровня снимает галлюцинации.
+spell.desc.p_defense.307	С 13-го уровня снимает ускорение, замедление и оглушение.
+spell.desc.p_defense.308	Чертит на земле защитную руну.
+spell.desc.p_defense.309	Превращает вас в святого мученика, даруя бессмертие для исполнения
+spell.desc.p_defense.310	вашего долга. Когда святое пламя угаснет, вы окажетесь при смерти
+spell.desc.p_defense.311	(останется не менее 30 ед. здоровья). Пройдёт время, прежде чем
+spell.desc.p_defense.312	небеса вновь примут вашу жертву (команда /martyr).
+spell.desc.p_offense.313	Собирает святой свет в мощный луч.
+spell.desc.p_offense.314	Призывает священную сферу, поглощающую зло.
+spell.desc.p_offense.315	Рассеивает демонов поблизости.
+spell.desc.p_offense.316	Временно проклинает область, нанося урон всем, кто по ней пройдёт.
+spell.desc.p_offense.317	15% урона возвращается заклинателю в виде здоровья.
+spell.desc.p_support.318	Усыпляет соседних монстров.
+spell.desc.p_support.319	Усыпляет монстров поблизости.
+spell.desc.p_support.320	Утоляет ваш голод.
+spell.desc.p_support.321	Наносит на карту ближайшую часть подземелья.
+spell.desc.p_support.322	Обнаруживает всех злых существ поблизости.
+spell.desc.p_support.323	На время позволяет чувствовать разум монстров.
+spell.desc.p_support.324	На 9+d5 ходов даёт +1 атаку в ближнем бою за раунд.
+spell.desc.p_support.325	На 9+d5 ходов даёт +2 атаки в ближнем бою за раунд.
+spell.desc.p_support.326	Автоматически действует на окружающих (+1 удар за раунд).
+spell.desc.p_support.327	На 9+d5 ходов даёт +3 атаки в ближнем бою за раунд.
+spell.desc.p_support.328	Автоматически действует на окружающих (+2 дополнительные атаки).
+spell.desc.powers.329	Позволяет по желанию путешествовать между мирами
+spell.desc.powers.330	через врата перехода. Расходует половину здоровья и маны.
+spell.desc.powers.331	Позволяет очень быстро перемещаться по диким землям
+spell.desc.powers.332	через врата перехода. Активация стоит 10 ед. маны.
+spell.desc.s_meta.333	Некоторые ваши заклинания, в основном вспомогательные,
+spell.desc.s_meta.334	начинают действовать и на ближайших членов группы.
+spell.desc.s_meta.335	Снимает лёгкие проклятия с ваших предметов.
+spell.desc.s_meta.336	Снимает с ваших предметов все лёгкие и тяжёлые проклятия.
+spell.desc.s_mind.337	Пытается воздействовать на разум монстра, чтобы сделать его дружелюбным.
+spell.desc.s_mind.338	С 15-го уровня принимает форму сферы.
+spell.desc.s_mind.339	С 35-го уровня действует на всех видимых монстров.
+spell.desc.s_mind.340	Пытается сбить с толку всех монстров в небольшой области.
+spell.desc.s_mind.341	Пытается оглушить монстра, воздействуя на его разум.
+spell.desc.s_mind.342	Пытается оглушить всех монстров в небольшой области силой мысли.
+spell.desc.s_udun.343	Вытягивает ману из жезлов, посохов и стержней, пополняя ваш запас.
+spell.desc.s_udun.344	Истребляет всех монстров той же расы, что и ближайший к вам.
+spell.desc.s_udun.345	Расход здоровья зависит от уровня монстров. Они могут сопротивляться.
+spell.desc.s_udun.346	За уничтоженных монстров не дают опыта и добычи. Убийства не засчитываются.
+spell.desc.s_udun.347	Не действует в хранилищах, на уникальных и невосприимчивых к телепортации.
+spell.desc.s_udun.348	Истребляет всех монстров поблизости за счёт вашего здоровья.
+spell.desc.s_udun.349	Затраты здоровья зависят от уровня монстров. Они могут сопротивляться.
+spell.desc.s_udun.350	Делает вас бесплотным.
+spell.desc.s_udun.351	Создаёт мощный луч развоплощения.
+spell.desc.s_udun.352	Урону почти невозможно сопротивляться. Он растёт с уровнем.
+spell.desc.s_udun.353	Немедленно возвращает вам телесную форму.
+spell.notice.astral	Нужны астральные знания 50-го уровня и уровень персонажа не ниже 62.
+spell.notice.illegal	Хм, пытаетесь обмануть клиент? Не выйдет...
+spell.notice.aligned	В облике доброго существа Объятия смерти не дают временных эффектов!
+spell.notice.field	Ваше антимагическое поле мешает применять магию.
+spell.notice.shell	Ваша антимагическая оболочка мешает применять магию.
+spell.self	Наложить на себя?
+spell.rune.head.type	   Форма     Ур. Цена Сбой Эффект
+spell.rune.head.mode	   Режим        Ур. Цена Сбой Урон Радиус Время Энергия
+spell.rune.head.rune	   Руна
+spell.rune.choose.type	Выберите форму заклинания.
+spell.rune.choose.mode	Выберите режим заклинания.
+spell.rune.choose.rune	Выберите руны заклинания.
+spell.rune.form	Какую форму должно принять заклинание?
+spell.rune.modifier	Выберите модификатор заклинания.
+spell.rune.combine	Какие руны объединить?
+spell.rune.single	(Чтобы применить одну руну, выберите её дважды!)
+spell.rune.prompt.type	Форма (a-g, *=список, Backspace=назад, ESC=выход)?
+spell.rune.prompt.mode	Режим (a-h, *=список, Backspace=назад, ESC=выход)?
+spell.rune.prompt.rune	Руна (a-f, *=список, Backspace=назад, ESC=выход)?
+spell.rune.r.light	Свет
+spell.rune.r.darkness	Тьма
+spell.rune.r.nexus	Нексус
+spell.rune.r.nether	Преисподняя
+spell.rune.r.chaos	Хаос
+spell.rune.r.mana	Мана
+spell.rune.p.light	Свет
+spell.rune.p.darkness	Тьма
+spell.rune.p.nexus	Нексус
+spell.rune.p.nether	Преисподняя
+spell.rune.p.chaos	Хаос
+spell.rune.p.mana	Мана
+spell.rune.p.confusion	Замешательство
+spell.rune.p.inertia	Инерция
+spell.rune.p.electricity	Молния
+spell.rune.p.fire	Огонь
+spell.rune.p.water	Вода
+spell.rune.p.gravity	Гравитация
+spell.rune.p.cold	Холод
+spell.rune.p.acid	Кислота
+spell.rune.p.poison	Яд
+spell.rune.p.time	Время
+spell.rune.p.sound	Звук
+spell.rune.p.shards	Осколки
+spell.rune.p.hellfire	Адский огонь
+spell.rune.p.force	Сила
+spell.rune.p.disenchantment	Рассеивание
+spell.rune.m.minimized	Уменьшение
+spell.rune.m.lengthened	Продление
+spell.rune.m.compressed	Сжатие
+spell.rune.m.moderate	Умеренный
+spell.rune.m.enhanced	Усиление
+spell.rune.m.expanded	Расширение
+spell.rune.m.brief	Краткий
+spell.rune.m.maximized	Максимум
+spell.rune.t.bolt	Стрела
+spell.rune.t.cloud	Облако
+spell.rune.t.ball	Шар
+spell.rune.t.storm	Буря
+spell.rune.t.cone	Конус
+spell.rune.t.surge	Волна
+spell.rune.t.flare	Вспышка
+spell.rune.e.beam	Луч
+spell.rune.e.wall	Стена
+spell.rune.e.burst	Взрыв
+spell.rune.e.nimbus	Ореол
+spell.rune.e.shot	Выстрел
+spell.rune.e.glyph	Глиф
+spell.rune.e.nova	Новая
+spell.rune.stat.dam	ур.
+spell.rune.stat.dur	вр.
+spell.rune.stat.rad	рад.
+spell.rune.stat.backlash	отдача

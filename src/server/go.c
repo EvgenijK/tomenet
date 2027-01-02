@@ -928,7 +928,7 @@ void go_challenge(int Ind) {
 		break;
 	}
 
-	Send_request_key(Ind, RID_GO, "- press any key to continue -");
+	Send_request_key(Ind, RID_GO, request_prompt(Ind, "msg.prompt.next", (struct locale_args){0}, "- press any key to continue -"));
 }
 
 void go_challenge_accept(int Ind, bool new_wager) {
@@ -1093,7 +1093,7 @@ void go_challenge_accept(int Ind, bool new_wager) {
 	}
 
 	/* Wait for player keypress to start */
-	Send_request_key(Ind, RID_GO_START, "- press any key to start the game -");
+	Send_request_key(Ind, RID_GO_START, request_prompt(Ind, "msg.prompt.start", (struct locale_args){0}, "- press any key to start the game -"));
 }
 
 /* Initialize game and initiate first move */
@@ -1494,7 +1494,7 @@ void go_challenge_start(int Ind) {
 
 	/* Initiate human player input loop */
 	Send_store_special_str(Ind, 1, 1, TERM_WHITE, ">Type coordinates to place a stone, eg \"d5\". Hit ENTER to pass/ESC to resign.<");
-	if (CPU_has_white) Send_request_str(Ind, RID_GO_MOVE, "Enter your move: ", "");
+	if (CPU_has_white) Send_request_str(Ind, RID_GO_MOVE, request_prompt(Ind, "msg.prompt.move", (struct locale_args){0}, "Enter your move: "), "");
 	else go_engine_move_CPU();
 }
 
@@ -1572,7 +1572,7 @@ int go_engine_move_human(int Ind, char *py_move) {
 		return(3); //resign
 	}
 
-	Send_request_str(Ind, RID_GO_MOVE, "Invalid move. Try again: ", "");
+	Send_request_str(Ind, RID_GO_MOVE, request_prompt(Ind, "msg.prompt.retry", (struct locale_args){0}, "Invalid move. Try again: "), "");
 	return(1); //invalid move
 }
 
@@ -1794,7 +1794,7 @@ static int verify_move_human(void) {
 	/* Catch illegal moves */
 //	if (strstr("? point outside board"))
 	if (pipe_buf[MAX_GTP_LINES - 1][0] == '?') {
-//		Send_request_str(Ind, RID_GO_MOVE, "Invalid move. Try again: ", "");
+//		Send_request_str(Ind, RID_GO_MOVE, request_prompt(Ind, "msg.prompt.retry", (struct locale_args){0}, "Invalid move. Try again: "), "");
 		return(1); //invalid move
 	}
 
@@ -2509,7 +2509,7 @@ static void go_engine_move_result(int move_result) {
 	}
 
 	if (invalid_move) {
-		Send_request_str(Ind, RID_GO_MOVE, "Invalid move. Try again: ", "");
+		Send_request_str(Ind, RID_GO_MOVE, request_prompt(Ind, "msg.prompt.retry", (struct locale_args){0}, "Invalid move. Try again: "), "");
 		return;
 	}
 
@@ -2526,7 +2526,7 @@ static void go_engine_move_result(int move_result) {
 	if (CPU_to_move) {
 		go_engine_move_CPU();
 	} else {
-		Send_request_str(Ind, RID_GO_MOVE, "Enter your move: ", "");
+		Send_request_str(Ind, RID_GO_MOVE, request_prompt(Ind, "msg.prompt.move", (struct locale_args){0}, "Enter your move: "), "");
 		Send_store_special_str(Ind, 1, 1, TERM_WHITE, ">Type coordinates to place a stone, eg \"d5\". Hit ENTER to pass/ESC to resign.<");
 	}
 #endif
@@ -2742,7 +2742,7 @@ static int test_for_response(void) {
 				go_engine_move_CPU();
 			} else {
 				if (Ind) {
-					Send_request_str(Ind, RID_GO_MOVE, "Enter your move: ", "");
+					Send_request_str(Ind, RID_GO_MOVE, request_prompt(Ind, "msg.prompt.move", (struct locale_args){0}, "Enter your move: "), "");
 					Send_store_special_str(Ind, 1, 1, TERM_WHITE, ">Type coordinates to place a stone, eg \"d5\". Hit ENTER to pass/ESC to resign.<");
 				}
 			}

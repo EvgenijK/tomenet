@@ -1,0 +1,397 @@
+quest.title.0	Test Quest
+quest.title.1	Minimal Test Quest
+quest.title.2	Kill/Retrieve Test Quest
+quest.title.3	Treasure Depository Breach
+quest.title.4	Town Elder Talk
+quest.title.5	An Errand for the Guard
+quest.actor.170	Blind Bat
+quest.actor.204	Sharp..Bat..of Slicing?
+quest.actor.220	Goalkeeper Bat
+quest.actor.271	Guard
+quest.actor.291	Dozing drunk
+quest.actor.320	the Town Elder
+quest.actor.441	Bree Guard
+quest.actor.449	the tower guard
+quest.text.0.175	Hello, $$N!
+quest.text.0.176	Would you like some [[ale]] or rather a [[solid ration]]?
+quest.text.0.180	You haven't decided upon the request yet..
+quest.text.0.181	Well then, visit the shop keeper of the general store!
+quest.text.0.182	You accepted the request to get some ale.
+quest.text.0.183	Well then, visit the shop keeper of the general store..
+quest.text.0.184	You accepted the request to get some food.
+quest.text.0.191	The shop keeper hands you a pint of fine ale!
+quest.text.0.193	The shop keeper hands you a ration of food!
+quest.text.1.206	Hello, $$T! Wanna visit the General Store for me?
+quest.text.1.209	Thanks!
+quest.text.2.222	'Sup, yo $$r! [[Kill]] shit or [[retrieve]] stuff for me.
+quest.text.2.223	So what do you prefer, buddy?
+quest.text.2.226	Yo!
+quest.text.2.229	Sup!
+quest.text.2.234	Slay two dogs or wolves, they deserve it. Let me know when you're done.
+quest.text.2.235	..oh and also, maybe this bat comes in handy. DON'T LOSE IT!
+quest.text.2.236	You accepted the request to kill two dogs or wolves.
+quest.text.2.249	The Goalkeeper Bat seems very satisfied.
+quest.text.2.253	Dude where's muh potions.. I had two red potions I'm sure.
+quest.text.2.255	You accepted the request to retrieve two red potions.
+quest.text.3.273	Hold it right there! What is the password?
+quest.text.3.274	$$Q That's not the right password, $$r!
+quest.text.3.277	You may enter!
+quest.text.3.293	Washhup? Hic..
+quest.text.3.299	Ohhdshankyou! Hic..
+quest.text.3.311	Ohhdshankyou! Watshout that Nexus won't arresht you! Hic..
+quest.text.4.326	Stay awhile and listen, $$T!
+quest.text.4.327	In the game you can press '?' key for a list of command keys.
+quest.text.4.328	Would you like to visit the training [[tower]] first or venture into this
+quest.text.4.329	town's [[dungeon]], named Barrow-Downs, right away?
+quest.text.4.330	Or do you seek [[advice]], perhaps to [[prepare]] or [[equip]] properly?
+quest.text.4.331	The training tower is a safe place where you won't die for real,
+quest.text.4.332	Experience gain is pretty limited however, and it only has two floors.
+quest.text.4.333	If you go to the dungeon, don't forget to bring a light source!
+quest.text.4.339	Take the south-eastern path out of the town centre,
+quest.text.4.340	it leads to the training tower. The entrance is a green '<' symbol.
+quest.text.4.341	You can press SHIFT+L to locate it on the map.
+quest.text.4.347	Take the western path out of the town centre,
+quest.text.4.348	it leads to the somewhat hidden entrance to barrow-downs.
+quest.text.4.349	The entrance is a white '>' symbol.
+quest.text.4.351	You should bring some torches or a lantern, except if you're a vampire I guess.
+quest.text.4.359	Except for vampires everyone usually brings a light source along.
+quest.text.4.360	You can also buy lights and lamp oil in the general store in this town.
+quest.text.4.368	You are welcome!
+quest.text.4.372	Thanks, but I prefer tea.
+quest.text.4.376	Have you come to seek [[advice]]? I might be able to tell you something.
+quest.text.4.387	How to properly [[prepare]] yourself for venturing into the unknown?
+quest.text.4.388	Choosing a fitting dungeon to [[explore]]? Or are you wondering about
+quest.text.4.389	the public [[events]] that are taking place from time to time? Participate!
+quest.text.4.390	I could also check on your [[equipment]] or [[status]] of your well-being.
+quest.text.5.463	Hail, $$T. I could use your help.
+quest.text.5.464	Two fellow guards left Bree to inspect the Training Tower.
+quest.text.5.465	I need someone to carry a bundle of enchantment scrolls to them.
+quest.text.5.466	Will you [[accept]] this task and take the scrolls to my colleagues?
+quest.text.5.467	We're just tending to our duties here. Nothing interesting to report.
+quest.text.5.468	We're expecting a shipment from Bree, but it has yet to arrive.
+quest.text.5.476	Good. Take this bundle and follow the south-eastern path from Bree.
+quest.text.5.477	The Training Tower entrance is marked by a green '<' symbol.
+quest.text.5.479	Very well. Speak to me again if you change your mind.
+quest.text.5.480	The Bree guard needs someone to carry enchantment scrolls to the Training Tower.
+quest.text.5.493	Please find my colleagues in the Training Tower and give them the bundle.
+quest.text.5.494	Halt. Are those the supplies sent from Bree?
+quest.text.5.495	Hand me the bundle and I will see it distributed.
+quest.text.5.496	Speak with my companion. He is in charge of our supplies.
+quest.text.5.497	Deliver the bundle of enchantment scrolls to the guards in the Training Tower.
+quest.text.5.500	Thank you for bringing the scrolls from Bree.
+quest.text.5.501	We have everything we need now. Please return to the Bree guard
+quest.text.5.502	and tell him the delivery is complete.
+quest.text.5.505	Return to the Bree guard to receive your reward.
+quest.text.5.508	You made it back. Thank you for delivering those scrolls.
+quest.text.5.509	My colleagues sent word that the bundle reached them safely.
+quest.text.5.510	I have more provisions than I need, so let me share some of my supplies.
+quest.text.5.511	Take these potions and a little gold from my stores. You have earned them.
+quest.text.5.512	Thank you for bringing the shipment from Bree.
+quest.text.5.513	With those supplies delivered, we can get back to our duties.
+quest.text.5.519	You delivered the enchantment scrolls and received the Bree guard's reward.
+quest.error.deactivated	This quest is currently unavailable.
+quest.error.cooldown	You cannot acquire this quest again just yet.
+quest.error.prereq	You have not completed the required prerequisite quests yet.
+quest.error.minlev	Your level is too low to acquire this quest.
+quest.error.maxlev	Your level is too high to acquire this quest.
+quest.error.race	Your race is not eligible to acquire this quest.
+quest.error.class	Your class is not eligible to acquire this quest.
+quest.error.truebat	You must be a born fruit bat to acquire this quest.
+quest.error.bat	You must be a fruit bat to acquire this quest.
+quest.error.form	You cannot acquire this quest in your current form.
+quest.error.mode	Your character mode is not eligible for acquiring this quest.
+quest.error.done	You cannot acquire this quest again.
+quest.error.max	You are already pursuing the maximum possible number of concurrent quests.
+quest.msg.complete	You have completed the quest "$$N"!
+quest.msg.acquire	You have acquired the quest "$$N".
+quest.msg.privileged	You have acquired the quest "$$N". (privileged)
+quest.msg.high	You have acquired the quest "$$N". (highly privileged)
+quest.msg.admin	You have acquired the quest "$$N". (admins only)
+quest.msg.empty	There is currently no log for quest <$$N>
+quest.msg.log	Log for quest <$$N>:
+quest.msg.title	<$$N>
+quest.msg.examine	You examine <$$N>:
+quest.msg.speaker	<$$N> speaks to you:
+quest.msg.silent	<$$N> has nothing to say about that.
+quest.msg.nothing	There is no indication about that on <$$N>.
+quest.msg.bye	Goodbye.
+quest.msg.farewell	Farewell.
+quest.msg.care	Take care.
+quest.msg.yes	>Yes
+quest.msg.no	>No
+quest.msg.reply	Type any of the keywords that are highlighted in the questor's text,
+quest.msg.exit	or press ESC key or type bye to exit this quest dialogue.
+quest.msg.item	You have received an item.
+quest.msg.items	You have received $$N items.
+quest.msg.stacks	You have received $$N items in $$T stacks.
+quest.msg.gold	You have received $$N gold pieces.
+quest.msg.exp	You have received $$N experience points.
+quest.msg.xp	The quest awards $$N XP to you.
+quest.msg.bug	You cannot pick up this quest - please tell an admin about this!
+help.title	Welcome to TomeNET
+help.line.1	To read the TomeNET-Guide double-click it in your TomeNET folder, or read it at
+help.line.2	http://www.tomenet.eu/ or simply press '\{B?\{w' again here to view it in-game!
+help.line.4	Don't get discouraged! If you are new to TomeNET, you will die..... a lot.
+help.line.5	But, as you get more experienced you will become better at surviving. Have fun!
+help.line.7	1. \{Bchat with ':'\{w (colon) key, say hi after logging on. :D
+help.line.8	2. the training tower is a good place to start. It's entrance symbol is '\{g<\{w'.
+help.line.9	   Press SHIFT+m to see a map of town to see where it is located.
+help.line.10	3. press CTRL+q to quit and auto-save window layout. Do it in town to be safe!
+help.line.11	\{D===============================================================================
+help.line.12	 Press SPACEBAR to scroll down (if in half-size view) or ESC to exit this help.
+help.line.13	 Use the NUMBER PAD (or arrows) to move, hold \{BSHIFT key to run\{w instead of walk.
+help.line.14	                      Default keys (non-rogue-like keyset):
+help.line.15	\{sKeys that already have predefined macros on them are coloured grey like this.
+help.line.16	\{D-------------------------------------------------------------------------------
+help.line.17	a   Aim wand    A Activate       ! Show BBS        |  Uniques slain list
+help.line.18	b   Browse book B Bash sth./so.  # Highscores      =  Options menu
+help.line.19	c   Close door  C Character      $ Drop gold       "  Load prf file (abs path)
+help.line.20	\{Bd   Drop item\{w   D Disarm         % Macro menu      \  Bypass the keymap (raw)
+help.line.21	e   Equip       \{BE Eat\{w            & Auto inscribe   CTRL+G  Pick up one item
+help.line.22	f   Fire        F Refill light   ( Friendly target CTRL+C  Toggle music
+help.line.23	\{Bg/5 Take item\{w   G Skills         ) Clear buffer    CTRL+N  Toggle all audio
+help.line.24	h   Houses      H Auto inscribe  * Target/look     \{BCTRL+U  Audio mixer\{w or
+help.line.25	i   Inventory   I Examine        . Run                     switch chat mode
+help.line.26	j   Steal                        / Use item        CTRL+I  Lagometer or
+help.line.27	k   Destroy     K Force-stack    \{B: Chat\{w                    switch chat mode
+help.line.28	l   Look        L Locate (map)   \{B< Go up\{w           CTRL+O  Chat history
+help.line.29	m   Use ability M Show minimap   \{B> Go down\{w         CTRL+P  All message history
+help.line.30	o   Open door     (also try ~0)  \{B@ Player list\{w     CTRL+R  Redraw screen
+help.line.31	p   Open mind   \{BP Party menu\{w     ~ Knowledge menu  CTRL+S  Spike (jam) a door
+help.line.32	q   Quaff       \{BQ Suicide\{w        + Tunnel (dig)    CTRL+T  Screenshot
+help.line.33	r   Read scroll R Rest           { Inscribe        \{BCTRL+Q  Quit the game (and
+help.line.34	s   Search      S Search mode    } Uninscribe         \{B(auto-save window layout)
+help.line.35	\{Bt   Take off\{w      (toggle)       ' Inspect party member or nearby/lowbie player
+help.line.36	u   Use staff   T Tunnel (dig)   _ Sip from fountain or show item on the floor
+help.line.37	v   Throw       V Cloak          ? Help/Guide      SPACE  Stop auto-repeating
+help.line.38	\{Bw   Wear/Wield\{w  W Wear/Wield 2   \{s; Guide search    [  Repeat chat input
+help.line.39	x   Swap        z Zap rod        \{sX Swap equipable items inscribed @x0
+help.line.40	\{s,   Private reply    F1/(SHIFT+)F2 Fire ranged weapon/Cast [at closest monster]
+help.line.rl.14	                Default keys (rogue-like keyset, ^ denotes CTRL):
+help.line.rl.17	z   Zap wand    A  Activate      ! Show BBS        |   Uniques slain list
+help.line.rl.18	P   Peruse book f  Bash (force) door/object/enemy  =   Options menu
+help.line.rl.19	c   Close door  C  Character     $ Drop gold       "   Load prf file (abs path)
+help.line.rl.20	\{Bd   Drop item\{w   D  Disarm        % Macro menu      \   Bypass the keymap (raw)
+help.line.rl.21	e   Equip       \{BE  Eat\{w           & Auto inscribe   ^Z  Pick up one item
+help.line.rl.22	t   Fire        F  Refill light  ( Friendly target ^X  Toggle music
+help.line.rl.23	\{Bg/5 Take item\{w   G  Skills        ) Clear buffer    ^V  Toggle all audio
+help.line.rl.24	^E  Houses      ^G Auto inscribe * Target/look     \{B^F  Audio mixer\{w or
+help.line.rl.25	i   Inventory   I  Examine       . Run                 switch chat mode
+help.line.rl.26	^A  Steal                        / Use item        ^I  Lagometer or
+help.line.rl.27	^D  Destroy     ^C Force-stack   \{B: Chat\{w                switch chat mode
+help.line.rl.28	x   Look        ^W Locate (map)  \{B< Go up\{w           ^O  Chat history
+help.line.rl.29	m   Use ability M  Show minimap  \{B> Go down\{w         ^P  All message history
+help.line.rl.30	o   Open door      (also try ~0) \{B@ Player list\{w     ^R  Redraw screen
+help.line.rl.31	p   Open mind   \{BO  Party menu\{w    ~ Knowledge menu  ^S  Spike (jam) a door
+help.line.rl.32	q   Quaff       \{BQ  Suicide\{w       + Tunnel (dig)    ^T  Screenshot
+help.line.rl.33	r   Read scroll R  Rest          { Inscribe        \{B^Q  Quit the game (and
+help.line.rl.34	s   Search      #  Search mode   } Uninscribe          \{B(auto-save window layout)
+help.line.rl.35	\{BT   Take off\{w       (toggle)      ' Inspect party member or nearby/lowbie player
+help.line.rl.36	Z   Use staff   +  Tunnel (dig)  _ Sip from fountain or show item on the floor
+help.line.rl.37	v   Throw       V  Cloak         ? Help/Guide      SPACE  Stop auto-repeating
+help.line.rl.38	\{Bw   Wear/Wield\{w  W  Wear/Wield 2  \{s; Guide search    [   Repeat chat input
+help.line.rl.39	S   Swap        a  Aim rod       \{sX Swap equipable items inscribed @x0
+quest.advice.35	Oh $$c, I have bad news - for you seem to have died and are now a ghost!
+quest.advice.36	 Seek out the temple (4) or another powerful holy eminence to have you resurrected again!
+quest.advice.42	Oh my, $$c, you seem to be suffering from a dreadful affliction!
+quest.advice.43	 You should seek cure immediately. To my knowledge, a sprig of the healing herb Athelas can cure it.
+quest.advice.44	 Or maybe you happen to know a proficient healer? And I heard that in the city of Gondolin there is herbal healing service available for a fee.
+quest.advice.49	Oh my, $$c, you seem to be suffering from ailments! Hurry and seek out the temple immediately for their priests can certainly cure you.
+quest.advice.57	You also seem to be in dire need of food. I don't have any with me, but if you visit the temple (4), I'm sure they will hand you some.
+quest.advice.58	$$c, you seem to be in dire need of food. I don't have any with me, but if you visit the temple (4), I'm sure they will hand you some.
+quest.advice.82	And I notice that you apparently have equipped a cursed item. If that was not intentional, you should purchase a scroll of remove curse from the temple (4). As long as it's not a heavy curse it should be broken from that.
+quest.advice.83	$$c, I notice that you apparently have equipped a cursed item. If that was not intentional, you should purchase a scroll of remove curse from the temple (4). As long as it's not a heavy curse it should be broken from that.
+quest.advice.95	Also, about that Ring of Power in your backpack, you cannot use it as it isn't yours! If you want to get rid of it you will need a scroll of *remove curse*! A normal scroll of remove curse will not suffice as it is heavily cursed!
+quest.advice.96	Oh $$c! That Ring of Power in your backpack, you cannot use it as it isn't yours! If you want to get rid of it you will need a scroll of *remove curse*! A normal scroll of remove curse will not suffice as it is heavily cursed!
+quest.advice.109	Is there anything else you need advice on?
+quest.advice.112	Hm hm, what do you need advice on?
+quest.advice.124	It seems your armour weight negatively impacts your martial arts performance, hindering your abilities!
+quest.advice.128	It seems your armour weight negatively impacts your flexibility and awareness, hindering your abilities!
+quest.advice.130	Be aware that your secondary weapon will count as NON-EXISTANT while you are encumbered this way! Meaning that you won't get any abilities or resistances from it either!
+quest.advice.161	If you don't have counters to poison, buy a potion of slow poison from the temple (the green '4') in town.
+quest.advice.162	Well $$c, maybe just grab a potion of slow poison from the temple (the green '4') in town.
+quest.advice.218	If you don't have means of escape, you should buy scrolls of phase door from the alchemist (the blue '5') in town.
+quest.advice.219	Oh $$c, if you don't have means of escape, you should buy scrolls of phase door from the alchemist (the blue '5') in town.
+quest.advice.225	Likewise if you don't have healing spells available, you should buy potions to cure at least serious wounds from the temple (the green '4') in town.
+quest.advice.226	If you don't have healing spells available, you should buy potions to cure at least serious wounds from the temple (the green '4') in town.
+quest.advice.228	Oh $$c, if you don't have healing spells available, you should buy potions to cure at least serious wounds from the temple (the green '4') in town.
+quest.advice.234	Also, get some means of countering poison from the temple (the green '4') in town if you haven't yet.
+quest.advice.235	If you don't have curing spells, get means of countering poison from the temple (the green '4') in town.
+quest.advice.237	Oh $$c, if you don't possess curing magic, get something to counter poison from the temple (the green '4') in town.
+quest.advice.243	Actually you seem kind of wealthy - you could probably even afford buying a scroll of teleportation or a potion of speed or both, from the black market, to ensure escaping alive when necessary.
+quest.advice.286	And if you can afford it you should buy a scroll or at least a staff of teleportation to get out of more serious trouble easily.
+quest.advice.287	If you can afford it you should buy a scroll or at least a staff of teleportation to get out of more serious trouble easily.
+quest.advice.289	Oh $$c, if you can afford it you should buy a scroll or at least a staff of teleportation to get out of more serious trouble easily.
+quest.advice.295	Likewise if you don't have healing spells available, you should buy potions of cure critical wounds from the temple (the green '4') in town.
+quest.advice.296	If you don't have healing spells available, you should buy potions of cure critical wounds from the temple (the green '4') in town.
+quest.advice.298	Oh $$c, if you don't have healing spells available, you should buy potions of cure critical wounds from the temple (the green '4') in town.
+quest.advice.304	And also, you should buy at least one potion of speed, just in case if you meat an especially tough enemy. Look for a black market sale.
+quest.advice.305	You should buy at least one potion of speed, just in case if you meat an especially tough enemy. Look for a black market sale.
+quest.advice.307	Oh $$c, you should buy at least one potion of speed, in case you meat an especially tough enemy. Look for a black market sale.
+quest.advice.358	Your stack of teleportation scrolls is running dangerously low, you should buy more!
+quest.advice.359	Oh $$c, your stack of teleportation scrolls is running dangerously low, you should buy more!
+quest.advice.365	Your supply of healing potions is running dangerously low, too!
+quest.advice.366	Your supply of healing potions is running dangerously low, you should buy more!
+quest.advice.368	Oh $$c, your supply of healing potions is running dangerously low, you should buy more!
+quest.advice.374	Same goes for your supply of speed potions!
+quest.advice.375	Your supply of speed potions is running dangerously low, you should buy more!
+quest.advice.377	Oh $$c, your supply of speed potions is running dangerously low, you should buy more!
+quest.advice.383	And your supply of resistance potions needs restocking as well!
+quest.advice.384	Your supply of resistance potions is running dangerously low, you should buy more!
+quest.advice.386	Oh $$c, your supply of resistance potions is running dangerously low, you should buy more!
+quest.advice.393	You should buy scrolls of teleportation from the black market to be able to get out of bigger trouble fast.
+quest.advice.394	Oh $$c, you should buy scrolls of teleportation from the black market to be able to get out of bigger trouble fast.
+quest.advice.402	Likewise, if you aren't a master healer, you should buy potions of healing there too.
+quest.advice.403	 I can sense that you are adept in Necromancy, but that alone is not enough!
+quest.advice.406	If you aren't a master healer, you should buy potions of healing from the black market.
+quest.advice.411	Oh $$c, if you aren't a master healer, you should buy potions of healing from the black market.
+quest.advice.418	Also if you don't have speed spells available, you should buy potions of speed there too.
+quest.advice.419	If you don't have speed spells available, you should buy potions of speed from the black market.
+quest.advice.421	Oh $$c, if you don't have speed spells available, you should buy potions of speed from the black market.
+quest.advice.427	And if you don't have resistance spells available, you should buy potions of resistance there too.
+quest.advice.428	If you don't have resistance spells available, you should buy potions of resistance from the black market.
+quest.advice.430	Oh $$c, if you don't have resistance spells available, you should buy potions of resistance from the black market.
+quest.advice.445	You seem to have skill in weapon handling, yet you are not wielding a weapon.
+quest.advice.450	Since I can see you only have 1 BpR, aka 1 attack per round, you could try
+quest.advice.451	using light armour and dual-wielding two light weapons, to get at least 2 BpR!
+quest.advice.458	Your dexterity seems very low, making it hard to fight in melee.
+quest.advice.459	If you plan on doing melee combat you should look for items that increase it!
+quest.advice.460	Rings are easiest to obtain. At mid levels you should buy potions of dexterity.
+quest.advice.465	Since I can see you only have 1 BpR, aka attack per round, I must say that
+quest.advice.466	either your weapon is too heavy or your strength is too low for melee combat!
+quest.advice.467	If even using a very light weapon of at most 3.0 lb weight doesn't help you to
+quest.advice.468	obtain at least 2 BpR then you should look for items that increase strength!
+quest.advice.469	Rings are easiest to obtain. At mid levels you should buy potions of strength.
+quest.advice.474	Also as a potential mimicry user you could try out forms that give a bonus
+quest.advice.475	to strength, such as trolls, Forest Troll being the easiest and most useful.
+quest.advice.487	You should really make sure you have Free Action, or you might get paralzyed by a monster and become unable to defend yourself or flee!
+quest.advice.491	Consider that scrolls and most spells cannot be used while blinded, so blindness resistance might be important!
+quest.advice.495	You probably want nexus resistance soon, because nexus can swap two of your attributes randomly, which can mean very, very serious trouble.
+quest.advice.499	You should look for poison resistance. I heard that Amulets of the Serpents are relatively easy to acquire for that need.
+quest.advice.503	You definitely want resistance to the four basic elements, fire and cold, acid and lightning!
+quest.advice.508	You might want to look out for Free Action, or you might get paralzyed by a monster and become unable to defend yourself or flee!
+quest.advice.512	You probably want to complete your array of resistances to the four basic elements, fire and cold, acid and lightning.
+quest.advice.517	You might want to look for something that provides fire resistance. Quite useful to have early on.
+quest.advice.552	Your strength is drained! Luckily just a temporary effect this time. But if you
+quest.advice.553	don't want to sit it out, buy a potion of restore strength from the alchemist.
+quest.advice.555	Your strength has been drained! You could fix it with a potion of restore
+quest.advice.556	strength that you can buy from the alchemist in town (store number 5).
+quest.advice.562	Your intelligence is drained! Luckily just a temporary effect this time. But if
+quest.advice.563	you don't want to wait buy a potion of restore intelligence from the alchemist.
+quest.advice.565	Your intelligence has been drained! You could fix it with a potion of restore
+quest.advice.566	intelligence that you can buy from the alchemist in town (store number 5).
+quest.advice.572	Your wisdom is drained! Luckily just a temporary effect this time. But if you
+quest.advice.573	don't want to sit it out, buy a potion of restore wisdom from the alchemist.
+quest.advice.575	Your wisdom has been drained! You could fix it with a potion of restore
+quest.advice.576	wisdom that you can buy from the alchemist in town (store number 5).
+quest.advice.582	Your dexterity is drained! Luckily just a temporary effect this time. But if you
+quest.advice.583	don't want to sit it out, buy a potion of restore dexterity from the alchemist.
+quest.advice.585	Your dexterity has been drained! You could fix it with a potion of restore
+quest.advice.586	dexterity that you can buy from the alchemist in town (store number 5).
+quest.advice.592	Your constitution is drained! Luckily just a temporary effect this time. But if
+quest.advice.593	you don't want to wait buy a potion of restore constitution from the alchemist.
+quest.advice.595	Your constitution has been drained! You could fix it with a potion of restore
+quest.advice.596	constitution that you can buy from the alchemist in town (store number 5).
+quest.advice.602	Your charisma is drained! Luckily just a temporary effect this time. But if you
+quest.advice.603	don't want to sit it out, buy a potion of restore charisma from the alchemist.
+quest.advice.605	Your charisma has been drained! You could fix it with a potion of restore
+quest.advice.606	charisma that you can buy from the alchemist in town (store number 5).
+quest.advice.611	Your experience has been drained! You could fix it with a potion of restore
+quest.advice.612	life levels that you can buy from the temple in town (store number 4).
+quest.advice.624	Go to the town hall, the largest building in Bree! The right side entrance is the mathom house. There you can see a list of all known dungeons and also find out which ones haven't been explored recently, giving you bonus XP!
+quest.advice.630	To check for ongoing events, type '/evinfo' into chat. Events take place regularly every 1 or 2 hours.
+quest.advice.635	You seem to be doing fine, $$c.
+quest.role.human	human
+quest.role.half_elf	half-elf
+quest.role.elf	elf
+quest.role.hobbit	hobbit
+quest.role.gnome	gnome
+quest.role.dwarf	dwarf
+quest.role.half_orc	half-orc
+quest.role.half_troll	half-troll
+quest.role.dunadan	dunadan
+quest.role.high_elf	high-elf
+quest.role.yeek	yeek
+quest.role.goblin	goblin
+quest.role.ent	ent
+quest.role.draconian	draconian
+quest.role.kobold	kobold
+quest.role.dark_elf	dark-elf
+quest.role.vampire	vampire
+quest.role.maia	maia
+quest.role.warrior	warrior
+quest.role.istar	istar
+quest.role.priest	priest
+quest.role.rogue	rogue
+quest.role.mimic	mimic
+quest.role.archer	archer
+quest.role.paladin	paladin
+quest.role.ranger	ranger
+quest.role.adventurer	adventurer
+quest.role.druid	druid
+quest.role.shaman	shaman
+quest.role.runemaster	runemaster
+quest.role.mindcrafter	mindcrafter
+quest.role.death_knight	death knight
+quest.role.hell_knight	hell knight
+quest.rank.rookie	Rookie
+quest.rank.mercenary	Mercenary
+quest.rank.soldier	Soldier
+quest.rank.veteran	Veteran
+quest.rank.novice	Novice
+quest.rank.apprentice	Apprentice
+quest.rank.trickster	Trickster
+quest.rank.illusionist	Illusionist
+quest.rank.acolyte	Acolyte
+quest.rank.adept	Adept
+quest.rank.curate	Curate
+quest.rank.canon	Canon
+quest.rank.vagabond	Vagabond
+quest.rank.cutpurse	Cutpurse
+quest.rank.robber	Robber
+quest.rank.burglar	Burglar
+quest.rank.pretender	Pretender
+quest.rank.modifier	Modifier
+quest.rank.elastic	Elastic
+quest.rank.copier	Copier
+quest.rank.rock_thrower	Rock Thrower
+quest.rank.slinger	Slinger
+quest.rank.great_slinger	Great Slinger
+quest.rank.bowman	Bowman
+quest.rank.bowmaiden	Bowmaiden
+quest.rank.page	Page
+quest.rank.squire	Squire
+quest.rank.faithful	Faithful
+quest.rank.zealot	Zealot
+quest.rank.path_finder	Path Finder
+quest.rank.scout	Scout
+quest.rank.guard	Guard
+quest.rank.sentry	Sentry
+quest.rank.rambler	Rambler
+quest.rank.walker	Walker
+quest.rank.tripper	Tripper
+quest.rank.tourist	Tourist
+quest.rank.green	Green
+quest.rank.tree_hugger	Tree Hugger
+quest.rank.flower_boy	Flower Boy
+quest.rank.flower_girl	Flower Girl
+quest.rank.herbalist	Herbalist
+quest.rank.smoker	Smoker
+quest.rank.novice_walker	Novice Walker
+quest.rank.spiritwalker	Spiritwalker
+quest.rank.digger	Digger
+quest.rank.rune_tracer	Rune Tracer
+quest.rank.rock_collector	Rock Collector
+quest.rank.fire_starter	Fire Starter
+quest.rank.wary	Wary
+quest.rank.fathomer	Fathomer
+quest.rank.thinker	Thinker
+quest.rank.biaser	Biaser
+quest.rank.faithless	Faithless
+quest.rank.forfeit	Forfeit
+quest.rank.unresting	Unresting
+quest.rank.hungering	Hungering
+quest.rank.traitor	Traitor
+quest.rank.fanatic	Fanatic
+quest.rank.cultist	Cultist
+quest.rank.heretic	Heretic

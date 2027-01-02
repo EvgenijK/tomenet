@@ -24,6 +24,10 @@ typedef struct {
 	int		acks;
 	int		setup;
 	int		client_setup;
+	int chat_utf8, locale_enabled, locale_lang, locale_ready;
+	unsigned short locale_xfer;
+	bool locale_pending, locale_login, locale_fields;
+	char locale_hash[LOCALE_DIGEST];
 	int		my_port;
 	int		his_port;
 	int		id;

@@ -171,6 +171,7 @@ extern int hist_chat_end;
 extern bool hist_chat_looped;
 
 extern object_type inventory[INVEN_TOTAL];
+extern struct item_caption inventory_caption[INVEN_TOTAL];
 extern char inventory_name[INVEN_TOTAL][ONAME_LEN];
 extern int inventory_inscription[INVEN_TOTAL];
 extern int inventory_inscription_len[INVEN_TOTAL];
@@ -179,6 +180,7 @@ extern int item_newest, item_newest_2nd;
 #ifdef ENABLE_SUBINVEN
 extern int using_subinven, using_subinven_size, using_subinven_item;
 extern object_type subinventory[INVEN_PACK + 1][SUBINVEN_PACK + 1];
+extern struct item_caption subinventory_caption[INVEN_PACK + 1][SUBINVEN_PACK + 1];
 extern char subinventory_name[INVEN_PACK + 1][SUBINVEN_PACK + 1][ONAME_LEN];
 extern int subinventory_inscription[INVEN_PACK + 1][SUBINVEN_PACK + 1];
 extern int subinventory_inscription_len[INVEN_PACK + 1][SUBINVEN_PACK + 1];
@@ -190,6 +192,7 @@ extern store_type store;
 extern c_store_extra c_store;
 extern unsigned char store_price_mul;
 extern int store_prices[STORE_INVEN_MAX];
+extern struct item_caption store_caption[STORE_INVEN_MAX];
 extern char store_names[STORE_INVEN_MAX][ONAME_LEN];
 extern char store_powers[STORE_INVEN_MAX][MAX_CHARS_WIDE];
 extern s16b store_num;
@@ -208,7 +211,7 @@ extern char guild_info_owner[MAX_CHARS];
 extern bool guild_master;
 extern guild_type guild;
 extern int guildhall_wx, guildhall_wy;
-extern char guildhall_pos[14];
+extern int guildhall_pos;
 
 extern setup_t Setup;
 extern client_setup_t Client_setup;
@@ -540,6 +543,8 @@ extern bool last_prompt_macro;
  */
 
 /* c-birth.c */
+extern cptr ui_title(cptr title);
+extern cptr ui_stat_name(int stat, bool reduced);
 extern void get_char_name(void);
 extern void get_char_info(void);
 extern bool get_server_name(void);
@@ -620,6 +625,7 @@ extern void cmd_high_scores(void);
 extern void cmd_help(void);
 extern void cmd_message(void);
 extern void cmd_party(void);
+extern void display_guild_config(void);
 extern void cmd_fire(void);
 extern void cmd_throw(void);
 extern void cmd_browse(int item);
@@ -901,7 +907,7 @@ extern void prt_indicator_pfe_crit(bool is_active_pfe, bool is_active_crit);
 extern void prt_indicator_shield(u32b flags);
 extern void prt_indicator_probtravel(bool is_active);
 
-extern void prt_whats_under_your_feet(char *o_name, bool crossmod_item, bool cant_see, bool on_pile);
+extern void prt_whats_under_your_feet(char *o_name, const struct item_caption *caption, bool crossmod_item, bool cant_see, bool on_pile);
 extern char whats_under_your_feet[ONAME_LEN];
 
 extern void apply_auto_pickup(char *item_name);
@@ -1019,6 +1025,8 @@ extern int Send_activate_dir(int item, int dir);
 extern int Send_target(int dir);
 extern int Send_target_friendly(int dir);
 extern int Send_look(int dir);
+extern const char *monster_display_name(int i);
+extern bool chat_utf8_enabled(void);
 extern int Send_msg(cptr message);
 extern int Send_fire(int dir);
 extern int Send_throw(int item, int dir);

@@ -314,6 +314,8 @@ static void Init_receive(void) {
 	drain_receive[PKT_PLAY]			= Receive_discard;
 
 	login_receive[PKT_PLAY]			= Receive_play;
+	login_receive[PKT_PLAY_RU]		= Receive_play;
+	login_receive[PKT_PLAY_RU_FIELDS]	= Receive_play;
 	login_receive[PKT_QUIT]			= Receive_quit;
 //	login_receive[PKT_ACK]			= Receive_ack;
 	login_receive[PKT_VERIFY]		= Receive_discard;
@@ -445,6 +447,7 @@ static void Init_receive(void) {
 	playing_receive[PKT_SI_MOVE]		= Receive_si_move;
 	playing_receive[PKT_SI_REMOVE]		= Receive_si_remove;
 #endif
+	playing_receive[PKT_LOCALE] = Receive_locale;
 	playing_receive[PKT_VERSION]		= Receive_version;
 	playing_receive[PKT_FONT]		= Receive_font;
 	playing_receive[PKT_PLISTW_NOTIFY]	= Receive_plistw_notify;
@@ -1759,7 +1762,24 @@ static void Delete_player(int Ind) {
  * closed.  If our connection to it has been closed, then connp->w.sock will
  * be set to -1.
  */
+static bool destroy_connection_message(int ind, const char *reason_orig, const char *notice);
+
 bool Destroy_connection(int ind, char *reason_orig) {
+	return destroy_connection_message(ind, reason_orig, NULL);
+}
+
+bool destroy_localized(int ind, const char *key, struct locale_args args, const char *reason) {
+	char text[MAX_CHARS_WIDE - 3];
+	connection_t *c = Conn[ind];
+	if (c && c->locale_fields && c->locale_lang == LANG_RU &&
+	    locale_expand(text, sizeof(text), locale_server_text(LANG_RU, key, NULL), args) &&
+	    locale_text_valid(text))
+		return destroy_connection_message(ind, reason, text);
+	return destroy_connection_message(ind, reason, NULL);
+}
+
+/* Keep the canonical disconnect reason in the server logs. */
+static bool destroy_connection_message(int ind, const char *reason_orig, const char *notice) {
 	connection_t	*connp = Conn[ind];
 	int		id = -1, len, sock;
 	char		pkt[MAX_CHARS_WIDE];
@@ -1803,8 +1823,7 @@ bool Destroy_connection(int ind, char *reason_orig) {
 	sock = connp->w.sock;
 	if (sock != -1) remove_input(sock);
 
-	strncpy(&pkt[1], reason, sizeof(pkt) - 3);
-	pkt[sizeof(pkt) - 2] = '\0';
+	snprintf(&pkt[1], sizeof(pkt) - 3, "%s", notice ? notice : reason);
 	pkt[0] = PKT_QUIT;
 	len = strlen(pkt) + 2;
 	pkt[len - 1] = PKT_END;
@@ -3662,15 +3681,15 @@ static int Handle_login(int ind) {
 
 		/* no bloody noob ever seems to read this how2run thingy.. (p_ptr->warning_welcome) */
 		msg_print(NumPlayers, "\374\377y ");
-		msg_print(NumPlayers, "\374\377y   ***  Welcome to Tomenet! You can chat with \377o:\377y key. Say hello :)  ***");
-		msg_print(NumPlayers, "\374\377y      To run fast, use \377oSHIFT+direction\377y keys (\377oNUMLOCK\377y must be OFF).");
+		msg_colored(NumPlayers, "hint.welcome", "\374\377y   ***  Welcome to Tomenet! You can chat with \377o:\377y key. Say hello :)  ***");
+		msg_colored(NumPlayers, "hint.run.start", "\374\377y      To run fast, use \377oSHIFT+direction\377y keys (\377oNUMLOCK\377y must be OFF).");
  #if 0 /* nowadays characters already have their starter items equipped */
 		if (p_ptr->warning_wield == 0)
 			msg_print(NumPlayers, "\374\377y      Before you move out, press \377ow\377y to equip your weapon and armour!");
 		else
 			msg_print(NumPlayers, "\374\377y      Before you move out, press \377ow\377y to equip your starting items!");
  #endif
-		msg_print(NumPlayers, "\374\377y      For a list of commands press \377o?\377y key and \377ospacebar\377y to scroll down!");
+		msg_colored(NumPlayers, "hint.keys", "\374\377y      For a list of commands press \377o?\377y key and \377ospacebar\377y to scroll down!");
 		msg_print(NumPlayers, "\374\377y ");
 		//msg_print(NumPlayers, "\377RTurn off \377oNUMLOCK\377R and hit \377oSHIFT+numkeys\377R to run (move quickly).");
 		//msg_print(NumPlayers, "\377RHit '\377o?\377R' key for help. Hit '\377o:\377R' to chat. Hit '\377o@\377R' to see who is online.");
@@ -3689,14 +3708,14 @@ static int Handle_login(int ind) {
 	if (p_ptr->inval) for (i = 1; i <= NumPlayers; i++) {
 		if (Players[i]->conn == NOT_CONNECTED) continue;
 		if (is_admin(Players[i])) {
-			msg_format(i, "\374\377R(Admin) Invalid account \"%s\", host: \"%s\"", p_ptr->accountname, p_ptr->hostname);
+			msg_composed(i, "msg.session.invalid.admin", (struct locale_args){.name = p_ptr->accountname, .extra = p_ptr->hostname}, format("\374\377R(Admin) Invalid account \"%s\", host: \"%s\"", p_ptr->accountname, p_ptr->hostname));
 			if (!Players[i]->paging) Players[i]->paging = 2;
 		} else if (Players[i]->privileged &&
 		    !(strcasecmp(p_ptr->accountname, "the_sandman")
 		    && strcasecmp(p_ptr->accountname, "mikaelh")
 		    && strcasecmp(p_ptr->accountname, "kurzel")
 		    && strcasecmp(p_ptr->accountname, "c. blue"))) {
-			msg_format(i, "\374\377y(System) Invalid account \"%s\", host: \"%s\"", p_ptr->accountname, p_ptr->hostname);
+			msg_composed(i, "msg.session.invalid.system", (struct locale_args){.name = p_ptr->accountname, .extra = p_ptr->hostname}, format("\374\377y(System) Invalid account \"%s\", host: \"%s\"", p_ptr->accountname, p_ptr->hostname));
 			//if (!Players[i]->paging) Players[i]->paging = 1;
 		}
 	}
@@ -3737,42 +3756,42 @@ static int Handle_login(int ind) {
 	if (p_ptr->admin_dm)
 		switch (cfg.runlevel) {
 		case 2051:
-			msg_print(NumPlayers, "\377y* XtremelyLow(3)-server-shutdown command pending *");
+			msg_colored(NumPlayers, "msg.admin.pending.3", "\377y* XtremelyLow(3)-server-shutdown command pending *");
 			break;
 		case 2053:
-			msg_print(NumPlayers, "\377y* XxtremelyLow(2)-server-shutdown command pending *");
+			msg_colored(NumPlayers, "msg.admin.pending.2", "\377y* XxtremelyLow(2)-server-shutdown command pending *");
 			break;
 		case 2048:
-			msg_print(NumPlayers, "\377y* Empty-server-shutdown command pending *");
+			msg_colored(NumPlayers, "msg.admin.pending.empty", "\377y* Empty-server-shutdown command pending *");
 			break;
 		case 2047:
-			msg_print(NumPlayers, "\377y* Low-server(5)-shutdown command pending *");
+			msg_colored(NumPlayers, "msg.admin.pending.5", "\377y* Low-server(5)-shutdown command pending *");
 			break;
 		case 2046:
-			msg_print(NumPlayers, "\377y* VeryLow(4)-server-shutdown command pending *");
+			msg_colored(NumPlayers, "msg.admin.pending.4", "\377y* VeryLow(4)-server-shutdown command pending *");
 			break;
 		case 2045:
-			msg_print(NumPlayers, "\377y* None-server-shutdown command pending *");
+			msg_colored(NumPlayers, "msg.admin.pending.none", "\377y* None-server-shutdown command pending *");
 			break;
 		case 2044:
-			msg_print(NumPlayers, "\377y* ActiveVeryLow(6)-server-shutdown command pending *");
+			msg_colored(NumPlayers, "msg.admin.pending.active", "\377y* ActiveVeryLow(6)-server-shutdown command pending *");
 			break;
 		case 2043:
-			msg_print(NumPlayers, "\377y* Recall-server-shutdown command pending *");
+			msg_colored(NumPlayers, "msg.session.recall", "\377y* Recall-server-shutdown command pending *");
 			break;
 		case 2042:
-			msg_print(NumPlayers, "\377y* Recall-server-termination command pending *");
+			msg_colored(NumPlayers, "msg.session.terminate", "\377y* Recall-server-termination command pending *");
 			break;
 		case 2041:
-			msg_print(NumPlayers, "\377y* UltraLow(1)-server-shutdown command pending *");
+			msg_colored(NumPlayers, "msg.admin.pending.1", "\377y* UltraLow(1)-server-shutdown command pending *");
 			break;
 		}
 
 	if (cfg.runlevel == 2043 || cfg.runlevel == 2042) {
 		if (shutdown_recall_timer >= 120)
-			msg_format(NumPlayers, "\374\377I*** \377RServer shutdown in %d minutes (auto-recall). \377I***", shutdown_recall_timer / 60);
+			msg_colored_int(NumPlayers, "msg.admin.shutdown.min", shutdown_recall_timer / 60, "\374\377I*** \377RServer shutdown in {n} minutes (auto-recall). \377I***");
 		else
-			msg_format(NumPlayers, "\374\377I*** \377RServer shutdown in %d seconds (auto-recall). \377I***", shutdown_recall_timer);
+			msg_colored_int(NumPlayers, "msg.admin.shutdown.sec", shutdown_recall_timer, "\374\377I*** \377RServer shutdown in {n} seconds (auto-recall). \377I***");
 	}
 
 	if (p_ptr->xorder_id) {
@@ -3794,15 +3813,15 @@ static int Handle_login(int ind) {
 		/* if total_winner char was loaded from old save game that
 		   didn't reduce his/her lifes to 1 on winning, do that now: */
 		if (p_ptr->total_winner && (p_ptr->lives > 1 + 1)) {
-			msg_print(NumPlayers, "\377yTake care! As a winner, you have no more resurrections left!");
+			msg_colored(NumPlayers, "notice.life.winner", "\377yTake care! As a winner, you have no more resurrections left!");
 			p_ptr->lives = 1 + 1;
 		}
 #endif
 		if (p_ptr->lives - 1 == 1)
-			msg_print(NumPlayers, "\377GYou have no more resurrections left!");
+			msg_colored(NumPlayers, "notice.life.none", "\377GYou have no more resurrections left!");
 		else {
-			if (p_ptr->lives - 1 - 1 == 1) msg_print(NumPlayers, "\377GYou have 1 resurrection left.");
-			else msg_format(NumPlayers, "\377GYou have %d resurrections left.", p_ptr->lives - 1 - 1);
+			if (p_ptr->lives - 1 - 1 == 1) msg_colored(NumPlayers, "notice.life.one", "\377GYou have 1 resurrection left.");
+			else msg_colored_int(NumPlayers, "notice.life.left", p_ptr->lives - 1 - 1, "\377GYou have {n} resurrections left.");
 		}
 	}
 
@@ -3906,8 +3925,10 @@ static int Handle_login(int ind) {
 			    i + 1, global_event[i].title, (global_event[i].announcement_time - ((turn - global_event[i].start_turn) / cfg.fps)) / 60);
  #else
 			if (global_event[i].signup_begins_announcement == 1) continue;
-			if (time_left >= 120) msg_format(NumPlayers, "\374\377W[%s (\377U%d\377W) starts in %d minutes]", global_event[i].title, i + 1, time_left / 60);
-			else msg_format(NumPlayers, "\374\377W[%s (%d) starts in %d seconds!]", global_event[i].title, i + 1, time_left);
+			if (time_left >= 120) msg_composed(NumPlayers, "msg.event.login.min", (struct locale_args){.name = event_title_ru(&global_event[i]), .number = i + 1, .amount = time_left / 60},
+			    format("\374\377W[%s (\377U%d\377W) starts in %d minutes]", global_event[i].title, i + 1, time_left / 60));
+			else msg_composed(NumPlayers, "msg.event.login.sec", (struct locale_args){.name = event_title_ru(&global_event[i]), .number = i + 1, .amount = time_left},
+			    format("\374\377W[%s (%d) starts in %d seconds!]", global_event[i].title, i + 1, time_left));
  #endif
 		}
 #endif
@@ -4013,11 +4034,11 @@ static int Handle_login(int ind) {
 		/* tips */
 		newly_created_msg = TRUE;
 		if (p_ptr->mode & MODE_PVP) {
-			msg_print(NumPlayers, "\377yType \"/pvp\" into chat to enter the pvp arena, and again to leave it.");
+			msg_colored(NumPlayers, "msg.pvp.arena.tip", "\377yType \"/pvp\" into chat to enter the pvp arena, and again to leave it.");
 
 			if (p_ptr->inval) {
-				msg_print(NumPlayers, "\374\377RNOTE: 'PvP mode' is a special type of gameplay. NOT recommended for beginners!");
-				msg_print(NumPlayers, "\374\377R      If you didn't choose PvP mode on purpose, press \377oSHIFT+q\377R to start over.");
+				msg_colored(NumPlayers, "msg.pvp.arena.note", "\374\377RNOTE: 'PvP mode' is a special type of gameplay. NOT recommended for beginners!");
+				msg_colored(NumPlayers, "msg.pvp.arena.restart", "\374\377R      If you didn't choose PvP mode on purpose, press \377oSHIFT+q\377R to start over.");
 			}
 		}
 
@@ -4032,7 +4053,7 @@ static int Handle_login(int ind) {
 
 	/* For clients before 4.7.3a that don't support s_PVP_MAIA yet: */
 	if ((p_ptr->mode & MODE_PVP) && p_ptr->max_plv == MIN_PVP_LEVEL && p_ptr->prace == RACE_MAIA && !p_ptr->ptrait)
-		msg_print(NumPlayers, "\377RUse the \377o/trait\377R command BEFORE you level up to initiate your character!");
+		msg_colored(NumPlayers, "msg.pvp.arena.trait", "\377RUse the \377o/trait\377R command BEFORE you level up to initiate your character!");
 
 #ifdef ENABLE_DRACONIAN_TRAITS
 	if (p_ptr->prace == RACE_DRACONIAN && !p_ptr->ptrait) {
@@ -5755,6 +5776,14 @@ static int Receive_play(int ind) {
 		Receive_login(ind);
 		return(0);
 	}
+	/* Same payload and acknowledgement as PKT_PLAY. Only select initial
+	 * notices here. Transfers and chat still require Receive_locale. */
+	if ((ch == PKT_PLAY_RU || ch == PKT_PLAY_RU_FIELDS) && connp->id == -1) {
+		connp->locale_fields = ch == PKT_PLAY_RU_FIELDS;
+		connp->locale_login = TRUE;
+		connp->locale_lang = LANG_RU;
+		ch = PKT_PLAY;
+	}
 	if (ch != PKT_PLAY) {
 	  //		errno = 0;
 #if DEBUG_LEVEL > 1
@@ -6107,6 +6136,54 @@ static int Receive_play(int ind) {
 }
 
 /* Head of file transfer system receive */
+/* One versioned bundle per language. UI files belong to the client,
+ * server.tsv never travels over the wire. An in-flight transfer owns a copy
+ * so that reloading can never mix revisions. */
+static void send_locale_manifest(int ind) {
+	connection_t *connp = Conn[ind];
+	int lang = connp->locale_lang;
+	const char *digest = locale_digest(lang);
+	if (connp->locale_xfer || !*digest) return;
+	connp->locale_ready = !strcmp(connp->locale_hash, digest);
+	/* Reserve the full manifest before allocating a transfer. Otherwise
+	 * the client may never learn which transfer to acknowledge. */
+	connp->locale_pending = connp->c.size - connp->c.len <= 5 + LOCALE_DIGEST;
+	if (connp->locale_pending) return;
+	if (!connp->locale_ready) {
+		size_t size;
+		const char *bytes = locale_snapshot(lang, &size);
+		connp->locale_xfer = locale_transfer(ind, bytes, size);
+		if (!connp->locale_xfer) return; /* continue with server-rendered text */
+		strcpy(connp->locale_hash, digest);
+	}
+	Packet_printf(&connp->c, "%c%c%c%hd%s", PKT_LOCALE, LOCALE_PROTOCOL, lang, connp->locale_xfer, digest);
+}
+
+static int Receive_locale(int ind) {
+	connection_t *connp = Conn[ind];
+	char ch, version, lang, digest[MAX_CHARS];
+	int n = Packet_scanf(&connp->r, "%c%c%c%s", &ch, &version, &lang, digest);
+	if (n <= 0) return n;
+	if ((version & ~(LOCALE_CHAT_FLAG | LOCALE_FIELDS_FLAG)) != LOCALE_PROTOCOL || (unsigned char)lang >= LANG_COUNT ||
+	    strlen(digest) >= sizeof(connp->locale_hash) || connp->locale_enabled) return 1;
+	connp->chat_utf8 = (version & LOCALE_CHAT_FLAG) != 0;
+	connp->locale_fields = (version & LOCALE_FIELDS_FLAG) != 0;
+	connp->locale_enabled = TRUE;
+	connp->locale_login = FALSE;
+	connp->locale_lang = lang;
+	strcpy(connp->locale_hash, digest);
+	send_locale_manifest(ind);
+	return 1;
+}
+
+void refresh_locales(void) {
+	for (int i = 1; i <= NumPlayers; i++) {
+		int ind = Players[i]->conn;
+		if (ind != NOT_CONNECTED && Conn[ind]->locale_enabled)
+			send_locale_manifest(ind);
+	}
+}
+
 /* DO NOT TOUCH - work in progress */
 static int Receive_file(int ind) {
 	char command, ch;
@@ -6234,10 +6311,20 @@ static int Receive_file(int ind) {
 				return(1);
 				break;
 			case PKT_FILE_ACK:
-				local_file_ack(ind, fnum);
+				if (local_file_ack(ind, fnum) == 2 && connp->locale_xfer == fnum) {
+					connp->locale_xfer = 0;
+					/* Redraw the rank after the client installs the new catalog. */
+					if (p_ptr) p_ptr->redraw |= PR_TITLE;
+					/* A newer catalog may have been published while sending. */
+					send_locale_manifest(ind);
+				}
 				return(1);
 				break;
 			case PKT_FILE_ERR:
+				if (connp->locale_xfer == fnum) {
+					connp->locale_xfer = 0;
+					connp->locale_hash[0] = 0;
+				}
 				local_file_err(ind, fnum);
 				/* continue the send/terminate */
 				return(1);
@@ -6273,18 +6360,23 @@ int Send_file_init(int ind, unsigned short id, char *fname) {
 }
 
 int Send_file_data(int ind, unsigned short id, char *buf, unsigned short len) {
-	connection_t *connp = Conn[ind];
-	Packet_printf(&connp->c, "%c%c%hd%hd", PKT_FILE, PKT_FILE_DATA, id, len);
-	if (Sockbuf_write(&connp->c, buf, len) != len) {
-		s_printf("failed sending file data\n");
+	sockbuf_t *out = &Conn[ind]->c;
+	/* The locked connection buffer must fit the whole message. Never
+	 * enqueue a header without its data, even under heavy game traffic. */
+	int before = out->len;
+	if (out->size - before <= len + 6) return 0;
+	if (Packet_printf(out, "%c%c%hd%hd", PKT_FILE, PKT_FILE_DATA, id, len) <= 0) return 0;
+	if (Sockbuf_write(out, buf, len) != len) {
+		out->len = before;
+		return 0;
 	}
-	return(1);
+	return 1;
 }
 
 int Send_file_end(int ind, unsigned short id) {
-	connection_t *connp = Conn[ind];
-	Packet_printf(&connp->c, "%c%c%hd", PKT_FILE, PKT_FILE_END, id);
-	return(1);
+	sockbuf_t *out = &Conn[ind]->c;
+	if (out->size - out->len <= 4) return 0;
+	return Packet_printf(out, "%c%c%hd", PKT_FILE, PKT_FILE_END, id) > 0;
 }
 
 int Send_reliable(int ind) {
@@ -6313,6 +6405,7 @@ int Send_reliable(int ind) {
 		return(-1);
 	}
 	Sockbuf_clear(&connp->c);
+	if (connp->locale_pending) send_locale_manifest(ind);
 	return(num_written);
 }
 
@@ -6963,12 +7056,20 @@ int Send_history(int Ind, int line, cptr hist) {
 	return(Packet_printf(&connp->c, "%c%hu%s", PKT_HISTORY, line, hist));
 }
 
+/* Keep the name and its metadata in one packet. Each ESP recipient
+ * negotiates independently. Older clients receive the original bytes. */
+static cptr wire_item(connection_t *connp, char *out, const object_type *obj, cptr name) {
+	if (!connp->locale_fields || connp->locale_lang != LANG_RU) return name;
+	return item_wire_name(out, MSG_LEN, obj, name);
+}
+
 /* XXX 'pval' is sent only when the item is TV_BOOK (same with Send_equip)
  * otherwise you can use badly-cracked client :)	- Jir -
  *
  * TODO: Don't transmit sval for flavoured items if player is unaware of the flavour! Instead, transmit 255.
  */
 int Send_inven(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, cptr name) {
+	char caption[MSG_LEN];
 	player_type *p_ptr = Players[Ind], *p_ptr2 = NULL;
 	connection_t *connp = Conn[Players[Ind]->conn], *connp2;
 	char uses_dir = 0; /* flag whether a rod requires a direction for zapping or not */
@@ -7019,21 +7120,21 @@ int Send_inven(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, cptr n
 	if (get_esp_link(Ind, LINKF_MISC, &p_ptr2)) {
 		connp2 = Conn[p_ptr2->conn];
 		if (is_newer_than(&p_ptr2->version, 4, 5, 2, 0, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%c%I", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, name);
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%c%S", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, wire_item(connp2, caption, o_ptr, name));
 		else if (is_newer_than(&p_ptr2->version, 4, 4, 5, 10, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%c%I", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, uses_dir, name);
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%c%S", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, uses_dir, wire_item(connp2, caption, o_ptr, name));
 		else if (is_newer_than(&p_ptr2->version, 4, 4, 4, 2, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%I", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, name);
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%S", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, wire_item(connp2, caption, o_ptr, name));
 		else
 			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%s", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, name);
 	}
 
 	if (is_newer_than(&p_ptr->version, 4, 5, 2, 0, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%c%I", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, name));
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%c%S", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, wire_item(connp, caption, o_ptr, name)));
 	else if (is_newer_than(&p_ptr->version, 4, 4, 5, 10, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%c%I", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, uses_dir, name));
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%c%S", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, uses_dir, wire_item(connp, caption, o_ptr, name)));
 	else if (is_newer_than(&p_ptr->version, 4, 4, 4, 2, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%I", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, name));
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%S", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, wire_item(connp, caption, o_ptr, name)));
 	else
 		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%s", PKT_INVEN, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, name));
 }
@@ -7041,6 +7142,7 @@ int Send_inven(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, cptr n
 #ifdef ENABLE_SUBINVEN
 /* TODO: Don't transmit sval for flavoured items if player is unaware of the flavour! Instead, transmit 255. */
 int Send_subinven(int Ind, char ipos, char pos, byte attr, int wgt, object_type *o_ptr, cptr name) {
+	char caption[MSG_LEN];
 	player_type *p_ptr2 = NULL, *p_ptr = Players[Ind];
 	connection_t *connp = Conn[p_ptr->conn], *connp2;
 	char uses_dir = 0, uses_dir2, uses_dir_mod; /* flag whether a rod requires a direction for zapping or not */
@@ -7093,17 +7195,18 @@ int Send_subinven(int Ind, char ipos, char pos, byte attr, int wgt, object_type 
 		connp2 = Conn[p_ptr2->conn];
 		uses_dir2 = uses_dir;
 		if (is_newer_than(&p_ptr2->version, 4, 7, 1, 1, 0, 0)) uses_dir2 |= uses_dir_mod;
-		Packet_printf(&connp2->c, "%c%c%c%c%hu%hd%c%c%hd%hd%c%I", PKT_SI_MOVE, ipos, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir2, name);
+		Packet_printf(&connp2->c, "%c%c%c%c%hu%hd%c%c%hd%hd%c%S", PKT_SI_MOVE, ipos, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir2, wire_item(connp2, caption, o_ptr, name));
 	}
 
 	if (is_newer_than(&p_ptr->version, 4, 7, 1, 1, 0, 0)) uses_dir |= uses_dir_mod;
-	return(Packet_printf(&connp->c, "%c%c%c%c%hu%hd%c%c%hd%hd%c%I", PKT_SI_MOVE, ipos, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, name));
+	return(Packet_printf(&connp->c, "%c%c%c%c%hu%hd%c%c%hd%hd%c%S", PKT_SI_MOVE, ipos, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, wire_item(connp, caption, o_ptr, name)));
 }
 #endif
 
 /* Added for custom books. */
 /* TODO: Don't transmit sval for flavoured items if player is unaware of the flavour! Instead, transmit 255. */
 int Send_inven_wide(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, cptr name) {
+	char caption[MSG_LEN];
 	player_type *p_ptr2 = NULL, *p_ptr = Players[Ind];
 	connection_t *connp = Conn[p_ptr->conn], *connp2;
 	char ident = 0; // instead of 'uses_dir' like in Send_inven, Send_equip and Send_equip_wide, we abuse 'ident'
@@ -7146,40 +7249,40 @@ int Send_inven_wide(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, c
 	if (get_esp_link(Ind, LINKF_MISC, &p_ptr2)) {
 		connp2 = Conn[p_ptr2->conn];
 		if (is_newer_than(&p_ptr2->version, 4, 7, 1, 1, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%I%c", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%S%c", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
 			    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0,
-			    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9, name, ident);
+			    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9, wire_item(connp2, caption, o_ptr, name), ident);
 		else if (is_newer_than(&p_ptr2->version, 4, 7, 0, 0, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%I", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%S", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
 			    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0,
-			    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9, name);
+			    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9, wire_item(connp2, caption, o_ptr, name));
 		else if (is_newer_than(&p_ptr2->version, 4, 5, 2, 0, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%c%c%c%c%c%c%c%c%c%I", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%c%c%c%c%c%c%c%c%c%S", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
 			    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0,
-			    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, name);
+			    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, wire_item(connp2, caption, o_ptr, name));
 		else if (is_newer_than(&p_ptr2->version, 4, 4, 4, 2, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%c%c%c%c%c%c%c%c%c%I", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval,
-			    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, name);
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%c%c%c%c%c%c%c%c%c%S", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval,
+			    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, wire_item(connp2, caption, o_ptr, name));
 		else
 			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%c%c%c%c%c%c%c%c%c%s", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval,
 			    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, name);
 	}
 
 	if (is_newer_than(&p_ptr->version, 4, 7, 1, 1, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%I%c", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%S%c", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
 		    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0,
-		    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9, name, ident));
+		    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9, wire_item(connp, caption, o_ptr, name), ident));
 	else if (is_newer_than(&p_ptr->version, 4, 7, 0, 0, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%I", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%S", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
 		    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0,
-		    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9, name));
+		    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9, wire_item(connp, caption, o_ptr, name)));
 	else if (is_newer_than(&p_ptr->version, 4, 5, 2, 0, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%c%c%c%c%c%c%c%c%c%I", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%c%c%c%c%c%c%c%c%c%S", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
 		    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0,
-		    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, name));
+		    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, wire_item(connp, caption, o_ptr, name)));
 	else if (is_newer_than(&p_ptr->version, 4, 4, 4, 2, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%c%c%c%c%c%c%c%c%c%I", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval,
-		    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, name));
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%c%c%c%c%c%c%c%c%c%S", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval,
+		    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, wire_item(connp, caption, o_ptr, name)));
 	else
 		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%c%c%c%c%c%c%c%c%c%s", PKT_INVEN_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval,
 		    o_ptr->xtra1 & 0xFF, o_ptr->xtra2 & 0xFF, o_ptr->xtra3 & 0xFF, o_ptr->xtra4 & 0xFF, o_ptr->xtra5 & 0xFF, o_ptr->xtra6 & 0xFF, o_ptr->xtra7 & 0xFF, o_ptr->xtra8 & 0xFF, o_ptr->xtra9 & 0xFF, name));
@@ -7188,6 +7291,7 @@ int Send_inven_wide(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, c
 //int Send_equip(int Ind, char pos, byte attr, int wgt, byte tval, cptr name)
 /* TODO: Don't transmit sval for flavoured items if player is unaware of the flavour! Instead, transmit 255. */
 int Send_equip(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, cptr name) {
+	char caption[MSG_LEN];
 	char uses_dir = 0;
 	player_type *p_ptr = Players[Ind], *p_ptr2 = NULL;
 	connection_t *connp = Conn[p_ptr->conn], *connp2;
@@ -7276,12 +7380,12 @@ int Send_equip(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, cptr n
 	if (get_esp_link(Ind, LINKF_MISC, &p_ptr2)) {
 		connp2 = Conn[p_ptr2->conn];
 		if (is_newer_than(&p_ptr2->version, 4, 5, 2, 0, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%c%I", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
-			    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, name);
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%c%S", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+			    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, wire_item(connp2, caption, o_ptr, name));
 		else if (is_newer_than(&p_ptr2->version, 4, 4, 5, 10, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%c%I", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, uses_dir, name);
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%c%S", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, uses_dir, wire_item(connp2, caption, o_ptr, name));
 		else if (is_newer_than(&p_ptr2->version, 4, 4, 4, 2, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%I", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, name);
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%S", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, wire_item(connp2, caption, o_ptr, name));
 		else
 			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%s", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, name);
 	}
@@ -7289,12 +7393,12 @@ int Send_equip(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, cptr n
 	if (forward) return(0);
 
 	if (is_newer_than(&p_ptr->version, 4, 5, 2, 0, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%c%I", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
-		    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, name));
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%c%S", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+		    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, wire_item(connp, caption, o_ptr, name)));
 	else if (is_newer_than(&p_ptr->version, 4, 4, 5, 10, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%c%I", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, uses_dir, name));
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%c%S", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, uses_dir, wire_item(connp, caption, o_ptr, name)));
 	else if (is_newer_than(&p_ptr->version, 4, 4, 4, 2, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%I", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, name));
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%S", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, wire_item(connp, caption, o_ptr, name)));
 	else
 		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%s", PKT_EQUIP, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval, pval, name));
 }
@@ -7302,6 +7406,7 @@ int Send_equip(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, cptr n
 /* Added for WIELD_BOOKS */
 /* TODO: Don't transmit sval for flavoured items if player is unaware of the flavour! Instead, transmit 255. */
 int Send_equip_wide(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, cptr name) {
+	char caption[MSG_LEN];
 	char uses_dir = 0;
 	player_type *p_ptr = Players[Ind], *p_ptr2 = NULL;
 	connection_t *connp = Conn[p_ptr->conn], *connp2;
@@ -7388,16 +7493,16 @@ int Send_equip_wide(int Ind, char pos, byte attr, int wgt, object_type *o_ptr, c
 	if (get_esp_link(Ind, LINKF_MISC, &p_ptr2)) {
 		connp2 = Conn[p_ptr2->conn];
 		if (is_newer_than(&p_ptr2->version, 4, 9, 0, 5, 0, 1))
-			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%c%I%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_EQUIP_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
-			    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, name,
+			Packet_printf(&connp2->c, "%c%c%c%hu%hd%c%c%hd%hd%c%S%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_EQUIP_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+			    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, wire_item(connp2, caption, o_ptr, name),
 			    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9);
 	}
 
 	if (forward) return(0);
 
 	if (is_newer_than(&p_ptr->version, 4, 9, 0, 5, 0, 1))
-		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%c%I%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_EQUIP_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
-		    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, name,
+		return(Packet_printf(&connp->c, "%c%c%c%hu%hd%c%c%hd%hd%c%S%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_EQUIP_WIDE, pos, attr, wgt, o_ptr->number, o_ptr->tval, sval,
+		    pval, object_known_p(Ind, o_ptr) ? o_ptr->name1 : 0, uses_dir, wire_item(connp, caption, o_ptr, name),
 		    o_ptr->xtra1, o_ptr->xtra2, o_ptr->xtra3, o_ptr->xtra4, o_ptr->xtra5, o_ptr->xtra6, o_ptr->xtra7, o_ptr->xtra8, o_ptr->xtra9));
 	return(0);
 }
@@ -7503,12 +7608,8 @@ int Send_depth(int Ind, struct worldpos *wpos) {
 					/* Make a fuzz */
 					s_printf("(%s) TOWNFOUND: Player %s (%s) discovered town '%s' (%d) at (%d,%d).\n",
 					    showtime(), p_ptr->name, p_ptr->accountname, town_profile[town[i].type].name, i, town[i].x, town[i].y);
-#if 1
-					msg_format(Ind, "\374\377i***\377B You discovered a new town, '\377U%s\377B', that nobody has found before! \377i***", town_profile[town[i].type].name);
-#else
-					msg_format(Ind, "\374\377i***\377B You discovered a new town, '\377U%s\377B',", town_profile[town[i].type].name);
-					msg_print(Ind, "\374\377B    that nobody has found before! \377i***");
-#endif
+					msg_composed(Ind, "msg.town", (struct locale_args){.name = town_profile[town[i].type].name},
+					    format("\374\377i***\377B You discovered a new town, '\377U%s\377B', that nobody has found before! \377i***", town_profile[town[i].type].name));
 					/* Announce it to publicly */
 					l_printf("%s \\{B%s discovered a town: %s\n", showdate(), p_ptr->name, town_profile[town[i].type].name);
 					msg_broadcast_format(Ind, "\374\377i*** \377B%s discovered a town: '%s'! \377i***", p_ptr->name, town_profile[town[i].type].name);
@@ -7557,7 +7658,7 @@ int Send_depth(int Ind, struct worldpos *wpos) {
 					if (slot != -1 ) {
 						msg_format(Ind, "The Mathom House sends you a gift to support your exploration efforts!");
 						s_printf("TOWNFOUND_REWARD(1): %s gains '%s'.\n", p_ptr->name, o_name);
-						msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+						msg_inventory(Ind, "You have", &forge, o_name, index_to_label(slot), 0);
 					}
  #else /* Just drop it at our feet? */
 					drop_near(TRUE, 0, &forge, -1, &p_ptr->wpos, p_ptr->py, p_ptr->px);
@@ -7984,7 +8085,207 @@ int Send_direction(int Ind) {
 
 static bool hack_message = FALSE;
 
-int Send_message(int Ind, cptr msg) {
+int player_language(int Ind) {
+	if (Ind <= 0 || !Players[Ind] || Players[Ind]->conn == NOT_CONNECTED) return LANG_EN;
+	connection_t *connp = Conn[Players[Ind]->conn];
+	return (connp->locale_enabled || connp->locale_login) ? connp->locale_lang : LANG_EN;
+}
+
+/* The English source can be a whole paragraph. Keep the original lore
+ * colour and history flags on every line for legacy clients and ESP. */
+static void send_english_lore(int Ind, const char *description) {
+	char line[MSG_LEN] = "\374\377u";
+	while (*description) {
+		description = locale_line(line + 3, sizeof(line) - 3, 80, description);
+		msg_print(Ind, line);
+	}
+}
+
+static void translated_to(int Ind, const char *ru, const char *en) {
+	int ind = Players[Ind]->conn;
+	if (ind == NOT_CONNECTED) return;
+	connection_t *connp = Conn[ind];
+	if (!BIT(connp->state, CONN_PLAYING | CONN_READY)) return;
+	if (player_language(Ind) == LANG_RU && ru && *ru && locale_text_valid(ru)) {
+		char line[161];
+		/* Preserve the routing of quest dialogue and scrollback. */
+		const char *p = en;
+		int style = 0;
+		if (*p == '\374') { style |= LOCALE_ALL | LOCALE_IMPORTANT; p++; }
+		if (*p == '\375') {
+			style |= (connp->locale_fields ? LOCALE_CHAT_ONLY : LOCALE_ALL) | LOCALE_IMPORTANT;
+			p++;
+		}
+		if (*p == '\376') { style |= LOCALE_IMPORTANT; p++; }
+		if (*p == '\377' && p[1] && color_char_to_attr(p[1]) >= 0) style |= p[1];
+		while (*ru) {
+			ru = locale_line(line, sizeof(line), 79, ru);
+			Packet_printf(&connp->c, "%c%s%d%S", PKT_LOCAL_MESSAGE, "", style, line);
+			style |= LOCALE_CONTINUE;
+		}
+	} else {
+		bool saved = hack_message;
+		hack_message = TRUE;
+		if (!strncmp(en, "\374\377u", 3)) send_english_lore(Ind, en + 3);
+		else msg_print(Ind, en);
+		hack_message = saved;
+	}
+}
+
+void msg_direct(int Ind, const char *ru, const char *en) {
+	if (suppress_message || Ind <= 0 || !Players[Ind]) return;
+	translated_to(Ind, ru, en);
+}
+
+/* System announcements only. Render once and deliver directly to eligible
+ * connections, without relaying private admin traffic through an ESP link. */
+static void announce(int skip, bool admins, const char *key, struct locale_args args, const char *legacy) {
+	char ru[1024], en[1024];
+	if (suppress_message) return;
+	snprintf(en, sizeof(en), "%s", legacy);
+	if (!locale_expand(ru, sizeof(ru), locale_server_text(LANG_RU, key, NULL), args))
+		ru[0] = 0;
+	for (int i = 1; i <= NumPlayers; i++) {
+		if (i == skip || Players[i]->conn == NOT_CONNECTED) continue;
+		if (admins && !is_admin(Players[i])) continue;
+		translated_to(i, ru, en);
+	}
+}
+
+void msg_broadcast_composed(int skip, const char *key, struct locale_args args, const char *legacy) {
+	announce(skip, FALSE, key, args, legacy);
+}
+
+void msg_admin_composed(const char *key, struct locale_args args, const char *legacy) {
+	announce(0, TRUE, key, args, legacy);
+}
+
+void msg_translated(int Ind, const char *plain_ru, const char *legacy_en) {
+	if (suppress_message || Ind <= 0 || !Players[Ind]) return;
+	player_type *p = Players[Ind];
+	translated_to(Ind, plain_ru, legacy_en);
+	int relay = *legacy_en == '\375' ? LINKF_CHAT : LINKF_MSG;
+	if (!hack_message && p->esp_link_type && p->esp_link && (p->esp_link_flags & relay)) {
+		int other = find_player(p->esp_link);
+		if (other) translated_to(other, plain_ru, legacy_en);
+		else {
+			hack_message = TRUE;
+			end_mind(Ind, TRUE);
+			hack_message = FALSE;
+		}
+	}
+}
+
+/* A single leading colour belongs to the game, not to the catalog. */
+void msg_colored_int(int Ind, const char *key, int value, const char *fallback) {
+	char english[LOCALE_TEXT], translated[LOCALE_TEXT];
+	const char *pattern = locale_server_text(LANG_RU, key, NULL);
+	locale_render(english, fallback, value);
+	if (private_notice(key)) {
+		if (pattern) locale_render(translated, pattern, value);
+		msg_direct(Ind, pattern ? translated : NULL, english);
+		return;
+	}
+	if (!pattern) {
+		msg_print(Ind, english);
+		return;
+	}
+	locale_render(translated, pattern, value);
+	msg_translated(Ind, translated, english);
+}
+
+void msg_colored(int Ind, const char *key, const char *fallback) {
+	msg_colored_int(Ind, key, 0, fallback);
+}
+
+/* Translated messages here are plain, single-line notifications only.
+ * Preserve the old path for unnegotiated clients and all rich/chat text. */
+static void localized_to(int Ind, const char *key, int value, const char *fallback, bool event) {
+	int ind = Players[Ind]->conn;
+	char text[LOCALE_TEXT];
+	const char *pattern;
+	if (ind == NOT_CONNECTED) return;
+	connection_t *connp = Conn[ind];
+	if (!BIT(connp->state, CONN_PLAYING | CONN_READY)) return;
+	if (!connp->locale_enabled && !connp->locale_login) {
+		locale_render(text, fallback, value);
+		/* Already routed to this recipient. Do not forward the line twice. */
+		bool saved = hack_message;
+		hack_message = TRUE;
+		msg_print(Ind, text);
+		hack_message = saved;
+		return;
+	}
+	if (event) {
+		pattern = locale_event(connp->locale_lang, key);
+		if (connp->locale_ready && pattern) {
+			Packet_printf(&connp->c, "%c%s%d%S", PKT_LOCAL_MESSAGE, key, value, "");
+			return;
+		}
+		if (!pattern) pattern = locale_event(LANG_EN, key);
+	} else pattern = locale_server_text(connp->locale_lang, key, fallback);
+	locale_render(text, pattern ? pattern : fallback, value);
+	Packet_printf(&connp->c, "%c%s%d%S", PKT_LOCAL_MESSAGE, event ? key : "", value, text);
+}
+
+static void notify_localized(int Ind, const char *key, int value, const char *fallback, bool event) {
+	if (suppress_message || Ind <= 0 || !Players[Ind]) return;
+	player_type *p = Players[Ind];
+	localized_to(Ind, key, value, fallback, event);
+	if (!hack_message && p->esp_link_type && p->esp_link && (p->esp_link_flags & LINKF_MSG)) {
+		int other = find_player(p->esp_link);
+		if (other) localized_to(other, key, value, fallback, event);
+		else {
+			hack_message = TRUE;
+			end_mind(Ind, TRUE);
+			hack_message = FALSE;
+		}
+	}
+}
+
+void msg_event(int Ind, const char *key, const char *fallback) {
+	notify_localized(Ind, key, 0, fallback, TRUE);
+}
+
+void msg_event_int(int Ind, const char *key, int value, const char *fallback) {
+	notify_localized(Ind, key, value, fallback, TRUE);
+}
+
+void msg_localized(int Ind, const char *key, const char *fallback) {
+	notify_localized(Ind, key, 0, fallback, FALSE);
+}
+
+static int send_chat_line(connection_t *connp, const char *line) {
+	if (connp->chat_utf8 || !strpbrk(line, "\320\321\322\323"))
+		return Packet_printf(&connp->c, "%c%S", PKT_MESSAGE, line);
+
+	/* Some letters expand (e.g. yu). Reflow for this recipient only. */
+	char ascii[MAX_CHARS_WIDE], part[MAX_CHARS_WIDE];
+	locale_chat_ascii(ascii, line);
+	const char *p = ascii;
+	if (!strncmp(p, "\377\377", 2)) p += 2;
+	const char *start = p;
+	if (*p == '\375' || *p == '\374') p++;
+	if (*p == '\376') p++;
+	int prefix = p - start, n = 0;
+	char colour = 'w';
+	bool first = TRUE;
+	while (*p) {
+		char chunk[MAX_CHARS_WIDE];
+		p = locale_line(chunk, sizeof(chunk) - 6, 72, p);
+		int len = first ? (int)(start - ascii) + prefix : 4 + prefix;
+		if (first) memcpy(part, ascii, len);
+		else snprintf(part, sizeof(part), "\377\377%.*s\377%c", prefix, start, colour);
+		strcpy(part + len, chunk);
+		if ((n = Packet_printf(&connp->c, "%c%S", PKT_MESSAGE, part)) <= 0) break;
+		for (char *q = chunk; *q; q++)
+			if (*q == '\377' && q[1]) { q++; if (color_char_to_attr(*q) != -1) colour = *q; }
+		first = FALSE;
+	}
+	return n;
+}
+
+int Send_message(int Ind, cptr msg, int relay) {
 	connection_t *connp = Conn[Players[Ind]->conn];
 	player_type *p_ptr = Players[Ind];
 	char buf[MAX_CHARS_WIDE]; // for +80 see below, at 'Clip end of msg'..
@@ -8012,10 +8313,7 @@ int Send_message(int Ind, cptr msg) {
 	buf[MAX_CHARS_WIDE - 1] = '\0';
 
 	if ((!hack_message) && p_ptr->esp_link_type && p_ptr->esp_link) {
-		if ((buf[0] != '\375' && (p_ptr->esp_link_flags & LINKF_MSG)) ||
-		    (buf[0] == '\375' && (p_ptr->esp_link_flags & LINKF_CHAT)
-		    /* don't relay private messages */
-		    && !(buf[1] == '\377' && buf[2] == 'g'))) {
+		if (p_ptr->esp_link_flags & relay) {
 			int Ind2 = find_player(p_ptr->esp_link);
 			player_type *p_ptr2;
 			connection_t *connp2;
@@ -8031,11 +8329,11 @@ int Send_message(int Ind, cptr msg) {
 				if (!BIT(connp2->state, CONN_PLAYING | CONN_READY)) {
 					plog(format("Connection not ready for message (%d.%d.%d)",
 					    Ind, connp2->state, connp2->id));
-				} else Packet_printf(&connp2->c, "%c%S", PKT_MESSAGE, buf);
+				} else send_chat_line(connp2, buf);
 			}
 		}
 	}
-	return(Packet_printf(&connp->c, "%c%S", PKT_MESSAGE, buf));
+	return send_chat_line(connp, buf);
 }
 
 #ifdef GRAPHICS_BG_MASK
@@ -9701,7 +9999,8 @@ s_printf("wx,wy=%d,%d, tx,ty=%d,%d\n", p_ptr->wpos.wx, p_ptr->wpos.wy, p_ptr->tm
 }
 
 //int Send_store(int Ind, char pos, byte attr, int wgt, int number, int price, cptr name)
-int Send_store(int Ind, char pos, byte attr, int wgt, int number, int price, cptr name, byte tval, byte sval, s32b pval, char *powers) {
+int Send_store(int Ind, char pos, byte attr, int wgt, int number, int price, cptr name, const object_type *obj, byte tval, byte sval, s32b pval, char *powers) {
+	char caption[MSG_LEN];
 	connection_t *connp = Conn[Players[Ind]->conn];
 #ifdef MINDLINK_STORE
 	connection_t *connp2;
@@ -9726,29 +10025,30 @@ int Send_store(int Ind, char pos, byte attr, int wgt, int number, int price, cpt
 	if (get_esp_link(Ind, LINKF_VIEW, &p_ptr2)) {
 		connp2 = Conn[p_ptr2->conn];
 		if (is_atleast(&p_ptr2->version, 4, 9, 3, 0, 0, 3)) /* for TV_GOLD object in homes */
-			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%d%s", PKT_STORE, pos, attr, wgt, number, price, name, tval, sval, pval, "");
+			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%d%s", PKT_STORE, pos, attr, wgt, number, price, wire_item(connp2, caption, obj, name), tval, sval, pval, "");
 		else if (is_atleast(&p_ptr2->version, 4, 7, 3, 0, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%hd%s", PKT_STORE, pos, attr, wgt, number, price, name, tval, sval, pval, "");
+			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%hd%s", PKT_STORE, pos, attr, wgt, number, price, wire_item(connp2, caption, obj, name), tval, sval, pval, "");
 		else if (is_newer_than(&p_ptr2->version, 4, 4, 7, 0, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%hd", PKT_STORE, pos, attr, wgt, number, price, name, tval, sval, pval);
+			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%hd", PKT_STORE, pos, attr, wgt, number, price, wire_item(connp2, caption, obj, name), tval, sval, pval);
 		else
-			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%s%c%c%hd", PKT_STORE, pos, attr, wgt, number, price, name, tval, sval, pval);
+			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%s%c%c%hd", PKT_STORE, pos, attr, wgt, number, price, wire_item(connp2, caption, obj, name), tval, sval, pval);
 	}
 #endif
 
 	if (is_atleast(&Players[Ind]->version, 4, 9, 3, 0, 0, 3)) /* for TV_GOLD object in homes */
-		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%d%s", PKT_STORE, pos, attr, wgt, number, price, name, tval, sval, pval, powers));
+		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%d%s", PKT_STORE, pos, attr, wgt, number, price, wire_item(connp, caption, obj, name), tval, sval, pval, powers));
 	else if (is_atleast(&Players[Ind]->version, 4, 7, 3, 0, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%hd%s", PKT_STORE, pos, attr, wgt, number, price, name, tval, sval, pval, powers));
+		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%hd%s", PKT_STORE, pos, attr, wgt, number, price, wire_item(connp, caption, obj, name), tval, sval, pval, powers));
 	else if (is_newer_than(&Players[Ind]->version, 4, 4, 7, 0, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%hd", PKT_STORE, pos, attr, wgt, number, price, name, tval, sval, pval));
+		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%hd", PKT_STORE, pos, attr, wgt, number, price, wire_item(connp, caption, obj, name), tval, sval, pval));
 	else
-		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%s%c%c%hd", PKT_STORE, pos, attr, wgt, number, price, name, tval, sval, pval));
+		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%s%c%c%hd", PKT_STORE, pos, attr, wgt, number, price, wire_item(connp, caption, obj, name), tval, sval, pval));
 }
 
 /* Send_store() variant for custom spellbooks */
-int Send_store_wide(int Ind, char pos, byte attr, int wgt, int number, int price, cptr name, byte tval, byte sval, s32b pval,
+int Send_store_wide(int Ind, char pos, byte attr, int wgt, int number, int price, cptr name, const object_type *obj, byte tval, byte sval, s32b pval,
     s16b xtra1, s16b xtra2, s16b xtra3, s16b xtra4, s16b xtra5, s16b xtra6, s16b xtra7, s16b xtra8, s16b xtra9) {
+	char caption[MSG_LEN];
 	connection_t *connp = Conn[Players[Ind]->conn];
 #ifdef MINDLINK_STORE
 	connection_t *connp2;
@@ -9773,24 +10073,24 @@ int Send_store_wide(int Ind, char pos, byte attr, int wgt, int number, int price
 	if (get_esp_link(Ind, LINKF_VIEW, &p_ptr2)) {
 		connp2 = Conn[p_ptr2->conn];
 		if (is_atleast(&p_ptr2->version, 4, 9, 3, 0, 0, 3)) /* for TV_GOLD object in homes */
-			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%d%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_STORE_WIDE, pos, attr, wgt, number, price, name, tval, sval, pval, xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9);
+			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%d%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_STORE_WIDE, pos, attr, wgt, number, price, wire_item(connp2, caption, obj, name), tval, sval, pval, xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9);
 		else if (is_newer_than(&p_ptr2->version, 4, 7, 0, 0, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_STORE_WIDE, pos, attr, wgt, number, price, name, tval, sval, pval, xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9);
+			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_STORE_WIDE, pos, attr, wgt, number, price, wire_item(connp2, caption, obj, name), tval, sval, pval, xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9);
 		else if (is_newer_than(&p_ptr2->version, 4, 4, 7, 0, 0, 0))
-			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%hd%c%c%c%c%c%c%c%c%c", PKT_STORE_WIDE, pos, attr, wgt, number, price, name, tval, sval, pval, xtra1 & 0xFF, xtra2 & 0xFF, xtra3 & 0xFF, xtra4 & 0xFF, xtra5 & 0xFF, xtra6 & 0xFF, xtra7 & 0xFF, xtra8 & 0xFF, xtra9 & 0xFF);
+			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%S%c%c%hd%c%c%c%c%c%c%c%c%c", PKT_STORE_WIDE, pos, attr, wgt, number, price, wire_item(connp2, caption, obj, name), tval, sval, pval, xtra1 & 0xFF, xtra2 & 0xFF, xtra3 & 0xFF, xtra4 & 0xFF, xtra5 & 0xFF, xtra6 & 0xFF, xtra7 & 0xFF, xtra8 & 0xFF, xtra9 & 0xFF);
 		else
-			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%s%c%c%hd%c%c%c%c%c%c%c%c%c", PKT_STORE_WIDE, pos, attr, wgt, number, price, name, tval, sval, pval, xtra1 & 0xFF, xtra2 & 0xFF, xtra3 & 0xFF, xtra4 & 0xFF, xtra5 & 0xFF, xtra6 & 0xFF, xtra7 & 0xFF, xtra8 & 0xFF, xtra9 & 0xFF);
+			Packet_printf(&connp2->c, "%c%c%c%hd%hd%d%s%c%c%hd%c%c%c%c%c%c%c%c%c", PKT_STORE_WIDE, pos, attr, wgt, number, price, wire_item(connp2, caption, obj, name), tval, sval, pval, xtra1 & 0xFF, xtra2 & 0xFF, xtra3 & 0xFF, xtra4 & 0xFF, xtra5 & 0xFF, xtra6 & 0xFF, xtra7 & 0xFF, xtra8 & 0xFF, xtra9 & 0xFF);
 	}
 #endif
 
 	if (is_atleast(&Players[Ind]->version, 4, 9, 3, 0, 0, 3)) /* for TV_GOLD object in homes */
-		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%d%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_STORE_WIDE, pos, attr, wgt, number, price, name, tval, sval, pval, xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9));
+		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%d%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_STORE_WIDE, pos, attr, wgt, number, price, wire_item(connp, caption, obj, name), tval, sval, pval, xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9));
 	else if (is_newer_than(&Players[Ind]->version, 4, 7, 0, 0, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_STORE_WIDE, pos, attr, wgt, number, price, name, tval, sval, pval, xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9));
+		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd", PKT_STORE_WIDE, pos, attr, wgt, number, price, wire_item(connp, caption, obj, name), tval, sval, pval, xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9));
 	else if (is_newer_than(&Players[Ind]->version, 4, 4, 7, 0, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%hd%c%c%c%c%c%c%c%c%c", PKT_STORE_WIDE, pos, attr, wgt, number, price, name, tval, sval, pval, xtra1 & 0xFF, xtra2 & 0xFF, xtra3 & 0xFF, xtra4 & 0xFF, xtra5 & 0xFF, xtra6 & 0xFF, xtra7 & 0xFF, xtra8 & 0xFF, xtra9 & 0xFF));
+		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%S%c%c%hd%c%c%c%c%c%c%c%c%c", PKT_STORE_WIDE, pos, attr, wgt, number, price, wire_item(connp, caption, obj, name), tval, sval, pval, xtra1 & 0xFF, xtra2 & 0xFF, xtra3 & 0xFF, xtra4 & 0xFF, xtra5 & 0xFF, xtra6 & 0xFF, xtra7 & 0xFF, xtra8 & 0xFF, xtra9 & 0xFF));
 	else
-		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%s%c%c%hd%c%c%c%c%c%c%c%c%c", PKT_STORE_WIDE, pos, attr, wgt, number, price, name, tval, sval, pval, xtra1 & 0xFF, xtra2 & 0xFF, xtra3 & 0xFF, xtra4 & 0xFF, xtra5 & 0xFF, xtra6 & 0xFF, xtra7 & 0xFF, xtra8 & 0xFF, xtra9 & 0xFF));
+		return(Packet_printf(&connp->c, "%c%c%c%hd%hd%d%s%c%c%hd%c%c%c%c%c%c%c%c%c", PKT_STORE_WIDE, pos, attr, wgt, number, price, wire_item(connp, caption, obj, name), tval, sval, pval, xtra1 & 0xFF, xtra2 & 0xFF, xtra3 & 0xFF, xtra4 & 0xFF, xtra5 & 0xFF, xtra6 & 0xFF, xtra7 & 0xFF, xtra8 & 0xFF, xtra9 & 0xFF));
 }
 
 /* For new non-shop stores (SPECIAL flag) - C. Blue */
@@ -11308,6 +11608,22 @@ int Send_account_info(int Ind) {
 	return(Packet_printf(&connp->c, "%c%hd", PKT_ACCOUNT_INFO, acc_flags));
 }
 
+/* Only explicit system prompts. The packet still uses %s (MAX_CHARS bytes)
+ * and callers consume the result immediately, just like format(). */
+char *request_prompt(int Ind, cptr key, struct locale_args args, char *legacy) {
+	static char prompt[MAX_CHARS];
+	if (player_language(Ind) != LANG_RU ||
+	    !locale_expand(prompt, sizeof(prompt), locale_server_text(LANG_RU, key, NULL), args) ||
+	    utf8_cells(prompt) > 70)
+		return legacy;
+	size_t n = strlen(prompt);
+	if (n + 1 < sizeof(prompt) && legacy[0] && legacy[strlen(legacy) - 1] == ' ') {
+		prompt[n] = ' ';
+		prompt[n + 1] = 0;
+	}
+	return prompt;
+}
+
 int Send_request_key(int Ind, int id, char *prompt) {
 	connection_t *connp = Conn[Players[Ind]->conn];
 
@@ -11695,7 +12011,7 @@ int Send_weather_colouring(int Ind, byte col_raindrop, byte col_snowflake, byte 
 		return(Packet_printf(&connp->c, "%c%c%c", PKT_WEATHERCOL, col_raindrop, col_snowflake));
 }
 
-int Send_whats_under_you_feet(int Ind, char *o_name, bool crossmod_item, bool cant_see, bool on_pile) {
+int Send_whats_under_you_feet(int Ind, const object_type *obj, char *o_name, bool crossmod_item, bool cant_see, bool on_pile) {
 	connection_t *connp = Conn[Players[Ind]->conn];
 
 	if (!BIT(connp->state, CONN_PLAYING | CONN_READY)) {
@@ -11706,7 +12022,11 @@ int Send_whats_under_you_feet(int Ind, char *o_name, bool crossmod_item, bool ca
 	}
 
 	if (is_atleast(&connp->version, 4, 7, 4, 1, 0, 0))
-		return(Packet_printf(&connp->c, "%c%c%c%c%I", PKT_WHATS_UNDER_YOUR_FEET, crossmod_item, cant_see, on_pile, o_name));
+		{
+			char caption[MSG_LEN];
+			return Packet_printf(&connp->c, "%c%c%c%c%S", PKT_WHATS_UNDER_YOUR_FEET,
+			    crossmod_item, cant_see, on_pile, wire_item(connp, caption, obj, o_name));
+		}
 	else
 		return(Packet_printf(&connp->c, "%c%c%c%c%s", PKT_WHATS_UNDER_YOUR_FEET, crossmod_item, cant_see, on_pile, o_name));
 }
@@ -11877,9 +12197,9 @@ static int Receive_walk(int ind) {
 			/* Give a warning after first 10 walked steps, then every 50 walked steps. */
 			if (p_ptr->warning_run_steps == 60) p_ptr->warning_run_steps = 10;
 			if (p_ptr->warning_run_steps == 10) {
-				msg_print(player, "\374\377oHINT: You can run swiftly by holding the \377RSHIFT\377o key when pressing a direction!");
-				msg_print(player, "\374\377o      To use this, the \377RNUMLOCK\377o key (labelled 'Num') must be turned off,");
-				msg_print(player, "\374\377o      and no awake monster must be in your line-of-sight (except in Bree).");
+				msg_colored(player, "hint.run.fast", "\374\377oHINT: You can run swiftly by holding the \377RSHIFT\377o key when pressing a direction!");
+				msg_colored(player, "hint.run.num", "\374\377o      To use this, the \377RNUMLOCK\377o key (labelled 'Num') must be turned off,");
+				msg_colored(player, "hint.run.view", "\374\377o      and no awake monster must be in your line-of-sight (except in Bree).");
 				s_printf("warning_run_steps: %s\n", p_ptr->name);
 			}
 		}
@@ -14110,6 +14430,7 @@ static int Receive_message(int ind) {
 	/* A message longer than 159 characters will certainly cause problems - mikaelh
 	   (Changed it to MSG_LEN - C. Blue) */
 	buf[MSG_LEN - 1] = '\0';
+	if (strpbrk(buf, "\320\321\322\323") && (!connp->chat_utf8 || locale_chat(buf) != 1)) return 1;
 	player_talk(player, buf);
 	return(1);
 }
@@ -15128,7 +15449,7 @@ static int Receive_party(int ind) {
 
 	/* pvp-mode characters don't get a choice */
 	if (p_ptr->mode & MODE_PVP) {
-		msg_print(player, "\377oAs pvp-mode character you cannot use the party menu.");
+		msg_colored(player, "msg.pvp.party.menu", "\377oAs pvp-mode character you cannot use the party menu.");
 		return(1);
 	}
 
@@ -15194,7 +15515,7 @@ static int Receive_guild(int ind) {
 	switch (command) {
 	case GUILD_CREATE:
 		strcpy(p_ptr->cur_file_title, buf);//hack: abuse cur_file_title
-		Send_request_cfr(player, RID_GUILD_CREATE, format("Creating a guild costs %d Au. Are you sure?", GUILD_PRICE), 2);
+		Send_request_cfr(player, RID_GUILD_CREATE, request_prompt(player, "msg.prompt.create", (struct locale_args){.number = GUILD_PRICE}, format("Creating a guild costs %d Au. Are you sure?", GUILD_PRICE)), 2);
 		break;
 	case GUILD_ADD:
 		if (!p_ptr->guild) guild_add_self(player, buf);

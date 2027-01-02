@@ -24,6 +24,7 @@ static inline uint32_t ntohl(uint32_t netlong) {
 
 #include "angband.h"
 #include "md5.h"
+#include "i18n.h"
 
 extern errr path_build(char *buf, int max, cptr path, cptr file);
 
@@ -67,6 +68,8 @@ struct ft_data {
 	int ind;		/* server security - who has this transfer */
 	unsigned short id;	/* unique xfer ID */
 	unsigned short state;	/* status of transfer */
+	bool locale_bundle;
+	unsigned short pending; /* unsent bytes while the socket buffer is full */
 	unsigned short chunksize; /* old clients can handle only 256 bytes of data in one packet */
 };
 
@@ -114,7 +117,7 @@ static void remove_ft(struct ft_data *d_ft) {
    but for now, clashes are UNLIKELY in the extreme
    so they can generate their own. */
 static int new_fileid(void) {
-	static int c_id = 0;
+	static unsigned short c_id = 0;
 
 	c_id++;
 	if (!c_id) c_id = 1;
@@ -153,6 +156,20 @@ static bool client_user_path(char *newpath, cptr oldpath) {
 	return(FALSE);
 }
 
+/* Send at most one block per acknowledgement. A full connection buffer
+ * leaves FS_READY set for the timer to retry the same bytes, including EOF. */
+static void send_locale_block(struct ft_data *ft) {
+	if (!ft->pending) ft->pending = fread(ft->buffer, 1, ft->chunksize, ft->fp);
+	if (ft->pending) {
+		if (!Send_file_data(ft->ind, ft->id, ft->buffer, ft->pending)) return;
+		ft->pending = 0;
+	} else {
+		if (!Send_file_end(ft->ind, ft->id)) return;
+		ft->state |= FS_DONE;
+	}
+	ft->state &= ~FS_READY;
+}
+
 /* acknowledge recipient ready to receive more */
 int local_file_ack(int ind, unsigned short fnum) {
 	struct ft_data *c_fd;
@@ -166,7 +183,9 @@ int local_file_ack(int ind, unsigned short fnum) {
 	if (c_fd->state & FS_DONE) {
 		fclose(c_fd->fp);
 		remove_ft(c_fd);
+		return 2; /* final ACK */
 	}
+	if (c_fd->locale_bundle) send_locale_block(c_fd);
 	return(1);
 }
 
@@ -179,7 +198,7 @@ int local_file_err(int ind, unsigned short fnum) {
 
 	c_fd = getfile(ind, fnum);
 	if (c_fd == (struct ft_data*)NULL) return(0);
-	fclose(c_fd->fp);	/* close the file */
+	if (c_fd->fp) fclose(c_fd->fp);	/* checksum requests have no file */
 	remove_ft(c_fd);
 	return(1);
 }
@@ -207,6 +226,25 @@ int local_file_send(int ind, char *fname, unsigned short chunksize) {
 	return(1);
 }
 #endif
+
+/* Send a stable snapshot through the normal ACK/pacing machinery. The
+ * manifest, rather than a remote filesystem path, introduces this transfer. */
+unsigned short locale_transfer(int ind, const char *data, size_t size) {
+	struct ft_data *ft;
+	FILE *fp = tmpfile();
+	if (!fp) return 0;
+	if (fwrite(data, 1, size, fp) != size || fseek(fp, 0, SEEK_SET) || !(ft = getfile(ind, 0))) {
+		fclose(fp);
+		return 0;
+	}
+	ft->ind = ind;
+	ft->id = new_fileid();
+	ft->fp = fp;
+	ft->state = FS_SEND | FS_NEW;
+	ft->chunksize = MAX_TNF_SEND;
+	ft->locale_bundle = TRUE;
+	return ft->id;
+}
 
 /* request checksum of remote file */
 int remote_update(int ind, char *fname, unsigned short chunksize) {
@@ -352,23 +390,32 @@ void do_xfers(void) {
 		if (!trav->id) continue;	/* non existent */
 		if (!(trav->state & FS_SEND)) continue; /* wrong type */
 		if (!(trav->state & FS_READY)) continue; /* not ready */
+		if (trav->locale_bundle) {
+			send_locale_block(trav);
+			continue;
+		}
 		chunksize = trav->chunksize;
 		/* Sanity check */
 		if (!chunksize) {
 			fprintf(stderr, "Error: trav->chunksize should not be 0 in do_xfers\n");
 			trav->chunksize = chunksize = OLD_TNF_SEND;
 		}
-		x = fread(trav->buffer, 1, chunksize, trav->fp);
+		x = trav->pending ? trav->pending : fread(trav->buffer, 1, chunksize, trav->fp);
 		if (!(trav->state & FS_DONE)) {
 			if (x == 0) {
 				trav->state |= FS_DONE;
 			} else {
-				Send_file_data(trav->ind, trav->id, trav->buffer, x);
+				/* The legacy client send API returns zero even on success. */
+				if (!Send_file_data(trav->ind, trav->id, trav->buffer, x) && !is_client_side) {
+					trav->pending = x;
+					continue;
+				}
+				trav->pending = 0;
 				trav->state &= ~(FS_READY);
 			}
 		} else {
-			Send_file_end(trav->ind, trav->id);
-			trav->state &= ~(FS_READY);
+			if (Send_file_end(trav->ind, trav->id) || is_client_side)
+				trav->state &= ~(FS_READY);
 		}
 	}
 }

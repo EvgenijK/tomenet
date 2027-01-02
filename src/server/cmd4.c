@@ -14,6 +14,7 @@
 #define SERVER
 
 #include "angband.h"
+#include "../common/item-locale.h"
 
 
 /* use character class titles more often when describing a character? */
@@ -4019,6 +4020,30 @@ void do_cmd_check_other(int Ind, s32b line, char *srcstr) {
 }
 #endif	// 0
 
+/* The English list uses abbreviated names. Render each already visible
+ * form using the same numeric id and its localized bestiary entry. */
+static void druid_forms(int Ind, const int *ids, const char *english) {
+	char forms[4 * (LOCALE_TEXT + 16)], legacy[MSG_LEN];
+	size_t used = 0;
+	snprintf(legacy, sizeof(legacy), "%s", english);
+	for (; *ids; ids++) {
+		char key[LOCALE_KEY];
+		snprintf(key, sizeof(key), "monster.name.%d", *ids);
+		const char *name = locale_noun_form(locale_monster(LANG_RU, key), 0);
+		if (!name || !*name) {
+			msg_print(Ind, legacy);
+			return;
+		}
+		int n = snprintf(forms + used, sizeof(forms) - used, "%s%s (#%d)", used ? ", " : " ", name, *ids);
+		if (n < 0 || (size_t)n >= sizeof(forms) - used) {
+			msg_print(Ind, legacy);
+			return;
+		}
+		used += n;
+	}
+	if (used) msg_translated(Ind, forms, legacy);
+}
+
 void do_cmd_check_extra_info(int Ind, bool admin) {
 	player_type *p_ptr = Players[Ind];
 	byte max_houses = (p_ptr->lev < 50 ? p_ptr->lev : 50) / cfg.houses_per_player;
@@ -4031,17 +4056,17 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 	do_cmd_time(Ind);
 
 	if (!(p_ptr->mode & (MODE_EVERLASTING | MODE_PVP | MODE_NO_GHOST)))
-		msg_format(Ind, "You have %d %s left.", p_ptr->lives-1-1, p_ptr->lives - 1 - 1 > 1 ? "resurrections" : "resurrection");
+		msg_composed(Ind, "msg.world.cmd4.have.left", (struct locale_args){.number = p_ptr->lives - 2}, format("You have %d %s left.", p_ptr->lives-1-1, p_ptr->lives - 1 - 1 > 1 ? "resurrections" : "resurrection"));
 
 #ifdef ENABLE_INSTANT_RES
 	if (p_ptr->insta_res) {
  #ifdef INSTANT_RES_EXCEPTION
-		if (in_netherrealm(&p_ptr->wpos)) msg_print(Ind, "\377RInstant Resurrection does not work in the Nether Realm!");
+		if (in_netherrealm(&p_ptr->wpos)) msg_colored(Ind, "msg.world.cmd4.instant.resurrection.does.not.work", "\377RInstant Resurrection does not work in the Nether Realm!");
 		else
  #endif
 		if (p_ptr->wpos.wz) {
 			instant_res_cost = dlev * dlev * 10 + 10;
-			msg_format(Ind, "\377GInstant Resurrection is active.\377w (Would cost \377%c%d Au\377w at your current depth.)", (instant_res_cost > p_ptr->au + p_ptr->balance) ? 'R' : 'G', instant_res_cost);
+			msg_composed(Ind, "msg.world.cmd4.instant.resurrection.active.would.cost", (struct locale_args){.number = instant_res_cost}, format("\377GInstant Resurrection is active.\377w (Would cost \377%c%d Au\377w at your current depth.)", (instant_res_cost > p_ptr->au + p_ptr->balance) ? 'R' : 'G', instant_res_cost));
 		} else {
 			/* Start sqrt() approx with first estimate */
 			int l = 13 + p_ptr->lev / 5, k = 0, m = 200, lp = l;
@@ -4051,7 +4076,7 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
  #if 0
 			if (instant_res_cost < 0) msg_print(Ind, "\377GInstant Resurrection is active.\377w (But you have \377Rinsufficient\377w funds.)");
  #else //optimize (luls): no need to calc dlev 0 insta-res, since it gives the same msg atm.
-			if (instant_res_cost < 1) msg_print(Ind, "\377GInstant Resurrection is active.\377w (But you have \377Rinsufficient\377w funds.)");
+			if (instant_res_cost < 1) msg_colored(Ind, "msg.world.cmd4.instant.resurrection.active.but.have", "\377GInstant Resurrection is active.\377w (But you have \377Rinsufficient\377w funds.)");
  #endif
 			else {
 				/* Cap at dlev 200 */
@@ -4066,21 +4091,32 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 						l = (l + k) / 2;
 					} else break;
 				}
-				if (l == 200) msg_print(Ind, "\377GInstant Resurrection is active.\377w (Your funds suffice for any dungeon level.)");
+				if (l == 200) msg_colored(Ind, "msg.world.cmd4.instant.resurrection.active.funds.suffice", "\377GInstant Resurrection is active.\377w (Your funds suffice for any dungeon level.)");
  #if 0 //true, but silyl and not very exact..
 				else if (!l) msg_print(Ind, "\377GInstant Resurrection is active.\377w (Your funds suffice only for the Bree area.)");
  #else //better maybe
-				else if (!l) msg_print(Ind, "\377GInstant Resurrection is active.\377w (But you have \377Rinsufficient\377w funds.)");
+				else if (!l) msg_colored(Ind, "msg.world.cmd4.instant.resurrection.active.but.have", "\377GInstant Resurrection is active.\377w (But you have \377Rinsufficient\377w funds.)");
  #endif
-				else msg_format(Ind, "\377GInstant Resurrection is active.\377w (Your funds suffice for dungeon level %d.)", l);
+				else msg_colored_int(Ind, "msg.world.cmd4.instant.resurrection.level", l, "\377GInstant Resurrection is active.\377w (Your funds suffice for dungeon level {n}.)");
 			}
 		}
 	}
 #endif
 
-	if (p_ptr->ts_sleeping) msg_print(Ind, "Your Thunderstorm spell will hit \377osleeping\377w monsters too.");
+	if (p_ptr->ts_sleeping) msg_colored(Ind, "msg.world.cmd4.thunderstorm.spell.will.hit.sleeping", "Your Thunderstorm spell will hit \377osleeping\377w monsters too.");
 
 	if (!(p_ptr->mode & MODE_DED_IDDC)) { //IDDC-exclusive characters may not own houses
+		char property[LOCALE_TEXT];
+		const char *key = p_ptr->castles_owned ?
+		    (p_ptr->houses_owned == 1 ? "msg.world.housing.castle.only" : "msg.world.housing.castle") :
+		    (p_ptr->houses_owned ? "msg.world.housing.own" : "msg.world.housing.none");
+		const char *pattern = locale_server_text(LANG_RU, key, NULL);
+		const char *owned = NULL;
+		if (pattern) {
+			locale_render(property, pattern, p_ptr->houses_owned - (p_ptr->castles_owned ? 1 : 0));
+			owned = property;
+		}
+
 		if (p_ptr->castles_owned) {
 			if (p_ptr->houses_owned == 1) strcpy(buf, "You own a castle.");
 			else if (p_ptr->houses_owned == 2) strcpy(buf, "You own a castle and a house.");
@@ -4103,9 +4139,9 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 						    max_houses - p_ptr->houses_owned == 1 ? "" : "up to ",
 						    max_houses - p_ptr->houses_owned,
 						    max_houses - p_ptr->houses_owned == 1 ? "" : "s"));
-						msg_print(Ind, buf);
+						msg_composed(Ind, "msg.world.housing.potential", (struct locale_args){.name = owned, .number = max_houses - p_ptr->houses_owned}, buf);
 						strcpy(buf, format(" you are owning the maximum amount of %d houses allowed per account.", cfg.acc_house_limit));
-						msg_print(Ind, buf);
+						msg_composed(Ind, "msg.world.housing.cap", (struct locale_args){.number = alim, .amount = alim - ahou}, buf);
 					} else if (alim - ahou < max_houses - p_ptr->houses_owned) {
 						free = FALSE;
 						strcat(buf, format(" %sou could buy %s%d more house%s, but",
@@ -4113,13 +4149,13 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 						    max_houses - p_ptr->houses_owned == 1 ? "" : "up to ",
 						    max_houses - p_ptr->houses_owned,
 						    max_houses - p_ptr->houses_owned == 1 ? "" : "s"));
-						msg_print(Ind, buf);
+						msg_composed(Ind, "msg.world.housing.potential", (struct locale_args){.name = owned, .number = max_houses - p_ptr->houses_owned}, buf);
 						strcpy(buf, format(" the account-wide limit of %d houses only allows you to buy %s%d more house%s.",
 						    cfg.acc_house_limit,
 						    alim - ahou == 1 ? "" : "up to ",
 						    alim - ahou,
 						    alim - ahou == 1 ? "" : "s"));
-						msg_print(Ind, buf);
+						msg_composed(Ind, "msg.world.housing.left", (struct locale_args){.number = alim, .amount = alim - ahou}, buf);
 					}
 				}
 				if (free) {
@@ -4128,7 +4164,7 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 					    max_houses - p_ptr->houses_owned == 1 ? "" : "up to ",
 					    max_houses - p_ptr->houses_owned,
 					    max_houses - p_ptr->houses_owned == 1 ? "" : "s"));
-					msg_print(Ind, buf);
+					msg_composed(Ind, "msg.world.housing.room", (struct locale_args){.name = owned, .number = max_houses - p_ptr->houses_owned}, buf);
 				}
 			} else {
 				if (alim) {
@@ -4139,9 +4175,9 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 						    max_houses == 1 ? "" : "up to ",
 						    max_houses,
 						    max_houses == 1 ? "" : "s"));
-						msg_print(Ind, buf);
+						msg_composed(Ind, "msg.world.housing.potential", (struct locale_args){.name = owned, .number = max_houses - p_ptr->houses_owned}, buf);
 						strcpy(buf, format(" you are owning the maximum amount of %d houses allowed per account.", cfg.acc_house_limit));
-						msg_print(Ind, buf);
+						msg_composed(Ind, "msg.world.housing.cap", (struct locale_args){.number = alim, .amount = alim - ahou}, buf);
 					} else if (alim - ahou < max_houses - p_ptr->houses_owned) {
 						free = FALSE;
 						strcat(buf, format(" %sou could buy %s%d house%s, but",
@@ -4149,13 +4185,13 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 						    max_houses == 1 ? "" : "up to ",
 						    max_houses,
 						    max_houses == 1 ? "" : "s"));
-						msg_print(Ind, buf);
+						msg_composed(Ind, "msg.world.housing.potential", (struct locale_args){.name = owned, .number = max_houses - p_ptr->houses_owned}, buf);
 						strcpy(buf, format(" the account-wide limit of %d houses only allows you to buy %s%d house%s.",
 						    cfg.acc_house_limit,
 						    alim - ahou == 1 ? "" : "up to ",
 						    alim - ahou,
 						    alim - ahou == 1 ? "" : "s"));
-						msg_print(Ind, buf);
+						msg_composed(Ind, "msg.world.housing.left", (struct locale_args){.number = alim, .amount = alim - ahou}, buf);
 					}
 				}
 				if (free) {
@@ -4164,12 +4200,12 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 					    max_houses == 1 ? "" : "up to ",
 					    max_houses,
 					    max_houses == 1 ? "" : "s"));
-					msg_print(Ind, buf);
+					msg_composed(Ind, "msg.world.housing.room", (struct locale_args){.name = owned, .number = max_houses - p_ptr->houses_owned}, buf);
 				}
 			}
 		} else {
 			strcat(buf, " (The maximum possible.)");
-			msg_print(Ind, buf);
+			msg_composed(Ind, "msg.world.housing.limit", (struct locale_args){.name = owned, .number = max_houses - p_ptr->houses_owned}, buf);
 		}
 	}
 
@@ -4207,10 +4243,9 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 	//if (p_ptr->depth_in_feet) msg_format(Ind, "The deepest point you've reached: \377G-%d\377wft", p_ptr->max_dlv * 50);
 	//else msg_format(Ind, "The deepest point you've reached: Lev \377G-%d", p_ptr->max_dlv);
 
-	msg_format(Ind, "You can move %d.%d times each turn.",
-	    extract_energy[p_ptr->pspeed] / 100,
-	    (extract_energy[p_ptr->pspeed]
-	    - (extract_energy[p_ptr->pspeed] / 100) * 100) / 10);
+	int speed = extract_energy[p_ptr->pspeed];
+	msg_composed(Ind, "msg.world.cmd4.speed", (struct locale_args){.number = speed / 100, .amount = speed % 100 / 10},
+	    format("You can move %d.%d times each turn.", speed / 100, speed % 100 / 10));
 
 	/* show parry/block chance if we're using weapon or shield */
 	if (is_melee_weapon(p_ptr->inventory[INVEN_WIELD].tval) ||
@@ -4225,80 +4260,86 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 	if (p_ptr->body_monster &&
 	    p_ptr->pclass != CLASS_DRUID && p_ptr->prace != RACE_VAMPIRE &&
 	    (p_ptr->pclass != CLASS_SHAMAN || !mimic_shaman_fulleq(r_info[p_ptr->body_monster].d_char))) {
-		msg_print(Ind, "In your current form...");
-		if (item_tester_hook_wear(Ind, INVEN_WIELD)) msg_print(Ind, "  you are able to wield a weapon.");
-		else msg_print(Ind, "  you cannot wield weapons.");
-		if (item_tester_hook_wear(Ind, INVEN_ARM)) msg_print(Ind, "  you are able to wield a shield.");
-		else msg_print(Ind, "  you cannot wield shields.");
-		if (item_tester_hook_wear(Ind, INVEN_BOW)) msg_print(Ind, "  you are able to wield a ranged weapon.");
-		else msg_print(Ind, "  you cannot wield ranged weapons.");
-		if (item_tester_hook_wear(Ind, INVEN_LEFT)) msg_print(Ind, "  you are able to wear rings.");
-		else if (item_tester_hook_wear(Ind, INVEN_RIGHT)) msg_print(Ind, "  you are able to wear a ring.");
-		else msg_print(Ind, "  you cannot wear rings.");
-		if (item_tester_hook_wear(Ind, INVEN_NECK)) msg_print(Ind, "  you are able to wear an amulet.");
-		else msg_print(Ind, "  you cannot wear amulets.");
-		if (item_tester_hook_wear(Ind, INVEN_LITE)) msg_print(Ind, "  you are able to wield a light source.");
-		else msg_print(Ind, "  you cannot wield light sources.");
-		if (item_tester_hook_wear(Ind, INVEN_BODY)) msg_print(Ind, "  you are able to wear body armour.");
-		else msg_print(Ind, "  you cannot wear body armour.");
-		if (item_tester_hook_wear(Ind, INVEN_OUTER)) msg_print(Ind, "  you are able to wear a cloak.");
-		else msg_print(Ind, "  you cannot wear cloaks.");
-		if (item_tester_hook_wear(Ind, INVEN_HEAD)) msg_print(Ind, "  you are able to wear head gear.");
-		else msg_print(Ind, "  you cannot wear head gear.");
+		msg_colored(Ind, "msg.world.cmd4.current.form", "In your current form...");
+		if (item_tester_hook_wear(Ind, INVEN_WIELD)) msg_colored(Ind, "msg.world.cmd4.wield.weapon", "  you are able to wield a weapon.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wield.weapons", "  you cannot wield weapons.");
+		if (item_tester_hook_wear(Ind, INVEN_ARM)) msg_colored(Ind, "msg.world.cmd4.wield.shield", "  you are able to wield a shield.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wield.shields", "  you cannot wield shields.");
+		if (item_tester_hook_wear(Ind, INVEN_BOW)) msg_colored(Ind, "msg.world.cmd4.wield.ranged.weapon", "  you are able to wield a ranged weapon.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wield.ranged.weapons", "  you cannot wield ranged weapons.");
+		if (item_tester_hook_wear(Ind, INVEN_LEFT)) msg_colored(Ind, "msg.world.cmd4.wear.rings", "  you are able to wear rings.");
+		else if (item_tester_hook_wear(Ind, INVEN_RIGHT)) msg_colored(Ind, "msg.world.cmd4.wear.ring", "  you are able to wear a ring.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wear.rings", "  you cannot wear rings.");
+		if (item_tester_hook_wear(Ind, INVEN_NECK)) msg_colored(Ind, "msg.world.cmd4.wear.amulet", "  you are able to wear an amulet.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wear.amulets", "  you cannot wear amulets.");
+		if (item_tester_hook_wear(Ind, INVEN_LITE)) msg_colored(Ind, "msg.world.cmd4.wield.light.source", "  you are able to wield a light source.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wield.light.sources", "  you cannot wield light sources.");
+		if (item_tester_hook_wear(Ind, INVEN_BODY)) msg_colored(Ind, "msg.world.cmd4.wear.body.armour", "  you are able to wear body armour.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wear.body.armour", "  you cannot wear body armour.");
+		if (item_tester_hook_wear(Ind, INVEN_OUTER)) msg_colored(Ind, "msg.world.cmd4.wear.cloak", "  you are able to wear a cloak.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wear.cloaks", "  you cannot wear cloaks.");
+		if (item_tester_hook_wear(Ind, INVEN_HEAD)) msg_colored(Ind, "msg.world.cmd4.wear.head.gear", "  you are able to wear head gear.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wear.head.gear", "  you cannot wear head gear.");
 		if (item_tester_hook_wear(Ind, INVEN_HANDS)
 		    && r_info[p_ptr->body_monster].d_char != '~')
-			msg_print(Ind, "  you are able to wear gloves.");
-		else msg_print(Ind, "  you cannot wear gloves.");
-		if (item_tester_hook_wear(Ind, INVEN_FEET)) msg_print(Ind, "  you are able to wear boots.");
-		else msg_print(Ind, "  you cannot wear boots.");
-		if (item_tester_hook_wear(Ind, INVEN_AMMO)) msg_print(Ind, "  you are able to carry ammunition.");
-		else msg_print(Ind, "  you cannot carry ammunition.");
-		if (item_tester_hook_wear(Ind, INVEN_TOOL)) msg_print(Ind, "  you are able to use tools.");
-		else msg_print(Ind, "  you cannot use tools.");
+			msg_colored(Ind, "msg.world.cmd4.wear.gloves", "  you are able to wear gloves.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wear.gloves", "  you cannot wear gloves.");
+		if (item_tester_hook_wear(Ind, INVEN_FEET)) msg_colored(Ind, "msg.world.cmd4.wear.boots", "  you are able to wear boots.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.wear.boots", "  you cannot wear boots.");
+		if (item_tester_hook_wear(Ind, INVEN_AMMO)) msg_colored(Ind, "msg.world.cmd4.carry.ammunition", "  you are able to carry ammunition.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.carry.ammunition", "  you cannot carry ammunition.");
+		if (item_tester_hook_wear(Ind, INVEN_TOOL)) msg_colored(Ind, "msg.world.cmd4.use.tools", "  you are able to use tools.");
+		else msg_colored(Ind, "msg.world.cmd4.cannot.use.tools", "  you cannot use tools.");
 	} else if (p_ptr->fruit_bat) {
-		msg_print(Ind, "As a fruit bat..");
-		if (!item_tester_hook_wear(Ind, INVEN_WIELD)) msg_print(Ind, "  you cannot wield weapons.");
-		if (!item_tester_hook_wear(Ind, INVEN_ARM)) msg_print(Ind, "  you cannot wield shields.");
-		if (!item_tester_hook_wear(Ind, INVEN_BOW)) msg_print(Ind, "  you cannot wield ranged weapons.");
-		if (!item_tester_hook_wear(Ind, INVEN_RIGHT)) msg_print(Ind, "  you cannot wear rings.");
-		if (!item_tester_hook_wear(Ind, INVEN_NECK)) msg_print(Ind, "  you cannot wear amulets.");
-		if (!item_tester_hook_wear(Ind, INVEN_LITE)) msg_print(Ind, "  you cannot wield light sources.");
-		if (!item_tester_hook_wear(Ind, INVEN_BODY)) msg_print(Ind, "  you cannot wear body armour.");
-		if (!item_tester_hook_wear(Ind, INVEN_OUTER)) msg_print(Ind, "  you cannot wear cloaks.");
-		if (!item_tester_hook_wear(Ind, INVEN_HEAD)) msg_print(Ind, "  you cannot wear head gear.");
-		if (!item_tester_hook_wear(Ind, INVEN_HANDS)) msg_print(Ind, "  you cannot wear gloves.");
-		if (!item_tester_hook_wear(Ind, INVEN_FEET)) msg_print(Ind, "  you cannot wear boots.");
-		if (!item_tester_hook_wear(Ind, INVEN_AMMO)) msg_print(Ind, "  you cannot carry ammunition.");
-		if (!item_tester_hook_wear(Ind, INVEN_TOOL)) msg_print(Ind, "  you cannot use tools.");
+		msg_colored(Ind, "msg.world.cmd4.fruit.bat", "As a fruit bat..");
+		if (!item_tester_hook_wear(Ind, INVEN_WIELD)) msg_colored(Ind, "msg.world.cmd4.cannot.wield.weapons", "  you cannot wield weapons.");
+		if (!item_tester_hook_wear(Ind, INVEN_ARM)) msg_colored(Ind, "msg.world.cmd4.cannot.wield.shields", "  you cannot wield shields.");
+		if (!item_tester_hook_wear(Ind, INVEN_BOW)) msg_colored(Ind, "msg.world.cmd4.cannot.wield.ranged.weapons", "  you cannot wield ranged weapons.");
+		if (!item_tester_hook_wear(Ind, INVEN_RIGHT)) msg_colored(Ind, "msg.world.cmd4.cannot.wear.rings", "  you cannot wear rings.");
+		if (!item_tester_hook_wear(Ind, INVEN_NECK)) msg_colored(Ind, "msg.world.cmd4.cannot.wear.amulets", "  you cannot wear amulets.");
+		if (!item_tester_hook_wear(Ind, INVEN_LITE)) msg_colored(Ind, "msg.world.cmd4.cannot.wield.light.sources", "  you cannot wield light sources.");
+		if (!item_tester_hook_wear(Ind, INVEN_BODY)) msg_colored(Ind, "msg.world.cmd4.cannot.wear.body.armour", "  you cannot wear body armour.");
+		if (!item_tester_hook_wear(Ind, INVEN_OUTER)) msg_colored(Ind, "msg.world.cmd4.cannot.wear.cloaks", "  you cannot wear cloaks.");
+		if (!item_tester_hook_wear(Ind, INVEN_HEAD)) msg_colored(Ind, "msg.world.cmd4.cannot.wear.head.gear", "  you cannot wear head gear.");
+		if (!item_tester_hook_wear(Ind, INVEN_HANDS)) msg_colored(Ind, "msg.world.cmd4.cannot.wear.gloves", "  you cannot wear gloves.");
+		if (!item_tester_hook_wear(Ind, INVEN_FEET)) msg_colored(Ind, "msg.world.cmd4.cannot.wear.boots", "  you cannot wear boots.");
+		if (!item_tester_hook_wear(Ind, INVEN_AMMO)) msg_colored(Ind, "msg.world.cmd4.cannot.carry.ammunition", "  you cannot carry ammunition.");
+		if (!item_tester_hook_wear(Ind, INVEN_TOOL)) msg_colored(Ind, "msg.world.cmd4.cannot.use.tools", "  you cannot use tools.");
 	}
 
 	if (p_ptr->pclass == CLASS_DRUID) { /* compare mimic_druid in defines.h */
 		if (lev >= 5) {
-			msg_print(Ind, "\377BAs a druid you have learned how to shapeshift into a...");
-			msg_format(Ind, "\377B Cave Bear (#%d) and Panther (#%d)%s", RI_CAVE_BEAR, RI_PANTHER, lev >= 10 ? "," : "");
+			msg_colored(Ind, "msg.world.cmd4.druid.have.learned.how.shapeshift.into", "\377BAs a druid you have learned how to shapeshift into a...");
+			druid_forms(Ind, (const int[]){RI_CAVE_BEAR, RI_PANTHER, 0}, format("\377B Cave Bear (#%d) and Panther (#%d)%s", RI_CAVE_BEAR, RI_PANTHER, lev >= 10 ? "," : ""));
 		}
-		if (lev >= 10) msg_format(Ind, "\377B Grizzly Bear (#%d) and Yeti (#%d)%s", RI_GRIZZLY_BEAR, RI_YETI, lev >= 15 ? "," : ".");
-		if (lev >= 15) msg_format(Ind, "\377B Griffon (#%d) and Sasquatch (#%d)%s", RI_GRIFFON, RI_SASQUATCH, lev >= 20 ? "," : ".");
-		if (lev >= 20) msg_format(Ind, "\377B Werebear (#%d), Great Eagle (#%d), Aranea (#%d), Great White Shark (#%d)%s", RI_WEREBEAR, RI_GREAT_EAGLE, RI_ARANEA, RI_GREAT_WHITE_SHARK, lev >= 25 ? "," : ".");
-		if (lev >= 25) msg_format(Ind, "\377B Wyvern (#%d) and Multi-hued Hound (#%d)%s", RI_WYVERN, RI_HOUND_MULTI, lev >= 30 ? "," : ".");
-		if (lev >= 30) msg_format(Ind, "\377B 5-h-Hydra (#%d), Minotaur (#%d) and Giant Squid (#%d)%s", RI_HYDRA_5H, RI_MINOTAUR, RI_GIANT_SQUID, lev >= 35 ? "," : ".");
-		if (lev >= 35) msg_format(Ind, "\377B 7-h-Hydra (#%d), Elder Aranea (#%d) and Plasma Hound (#%d)%s", RI_HYDRA_7H, RI_ELDER_ARANEA, RI_HOUND_PLASMA, lev >= 40 ? "," : ".");
-		if (lev >= 40) msg_format(Ind, "\377B an 11-h-Hydra (#%d), Giant Roc (#%d) and Lesser Kraken (#%d)%s", RI_HYDRA_11H, RI_GIANT_ROC, RI_LESSER_KRAKEN, lev >= 45 ? "," : ".");
-		if (lev >= 45) msg_format(Ind, "\377B Maulotaur (#%d) and Winged Horror (#%d)%s", RI_MAULOTAUR, RI_WINGED_HORROR, lev >= 50 ? "," : ".");// and Behemoth (#%d)", RI_BEHEMOTH);
-		if (lev >= 50) msg_format(Ind, "\377B Gorm (#%d), Jabberwock (#%d) and Greater Kraken (#%d)%s", RI_GORM, RI_JABBERWOCK, RI_GREATER_KRAKEN, lev >= 55 ? "," : ".");// and Leviathan (#%d)", RI_LEVIATHAN);
+		if (lev >= 10) druid_forms(Ind, (const int[]){RI_GRIZZLY_BEAR, RI_YETI, 0}, format("\377B Grizzly Bear (#%d) and Yeti (#%d)%s", RI_GRIZZLY_BEAR, RI_YETI, lev >= 15 ? "," : "."));
+		if (lev >= 15) druid_forms(Ind, (const int[]){RI_GRIFFON, RI_SASQUATCH, 0}, format("\377B Griffon (#%d) and Sasquatch (#%d)%s", RI_GRIFFON, RI_SASQUATCH, lev >= 20 ? "," : "."));
+		if (lev >= 20) druid_forms(Ind, (const int[]){RI_WEREBEAR, RI_GREAT_EAGLE, RI_ARANEA, RI_GREAT_WHITE_SHARK, 0}, format("\377B Werebear (#%d), Great Eagle (#%d), Aranea (#%d), Great White Shark (#%d)%s", RI_WEREBEAR, RI_GREAT_EAGLE, RI_ARANEA, RI_GREAT_WHITE_SHARK, lev >= 25 ? "," : "."));
+		if (lev >= 25) druid_forms(Ind, (const int[]){RI_WYVERN, RI_HOUND_MULTI, 0}, format("\377B Wyvern (#%d) and Multi-hued Hound (#%d)%s", RI_WYVERN, RI_HOUND_MULTI, lev >= 30 ? "," : "."));
+		if (lev >= 30) druid_forms(Ind, (const int[]){RI_HYDRA_5H, RI_MINOTAUR, RI_GIANT_SQUID, 0}, format("\377B 5-h-Hydra (#%d), Minotaur (#%d) and Giant Squid (#%d)%s", RI_HYDRA_5H, RI_MINOTAUR, RI_GIANT_SQUID, lev >= 35 ? "," : "."));
+		if (lev >= 35) druid_forms(Ind, (const int[]){RI_HYDRA_7H, RI_ELDER_ARANEA, RI_HOUND_PLASMA, 0}, format("\377B 7-h-Hydra (#%d), Elder Aranea (#%d) and Plasma Hound (#%d)%s", RI_HYDRA_7H, RI_ELDER_ARANEA, RI_HOUND_PLASMA, lev >= 40 ? "," : "."));
+		if (lev >= 40) druid_forms(Ind, (const int[]){RI_HYDRA_11H, RI_GIANT_ROC, RI_LESSER_KRAKEN, 0}, format("\377B an 11-h-Hydra (#%d), Giant Roc (#%d) and Lesser Kraken (#%d)%s", RI_HYDRA_11H, RI_GIANT_ROC, RI_LESSER_KRAKEN, lev >= 45 ? "," : "."));
+		if (lev >= 45) druid_forms(Ind, (const int[]){RI_MAULOTAUR, RI_WINGED_HORROR, 0}, format("\377B Maulotaur (#%d) and Winged Horror (#%d)%s", RI_MAULOTAUR, RI_WINGED_HORROR, lev >= 50 ? "," : "."));// and Behemoth (#%d)", RI_BEHEMOTH);
+		if (lev >= 50) druid_forms(Ind, (const int[]){RI_GORM, RI_JABBERWOCK, RI_GREATER_KRAKEN, 0}, format("\377B Gorm (#%d), Jabberwock (#%d) and Greater Kraken (#%d)%s", RI_GORM, RI_JABBERWOCK, RI_GREATER_KRAKEN, lev >= 55 ? "," : "."));// and Leviathan (#%d)", RI_LEVIATHAN);
 		/* Don't spam just 1 line for 1 single form -_- */
-		if (lev >= 60) msg_format(Ind, "\377B Horned Serpent (#%d) and Firebird (#%d).", RI_HORNED_SERPENT, RI_FIREBIRD);
-		else if (lev >= 55) msg_format(Ind, "\377B Horned Serpent (#%d).", RI_HORNED_SERPENT);
+		if (lev >= 60) druid_forms(Ind, (const int[]){RI_HORNED_SERPENT, RI_FIREBIRD, 0}, format("\377B Horned Serpent (#%d) and Firebird (#%d).", RI_HORNED_SERPENT, RI_FIREBIRD));
+		else if (lev >= 55) druid_forms(Ind, (const int[]){RI_HORNED_SERPENT, 0}, format("\377B Horned Serpent (#%d).", RI_HORNED_SERPENT));
 	}
 
-	if (p_ptr->tim_mimic)
-		msg_format(Ind, "\377yYou have borrowed the power of changing into a %s (%d) for %d more turns.",
-		    r_name + r_info[p_ptr->tim_mimic_what].name, p_ptr->tim_mimic_what, p_ptr->tim_mimic);
+	if (p_ptr->tim_mimic) {
+		const char *form = r_name + r_info[p_ptr->tim_mimic_what].name;
+		const char *key = locale_key_for("monster.name.", form);
+		const char *ru = key ? locale_noun_form(locale_monster(LANG_RU, key), 0) : NULL;
+		msg_composed(Ind, "msg.world.cmd4.timed.mimic", (struct locale_args){
+		    .name = ru ? ru : form, .number = p_ptr->tim_mimic_what, .amount = p_ptr->tim_mimic},
+		    format("\377yYou have borrowed the power of changing into a %s (%d) for %d more turns.",
+		    form, p_ptr->tim_mimic_what, p_ptr->tim_mimic));
+	}
 
 	if (p_ptr->prace == RACE_VAMPIRE) {
-		if (lev >= VAMPIRE_XFORM_LEVEL_BAT) msg_format(Ind, "\377BYou are able to change into a vampire bat (#%d).", RI_VAMPIRE_BAT);
+		if (lev >= VAMPIRE_XFORM_LEVEL_BAT) msg_colored_int(Ind, "msg.world.cmd4.change.into.vampire.bat", RI_VAMPIRE_BAT, "\377BYou are able to change into a vampire bat (#{n}).");
 #ifdef VAMPIRIC_MIST
-		if (lev >= VAMPIRE_XFORM_LEVEL_MIST) msg_format(Ind, "\377BYou are able to change into vampiric mist (#%d).", RI_VAMPIRIC_MIST);
+		if (lev >= VAMPIRE_XFORM_LEVEL_MIST) msg_colored_int(Ind, "msg.world.cmd4.change.into.vampiric.mist", RI_VAMPIRIC_MIST, "\377BYou are able to change into vampiric mist (#{n}).");
 #endif
 	}
 
@@ -4308,46 +4349,59 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 
 		invcopy(&forge, lookup_kind(TV_FOOD, p_ptr->mycorrhiza - 1));
 		object_desc(Ind, o_name, &forge, FALSE, 256 + 512);
-		msg_format(Ind, "\377gYou are currently in %s mycorrhiza with a %s.",
-		    p_ptr->mycorrhiza_dur >= 3000 ? "weak" : (p_ptr->mycorrhiza_dur >= 1500 ? "ripening" : (p_ptr->mycorrhiza_dur >= 500 ? "mature" : (p_ptr->mycorrhiza_dur ? "strong" : "perfect"))),
-		    o_name);
+		int duration = p_ptr->mycorrhiza_dur;
+		static const char *const stages[][2] = {
+			{"weak", "msg.world.mycorrhiza.weak"},
+			{"ripening", "msg.world.mycorrhiza.ripening"},
+			{"mature", "msg.world.mycorrhiza.mature"},
+			{"strong", "msg.world.mycorrhiza.strong"},
+			{"perfect", "msg.world.mycorrhiza.perfect"}
+		};
+		int stage = duration >= 3000 ? 0 : duration >= 1500 ? 1 : duration >= 500 ? 2 : duration ? 3 : 4;
+		char mushroom[ITEM_DISPLAY_BYTES];
+		display_item_ru(mushroom, &forge, o_name);
+		msg_composed(Ind, "msg.world.mycorrhiza.status", (struct locale_args){.name = mushroom,
+		    .extra = locale_server_text(LANG_RU, stages[stage][1], stages[stage][0])},
+		    format("\377gYou are currently in %s mycorrhiza with a %s.", stages[stage][0], o_name));
 	}
 
 #ifdef EVENT_TOWNIE_GOLD_LIMIT
 	if (!p_ptr->max_exp && EVENT_TOWNIE_GOLD_LIMIT != -1) {
 		if (EVENT_TOWNIE_GOLD_LIMIT - p_ptr->gold_picked_up)
-			msg_format(Ind, "You may still collect \377y%d Au\377w before receiving 1 experience point.",
-			    EVENT_TOWNIE_GOLD_LIMIT - p_ptr->gold_picked_up);
-		else msg_print(Ind, "You may not collect \377yany more gold\377w or you will gain 1 experience point.");
+			msg_colored_int(Ind, "msg.world.cmd4.town.gold", EVENT_TOWNIE_GOLD_LIMIT - p_ptr->gold_picked_up,
+			    "You may still collect \377y{n} Au\377w before receiving 1 experience point.");
+		else msg_colored(Ind, "msg.world.cmd4.may.not.collect.any.more.gold", "You may not collect \377yany more gold\377w or you will gain 1 experience point.");
 	}
 #endif
 
 	if (p_ptr->prace == RACE_MAIA && !p_ptr->ptrait) {
 		if (p_ptr->r_killed[RI_CANDLEBEARER] != 0 &&
 		    p_ptr->r_killed[RI_DARKLING] != 0)
-			msg_print(Ind, "\377rYour presence in the realm is forfeit.");
+			msg_colored(Ind, "msg.world.cmd4.presence.realm.forfeit", "\377rYour presence in the realm is forfeit.");
 		else if (p_ptr->r_killed[RI_CANDLEBEARER] != 0)
-			msg_print(Ind, "You are treading on the path to corruption.");
+			msg_colored(Ind, "msg.world.cmd4.treading.on.path.corruption", "You are treading on the path to corruption.");
 		else if (p_ptr->r_killed[RI_DARKLING] != 0)
-			msg_print(Ind, "You are treading on the path to enlightenment.");
+			msg_colored(Ind, "msg.world.cmd4.treading.on.path.enlightenment", "You are treading on the path to enlightenment.");
 		else
-			msg_print(Ind, "Your destiny in the realm is still undecided.");
+			msg_colored(Ind, "msg.world.cmd4.destiny.realm.still.undecided", "Your destiny in the realm is still undecided.");
 	}
 
 	/* display PvP kills */
-	if (p_ptr->kills) msg_format(Ind, "\377rYou have defeated %d opponents.", p_ptr->kills_own);
+	if (p_ptr->kills) msg_colored_int(Ind, "msg.world.cmd4.have.defeated.opponents", p_ptr->kills_own, "\377rYou have defeated {n} opponents.");
 	/* Active store order? */
 	if (p_ptr->item_order_store) {
-		msg_format(Ind, "\377yYou still have an order open at the %s in %s.",
-		    st_name + st_info[p_ptr->item_order_store - 1].name, town_profile[town[p_ptr->item_order_town].type].name);
+		const char *store = st_name + st_info[p_ptr->item_order_store - 1].name;
+		const char *city = town_profile[town[p_ptr->item_order_town].type].name;
+		msg_composed(Ind, "msg.world.cmd4.order", (struct locale_args){.name = store, .extra = city},
+		    format("\377yYou still have an order open at the %s in %s.", store, city));
 	}
 
 	if (p_ptr->notify_notes) {
-		msg_print(Ind, "\377yNotes you wrote were received.");
+		msg_colored(Ind, "msg.world.cmd4.notes.wrote.were.received", "\377yNotes you wrote were received.");
 		p_ptr->notify_notes = FALSE;
 	}
 	if (p_ptr->notify_sale) {
-		msg_print(Ind, "\377ySomething you put up in a store was sold.");
+		msg_colored(Ind, "msg.world.cmd4.something.put.up.store.was.sold", "\377ySomething you put up in a store was sold.");
 		p_ptr->notify_sale = FALSE;
 	}
 
@@ -4388,28 +4442,28 @@ void do_cmd_check_extra_info(int Ind, bool admin) {
 		msg_format(Ind, "season_halloween: %d, season_xmas: %d, season_newyearseve: %d.", season_halloween, season_xmas, season_newyearseve);
 
 		switch (cfg.runlevel) {
-		case 2053: msg_print(Ind, "\377y* XXtremelyLow(2)-server-shutdown command pending *"); break;
-		case 2051: msg_print(Ind, "\377y* XtremelyLow(3)-server-shutdown command pending *"); break;
-		case 2048: msg_print(Ind, "\377y* Empty-server-shutdown command pending *"); break;
-		case 2047: msg_print(Ind, "\377y* Low-server(5)-shutdown command pending *"); break;
-		case 2046: msg_print(Ind, "\377y* VeryLow-server(4)-shutdown command pending *"); break;
-		case 2045: msg_print(Ind, "\377y* None-server-shutdown command pending *"); break;
-		case 2044: msg_print(Ind, "\377y* ActiveVeryLow(6)-server-shutdown command pending *"); break;
+		case 2053: msg_colored(Ind, "msg.admin.pending.2", "\377y* XXtremelyLow(2)-server-shutdown command pending *"); break;
+		case 2051: msg_colored(Ind, "msg.admin.pending.3", "\377y* XtremelyLow(3)-server-shutdown command pending *"); break;
+		case 2048: msg_colored(Ind, "msg.admin.pending.empty", "\377y* Empty-server-shutdown command pending *"); break;
+		case 2047: msg_colored(Ind, "msg.admin.pending.5", "\377y* Low-server(5)-shutdown command pending *"); break;
+		case 2046: msg_colored(Ind, "msg.admin.pending.4", "\377y* VeryLow-server(4)-shutdown command pending *"); break;
+		case 2045: msg_colored(Ind, "msg.admin.pending.none", "\377y* None-server-shutdown command pending *"); break;
+		case 2044: msg_colored(Ind, "msg.admin.pending.active", "\377y* ActiveVeryLow(6)-server-shutdown command pending *"); break;
 		case 2043:
 		//msg_print(NumPlayers, "\377y* Recall-server-shutdown command pending *");
 			if (shutdown_recall_timer >= 120)
-				msg_format(Ind, "\374\377I*** \377RServer shutdown in %d minutes (auto-recall). \377I***", shutdown_recall_timer / 60);
+				msg_composed(Ind, "msg.admin.shutdown.min", (struct locale_args){.number = shutdown_recall_timer / 60}, format("\374\377I*** \377RServer shutdown in %d minutes (auto-recall). \377I***", shutdown_recall_timer / 60));
 			else
-				msg_format(Ind, "\374\377I*** \377RServer shutdown in %d seconds (auto-recall). \377I***", shutdown_recall_timer);
+				msg_composed(Ind, "msg.admin.shutdown.sec", (struct locale_args){.number = shutdown_recall_timer}, format("\374\377I*** \377RServer shutdown in %d seconds (auto-recall). \377I***", shutdown_recall_timer));
 			break;
 		case 2042:
 		//msg_print(NumPlayers, "\377y* Recall-server-shutdown command pending *");
 			if (shutdown_recall_timer >= 120)
-				msg_format(Ind, "\374\377I*** \377RServer termination in %d minutes (auto-recall). \377I***", shutdown_recall_timer / 60);
+				msg_composed(Ind, "msg.admin.terminate.min", (struct locale_args){.number = shutdown_recall_timer / 60}, format("\374\377I*** \377RServer termination in %d minutes (auto-recall). \377I***", shutdown_recall_timer / 60));
 			else
-				msg_format(Ind, "\374\377I*** \377RServer termination in %d seconds (auto-recall). \377I***", shutdown_recall_timer);
+				msg_composed(Ind, "msg.admin.terminate.sec", (struct locale_args){.number = shutdown_recall_timer}, format("\374\377I*** \377RServer termination in %d seconds (auto-recall). \377I***", shutdown_recall_timer));
 			break;
-		case 2041: msg_print(Ind, "\377y* UltraLow(1)-server-shutdown command pending *"); break;
+		case 2041: msg_colored(Ind, "msg.admin.pending.1", "\377y* UltraLow(1)-server-shutdown command pending *"); break;
 		}
 	}
 
@@ -4429,7 +4483,7 @@ void show_autoret(int Ind, byte typ, bool verbose) {
 
 	/* Melee */
 	if (typ & 0x1) {
-		if (ar_base & 0x1) msg_print(Ind, "Melee auto-retaliation is currently disabled.");
+		if (ar_base & 0x1) msg_colored(Ind, "msg.world.cmd4.melee.auto.retaliation.currently", "Melee auto-retaliation is currently disabled.");
 		else msg_format(Ind, "Melee auto-retaliation is currently enabled%s%s%s.",
 		    (ar_base & 0x2) ? " against awake monsters" : "",
 		    ((ar_base & 0x6) == 0x6)  ? " and only" : "",
@@ -4444,7 +4498,7 @@ void show_autoret(int Ind, byte typ, bool verbose) {
 			    (ar_mu & 0x4000) ? " in town" : "",
 			    (ar_mu & 0x2000) ? " (no sleepers)" : "",
 			    (ar_mu & 0x1000) ? " with fallback" : "");
-		} else if (verbose) msg_print(Ind, "You have not set a mimic power for auto-retaliation. ('/arm help' for details.)");
+		} else if (verbose) msg_colored(Ind, "msg.world.cmd4.have.not.set.mimic.power.for", "You have not set a mimic power for auto-retaliation. ('/arm help' for details.)");
 	}
 
 	/* Rune spell */
@@ -4466,6 +4520,6 @@ void show_autoret(int Ind, byte typ, bool verbose) {
 				    (ar_mu & 0x4000) ? " in town" : "",
 				    (ar_mu & 0x2000) ? " (no sleepers)" : "",
 				    (ar_mu & 0x1000) ? " + fallback" : "");
-		} else if (verbose) msg_print(Ind, "You have not set a runespell for auto-retaliation. ('/arr help' for details.)");
+		} else if (verbose) msg_colored(Ind, "msg.world.cmd4.have.not.set.runespell.for.auto", "You have not set a runespell for auto-retaliation. ('/arr help' for details.)");
 	}
 }

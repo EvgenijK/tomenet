@@ -20,6 +20,7 @@
  * to reflect any hardware, operating system, or compiler nuances.
  */
 #include "../common/h-basic.h"
+#include "../common/i18n.h"
 
 
 /*
@@ -57,6 +58,10 @@
 #endif
 #include "netconn.h"
 #include "externs.h"
+
+static inline bool private_notice(const char *key) {
+	return !strncmp(key, "msg.admin.", 10) || !strncmp(key, "msg.session.", 12);
+}
 
 
 /***** Some copyright messages follow below *****/

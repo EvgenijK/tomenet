@@ -212,6 +212,10 @@
 #define SFLG1_SMALL_MAP		0x00000020U
 #define SFLG1_CIPD		0x00000040U	/* Server is ok with CLIENT_ITEM_PASTE_DIZ */
 #define SFLG1_SIPD		0x00000080U	/* Server is ok with SERVER_ITEM_PASTE_DIZ */
+#define SFLG1_CHAT_UTF8         0x00000200U
+#define SFLG1_I18N              0x00000100U
+#define SFLG1_LOCALE_FIELDS     0x00000800U /* item fields and chat-only notices */
+#define SFLG1_LOCALE_LOGIN      0x00000400U /* supports PKT_PLAY_RU at login */
 
 
 

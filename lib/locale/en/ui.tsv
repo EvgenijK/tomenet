@@ -1,0 +1,1590 @@
+ui.login.intro	If you are new to TomeNET, read this:
+ui.login.guide	If you are new to TomeNET, this guide may prove useful:
+ui.login.account	*** Logging in with an account ***
+ui.login.create	In order to play, you need to create an account.
+ui.login.limit	Your account can hold a maximum of 7 different characters to play with!
+ui.login.new	If you don't have an account yet, just enter one of your choice and make sure
+ui.login.remember	that you remember its name and password. Each player should have not more
+ui.login.validate	than 1 account. Ask a server administrator to 'validate' your account!
+ui.login.restricted	If an account is not validated, it has certain restrictions to prevent abuse.
+ui.login.welcome	Welcome! In order to play, you need to create an account.
+ui.login.register	If you don't have an account yet, just enter one of your choice. Remember
+ui.login.single	your name and password. Players may only own one account each at a time.
+ui.login.enter_name	Enter your account name above.
+ui.login.enter_password	Enter your password above.
+ui.login.name	Name        :
+ui.login.password	Password    :
+ui.login.case	Make sure you enter letters in correct upper/lower case!
+ui.login.upper	Name and password are case-sensitive! Name must start on upper-case letter.
+ui.login.symbols	The name may also contain numbers, spaces and these symbols: .,-'&_$%~#
+ui.login.connecting	Connecting to server....
+ui.login.host	Enter a server's hostname or IP address you want to connect to,
+ui.login.quit	 or instead press ESCAPE to quit:
+ui.login.direct	In case the meta server seems unreachable or reports no servers, you can try
+ui.login.script	looking in your TomeNET folder for the script files named 'TomeNET-direct-xxxx'
+ui.login.regions	where xxxx denote the region of each script, ie EU for europe, NA for north
+ui.login.connect_direct	america, APAC for asia-pacific, and double-click one of them to connect directly
+ui.login.bypass	to a TomeNET server of the region of your choice, bypassing DNS and meta server.
+ui.login.meta_custom	Failed to connect to user-specified meta server.
+ui.login.meta_default	Trying to connect to default metaserver instead....
+ui.login.meta_failed	Failed to connect to meta server.
+ui.login.meta_retry	Trying to connect to default alternate metaserver instead....
+ui.login.meta_list	Connecting to metaserver for server list....
+ui.birth.male_choice	m) Male
+ui.birth.female_choice	f) Female
+ui.birth.male	Male
+ui.birth.female	Female
+ui.birth.sex_prev	Choose sex (* for random, #/% to reincarnate, Q to quit):
+ui.birth.sex	Choose sex (* for random, Q to quit):
+ui.birth.race_prev	Choose race (* random, #/% reincarnate, Q quit, BACKSPACE back, ? guide):
+ui.birth.race	Choose race (* random, Q quit, BACKSPACE back, 2/4/6/8, ? guide):
+ui.birth.trait_label	Trait :
+ui.birth.trait_prev	Choose trait (* random, #/% reincarnate, Q quit, BACKSPACE back, ? guide):
+ui.birth.trait	Choose trait (* for random, Q to quit, BACKSPACE to go back, 2/4/6/8, ? guide):
+ui.birth.melee	Close-combat classes (especially warrior) are recommended for beginners.
+ui.birth.ranged	Ranged-combat classes are harder for beginners: Archer and Ranger.
+ui.birth.advanced	Not recommended for beginners: Istar, Priest, Adventurer, Shaman, Runemaster.
+ui.birth.class_prev	Choose class (* random, #/% reincarnate, Q quit, BACKSPACE back, ? guide):
+ui.birth.class	Choose class (* for random, Q to quit, BACKSPACE to go back, 2/4/6/8, ? guide):
+ui.birth.order	Stat order  :
+ui.birth.choose_order	Choose your stat order (* for random, Q to quit):
+ui.birth.spend	Distribute your attribute points (use them all!):
+ui.birth.minimum	If any values are shown under 'recommended minimum', try to reach those.
+ui.birth.stats_prev	Current:   (Base) (Prev) Recommended min:
+ui.birth.stats	Current:   (Base)        Recommended min:
+ui.birth.reincarnate	Press #/% to reincarnate.
+ui.birth.select_stat	8/2/Up/Down: Select a stat.
+ui.birth.modify_stat	-/+/4/6/Left/Right: Modify.
+ui.birth.proceed	RETURN/ESC: Proceed when done.
+ui.birth.back	Q quit, BACKSPC back, ? guide.
+ui.birth.max_stat	No more than 1 attribute out of the 6 is allowed to be maximised.
+ui.birth.bpr_light	BpR this character gets with extremely light weapons (up to 3.0 lbs):
+ui.birth.bpr	BpR this character gets with lightest sword/blunt/axe/polearm:
+ui.birth.primary	(main)
+ui.birth.iddc	i) Ironman Deep Dive Challenge
+ui.birth.iddc_life	(Unworldly - one life only.)
+ui.birth.iddc_solo	s) Ironman Deep Dive Challenge Soloist
+ui.birth.iddc_trade	(Cannot trade with other players)
+ui.birth.iddc_hell	H) Hellish Ironman Deep Dive Challenge
+ui.birth.iddc_difficulty	(Extra hard, sort of ridiculous)
+ui.birth.pvp_hint	(Can't beat the game, instead special 'player vs player' rules apply)
+ui.birth.hell	Hellish
+ui.birth.solo	Soloist
+ui.birth.ghost	No Ghost
+ui.birth.eternal	Everlasting
+ui.birth.normal	Normal
+ui.birth.mode_prev	Choose mode (* random, #/% reincarnate, Q quit, BACKSPACE back, ? guide):
+ui.birth.mode	Choose mode (* for random, Q to quit, BACKSPACE to go back, ? guide):
+ui.birth.normal_choice	n) Normal
+ui.birth.normal_hint	(3 lives)
+ui.birth.ghost_choice	g) No Ghost
+ui.birth.ghost_hint	('Unworldly' - One life only. The traditional rogue-like way)
+ui.birth.solo_choice	s) Soloist
+ui.birth.solo_hint	(Like No-Ghost but can't trade gold/items or join parties/guilds)
+ui.birth.eternal_choice	e) Everlasting
+ui.birth.eternal_hint	(You may resurrect infinite times but cannot enter highscore)
+ui.birth.hell_choice	H) Hellish
+ui.birth.hell_hint	(Like 'Unworldly' mode but extra hard - sort of ridiculous)
+ui.birth.body_choice	n) Normal body
+ui.birth.bat_choice	f) Fruit bat
+ui.birth.bat_archer	(WARNING: Do not pick this as Archer, as bats cannot use bows!)
+ui.birth.bat_druid	(NOT recommended for shapeshifters: Mimics, Druids, Shamans!)
+ui.birth.bat_hint	(Bats are faster and vampiric, but can't wear certain items)
+ui.birth.bat	Fruit bat
+ui.birth.body	Normal body
+ui.birth.body_prev	Choose body mod (* random, #/% reincarnate, Q quit, BACKSPC back, ? guide):
+ui.birth.body_prompt	Choose body modification (* for random, Q quit, BACKSPACE to go back, ? guide):
+ui.birth.name_label	Name  :
+ui.birth.sex_label	Sex   :
+ui.birth.race_label	Race  :
+ui.birth.class_label	Class :
+ui.birth.body_label	Body  :
+ui.birth.mode_label	Mode  :
+ui.birth.hard	Hard
+ui.birth.entering	Entering game...  [Hit any key]
+ui.setup.big	Do you want double window size aka 'big_map' option?
+ui.setup.big_hint	It is recommended to do this on desktops and normal laptops
+ui.setup.big_size	but it may not fit on small netbook screens. You can change
+ui.setup.big_later	this later in-game, in the options menu by pressing = b .
+ui.setup.big_keys	Press 'y' to double the screen size now, 'n' to not enable.
+ui.setup.text	This game originally uses letters, numbers and symbols for 'graphics'.
+ui.setup.graphics	But if you prefer a true graphical representation, after logging
+ui.setup.graphics_keys	in, press  =  g  and then  v  to enable a graphical tileset!
+ui.setup.unsupported	The server you connected to doesn't support graphics though,
+ui.setup.ascii	so for now graphics are turned off and ASCII characters are used.
+ui.setup.graphics_yes	If you want to enable graphics immediately right now, press 'y'.
+ui.setup.graphics_no	To continue with original ASCII (text symbol) visuals, press 'n'.
+ui.setup.switching	Switching to graphics mode...
+ui.setup.failed	Switching to graphics mode failed. Please press = g in-game to try again.
+ui.login.server	Connecting to game server
+ui.login.port	on port
+ui.chars.arcade	The server is running 'ARCADE_SERVER' settings.
+ui.chars.ironman	The server is running 'IRONMAN_SERVER' settings.
+ui.chars.test	The server is running 'TEST_SERVER' settings.
+ui.chars.fun	The server is running 'FUN_SERVER' settings.
+ui.chars.party	This server is running 'PARTY_SERVER' settings.
+ui.chars.title	Character Overview
+ui.chars.single	(You can create only ONE characters at a time to play with)
+ui.chars.choose	Choose an existing character:
+ui.chars.reorder	Choose an existing character: (S/I/A to reorder)
+ui.chars.pvp	<free PvP-exclusive slot>
+ui.chars.iddc	<free IDDC-exclusive slot>
+ui.chars.free	<free slot>
+ui.chars.create	N) Create a new character
+ui.chars.exclusive	E) Create a new slot-exclusive character (IDDC or PvP only)
+ui.chars.remove	 Get rid of one (suicide) before creating another.)
+ui.chars.quit	Q) Quit the game
+ui.chars.name_hint	Keep blank for random name, ESC to cancel. Allowed symbols: .,-'&_$%~#
+ui.chars.name_short	Keep blank for random name, ESC to cancel. Allowed symbols: .,-'&_$%~#
+ui.chars.rebirth	New name (prefix '+' to reincarnate previous char):
+ui.chars.name	New name:
+ui.chars.limit	Maximum number of characters:
+ui.chars.full	Character limit reached:
+ui.options.title	TomeNET options -
+ui.options.find	to search for an option
+ui.options.ui	User interface options (Base+Vis/Visuals/Format/Notifications/Messages)
+ui.options.audio	Audio options (SFX+Music/Paging+OS)
+ui.options.gameplay	Gameplay options (Actions+Safety/Disturbances/Items)
+ui.options.windows	Window flags
+ui.options.big	Toggle/enable/disable big_map option (double screen height)
+ui.options.big_gcu	Toggle/enable/disable big_map (double size) - NOT AVAILABLE ON GCU
+ui.options.save	Save options & flags / to global.opt (account) / to class-specific file
+ui.options.load	Load all options & flags
+ui.options.layout	Save current window, positions and sizes to current config file
+ui.options.layout_gcu	Save current windows, positions and sizes - NOT AVAILABLE ON GCU
+ui.options.mixer_f	Audio mixer (also accessible via CTRL+F hotkey) / Audio pack selector
+ui.options.mixer_u	Audio mixer (also accessible via CTRL+U hotkey) / Audio pack selector
+ui.options.jukebox	Jukebox, listen to and disable/reenable specific sound effects/music
+ui.options.fonts_tiles	Window Fonts and Visibility / Graphical tilesets
+ui.options.fonts	Window Fonts and Visibility
+ui.options.size	Cycle all font sizes at once (can be tapped multiple times)
+ui.options.palette	Colour palette and colour blindness options
+ui.options.account_copy	Account Options / Re-copy user/scpt folders to user home folder.
+ui.options.account	Account Options
+ui.options.sounds	Install sound/music pack from archive file in your TomeNET folder
+ui.options.sounds_7z	Install sound/music pack from 7z-file you placed in your TomeNET folder
+ui.options.guide	Check / Update the TomeNET Guide (downloads and reinits the Guide)
+ui.options.guide_wget	Check / Update the TomeNET Guide (requires 'wget' package installed)
+ui.options.ime_on	Force IME on
+ui.options.ime_off	Force IME off
+ui.options.ime_auto	Auto-IME
+ui.options.auto_on	 (Currently Auto-ON)
+ui.options.auto_off	 (Currently Auto-OFF)
+ui.options.file	Filename:
+ui.options.autosave	The following settings are mostly saved automatically on quitting the game:
+ui.options.base	UI Opt. 1 (Base/Vis)
+ui.options.visuals	UI Opt. 2 (Visuals)
+ui.options.format	UI Opt. 3 (Formatting)
+ui.options.notifications	UI Opt. 4 (Notifications)
+ui.options.messages	UI Opt. 5 (Messages)
+ui.options.fx	Audio Opt. 1 (SFX+Music)
+ui.options.paging	Audio Opt. 2 (Paging+OS)
+ui.options.actions	Play Opt. 1 (Actions/Safety)
+ui.options.disturbance	Play Opt. 2 (Disturbances)
+ui.options.items	Play Opt. 3 (Items)
+ui.options.search	Enter (partial) option name:
+ui.options.missing	Option not found.
+ui.options.save_as	Save to file ('global.opt' for account-wide):
+ui.options.save_global	Save to file 'global.opt' (account-wide):
+ui.options.save_class	Save to class-specific .opt file:
+ui.options.load_file	Load file:
+ui.hud.xp	XP
+ui.hud.xp_low	Xp
+ui.hud.gold	AU
+ui.hud.armor	AC:
+ui.hud.max_hp	Max HP
+ui.hud.hp_now	Cur HP
+ui.hud.hp_value	HP:    /
+ui.hud.hp	HP
+ui.hud.stamina_value	ST:    /
+ui.hud.stamina	ST
+ui.hud.max_mp	Max MP
+ui.hud.mp_now	Cur MP
+ui.hud.mp_value	MP:    /
+ui.hud.mp	MP
+ui.hud.sanity	SN:
+ui.hud.starving	Starved
+ui.hud.hungry	Hungry
+ui.hud.full	Full
+ui.hud.gorged	Gorged
+ui.hud.blind	Blind
+ui.hud.hallucinating	Hallu
+ui.hud.confused	Confused
+ui.hud.afraid	Afraid
+ui.hud.diseased	Diseased
+ui.hud.poisoned	Poisoned
+ui.hud.skill	Skill
+ui.hud.mortal	Mortal wound
+ui.hud.deep	Deep gash
+ui.hud.severe	Severe cut
+ui.hud.nasty	Nasty cut
+ui.hud.bad	Bad cut
+ui.hud.light	Light cut
+ui.hud.graze	Graze
+ui.hud.knockout	Knocked out
+ui.hud.stun_heavy	Heavy stun
+ui.hud.stun	Stun
+ui.hud.level_low	Level
+ui.hud.level	LEVEL
+ui.hud.search	Searching
+ui.hud.rest	Resting
+ui.hud.stasis	In Stasis!
+ui.hud.suspended	Suspended!
+ui.hud.paralyzed	Paralyzed!
+ui.hud.fast	Fast
+ui.hud.slow	Slow
+ui.hud.normal	Normal
+ui.hud.no_tele	No-Tele
+ui.inventory.header	Inventory - 's': stow items, 'b': browse books or containers.
+ui.inventory.total	Total:
+ui.inventory.bag	Bag contents
+ui.inventory.shop_mix	ESC, S: sell, s: unstow, a: mix chemicals, x/d/k/{/}/H/K.
+ui.inventory.shop	ESC: exit, S: sell, s: unstow, x/d/k/{/}/H/K.
+ui.inventory.mix	ESC: exit, s: unstow, a: mix chemicals, x/d/k/{/}/H/K.
+ui.inventory.browse	ESC: exit, s: unstow, x/d/k/{/}/H/K.
+ui.item.use	Use which item?
+ui.item.none	You don't have any items.
+ui.item.stow	Stow what?
+ui.item.unstow	Unstow what?
+ui.item.drop	Drop what?
+ui.item.wear	Wear/Wield which item?
+ui.item.examine	Examine which item?
+ui.item.remove	Takeoff which item?
+ui.item.swap	Swap which item?
+ui.item.destroy	Destroy what?
+ui.item.inscribe	Inscribe what?
+ui.item.uninscribe	Uninscribe what?
+ui.item.label	Inscribe which item?
+ui.item.quaff	Quaff which potion?
+ui.item.no_potions	You don't have any potions.
+ui.item.read	Read which scroll?
+ui.item.no_scrolls	You don't have any scrolls.
+ui.item.wand	Aim which wand?
+ui.item.no_wands	You don't have any wands.
+ui.item.staff	Use which staff?
+ui.item.no_staves	You don't have any staves.
+ui.item.rod	Zap which rod?
+ui.item.no_rods	You don't have any rods.
+ui.item.no_light	You are not wielding a light source.
+ui.item.torch	Refill with which torch?
+ui.item.lantern	Refill with which oil/lantern?
+ui.item.eat	Eat what?
+ui.item.no_food	You do not have anything edible.
+ui.item.activate	Activate what?
+ui.item.no_latest	(There was no newest item yet.)
+ui.item.select	Which item?
+ui.item.throw	Throw what?
+ui.item.browse	Browse which book/container?
+ui.item.no_container	You have no books that you can read, nor containers to peruse.
+ui.item.book	Browse which book?
+ui.item.no_books	You have no books that you can read.
+ui.item.not_container	That is not a book to browse, nor a container to peruse.
+ui.item.not_book	That is not a book to browse.
+ui.item.undead	You are not undead.
+ui.item.dye	Use which potion for colouring?
+ui.item.no_dye	You need a potion to extract the colour from!
+ui.item.split	Forcibly stack (or split) what?
+ui.item.no_split	Nothing to split.
+ui.item.donate	Donate what?
+ui.item.sell	Sell what?
+ui.item.piece	Which piece of armour?
+ui.item.armor	Which armour?
+ui.item.weapon	Which weapon?
+ui.item.ammo	What ammunition?
+ui.item.ranged	Which ranged weapon?
+ui.item.melee	Which melee weapon?
+ui.item.trap	Which firearm-trapkit?
+ui.shop.more	-more (Space/Backspace to flip page)-
+ui.shop.empty_home	Your home is empty.
+ui.shop.empty	I am currently out of stock.
+ui.shop.poor	You do not have enough gold.
+ui.shop.all	Entire inventory is shown.
+ui.shop.gold	Gold Remaining:
+ui.shop.balance	Your balance  :
+ui.shop.description	Item Description
+ui.shop.weight	Weight
+ui.shop.price	Price
+ui.shop.home	 ESC) Exit house
+ui.shop.store	 ESC) Exit store
+ui.shop.chat	   c) Paste to chat
+ui.shop.leave_home	ESC) Exit house
+ui.shop.leave_store	ESC) Exit store
+ui.shop.examine	Which item do you want to examine?
+ui.shop.take	Which item do you want to take?
+ui.shop.buy	Which item are you interested in?
+ui.shop.select	Which item?
+ui.shop.items	Items
+ui.shop.exit	ESC to exit
+ui.shop.previous	+ for previous, ESC to exit
+ui.shop.unit	Gold per item:
+ui.shop.page	Go to page
+ui.prompt.name	Item name?
+ui.prompt.none	You do not have an eligible item.
+ui.prompt.bag_name	Bag name?
+ui.prompt.no_bags	You have no bags.
+ui.prompt.try	Try
+ui.prompt.show_short	 * see,
+ui.prompt.show	 * to see,
+ui.prompt.equip_short	 / Equip,
+ui.prompt.equip	 / for Equip,
+ui.prompt.inven_short	 / Inven,
+ui.prompt.inven	 / for Inven,
+ui.prompt.by_name_short	 @ name,
+ui.prompt.by_name	 @ to name,
+ui.prompt.limit_short	 # limit,
+ui.prompt.limit	 # to limit,
+ui.prompt.bag_short	 ! bag,
+ui.prompt.bag	 ! for bag,
+ui.prompt.switch_short	 & switch,
+ui.prompt.switch	 & to switch,
+ui.prompt.latest_short	 + newest,
+ui.prompt.latest	 + for newest,
+ui.prompt.back_short	 - inven,
+ui.prompt.back	 - leave bag,
+ui.prompt.inventory	Inven:
+ui.prompt.equipment	Equip:
+ui.locale.updated	Translations updated.
+ui.locale.failed	Unable to update translations. Previous copy kept.
+ui.stat.str_low	Str
+ui.stat.str	STR
+ui.stat.int_low	Int
+ui.stat.int	INT
+ui.stat.wis_low	Wis
+ui.stat.wis	WIS
+ui.stat.dex_low	Dex
+ui.stat.dex	DEX
+ui.stat.con_low	Con
+ui.stat.con	CON
+ui.stat.chr_low	Chr
+ui.stat.chr	CHR
+ui.title.human	Human
+ui.title.half_elf	Half-Elf
+ui.title.elf	Elf
+ui.title.hobbit	Hobbit
+ui.title.gnome	Gnome
+ui.title.dwarf	Dwarf
+ui.title.half_orc	Half-Orc
+ui.title.half_troll	Half-Troll
+ui.title.dunadan	Dunadan
+ui.title.high_elf	High-Elf
+ui.title.yeek	Yeek
+ui.title.goblin	Goblin
+ui.title.ent	Ent
+ui.title.draconian	Draconian
+ui.title.kobold	Kobold
+ui.title.dark_elf	Dark-Elf
+ui.title.vampire	Vampire
+ui.title.maia	Maia
+ui.title.warrior	Warrior
+ui.title.istar	Istar
+ui.title.priest	Priest
+ui.title.rogue	Rogue
+ui.title.mimic	Mimic
+ui.title.archer	Archer
+ui.title.paladin	Paladin
+ui.title.ranger	Ranger
+ui.title.adventurer	Adventurer
+ui.title.druid	Druid
+ui.title.shaman	Shaman
+ui.title.runemaster	Runemaster
+ui.title.mindcrafter	Mindcrafter
+ui.title.death_knight	Death Knight
+ui.title.hell_knight	Hell Knight
+ui.title.blue_lineage	Blue lineage
+ui.title.white_lineage	White lineage
+ui.title.red_lineage	Red lineage
+ui.title.black_lineage	Black lineage
+ui.title.green_lineage	Green lineage
+ui.title.multi_hued_lineage	Multi-hued lineage
+ui.title.bronze_lineage	Bronze lineage
+ui.title.silver_lineage	Silver lineage
+ui.title.golden_lineage	Golden lineage
+ui.title.law_lineage	Law lineage
+ui.title.chaos_lineage	Chaos lineage
+ui.title.balance_lineage	Balance lineage
+ui.title.power_lineage	Power lineage
+ui.title.enlightened	Enlightened
+ui.title.corrupted	Corrupted
+ui.title.n_a	N/A
+ui.title.strength	Strength
+ui.title.intelligence	Intelligence
+ui.title.wisdom	Wisdom
+ui.title.dexterity	Dexterity
+ui.title.constitution	Constitution
+ui.title.charisma	Charisma
+ui.sheet.name	Name :
+ui.sheet.sex	Sex  :
+ui.sheet.race	Race :
+ui.sheet.class	Class:
+ui.sheet.body	Body :
+ui.sheet.trait	Trait:
+ui.sheet.mode	Mode :
+ui.sheet.pvp	PvP (one life)
+ui.sheet.eternal	Everlasting (infinite lives)
+ui.sheet.hell	Hellish (one life, extra hard)
+ui.sheet.solo	Soloist (one life)
+ui.sheet.ghost	Unworldly (one life)
+ui.sheet.hard	Hard (extra hard, 3 lives)
+ui.sheet.normal	Normal (3 lives)
+ui.sheet.male_bat	Male (Fruit bat)
+ui.sheet.female_bat	Female (Fruit bat)
+ui.sheet.male	Male
+ui.sheet.female	Female
+ui.sheet.age	Age         :
+ui.sheet.height	Height      :
+ui.sheet.weight	Weight      :
+ui.sheet.social	Social Class:
+ui.sheet.hard_left	Hard (extra hard,
+ui.sheet.remaining	of 3 lives left
+ui.sheet.normal_left	Normal (
+ui.option.rogue_like_commands	Rogue-like keyset (for covering lack of a numpad)
+ui.option.newbie_hints	Display tips/warnings for new players
+ui.option.censor_swearing	Censor certain swear words in public messages
+ui.option.highlight_chat	Highlight chat messages containing your name
+ui.option.highbeep_chat	Beep on chat messages containing your name
+ui.option.page_on_privmsg	Beep when receiving a private message
+ui.option.page_on_afk_privmsg	Beep when receiving a private message while AFK
+ui.option.big_map	Double height of the map shown in the main window
+ui.option.font_map_solid_walls	Certain fonts only: Walls look like solid blocks
+ui.option.view_animated_light	Animate lantern light, flickering in colour
+ui.option.wall_lighting	Generally enable lighting/shading for wall grids
+ui.option.view_lamp_walls	Use special colors for lamp-lit wall grids
+ui.option.view_shade_walls	Use special colors to shade wall grids
+ui.option.floor_lighting	Generally enable lighting/shading for floor grids
+ui.option.view_lamp_floor	Use special colors for lamp-lit floor grids
+ui.option.view_shade_floor	Use special colors to shade floor grids
+ui.option.view_light_extra	Lamp light affects more floor/wall types
+ui.option.alert_hitpoint	Beep/message about critical hitpoints/sanity
+ui.option.alert_mana	Beep/message about critically low mana pool
+ui.option.alert_afk_dam	Beep when taking damage while AFK
+ui.option.alert_offpanel_dam	Beep when taking damage while looking elsewhere
+ui.option.exp_bar	Show experience bar instead of a number
+ui.option.uniques_alive	List only unslain uniques for your local party
+ui.option.warn_unique_credit	Beep on attacking a unique you already killed
+ui.option.limit_chat	Chat only with players on the same floor
+ui.option.no_afk_msg	Don't show AFK toggle messages of other players
+ui.option.overview_startup	Display overview resistance/boni page at startup
+ui.option.allow_paging	Allow users to page you (recommended!)
+ui.option.ring_bell	Beep on misc warnings and errors
+ui.option.linear_stats	Stats are represented in a linear way
+ui.option.exp_need	Show the experience needed for next level
+ui.option.depth_in_feet	Show dungeon level in feet
+ui.option.newb_suicide	Display newbie suicides
+ui.option.show_weights	Show weights in object listings
+ui.option.time_stamp_chat	Add half-hourly time stamps to chat window
+ui.option.hide_unusable_skills	Hide unusable skills
+ui.option.short_item_names	Don't display known 'flavours' in item names
+ui.option.keep_topline	Don't clear messages in the top line if avoidable
+ui.option.target_history	Add target informations to the message history
+ui.option.taciturn_messages	Suppress server messages as far as possible
+ui.option.always_show_lists	Always show lists in item/skill selection
+ui.option.no_weather	Disable weather visuals and sounds completely
+ui.option.player_list	Show a more compact player list in @ screen
+ui.option.player_list2	Compacts the player list in @ screen even more
+ui.option.flash_player	Flash own character icon after far relocation
+ui.option.highlight_player	Highlight own character icon with the cursor
+ui.option.basic_players_symb	Use very basic static symbols for players
+ui.option.subterm_flicker	Show animated text colours in sub-windows
+ui.option.no_verify_sell	Skip safety question when selling items
+ui.option.no_verify_destroy	Skip safety question when destroying items
+ui.option.auto_afk	Set 'AFK mode' automatically (after 60 seconds)
+ui.option.idle_starve_kick	Disconnect when idle for 30s while starving
+ui.option.safe_float	Prevent floating for a short while after death
+ui.option.safe_macros	Abort macro if item is missing or an action fails
+ui.option.auto_untag	Remove unique monster inscription on pick-up
+ui.option.clear_inscr	Clear @-inscriptions on taking item ownership
+ui.option.auto_inscr_server	Also use predefined server-side auto-inscriptions
+ui.option.stack_force_notes	Merge inscriptions when stacking
+ui.option.stack_force_costs	Merge discounts when stacking
+ui.option.stack_allow_items	Allow weapons and armor to stack
+ui.option.stack_allow_devices	Allow wands/staffs/rods to stack
+ui.option.whole_ammo_stack	For ammo/misc items always operate on whole stack
+ui.option.always_repeat	Repeat obvious commands (eg search/tunnel)
+ui.option.always_pickup	Pick things up by default
+ui.option.use_old_target	Use old target by default
+ui.option.autooff_retaliator	Stop the retaliator when protected by GoI etc
+ui.option.fail_no_melee	Don't melee if other auto-retaliation ways fail
+ui.option.basic_players_col	Use very basic static colours for players
+ui.option.auto_target	Automatically set target to the nearest enemy
+ui.option.thin_down_flush	Thin down screen flush signals to avoid freezing
+ui.option.disable_flush	Disable delays from flush signals
+ui.option.find_ignore_stairs	Run past stairs
+ui.option.find_ignore_doors	Run through open doors
+ui.option.find_cut	Run past known corners
+ui.option.find_examine	Run into potential corners
+ui.option.disturb_move	Disturb whenever any monster moves
+ui.option.disturb_near	Disturb whenever viewable monster moves
+ui.option.disturb_panel	Disturb whenever map panel changes
+ui.option.disturb_state	Disturb whenever player state changes
+ui.option.disturb_minor	Disturb whenever boring things happen
+ui.option.disturb_other	Disturb whenever various things happen
+ui.option.view_perma_grids	Map remembers all perma-lit grids
+ui.option.view_torch_grids	Map remembers all torch-lit grids
+ui.option.view_reduce_light	Reduce light radius when running
+ui.option.view_reduce_view	Reduce view radius in town
+ui.option.easy_open	Automatically open doors
+ui.option.easy_disarm	Automatically disarm traps (except under items)
+ui.option.easy_tunnel	Automatically tunnel walls
+ui.option.audio_paging	Use audio system for page/alert, if available
+ui.option.paging_master_vol	Play page/alert sounds at master volume
+ui.option.paging_max_vol	Play page/alert sounds at maximum volume
+ui.option.no_ovl_close_sfx	Prevent re-playing sfx received after <100ms gap
+ui.option.ovl_sfx_attack	Allow overlapping combat sounds of same type
+ui.option.no_combat_sfx	Don't play melee/launcher attack/miss sound fx
+ui.option.no_magicattack_sfx	Don't play basic spell/device attack sound fx
+ui.option.no_defense_sfx	Don't play attack-avoiding/neutralizing sound fx
+ui.option.half_sfx_attack	Skip every second attack sound
+ui.option.cut_sfx_attack	Skip attack sounds based on speed and bpr
+ui.option.ovl_sfx_command	Allow overlapping command sounds of same type
+ui.option.ovl_sfx_misc	Allow overlapping misc sounds of same type
+ui.option.ovl_sfx_mon_attack	Allow overlapping monster attack sfx of same type
+ui.option.ovl_sfx_mon_spell	Allow ovl. monster spell/breath sfx of same type
+ui.option.ovl_sfx_mon_misc	Allow overlapping misc monster sfx of same type
+ui.option.no_monsterattack_sfx	Don't play basic monster attack sound fx
+ui.option.positional_audio	Play '3d' positional sound fx, via normal stereo
+ui.option.no_house_sfx	Don't play ambient/weather sound in buildings
+ui.option.quiet_house_sfx	Play quieter ambient/weather sound in buildings
+ui.option.mute_when_idle	Mute music+ambient sfx while AFK/idle in town
+ui.option.alert_starvation	Beep when taking damage from starvation
+ui.option.use_color	(deprecated) Use color if possible
+ui.option.other_query_flag	Prompt for various information (mimic polymorph)
+ui.option.quick_messages	Activate quick messages (skill etc)
+ui.option.carry_query_flag	(broken) Prompt before picking things up
+ui.option.show_labels	(broken) Show labels in object listings
+ui.option.show_choices	(broken) Show choices in certain sub-windows
+ui.option.show_details	(broken) Show details in certain sub-windows
+ui.option.expand_look	(broken) Expand the power of the look command
+ui.option.expand_list	(broken) Expand the power of the list commands
+ui.option.avoid_other	(broken) Avoid processing special colors
+ui.option.flush_failure	(broken) Flush input on various failures
+ui.option.flush_disturb	(broken) Flush input whenever disturbed
+ui.option.fresh_after	(obsolete) Flush output after every command
+ui.option.speak_unique	Allow shopkeepers and uniques to speak
+ui.option.shuffle_music	Don't loop song files but shuffle through them
+ui.option.permawalls_shade	Display permanent vault walls in a special colour
+ui.option.topline_no_msg	Don't display messages in main window top line
+ui.option.targetinfo_msg	Display look/target info in message window too
+ui.option.live_timeouts	Always update item timeout numbers on every tick
+ui.option.flash_insane	Flash own character icon when going badly insane
+ui.option.last_words	Get last words when the character dies
+ui.option.disturb_see	Disturb whenever seeing any monster
+ui.option.diz_unique	Displays lore when killing a unique monster
+ui.option.diz_death	Displays lore on monster that killed you
+ui.option.diz_death_any	Displays lore on monster that kills anyone
+ui.option.diz_first	Displays lore on first-time monster kill
+ui.option.screenshot_format	Screenshots are timestamped instead of numbered
+ui.option.palette_animation	Shade world surface colours depending on daytime
+ui.option.play_all	Loop over all available songs instead of just one
+ui.option.id_selection	Show/accept only eligible items for ID/*ID*
+ui.option.hp_bar	Display hit points as bar instead of numbers
+ui.option.mp_bar	Display mana pool as bar instead of numbers
+ui.option.st_bar	Display stamina as bar instead of numbers
+ui.option.find_ignore_montraps	Run through monster traps
+ui.option.quiet_os	Don't play beep/alert/page beeps through OS
+ui.option.disable_lightning	Disable visual screen flash effect for lightning
+ui.option.macros_in_stores	Eable macros while inside a store
+ui.option.item_error_beep	Beep when an item selection fails
+ui.option.keep_bottle	Keep the empty bottle when you quaff a potion
+ui.option.easy_disarm_montraps	Automatically disarm monster traps ('/edmt')
+ui.option.no_house_magic	Prevent using magic inside houses
+ui.option.no_light_fainting	Disable shading effect for fainting light source
+ui.option.auto_pickup	Automatically pickup items (see '/apickup')
+ui.option.auto_destroy	Automatically destroy items (see '/adestroy')
+ui.option.destroy_all_unmatched	Destroys ALL unmatched items. (Like A'#' in &.)
+ui.option.mp_huge_bar	Also show mana pool as huge bar (big_map only)
+ui.option.sn_huge_bar	Also show sanity as huge bar (big_map only)
+ui.option.hp_huge_bar	Also show HP pool as huge bar (big_map only)
+ui.option.clone_to_stdout	Clone client chat and messages to stdout
+ui.option.clone_to_file	Clone client chat and messages to 'stdout.txt'
+ui.option.first_song	Start with first eligible song of a music event
+ui.option.equip_text_colour	Display equipment indices/weight in yellow
+ui.option.equip_set_colour	Colourize indices of items giving set bonus
+ui.option.colourize_bignum	Colourize prices, AU and XP in 3-digit columns
+ui.option.flash_player2	Flash own character icon after close relocation
+ui.option.load_form_macros	Automatically load form-specific macros on change
+ui.option.auto_inscr_off	Disable all client-side auto-inscriptions
+ui.option.ascii_feats	Disable font-specific mapping for all floor feats
+ui.option.ascii_items	Disable font-specific mapping for all items
+ui.option.ascii_monsters	Disable font-specific mapping for all monsters
+ui.option.ascii_uniques	Disable font-specific mapping for unique monsters
+ui.option.no_flicker	Disable all fast colour animations
+ui.option.stun_huge_bar	Show stun status as huge bar (big_map only)
+ui.option.gfx_autooff_fmsw	Auto-disable font_map_solid_walls for graphics
+ui.option.solid_bars	Display status bars in solid style, not as '#'
+ui.option.autopickup_chemicals	Automatically pick up freshly dropped chemicals
+ui.option.add_kind_diz	Inv/eq window only: Item-to-chat-paste extra info
+ui.option.hide_lore_paste	Hide artifact/monster lore pastes in public chat
+ui.option.new_retaliator	Grant extra energy for an escape action
+ui.option.sunburn_msg	Show message if you start/stop burning in the sun
+ui.option.wide_scroll_margin	Scroll the screen further away from the edges
+ui.option.gfx_palanim_repaint	Flicker-free repaint, glitches on some systems
+ui.option.gfx_hack_repaint	May reduce flicker if gfx_palanim_repaint is off
+ui.option.topline_first	Top line shows first line of multi-line messages
+ui.option.ascii_weather	Always use plain ASCII symbols for weather
+ui.option.no2mask_weather	Never use dual-mask grapics for weather
+ui.option.auto_inscr_server_ch	Server-defined auto-inscriptions for chemicals
+ui.option.screenshot_keys	Swap CTRL+T and SHIFT+CTRL+T key (XHTML vs image)
+ui.option.wild_resume_from_any	Resume wilderness music even after non-wild music
+ui.option.tavern_town_resume	If wild_resume_from_any, also resume tavern/town
+ui.option.st_huge_bar	Also show stamina as huge bar (big_map only)
+ui.option.huge_bars_gfx	Display huge bars graphically if graphics are on
+ui.option.autoinsc_debug	Displays extra info on auto-inscriptions matching
+ui.option.autoloot_dunonly	Suppress auto-pickup/destroy while not in dungeon
+ui.option.autoloot_dununown	Suppress auto-pck/des if owned and not in dungeon
+ui.option.flash_starvation	Flash 'Starved' food status by colour animation
+ui.option.autoswitch_inven	Empty inven prompts auto-switch to equip or bag
+ui.option.show_newest	Marks the inventory slot of the 'newest' item
+ui.option.log_music	Log game-initiated music to 'Messages' window
+ui.option.misc_no_flicker	Only animate colours for main screen and messages
+ui.option.prefer_subinven	Prefer using items in bags over inventory items
+ui.options.on	yes
+ui.options.off	no
+ui.item.pick_bag	Use which bag?
+ui.notice.warning	Warning
+ui.notice.quit	Quitting
+ui.notice.continue	Press any key to continue...
+ui.audio.intro	TomeNET supports music and sound effects!
+ui.audio.install	To enable those, you need to have audio packs installed,
+ui.audio.site	see http://www.tomenet.eu/ forum and downloads.
+ui.hud.ghost	Ghost (dead)
+ui.hud.rookie	Rookie
+ui.sanity.0	Vegetable
+ui.sanity.1	MAD
+ui.sanity.2	Insane
+ui.sanity.3	Crazy
+ui.sanity.4	Weird
+ui.sanity.5	Sane
+ui.sanity.6	Sound
+ui.chat.message	Message:
+ui.chat.party	Party:
+ui.chat.floor	Floor:
+ui.chat.guild	Guild:
+ui.floor.see	You see {name}.
+ui.floor.see.pile	You see {name} on a pile.
+ui.floor.touch	You feel {name} here.
+ui.floor.touch.pile	You feel {name} on a pile here.
+ui.bestiary.title	*** Monster Lore ***
+ui.bestiary.search	Enter (partial) monster name to refine the search:
+ui.bestiary.filter	Or #<index> or !<symbol><colour> (m=ANY, M=MULTI) or $LLL-LLL (level range).
+ui.bestiary.exit	Press ESC to exit, ENTER for lore/stats, Up/Down/PgUp/PgDn/Home to navigate
+ui.bestiary.clear	Press ESC to clear, ENTER for lore/stats, Up/Down/PgUp/PgDn/Home to navigate
+ui.bestiary.stats	-- press ESC/Backspace to exit, SPACE for stats, t/c/C to chat-paste --
+ui.bestiary.lore	-- press ESC/Backspace to exit, SPACE for lore, t/c/C to chat-paste --
+ui.bestiary.menu	Monster lore
+ui.bestiary.melee	Melee attacks (see guide for explanation):
+ui.bestiary.none	No melee attacks.
+ui.bestiary.flags	Flags:
+ui.bestiary.speed	Speed
+ui.bestiary.normal	Normal
+ui.bestiary.slow	Slow
+ui.bestiary.fast	Fast
+ui.bestiary.hp	HP
+ui.bestiary.radius	Radius
+ui.bestiary.ac	AC
+ui.bestiary.awake	Awake
+ui.bestiary.sleep	Sleeps
+ui.bestiary.light_sleep	Sleeps lightly
+ui.bestiary.deep_sleep	Sleeps deeply
+ui.bestiary.level	Level (depth)
+ui.bestiary.common	Common
+ui.bestiary.uncommon	Less common
+ui.bestiary.rare	Rare
+ui.bestiary.never	Unfindable
+ui.bestiary.light	Light
+ui.bestiary.medium	Medium
+ui.bestiary.heavy	Heavy
+ui.bestiary.heaviest	Super-heavy
+ui.bestiary.xp	XP
+ui.bestiary.pounds	lb
+ui.bestiary.limbs	Usable limbs (mimicry users)
+ui.bestiary.hands	Hands
+ui.bestiary.tentacles	Tentacles
+ui.bestiary.torso	Torso
+ui.bestiary.arm	Arm
+ui.bestiary.arms	Arms
+ui.bestiary.finger	Finger
+ui.bestiary.fingers	Fingers
+ui.bestiary.claw	Claw
+ui.bestiary.claws	Claws
+ui.bestiary.head	Head
+ui.bestiary.heads	Heads
+ui.bestiary.leg	Leg
+ui.bestiary.legs	Legs
+ui.bestiary.hand	Hand
+ui.bestiary.empty	None
+ui.bestiary.drops	Usual drops
+ui.bestiary.treasure	treasure
+ui.bestiary.combat	combat
+ui.bestiary.magic	magic items
+ui.bestiary.tools	tools
+ui.bestiary.junk	junk
+ui.bestiary.random	Nothing or any item
+ui.bestiary.abilities	Abilities (~1 in {n} turns):
+ui.count.default	How many (ENTER = {n}, 'a' = all)? 
+ui.count.all	How many (ENTER = all)? 
+ui.count.stack	How many (ENTER/'a'/SPACE = all)? 
+ui.count.gold	How much gold ('a' or spacebar for all)? 
+ui.count.some	How many ('a' or spacebar for all)? 
+ui.connect.version_old	Your client is outdated. Please get the latest one from http://www.tomenet.eu/
+ui.connect.version_unknown	Server responds 'Unknown client version'. Server might be outdated or client is invalid. Latest client is at http://www.tomenet.eu/
+ui.connect.game_full	Sorry, the game is full.  Try again later.
+ui.connect.in_use	Login not possible because you are still logged in from another IP address.
+ui.connect.in_use_pc	You are still logged in by another PC user. Please wait 30 seconds and try again.
+ui.connect.in_use_dup	You are already logging in from another instance of the game.
+ui.connect.inval	The server didn't like your nickname, realname, or hostname.
+ui.connect.two_players	There is already another character from this user/machine on the server.
+ui.connect.invite	Sorry, the server is for members only.  Please retry with name 'guest'.
+ui.connect.banned	You are temporarily banned from connecting to this server!
+ui.connect.closed	Server is closed for pending shutdown, please try again after it restarted.
+ui.item.inscription	Inscription: 
+ui.item.name	Item name? 
+ui.account.trial	Your account hasn't been validated.
+ui.account.valid	Your account is valid.
+ui.account.admin	Your account is an administrator.
+ui.account.limited2	Your account is extra-restricted.
+ui.account.limited	Your account is restricted.
+ui.account.priv2	Your account is extra-privileged.
+ui.account.priv	Your account is privileged.
+ui.account.banpvp	Your account is not allowed under penalty to PvP.
+ui.account.nopvp	Your account cannot participate in PvP.
+ui.account.pvp	Your account may participate in PvP.
+ui.account.mute	Your account is silenced.
+ui.account.partial	Your account is partially silenced.
+ui.account.full	Your account is *silenced*.
+ui.account.loading	Retrieving data...
+ui.account.detail	Account-based character information:
+ui.account.dm	Dungeon Master
+ui.account.wizard	Dungeon Wizard
+ui.account.limitedchar2	Extra-restricted player account
+ui.account.limitedchar	Restricted player account
+ui.account.extra	Extra-privileged player account
+ui.account.privchar	Privileged player account
+ui.account.normal	Standard player account
+ui.account.player	Player character
+ui.account.old	Old password:
+ui.account.new	New password:
+ui.account.confirm	Confirm:
+ui.account.again	(by typing the new password once more)
+ui.account.empty	Password must not be empty
+ui.account.match	Passwords don't match!
+ui.account.change	Change password
+ui.account.info	Account information
+ui.account.password	Change account password
+ui.account.length	Password length
+ui.account.failed	Failed to send password change request.
+ui.history.of	of
+ui.history.offset	Offset
+ui.inventory.armour	Armour:
+ui.history.normal	Message Recall
+ui.history.important	Important-Message Recall
+ui.history.nav	[p/n/g/G/# navi, f file, CTRL+K copy last line, / search, = mark, ESC]
+ui.history.regex	[p/n/g/G/# navi, f file, CTRL+K copy last line, / search, r regexp, = mark, ESC]
+ui.knowledge.this_key_is_unused_in_clients_without	This key is unused in clients without SDL-sound support.  Hit '?' for help.
+ui.knowledge.target_selected	Target selected.
+ui.knowledge.esc_quit_f_chardump_h_history_abilities	[ESC: quit, f: chardump, h: history/abilities, up/down: select -> ?: help]
+ui.knowledge.esc_quit_f_chardump_h_history_abilities2	[ESC: quit, f: chardump, h: history/abilities, v: toggle horizontal view]
+ui.knowledge.browse_notes_txt_files_in_tomenet_s	Browse notes-*.txt files (in TomeNET's lib/user folder)
+ui.knowledge.you_have_not_receveid_any_notes_yet	You have not receveid any notes yet. (To write a note, use the
+ui.knowledge.command	command.)
+ui.knowledge.enter_partial_note_receipient_name	  Enter (partial) note receipient name: 
+ui.knowledge.artifacts_found	Artifacts found
+ui.knowledge.monsters_killed_learnt	Monsters killed/learnt
+ui.knowledge.unique_monsters	Unique monsters
+ui.knowledge.objects	Objects
+ui.knowledge.traps	Traps
+ui.knowledge.artifact_lore	Artifact lore
+ui.knowledge.recall_depths_and_towns	Recall depths and towns
+ui.knowledge.houses	Houses
+ui.knowledge.wilderness_map	Wilderness map
+ui.knowledge.players_online	Players online
+ui.knowledge.other_players_equipments	Other players' equipments
+ui.knowledge.high_scores	High Scores
+ui.knowledge.recent_deaths	Recent Deaths
+ui.knowledge.lag_o_meter	Lag-o-meter
+ui.knowledge.news_message_of_the_day	News (Message of the day)
+ui.knowledge.intro_screen	Intro screen
+ui.knowledge.server_settings	Server settings
+ui.knowledge.message_history	Message history
+ui.knowledge.chat_history	Chat history
+ui.knowledge.help	Help
+ui.knowledge.extra_info_same_as	Extra info (same as
+ui.knowledge.spoiler_files_in_lib_game	Spoiler files (in lib/game)
+ui.knowledge.notes_you_received_from_others	Notes you received from others
+ui.knowledge.open_user_program_folder	Open user/program folder
+ui.knowledge.open_user_game_user_folder	Open user/game user folder
+ui.knowledge.open_user_game_sound_folder	Open user/game sound folder
+ui.knowledge.open_user_game_music_folder	Open user/game music folder
+ui.knowledge.open_user_game_xtra_folder	Open user/game xtra folder
+ui.knowledge.open_program_folder	Open program folder
+ui.knowledge.open_user_folder	Open user folder
+ui.knowledge.open_sound_folder	Open sound folder
+ui.knowledge.open_music_folder	Open music folder
+ui.knowledge.open_xtra_folder_fonts_audio	Open xtra folder (fonts/audio)
+ui.knowledge.open_player_stores_page	Open Player Stores page
+ui.knowledge.open_tomenet_website	Open TomeNET website
+ui.knowledge.open_mikael_s_monster_search	Open Mikael's monster search
+ui.knowledge.open_git_repository_site	Open git repository site
+ui.knowledge.open_angband_live_ladder_site	Open 'angband.live' ladder site
+ui.knowledge.open_last_screenshot	Open last screenshot:
+ui.knowledge.no_screenshot_taken	    - no screenshot taken -
+ui.knowledge.convert_last_screenshot_to	Convert last screenshot to
+ui.knowledge.a_png_and_leave_this_menu	    a PNG and leave this menu:
+ui.knowledge.edit_the_current_config_file	Edit the current config file:
+ui.knowledge.requires_grep_to_be_installed	    (Requires 'grep' to be installed.)
+ui.knowledge.display_current_knowledge	Display current knowledge
+ui.social.guild_configuration	============== Guild configuration ===============
+ui.social.you_are_not_in_a_guild	You are not in a guild.
+ui.social.the_guild_does_not_own_a_guild	The guild does not own a guild hall.
+ui.social.the_guild_hall_is_located_in_the	The guild hall is located in the
+ui.social.area_of	area of (
+ui.social.adders	adders     :
+ui.social.allows_players_designated_via_guild_adde	    Allows players designated via /guild_adder command to add others.
+ui.social.autoreadd	autoreadd  :
+ui.social.if_a_guild_mate_ghost_dies_then	    If a guild mate ghost-dies then the next character he logs on with
+ui.social.if_it_is_newly_created_is_automatically	    - if it is newly created - is automatically added to the guild again.
+ui.social.minlev	minlev     :
+ui.social.minimum_character_level_required_to_get_	    Minimum character level required to get added to the guild.
+ui.social.toggle_enable_adders_flag	Toggle 'enable-adders' flag
+ui.social.toggle_auto_re_add_flag	Toggle 'auto-re-add' flag
+ui.social.set_minimum_level_required_to_join_the	Set minimum level required to join the guild
+ui.social.view_list_of_adders_who_may_add	View list of 'adders' who may add players in your stead
+ui.social.add_remove_adders_who_may_add_players	Add/remove 'adders' who may add players in your stead
+ui.social.command	Command: 
+ui.social.specify_new_minimum_level	Specify new minimum level: 
+ui.social.specify_player_name	Specify player name: 
+ui.social.party_guild_commands	============== Party/Guild commands ==============
+ui.social.create_or_rename_a_party	Create or rename a party
+ui.social.create_or_rename_an_iron_team_party	Create or rename an 'Iron Team' party
+ui.social.add_a_player_to_party	Add a player to party
+ui.social.add_yourself_to_party	Add yourself to party
+ui.social.delete_a_player_from_party	Delete a player from party
+ui.social.leave_your_current_party	Leave your current party
+ui.social.close_your_iron_team	Close your iron team
+ui.social.create_a_new_guild	Create a new guild
+ui.social.add_a_player_to_guild	Add a player to guild
+ui.social.add_yourself_to_guild	Add yourself to guild
+ui.social.remove_player_from_guild	Remove player from guild
+ui.social.leave_guild	Leave guild
+ui.social.set_view_guild_options_and_adders	Set/view guild options and adders
+ui.social.declare_war_on_player_party_not_recommen	Declare war on player/party (not recommended!)
+ui.social.make_peace_with_player	Make peace with player
+ui.social.you_are_not_in_a_party	(You are not in a party.)
+ui.social.you_are_not_in_a_guild2	(You are not in a guild.)
+ui.social.enter_party_name	Enter party name: 
+ui.social.enter_player_name	Enter player name: 
+ui.social.close_your_iron_team2	Close your Iron Team?
+ui.social.enter_player_party_to_attack	Enter player/party to attack: 
+ui.social.make_peace_with	Make peace with: 
+ui.social.enter_guild_name	Enter guild name: 
+ui.social.leave_the_guild	Leave the guild?
+ui.social.adders_are	Adders are: 
+ui.social.yes	YES
+ui.social.no	no 
+ui.social.north_western	north-western
+ui.social.northern	northern
+ui.social.north_eastern	north-eastern
+ui.social.western	western
+ui.social.central	central
+ui.social.eastern	eastern
+ui.social.south_western	south-western
+ui.social.southern	southern
+ui.social.south_eastern	south-eastern
+ui.social.unknown	unknown
+ui.macro.no_stage_selected_auto_selecting_the_fir	No stage selected, auto-selecting the first stage.
+ui.macro.set_trigger_macros_added_to_active_macro	Set-trigger macros added to active macros in memory.
+ui.macro.no_stage_selected_using_the_first_stage	No stage selected, using the first stage as fallback.
+ui.macro.enter_number_of_set_to_select_1	Enter number of set to select (1-
+ui.macro.error_invalid_number_entered	Error: Invalid number entered (
+ui.macro.enter_number_of_stage_to_select_1	Enter number of stage to select (1-
+ui.macro.macro_recording_finished	...macro recording finished.
+ui.macro.interact_with_macros	Interact with Macros
+ui.macro.invoke_macro_wizard_recommended	Invoke macro wizard   *** Recommended ***
+ui.macro.macro_set_creation	Macro-set creation
+ui.macro.save_macros_to_named_global_prf_form	Save macros to named / global.prf / form-named / class pref file
+ui.macro.load_macros_from_a_pref_file_load	Load macros from a pref file / load current class-specific pref file
+ui.macro.reinitialize_all_macros_discards_all_uns	Reinitialize all macros     (discards all unsaved macros)
+ui.macro.forget_global_prf_character_prf_both_use	Forget global.prf / <character>.prf / both / user-defined / all
+ui.macro.test_a_key_for_an_existing_macro	Test a key for an existing macro / list all currently defined macros
+ui.macro.paste_currently_shown_macro_action_to_ch	Paste currently shown macro action to chat
+ui.macro.swap_the_macro_s_of_two_keys	Swap the macro(s) of two keys
+ui.macro.delete_a_macro_from_a_key_restores	Delete a macro from a key   (restores a key's normal behaviour)
+ui.macro.add_an_on_loading_comment_line_auto	Add an on-loading comment line / auto-action (command-type) to a macro file
+ui.macro.enter_a_new_macro_action_manually_afterw	Enter a new macro action manually. Afterwards..
+ui.macro.create_a_hybrid_macro_usually_preferable	..create a hybrid macro     (usually preferable over command/normal)
+ui.macro.create_a_command_macro_most_compatible_e	..create a command macro    (most compatible, eg for using / and * key)
+ui.macro.create_a_normal_macro_persists_everywher	..create a normal macro     (persists everywhere, even in chat)
+ui.macro.create_an_empty_macro_completely_disable	Create an empty macro       (completely disables a key)
+ui.macro.enter_and_create_a_quick_dirty_macro	Enter and create a 'quick & dirty' macro
+ui.macro.record_a_macro	Record a macro
+ui.macro.current_action_if_any_shown_below	Current action (if any) shown below:
+ui.macro.command	Command: 
+ui.macro.command_load_a_user_pref_file	Command: Load a user pref file
+ui.macro.file	File: 
+ui.macro.command_load_current_class_specific_pref	Command: Load current class-specific pref file
+ui.macro.error_can_t_read_pref_file	Error: Can't read pref file '
+ui.macro.command_save_a_macro_file_use_global	Command: Save a macro file (use 'global.prf' for account-wide)
+ui.macro.command_save_a_macro_file_to_global	Command: Save a macro file to global.prf (account-wide)
+ui.macro.command_save_a_macro_file_named_for	Command: Save a macro file named for form
+ui.macro.command_save_a_class_specific_macro_file	Command: Save a class-specific macro file
+ui.macro.command_enter_a_new_action	Command: Enter a new action
+ui.macro.command_create_a_command_macro	Command: Create a command macro
+ui.macro.trigger	Trigger: 
+ui.macro.keys_esc_and_aren_t_allowed_to	Keys <ESC> and '%' aren't allowed to carry a macro.
+ui.macro.created_a_new_command_macro	Created a new command macro.
+ui.macro.command_create_a_hybrid_macro	Command: Create a hybrid macro
+ui.macro.warning_this_key_may_only_work_with	Warning: This key may only work with command macros, not hybrid or normal ones!
+ui.macro.created_a_new_hybrid_macro	Created a new hybrid macro.
+ui.macro.command_create_a_normal_macro	Command: Create a normal macro
+ui.macro.created_a_new_normal_macro	Created a new normal macro.
+ui.macro.command_create_an_identity_macro	Command: Create an identity macro
+ui.macro.created_a_new_identity_macro	Created a new identity macro.
+ui.macro.command_delete_a_macro	Command: Delete a macro
+ui.macro.the_macro_was_deleted	The macro was deleted.
+ui.macro.no_macro_was_found	No macro was found.
+ui.macro.command_add_on_load_comment_line_to	Command: Add on-load comment line to a macro file
+ui.macro.error_no_such_file	Error: No such file '
+ui.macro.error_cannot_open_file	Error: Cannot open file '
+ui.macro.found_existing_chat_comment	Found existing chat comment:
+ui.macro.found_existing_comment	Found existing comment:
+ui.macro.error_cannot_reopen_file	Error: Cannot reopen file '
+ui.macro.error_cannot_create_file	Error: Cannot create file '
+ui.macro.command_replace_on_load_comment_line_in	Command: Replace on-load comment line in a macro file
+ui.macro.replace_comment	Replace comment: 
+ui.macro.add_new_comment	Add new comment: 
+ui.macro.make_the_comment_a_chat_message_otherwis	Make the comment a chat message (otherwise a normal message)? (y/N) 
+ui.macro.comment_has_been_removed_from_the_file	Comment has been removed from the file.
+ui.macro.comment_has_been_set	Comment has been set.
+ui.macro.command_add_on_load_auto_action_to	Command: Add on-load auto-action to a macro file
+ui.macro.found_existing_action	Found existing action:
+ui.macro.found_existing_non_form_action	Found existing non-form action:
+ui.macro.command_replace_on_load_auto_action_in	Command: Replace on-load auto-action in a macro file
+ui.macro.replace_action	Replace action: 
+ui.macro.add_new_action	Add new action: 
+ui.macro.don_t_execute_on_form_change_otherwise	Don't execute on form change  (otherwise execute always)? (y/N) 
+ui.macro.auto_action_has_been_removed_from_the	Auto-action has been removed from the file.
+ui.macro.auto_action_has_been_set	Auto-action has been set.
+ui.macro.command_create_an_empty_macro	Command: Create an empty macro
+ui.macro.created_a_new_empty_macro	Created a new empty macro.
+ui.macro.command_test_key_for_a_macro	Command: Test key for a macro
+ui.macro.found_hybrid_macro	Found hybrid macro:
+ui.macro.found_command_macro	Found command macro:
+ui.macro.found_empty_macro	Found empty macro.
+ui.macro.found_normal_macro	Found normal macro:
+ui.macro.command_swap_macro_s_of_two_keys	Command: Swap macro(s) of two keys
+ui.macro.press_first_key	Press first key: 
+ui.macro.press_second_key	Press second key: 
+ui.macro.neither_key_has_a_macro_on_it	Neither key has a macro on it.
+ui.macro.command_list_all_macros	Command: List all macros
+ui.macro.current_macro_list_entry	*** Current Macro List (Entry
+ui.macro.press_any_key_to_continue_p_for	  [Press any key to continue, 'p' for previous, ESC to exit]
+ui.macro.command_enter_a_new_quick_dirty_macro	Command: Enter a new 'quick & dirty' macro
+ui.macro.command_configure_quick_dirty_macro_func	Command: Configure 'quick & dirty' macro functionality
+ui.macro.command_record_a_macro	Command: Record a macro
+ui.macro.recording_a_macro	*** Recording a macro ***
+ui.macro.as_soon_as_you_press_any_key	As soon as you press any key, the macro recorder will begin to
+ui.macro.record_all_further_key_presses_you_will	record all further key presses you will perform.
+ui.macro.these_can_afterwards_be_saved_to_a	These can afterwards be saved to a macro, that you can bind to a key.
+ui.macro.to_stop_the_recording_process_just_press	To stop the recording process, just press '%' key to enter the macro
+ui.macro.menu_again_you_ll_then_be_able	menu again. You'll then be able to create a normal, command or hybrid
+ui.macro.macro_from_the_whole_recorded_action_by	macro from the whole recorded action by choosing the usual menu points
+ui.macro.for_the_different_macro_types_h_c	for the different macro types: h), c) or n).
+ui.macro.press_any_key_to_start_recording	Press any key to start recording
+ui.macro.macro_recording_started	Macro recording started...
+ui.macro.command_configure_macro_recording_functi	Command: Configure macro recording functionality
+ui.macro.command_forget_global_macros	Command: Forget global macros
+ui.macro.reninitialized_all_macros_omitting_globa	Reninitialized all macros, omitting 'global.prf'
+ui.macro.command_forget_character_specific_macros	Command: Forget character-specific macros
+ui.macro.command_forget_global_and_character_spec	Command: Forget global and character-specific macros
+ui.macro.command_forget_all_auto_loaded_macros	Command: Forget all auto-loaded macros
+ui.macro.reninitialized_all_macros_omitting_all_a	Reninitialized all macros, omitting all auto-loaded prf-files:
+ui.macro.command_forget_all_macros	Command: Forget all macros
+ui.macro.unloaded_all_macros	Unloaded all macros
+ui.macro.command_reinitialize_all_macros	Command: Reinitialize all macros
+ui.macro.reninitialized_all_macros	Reninitialized all macros.
+ui.macro.no_macro_action_shown	No macro action shown.
+ui.macro.command_invoke_macro_wizard	Command: Invoke macro wizard
+ui.wizard.macro_wizard	*** Macro Wizard ***
+ui.wizard.don_t_forget_to_save_your_macros	Don't forget to save your macros with 's' when you are back in the macro menu!
+ui.wizard.step_1_choose_an_action_for_the	Step 1:  Choose an action for the macro to perform.
+ui.wizard.step_2_if_required_choose_item_spell	Step 2:  If required, choose item, spell, and targetting method.
+ui.wizard.step_3_choose_the_key_you_want	Step 3:  Choose the key you want to bind the macro to.
+ui.wizard.which_of_the_following_actions_should_th	Which of the following actions should the macro perform?
+ui.wizard.drink_a_potion	Drink a potion.
+ui.wizard.read_a_scroll	Read a scroll.
+ui.wizard.fire_ranged_weapon_including_boomerangs	Fire ranged weapon (including boomerangs).
+ui.wizard.throw_an_item	Throw an item.
+ui.wizard.cast_school	Cast school
+ui.wizard.mimic_spell_without_a_target_or_target	mimic spell without a target (or target manually).
+ui.wizard.mimic_spell_with_target	mimic spell with target.
+ui.wizard.cast_a_mimic_spell_by_number_with	Cast a mimic spell by number (with and without target).
+ui.wizard.polymorph_into_monster	Polymorph into monster.
+ui.wizard.set_preferred_immunity_mimicry_users	Set preferred immunity (mimicry users).
+ui.wizard.draw_runes_to_cast_a_runespell	Draw runes to cast a runespell.
+ui.wizard.set_up_a_monster_trap	Set up a monster trap.
+ui.wizard.fighting_technique	Fighting technique.
+ui.wizard.switch_combat_mode_stances_ftk_dual_wiel	Switch combat mode (stances, FTK, dual-wield).
+ui.wizard.shooting_technique_archers_rangers	Shooting technique (archers, rangers).
+ui.wizard.activate_magic_device	Activate magic device.
+ui.wizard.use_any_item_without	Use any item without
+ui.wizard.with_a_target	with a target.
+ui.wizard.use_a_basic_ability_m_without	Use a basic ability ('m') without
+ui.wizard.with_target_draconian_breath	with target (Draconian breath).
+ui.wizard.common_commands_and_functions	Common commands and functions.
+ui.wizard.pick_breath_element_draconians	Pick breath element (Draconians).
+ui.wizard.slash_command	Slash command.
+ui.wizard.custom_action_a	Custom action ('%a').
+ui.wizard.chain_existing_macros	Chain existing macros.
+ui.wizard.load_a_macro_file	Load a macro file.
+ui.wizard.modify_an_option	Modify an option.
+ui.wizard.change_equipment	Change equipment.
+ui.wizard.directional_running	Directional running
+ui.wizard.tunneling	tunneling
+ui.wizard.disarming	disarming
+ui.wizard.bashing	bashing
+ui.wizard.closing	closing.
+ui.wizard.create_a_switchable_multi_macrofile_set_	Create a switchable multi-macrofile set (same as 'Z' in macro menu).
+ui.wizard.please_enter_a_distinctive_part_of_the	Please enter a distinctive part of the potion's name or inscription.
+ui.wizard.for_example_enter	For example, enter:
+ui.wizard.if_you_want_to_quaff_a_potion	if you want to quaff a 'Potion of Cure Critical Wounds'.
+ui.wizard.enter_partial_potion_name_or_inscription	Enter partial potion name or inscription:
+ui.wizard.please_enter_a_distinctive_part_of_the2	Please enter a distinctive part of the scroll's name or inscription.
+ui.wizard.if_you_want_to_read_a_scroll	if you want to read a 'Scroll of Phase Door'.
+ui.wizard.enter_partial_scroll_name_or_inscription	Enter partial scroll name or inscription:
+ui.wizard.please_enter_a_distinctive_part_of_the3	Please enter a distinctive part of the item's name or inscription.
+ui.wizard.if_you_want_to_use_eat_a	if you want to use (eat) a 'Ration of Food'.
+ui.wizard.if_you_want_to_use_fire_a	if you want to use (fire) a wand or rod inscribed '@/0'.
+ui.wizard.please_enter_the_exact_spell_name	Please enter the exact spell name.
+ui.wizard.you_must_have_learned_a_spell_before	You must have learned a spell before you can use it!
+ui.wizard.enter_exact_spell_name	Enter exact spell name:
+ui.wizard.please_enter_a_spell_number_starting_fro	Please enter a spell number, starting from 1, which is
+ui.wizard.the_first_spell_after_the_3_basic	the first spell after the 3 basic powers and immunity
+ui.wizard.preference_setting_which_always_occupy_s	preference setting, which always occupy spell slots a)-d).
+ui.wizard.enter_spell_index_number	Enter spell index number:
+ui.wizard.please_enter_the_exact_technique_name	Please enter the exact technique name.
+ui.wizard.you_must_have_learned_a_technique_before	You must have learned a technique before you can use it!
+ui.wizard.enter_exact_technique_name	Enter exact technique name:
+ui.wizard.please_pick_a_combat_mode_change	Please pick a combat mode change:
+ui.wizard.balanced_stance_standard	Balanced stance (standard)
+ui.wizard.defensive_stance	Defensive stance
+ui.wizard.offensive_stance	Offensive stance
+ui.wizard.toggle_fire_till_kill	Toggle fire-till-kill
+ui.wizard.enable_fire_till_kill	Enable fire-till-kill
+ui.wizard.disable_fire_till_kill	Disable fire-till-kill
+ui.wizard.toggle_dual_wield_mode_main_hand_vs	Toggle dual-wield mode (main-hand vs dual-hand)
+ui.wizard.enable_dual_wield_mode_dual_hand	Enable dual-wield mode: Dual-hand
+ui.wizard.disable_dual_wield_mode_main_hand_only	Disable dual-wield mode: Main-hand only
+ui.wizard.please_enter_the_exact_monster_name_or	Please enter the exact monster name OR its code. (You can find
+ui.wizard.codes_you_have_already_learned_by_pressi	codes you have already learned by pressing
+ui.wizard.in_the_game	in the game
+ui.wizard.or_by_pressing	or by pressing
+ui.wizard.to_chat_and_then_typing_the_command	to chat and then typing the command:
+ui.wizard.the_first_number_on_the_left_in	The first number on the left, in parentheses, is what you need.)
+ui.wizard.for_example_enter2	For example, enter
+ui.wizard.or_just	or just
+ui.wizard.to_transform_into_one	to transform into one.
+ui.wizard.to_return_to_the_form_you_used	To return to the form you used before your current form, enter:
+ui.wizard.to_return_to_your_normal_form_use	To return to your normal form, use
+ui.wizard.or_its_code	or its code
+ui.wizard.to_get_asked_about_the_form_every	To get asked about the form every time, just leave this blank.
+ui.wizard.enter_exact_monster_name_code_or_leave	Enter exact monster name/code or leave blank:
+ui.wizard.please_choose_an_immunity_preference	Please choose an immunity preference:
+ui.wizard.just_check_displays_your_current_immunit	Just check (displays your current immunity preference)
+ui.wizard.none_pick_one_randomly_on_polymorphing	None (pick one randomly on polymorphing)
+ui.wizard.electricity	Electricity
+ui.wizard.cold	) Cold
+ui.wizard.fire	) Fire
+ui.wizard.acid	) Acid
+ui.wizard.poison	) Poison
+ui.wizard.water	) Water
+ui.wizard.pick_one_a_h	Pick one (a-h): 
+ui.wizard.press_backspace_to_go_back_one_step	(Press Backspace to go back one step or Escape to quit)
+ui.wizard.please_enter_a_distinctive_part_of_the4	Please enter a distinctive part of the trap kit name or inscription.
+ui.wizard.if_you_want_to_use_a_catapult	if you want to use a 'Catapult Trap Kit'.
+ui.wizard.enter_partial_trap_kit_name_or_inscripti	Enter partial trap kit name or inscription:
+ui.wizard.please_enter_a_distinctive_part_of_the5	Please enter a distinctive part of the item name or inscription you
+ui.wizard.want_to_load_the_trap_kit_with	want to load the trap kit with.
+ui.wizard.if_you_want	if you want
+ui.wizard.to_load_a_catapult_trap_kit_with	to load a catapult trap kit with 'Rounded Pebbles'.
+ui.wizard.if_you_want_to_choose_ammo_manually	If you want to choose ammo manually, just press the
+ui.wizard.key	key.
+ui.wizard.enter_partial_ammo_load_name_or_inscript	Enter partial ammo/load name or inscription:
+ui.wizard.please_choose_the_type_of_magic_device	Please choose the type of magic device you want to use:
+ui.wizard.a_wand	a wand
+ui.wizard.a_staff	a staff
+ui.wizard.a_rod_that_doesn_t_require_a	a rod that doesn't require a target
+ui.wizard.a_rod_that_requires_a_target	a rod that requires a target
+ui.wizard.an_activatable_item_that_doesn_t_require	an activatable item that doesn't require a target
+ui.wizard.an_activatable_item_that_requires_a_targ	an activatable item that requires a target
+ui.wizard.please_enter_a_distinctive_part_of_the6	Please enter a distinctive part of the magic device's name or
+ui.wizard.inscription	inscription.
+ui.wizard.if_you_want_to_use_a_wand	if you want to use a 'Wand of Magic Missiles'.
+ui.wizard.if_you_want_to_use_a_staff	if you want to use a 'Staff of Teleportation'.
+ui.wizard.if_you_want_to_use_a_rod	if you want to use a 'Rod of Trap Location'.
+ui.wizard.if_you_want_to_use_a_rod2	if you want to use a 'Rod of Lightning Bolts'.
+ui.wizard.if_you_want_to_use_a_frostwoven	if you want to use a 'Frostwoven Cloak'.
+ui.wizard.if_you_want_to_use_an_amulet	if you want to use an 'Amulet of the Serpents'.
+ui.wizard.enter_partial_device_name_or_inscription	Enter partial device name or inscription:
+ui.wizard.please_enter_the_exact_ability_name	Please enter the exact ability name.
+ui.wizard.enter_exact_ability_name	Enter exact ability name:
+ui.wizard.if_you_want_to_throw_any_item	if you want to throw any item that is inscribed '{bad}'.
+ui.wizard.that_can_for_example_give_otherwise_usel	(That can for example give otherwise useless potions some use..)
+ui.wizard.enter_partial_item_name_or_inscription	Enter partial item name or inscription:
+ui.wizard.please_enter_the_complete_slash_command	Please enter the complete slash command.
+ui.wizard.enter_a_slash_command	Enter a slash command:
+ui.wizard.please_enter_the_custom_macro_action_str	Please enter the custom macro action string.
+ui.wizard.you_have_to_specify_everything_manually_	(You have to specify everything manually here, and won't get
+ui.wizard.prompted_about_a_targetting_method_or_an	prompted about a targetting method or anything else either.)
+ui.wizard.enter_a_new_action	Enter a new action:
+ui.wizard.please_enter_the_macro_file_name	Please enter the macro file name.
+ui.wizard.if_you_are_on_linux_or_osx	If you are on Linux or OSX it is case-sensitive! On Windows it is not.
+ui.wizard.exact_file_name	Exact file name:
+ui.wizard.do_you_want_to_enable_disable_or	Do you want to enable, disable or toggle (flip) an option?
+ui.wizard.enable_an_option	enable an option
+ui.wizard.disable_an_option	disable an option
+ui.wizard.toggle_an_option	toggle an option
+ui.wizard.enable_an_option_and_display_feedback_me	enable an option and display feedback message
+ui.wizard.disable_an_option_and_display_feedback_m	disable an option and display feedback message
+ui.wizard.toggle_an_option_and_display_feedback_me	toggle an option and display feedback message
+ui.wizard.now_please_enter_the_exact_name_of	Now please enter the exact name of an option, for example:
+ui.wizard.enter_exact_option_name	Enter exact option name: 
+ui.wizard.do_you_want_to_wear_wield_take	Do you want to wear/wield, take off or swap an item?
+ui.wizard.primary_wear_wield	primary wear/wield
+ui.wizard.secondary_wear_wield	secondary wear/wield
+ui.wizard.take_off_an_item	take off an item
+ui.wizard.swap_item_s	swap item(s)
+ui.wizard.invoke_dress_command_optionally_with_a_t	invoke '/dress' command (optionally with a tag)
+ui.wizard.invoke_bed_command_optionally_with_a_tag	invoke '/bed' command (optionally with a tag)
+ui.wizard.note_this_macro_depends_on_your_current	Note: This macro depends on your current 'rogue_like_commands' option
+ui.wizard.setting_and_will_not_work_anymore_if	      setting and will not work anymore if you change the keyset.
+ui.wizard.chat_and_voice_self_messaging	chat and voice, self-messaging
+ui.wizard.load_a_prf_file_from_lib_user	load a .prf file (from lib/user/ folder) with feedback
+ui.wizard.toggle_afk_state_afk_r	toggle AFK state
+ui.wizard.word_of_recall_scroll_rod_spellbook_must	word-of-recall (scroll/rod/spellbook must be inscribed '@R')
+ui.wizard.fill_a_potion_eg_at_fountains_or	fill a potion (eg at fountains or water terrain)
+ui.wizard.empty_the_last_potion_that_was_picked	empty the last potion that was picked up
+ui.wizard.shooting_ammunition_trapping_throwing	shooting, ammunition, trapping, throwing
+ui.wizard.swap_two_items_eg_inventory_and_equipmen	swap two items (eg inventory and equipment) or equip/unequip one item
+ui.wizard.enter_leave_the_pvp_arena_pvp_mode	enter/leave the PvP arena (PvP mode only)
+ui.wizard.all_in_one_use_an_item_command	all-in-one use an item ('/' command), with or without target
+ui.wizard.steal_from_shop_more_of_the_last	steal from shop more of the last interacted-with item
+ui.wizard.display_some_extra_information_ex_r	display some extra information
+ui.wizard.display_in_game_time_daylight_is_6am	display in-game time (daylight is 6am-10pm)
+ui.wizard.cast_spell_a_from_a_book_m1	cast spell 'a)' from a book '@m1' (w/ or w/o target)
+ui.wizard.cast_spell_a_from_a_book_m2	cast spell 'a)' from a book '@m2' (w/ or w/o target)
+ui.wizard.commands_for_looting_tagging_destroying_	commands for looting (tagging, destroying, toggling auto-inscriptions)
+ui.wizard.please_choose_a_chat_voice_action	Please choose a chat/voice action:
+ui.wizard.reply_to_last_incoming_whisper	reply to last incoming whisper
+ui.wizard.repeat_previous_chat_command_or_message_	repeat previous chat command or message
+ui.wizard.cough_reduces_sleep_of_monsters_nearby_c	cough (reduces sleep of monsters nearby)
+ui.wizard.shout_breaks_sleep_of_monsters_nearby_sh	shout (breaks sleep of monsters nearby)
+ui.wizard.display_message_to_yourself_r	display message to yourself
+ui.wizard.display_chat_message_to_yourself_r	display chat-message to yourself
+ui.wizard.please_enter_the_comment	Please enter the comment:
+ui.wizard.please_enter_the_filename_without_prf_ex	Please enter the filename without '.prf' extension!
+ui.wizard.filename	Filename:
+ui.wizard.please_choose_a_type_of_word_of	Please choose a type of word-of-recall:
+ui.wizard.just_basic_word_of_recall_in_to	just basic word-of-recall (in to max depth / back out again)
+ui.wizard.recall_to_a_specific_fixed_depth_or	recall to a specific, fixed depth (or back out again)
+ui.wizard.world_travel_recall_ie_recall_across_the	world-travel recall, ie recall across the world surface
+ui.wizard.world_travel_recall_specifically_to_bree	world-travel recall, specifically to Bree, aka (32,32)
+ui.wizard.manual_recall_will_prompt_you_for_destin	Manual recall, will prompt you for destination each time
+ui.wizard.enter_a_specific_depth_eg_500	Enter a specific depth (eg '-500'): 
+ui.wizard.enter_world_coordinates_separated_by_spa	Enter world coordinates separated by space (eg '32 32'): 
+ui.wizard.select_one_of_the_following	Select one of the following:
+ui.wizard.fire_equipped_shooter_at_closest_enemy	fire equipped shooter at closest enemy
+ui.wizard.inscribe_ammo_trap_payload_to_auto_picku	inscribe ammo/trap payload to auto pickup+merge+load+@m0
+ui.wizard.throw_an_item_inscribed_v1_at_closest	throw an item inscribed '@v1' at closest enemy
+ui.wizard.inscribe_throwing_weapon_to_auto_pickup_	inscribe throwing weapon to auto pickup+equip+@v1
+ui.wizard.throw_an_item_tagged_bad_at_closest	throw an item tagged {bad} at closest monster
+ui.wizard.quick_toggle_option_easy_disarm_montraps	quick-toggle option 'easy_disarm_montraps'
+ui.wizard.pick_one_item_swap_inscription	Pick one item-swap inscription:
+ui.wizard.swap_two_items_that_you_inscribed_x0	swap two items that you inscribed '@x0'
+ui.wizard.swap_two_items_that_you_inscribed_x1	swap two items that you inscribed '@x1'
+ui.wizard.swap_two_items_that_you_inscribed_x2	swap two items that you inscribed '@x2'
+ui.wizard.swap_two_items_that_you_inscribed_x3	swap two items that you inscribed '@x3'
+ui.wizard.use_an_item_inscribed_1_with_optional	use an item inscribed '@/1' with optional target
+ui.wizard.use_an_item_inscribed_1_without_target	use an item inscribed '@/1' without target (eg bandage)
+ui.wizard.use_an_item_inscribed_2_with_optional	use an item inscribed '@/2' with optional target
+ui.wizard.use_an_item_inscribed_2_without_target	use an item inscribed '@/2' without target (eg bandage)
+ui.wizard.use_an_item_inscribed_3_with_optional	use an item inscribed '@/3' with optional target
+ui.wizard.use_an_item_inscribed_3_without_target	use an item inscribed '@/3' without target (eg bandage)
+ui.wizard.steal_item_s_from_shop_from_the	Steal item(s) from shop, from the same stock slot you last interacted with:
+ui.wizard.as_long_as_the_latency_delay_matches	As long as the latency-delay matches, the macro will stop automatically
+ui.wizard.after_stealing_the_last_item_in_the	after stealing the last item in the store slot.
+ui.wizard.steal_up_to_how_many_1_20	Steal up to how many (1-20)?
+ui.wizard.this_macro_needs_a_latency_based_delay	This macro needs a latency-based delay to work properly!
+ui.wizard.of_100_ms_up_to_9900_ms	of 100 ms up to 9900 ms, or hit ESC to not use a delay.
+ui.wizard.tag_all_your_uninscribed_items_in_invent	tag all your uninscribed items in inventory '!k'
+ui.wizard.untag_all_your_k_inscribed_loot_again	untag all your '!k'-inscribed loot again
+ui.wizard.redux_power_inscribe_and_tag_all_your	redux-power-inscribe and tag all your equipment '!+'
+ui.wizard.redux_power_inscribe_and_tag_all_your2	redux-power-inscribe and tag all your equipment '!*'
+ui.wizard.add_uk_tag_to_an_item_of	add '!Uk' tag to an item of your choice
+ui.wizard.remove_uk_tag_from_an_item_of	remove '!Uk' tag from an item of your choice
+ui.wizard.use_dis_to_destroy_all_items_pseudo	use '/dis' to destroy all items pseudo-ided up to 'good'
+ui.wizard.use_dis_a_to_destroy_all_uninscribed	use '/dis a' to destroy ALL uninscribed inventory items
+ui.wizard.use_dis_fa_to_destroy_an_item	use '/dis fa' to destroy an item at your feet
+ui.wizard.use_dis_fa_to_destroy_a_whole	use '/dis Fa' to destroy a whole item pile at your feet
+ui.wizard.toggle_option_auto_destroy	toggle option 'auto_destroy'
+ui.wizard.toggle_option_auto_pickup	toggle option 'auto_pickup'
+ui.wizard.toggle_option_auto_inscr_off	toggle option 'auto_inscr_off'
+ui.wizard.apply_all_auto_inscriptions_to_all_your	apply all auto-inscriptions to all your items
+ui.wizard.please_choose_an_elemental_preference	Please choose an elemental preference:
+ui.wizard.just_check_displays_your_current_element	Just check (displays your current elemental preference)
+ui.wizard.none_random	None (random)
+ui.wizard.lightning	Lightning
+ui.wizard.frost	) Frost
+ui.wizard.pick_one_a_g	Pick one (a-g): 
+ui.wizard.please_pick_the_specific_fixed_direction	Please pick the specific, fixed direction:
+ui.wizard.your_choice_1_to_9	Your choice? (1 to 9) 
+ui.wizard.please_press_the_key_carrying_the_macro	Please press the key carrying the macro you want to chain.
+ui.wizard.pressing_esc_will_cancel_and_quit_the	Pressing ESC will cancel and quit the macro-chaining process.
+ui.wizard.macro_chaining_cancelled	Macro-chaining cancelled.
+ui.wizard.the_key_cannot_have_any_macros_on	The '%' key cannot have any macros on it. Please try again.
+ui.wizard.that_key_already_holds_a_macro_set	That key already holds a macro-set switching key. Please try again.
+ui.wizard.found_hybrid_macro	Found hybrid macro:
+ui.wizard.found_command_macro	Found command macro:
+ui.wizard.found_normal_macro	Found normal macro:
+ui.wizard.no_valid_macro_found_please_try_another	No valid macro found, please try another key.
+ui.wizard.chain	Chain:
+ui.wizard.due_to_excess_length_you_cannot_chain	Due to excess length you cannot chain any further commands to this macro.
+ui.wizard.press_the_key_to_bind_the_macro	Press the key to bind the macro to. (ESC and % key cannot be used.)
+ui.wizard.press_the_key_to_bind_the_macro2	Press the key to bind the macro to, or '%' for chaining: 
+ui.wizard.press_the_key_to_bind_the_macro3	Press the key to bind the macro to: 
+ui.wizard.this_macro_might_need_a_latency_based	This macro might need a latency-based delay to work properly!
+ui.wizard.you_can_accept_the_suggested_delay_or	You can accept the suggested delay or modify it in steps
+ui.wizard.no_need_to_add_a_latency_based	No need to add a latency-based delay so you can just press ESC. But
+ui.wizard.if_you_want_one_eg_for_shop	if you want one, eg for shop interaction, you may modify it in steps
+ui.wizard.of_100_ms_up_to_9900_ms2	of 100 ms up to 9900 ms, or just press ESC to not use a delay.
+ui.wizard.found_no_macrosets_max	Found no macrosets (max
+ui.wizard.with_the_filesets_listed_above_you_may	With the filesets listed above, you may...
+ui.wizard.clear_list_and_rescan_discards_any_unsav	Clear list and rescan (discards any unsaved macro set)
+ui.wizard.modify_its_switching_keys	Modify its switching keys
+ui.wizard.change_its_switching_method	Change its switching method
+ui.wizard.change_a_stage_s_comment	Change a stage's comment
+ui.wizard.after_selecting_a_set_and_stage_you	After selecting a set (and stage), you can leave this menu with
+ui.wizard.to_work	to work
+ui.wizard.on_the_macros_you_wish_this_set	on the macros you wish this set to contain. When done, return here to save
+ui.wizard.the_macros_to_the_selected_stage_file	the macros to the selected stage file with '
+ui.wizard.this_will_overwrite_it	)' (this will overwrite it).
+ui.wizard.please_choose_an_action	Please choose an action: 
+ui.wizard.on_the_macros_return_here_to_save	on the macros. Return here to save all macros to selected stage with '
+ui.wizard.enter_a_name_for_the_new_set	Enter a name for the new set: 
+ui.wizard.set_names_must_not_contain_the_character	Set names must not contain the character sequence '
+ui.wizard.stage_comments_must_not_contain_the_char	Stage comments must not contain the character sequence '
+ui.wizard.set_the_set_type_aka_switching_method	Set the set type aka switching method (1 cyclic, 2 free-switch, 3 both): 
+ui.wizard.set	Set "
+ui.wizard.switching_method	Switching method:
+ui.wizard.cyclic_freesw	Cyclic+FreeSw
+ui.wizard.cyclic	Cyclic
+ui.wizard.freesw	FreeSw
+ui.wizard.press_the_key_you_want_to_use	Press the key you want to use as macro-cycling trigger: 
+ui.wizard.press_the_key_you_want_to_use2	Press the key you want to use as stage 1-specific trigger: 
+ui.wizard.currently_there_is_no_macro_set_selected	Currently there is no macro set selected, 'S'elect one first.
+ui.wizard.no_references_to_the_macroset_were_found	No references to the macroset were found within currently loaded macros.
+ui.wizard.fileset_is_neither_set_to_cyclic_nor	Fileset is neither set to cyclic nor to free-switching. Set it with 'm' first.
+ui.wizard.cleared_deprecated_cycle_key	Cleared deprecated cycle key.
+ui.wizard.cleared_deprecated_free_switch_keys	Cleared deprecated free-switch keys.
+ui.wizard.chaining_to	Chaining to:
+ui.autoins.current_auto_inscriptions_list_page	*** Current Auto-Inscriptions List, page
+ui.autoins.nav	nav, (
+ui.autoins.chat_paste	) chat-paste, (
+ui.autoins.force_bags_only_toggle	) force/bags-only/toggle
+ui.autoins.help_edit_insert_excise_delete_clear	help/edit/insert/excise/delete/CLEAR, (
+ui.autoins.auto_pick_des_ig	) auto-pick/des/ig
+ui.autoins.move	move, (
+ui.autoins.find	) find, (
+ui.autoins.load_save	) load/save '
+ui.autoins.editing_item_name_matches_left_column_an	Editing item name matches (left column) and applied inscription (right column):
+ui.autoins.editing_item_name_matches	Editing item name matches:
+ui.autoins.the_item_name_you_enter_is_used	The item name you enter is used as a partial match, case-sensitively.
+ui.autoins.you_can_use_as_wildcards_eg_rod	You can use '#' as wildcards, eg "Rod#Healing".
+ui.autoins.if_you_prefix_a_line_with_the	If you prefix a line with '$' the string will be interpreted as regexp.
+ui.autoins.in_a_regexp_string_the_will_no	In a regexp string, the '#' will no longer have a wildcard function.
+ui.autoins.regular_expressions_are_parsed_case_inse	Regular expressions are parsed case-insensitively instead.
+ui.autoins.editing_item_inscriptions_to_be_applied	Editing item inscriptions to be applied:
+ui.autoins.it_works_the_same_as_manual_inscriptions	It works the same as manual inscriptions. So you could even specify "@@"
+ui.autoins.if_you_want_a_power_inscription_there	if you want a power-inscription. There is only one special rule:
+ui.autoins.a_matched_entry_that_is_set_to	A matched entry that is set to '
+ui.autoins.gnore_will_be_skipped_for_the_purpose	'gnore will be skipped for the purpose
+ui.autoins.of_inscribing_if_the_tag_is_empty	of inscribing if the tag is empty, and only work for auto-pickup/destroy.
+ui.autoins.press_f_to_toggle_force_inscribing_which	Press 'f' to toggle force-inscribing, which will overwrite an existing
+ui.autoins.inscription_always_otherwise_just_trivia	Inscription always. Otherwise just trivial ones, eg discount tags.
+ui.autoins.an_orange_tag_text_colour_instead_of	An orange tag text colour (instead of white) indicates forced-mode.
+ui.autoins.press_b_to_toggle_an_inscription_to	Press 'b' to toggle an inscription to ONLY apply on items inside bags.
+ui.autoins.press_t_to_toggle_an_inscription_disable	Press 't' to toggle an inscription (disables/re-enables it).
+ui.autoins.troubleshooting	Troubleshooting:
+ui.autoins.the_auto_inscription_menu_tries_to_load	The auto-inscription menu tries to load only the most specific .ins file
+ui.autoins.and_discard_all_other_ones_the_order	and discard all other ones, the order from most specific to least is:
+ui.autoins.press_any_key_to_go_back	(Press any key to go back)
+ui.autoins.enter_search_term	Enter search term: 
+ui.autoins.enter_line_number_1	Enter line number (1-
+ui.autoins.invalid_line_number	Invalid line number.
+ui.autoins.load_an_ins_file	*** Load an .ins file ***
+ui.autoins.couldn_t_open_file	Couldn't open file '
+ui.autoins.load_account_wide_global_ins_file	*** Load account-wide 'global.ins' file ***
+ui.autoins.save_an_ins_file_global_ins_for	*** Save an .ins file ('global.ins' for account-wide) ***
+ui.autoins.save_to_account_wide_global_ins_file	*** Save to account-wide 'global.ins' file ***
+ui.autoins.save_to_class_specific_inscription_file	*** Save to class-specific inscription file ***
+ui.autoins.invalid_regular_expression_in_auto_inscr	Invalid regular expression in auto-inscription #
+ui.autoins.the_last_auto_inscription	The last auto-inscription (#
+ui.autoins.must_be_unused_in_order_to_insert	) must be unused in order to insert a line!
+ui.window.option_font_map_solid_walls_is_not	Option 'font_map_solid_walls' is not supported on GCU-only client.
+ui.window.option_font_map_solid_walls_is_not2	Option 'font_map_solid_walls' is not supported with logfont.
+ui.window.option_solid_bars_is_not_supported_with	Option 'solid_bars' is not supported with logfont.
+ui.window.window_flags	Window flags (<
+ui.window.dir	dir
+ui.window.take	(take),
+ui.window.set	(set),
+ui.window.clear	(clear),
+ui.window.toggle	(toggle),
+ui.window.toggle_window_decorations	toggle window decorations (
+ui.window.contents_to_be_displayed_window_names	-Contents to be displayed-                      -Window names-
+ui.window.d_toggle_window_decorations	d toggle window decorations (
+ui.window.couldn_t_open_fonts_directory	Couldn't open fonts directory (
+ui.window.no_font_files_found_in_directory	No font files found in directory (
+ui.window.up	up
+ui.window.down	down
+ui.window.select_window	> select window,
+ui.window.visibility	visibility,
+ui.window.height_width	height/width,
+ui.window.antialiasing	antialiasing
+ui.window.to_select_window	> to select window,
+ui.window.toggle_visibility	toggle visibility,
+ui.window.smaller_bigger_font	smaller/bigger font
+ui.window.enter_new_window_title	enter new window title,
+ui.window.reset_window_title_to_default	reset window title to default,
+ui.window.reset_all	reset all
+ui.window.enter_a_specific_font_name	enter a specific font name,
+ui.window.keep_changes_and_exit	keep changes and exit
+ui.window.the_main_window_must_always_be_visible	The main window must always be visible.
+ui.window.the_main_window_cannot_be_renamed	The main window cannot be renamed.
+ui.window.enter_new_window_title2	Enter new window title:
+ui.window.enter_new_size_in_format_width_x	Enter new size in format '<width>x<height>' (eg "9x15"):
+ui.window.enter_a_font_name	Enter a font name:
+ui.window.using_windows_internal_font_instead_of_f	Using Windows-internal font instead of FON files. Requires restart, use CTRL+Q.
+ui.window.using_fon_files_instead_of_windows_inter	Using FON files instead of Windows-internal font. Requires restart, use CTRL+Q.
+ui.tiles.failed_to_apply_graphics_resize_type	Failed to apply graphics resize type.
+ui.tiles.graphics_resize_type_updated_to	Graphics resize type updated to
+ui.tiles.reverting_graphics_resize_type_change_du	Reverting graphics resize type change due to apply failure.
+ui.tiles.failed_to_apply_forced_outline_setting	Failed to apply forced outline setting.
+ui.tiles.forced_outline_updated_to	Forced outline updated to
+ui.tiles.graphical_tileset_mode_already_active	Graphical tileset mode already active.
+ui.tiles.server_does_not_support_graphical_tilese	Server does not support graphical tilesets.
+ui.tiles.server_does_not_support_dual_mask_graphi	Server does not support dual-mask graphics.
+ui.tiles.failed_to_send_graphics_mode_update_to	Failed to send graphics mode update to server.
+ui.tiles.failed_to_initialize_graphics	Failed to initialize graphics:
+ui.tiles.failed_to_initialize_selected_graphics_m	Failed to initialize selected graphics mode.
+ui.tiles.graphical_tileset_usage_disabled	Graphical tileset usage disabled.
+ui.tiles.graphical_tileset_usage_enabled_dual_mas	Graphical tileset usage enabled (dual-mask).
+ui.tiles.graphical_tileset_usage_enabled	Graphical tileset usage enabled.
+ui.tiles.graphical_tileset_already_active	Graphical tileset already active.
+ui.tiles.failed_to_send_graphics_tileset_update_t	Failed to send graphics tileset update to server.
+ui.tiles.graphical_tileset_preference_updated_ena	Graphical tileset preference updated. Enable graphics to view changes.
+ui.tiles.failed_to_initialize_selected_graphical_	Failed to initialize selected graphical tileset.
+ui.tiles.graphical_tileset_applied	Graphical tileset applied.
+ui.tiles.graphical_tileset_subsets_applied	Graphical tileset subsets applied.
+ui.tiles.reverting_graphics_mode_change_due_to_ap	Reverting graphics mode change due to apply failure.
+ui.tiles.no_eligible_bmp_tileset_files_found_in	No eligible .bmp tileset files found in directory (
+ui.tiles.switch_tileset	switch tileset,
+ui.tiles.enter_a_specific_tileset_name	enter a specific tileset name,
+ui.tiles.switch_tileset_requires_restart	switch tileset (requires restart),
+ui.tiles.to_enable_disable_subset_of_currently_se	to enable/disable subset of currently selected tileset, if available,
+ui.tiles.cycle_graphics_mode	cycle graphics mode,
+ui.tiles.exit	exit).
+ui.tiles.cycle_graphics_mode_requires_client_rest	cycle graphics mode - requires client restart!
+ui.tiles.keep_changes_and_exit	keep changes and exit.
+ui.tiles.toggle_graphics_on_off	toggle graphics on/off,
+ui.tiles.toggle_graphics_on_off_requires_client_r	toggle graphics on/off - requires client restart!
+ui.tiles.pending_graphics_settings_change_press	Pending graphics settings change. Press
+ui.tiles.to_apply_or	to apply or
+ui.tiles.to_review	to review.
+ui.tiles.no_pending_graphics_settings_changes	    No pending graphics settings changes.
+ui.tiles.tilesets_auto_zoom_to_font_size_which	Tilesets AUTO-ZOOM to font size which you can change in Window Fonts menu (
+ui.tiles.so_for_graphics_to_look_good_you	So for graphics to look good, you should selected a font size that matches it
+ui.tiles.as_best_as_possible_and_is_not	as best as possible and is not significantly smaller than the selected tileset.
+ui.tiles.for_example_for_a_16x24_sized_tileset	For example for a 16x24 sized tileset a 16x24 or 18x24 font works very well.
+ui.tiles.currently_selected_tileset	Currently selected tileset:
+ui.tiles.tileset_filename	Tileset filename:
+ui.tiles.optional_mapping_filename	Optional mapping filename:
+ui.tiles.preview_shows_these_currently_applied_se	Preview shows these currently applied settings:
+ui.tiles.preview_tileset	Preview tileset: '
+ui.tiles.preview_tileset_none_loaded	Preview tileset: (none loaded)
+ui.tiles.preview_outline	Preview outline:
+ui.tiles.available_subsets_of_the_selected_set	Available subsets of the selected set:
+ui.tiles.no_subsets_available	(No subsets available)
+ui.tiles.client_was_unable_to_startup_with_graphi	Client was unable to startup with graphics and fell back to text mode.
+ui.tiles.if_you_re_enable_graphics_ensure_tileset	If you re-enable graphics, ensure tileset is valid and its file name correct!
+ui.tiles.no_failure_reason_specified	No failure reason specified.
+ui.tiles.failure_reason_on_startup_also_shown_in	Failure reason on startup, also shown in terminal on startup, was:
+ui.tiles.graphical_tilesubset_toggled_pending_app	Graphical tilesubset toggled. Pending apply with 'p'.
+ui.tiles.graphical_tilesubset_matches_currently_a	Graphical tilesubset matches currently applied settings.
+ui.tiles.graphical_tilesubset_was_changed_require	Graphical tilesubset was changed. Requires client restart (use CTRL+Q).
+ui.tiles.apply_pending_graphics_settings_changes	Apply pending graphics settings changes?
+ui.tiles.discard_pending_graphics_mode_change	Discard pending graphics mode change?
+ui.tiles.graphical_tileset_was_changed	Graphical tileset was changed.
+ui.tiles.graphical_tileset_was_changed_requires_c	Graphical tileset was changed. Requires client restart (use CTRL+Q).
+ui.tiles.no_pending_graphics_changes	No pending graphics changes.
+ui.tiles.graphical_tileset_usage_matches_current_	Graphical tileset usage matches current setting.
+ui.tiles.graphical_tileset_usage_enabled_dual_mas2	Graphical tileset usage enabled (dual-mask). Pending apply with 'p'.
+ui.tiles.graphical_tileset_usage_enabled_pending_	Graphical tileset usage enabled. Pending apply with 'p'.
+ui.tiles.graphical_tileset_usage_disabled_pending	Graphical tileset usage disabled. Pending apply with 'p'.
+ui.tiles.graphical_tileset_usage	Graphical tileset usage
+ui.tiles.enabled_dual	enabled (dual)
+ui.tiles.requires_client_restart_use_ctrl_q	. Requires client restart (use CTRL+Q).
+ui.tiles.enabled	enabled
+ui.tiles.option_font_map_solid_walls_was_auto	Option 'font_map_solid_walls' was auto-disabled as graphics are enabled.
+ui.tiles.disabled	disabled
+ui.tiles.please_wait_while_regenerating_graphics	Please wait while regenerating graphics...
+ui.tiles.enter_a_tileset_name_without_bmp_extensi	Enter a tileset name (without '.bmp' extension):
+ui.palette.colour_palette_and_colour_blindness_opti	Colour palette and colour blindness options
+ui.palette.feedback_welcome_currently_deuteranopia_	Feedback welcome! Currently, deuteranopia and
+ui.palette.protanopia_just_use_the_same_palette_val	protanopia just use the same palette values.
+ui.palette.if_you_use_a_colourblind_setting_or	If you use a colourblind setting or custom colours
+ui.palette.you_probably_want_to_disable_palette_ani	you probably want to disable palette_animation in
+ui.palette.note_that_you_can_view_a_named	Note that you can view a named list of all colours
+ui.palette.at_any_time_by_typing_the	at any time by typing the '
+ui.palette.command_in_the	' command in the
+ui.palette.chat_prompt	chat prompt.
+ui.palette.set_a_specific_palette_entry	Set a specific palette entry
+ui.palette.current_palette	 Current palette:
+ui.palette.set_palette_to_normal_colours	Set palette to normal colours
+ui.palette.set_palette_to_deuteranopia_colours	Set palette to Deuteranopia colours
+ui.palette.set_palette_to_protanopia_colours	Set palette to Protanopia colours
+ui.palette.set_palette_to_tritanopia_colours	Set palette to Tritanopia colours
+ui.palette.save_modified_palette_to_current_ini_fil	Save (modified) palette to current INI file
+ui.palette.reset_palette_to_values_from_current_ini	Reset palette to values from current INI file
+ui.palette.filename	(Filename:
+ui.palette.save_modified_palette_to_current_cfg_fil	Save (modified) palette to current cfg file
+ui.palette.reset_palette_to_values_from_current_cfg	Reset palette to values from current cfg file
+ui.palette.save_modified_palette_to_current_rc_file	Save (modified) palette to current rc-file
+ui.palette.reset_palette_to_values_from_current_rc	Reset palette to values from current rc-file
+ui.palette.this_menu_is_not_supported_in_current	(This menu is not supported in current OS/mode)
+ui.palette.sorry_palette_colours_and_related_option	Sorry, palette-colours and related options are not
+ui.palette.modifiable_in_command_line_client_mode_g	modifiable in command-line client mode (GCU) or if
+ui.palette.the_palette_animation_option_1_is_disabl	the 'palette_animation' option (=1) is disabled.
+ui.palette.enter_the_colour_index_1_15	Enter the colour index (1-15): 
+ui.palette.enter_the_colour_index_0_15	Enter the colour index (0-15): 
+ui.palette.enter_new_red_value_0_255	Enter new RED value (0-255)  : 
+ui.palette.enter_new_green_value_0_255	Enter new GREEN value (0-255): 
+ui.palette.enter_new_blue_value_0_255	Enter new BLUE value (0-255) : 
+ui.palette.sorry_setting_any_colour_to_black_0	Sorry, setting any colour to black (0,0,0) is not allowed.
+ui.palette.you_changed_colour_0_to_avoid_messed	You changed colour #0! To avoid messed up visuals, press 's' now
+ui.palette.to_save_this_palette_to_your_current	to save this palette to your current config file and restart your client!
+ui.palette.configuration_file_has_been_updated	Configuration file has been updated.  
+ui.palette.colours_reset_from_configuration_file	Colours reset from Configuration file.
+ui.window.saved_current_configuration_to	Saved current configuration to
+ui.window.cannot_save_configuration_from_menu_plea	Cannot save configuration from menu, please quit to save.
+ui.window.error_can_t_read_options_file	Error: Can't read options file '
+ui.window.ime_support_is_now_forced_on_requires	IME support is now forced-on. Requires a client restart (use CTRL+Q).
+ui.window.ime_support_is_now_automatic_standard_re	IME support is now automatic (standard). Requires a client restart (use CTRL+Q).
+ui.window.ime_support_is_now_forced_off_requires	IME support is now forced-off. Requires a client restart (use CTRL+Q).
+ui.window.created_target_folder	Created target folder
+ui.window.failure_environment_variables_homedrive_	Failure: Environment variables HOMEDRIVE and/or HOMEPATH not available.
+ui.window.custom_font_loaded_if_visuals_seem_wrong	Custom font loaded. If visuals seem wrong, disable '
+ui.window.in_2	' in =2.
+ui.window.on	on
+ui.window.off	off
+ui.window.flag.0	Display inven/equip
+ui.window.flag.1	Display equip/inven
+ui.window.flag.2	Display character
+ui.window.flag.3	Display non-chat messages
+ui.window.flag.4	Display all messages
+ui.window.flag.5	Display chat messages
+ui.window.flag.6	Display clone-map
+ui.window.flag.7	Display lag-o-meter
+ui.window.flag.8	Display player list
+ui.window.flag.9	Display character boni
+ui.window.flag.10	Display subinventory
+ui.power.name	Name
+ui.power.lv_mana_fail	Lv Mana Fail
+ui.power.cost	 Cost
+ui.power.fail	Fail
+ui.power.polymorph_self_into_next_known_form	Polymorph Self into next known form
+ui.power.polymorph_self_into_next_known_form_with	Polymorph Self into next known form with fitting extremities
+ui.power.polymorph_self_into_a_specific_form	Polymorph Self into a specific form
+ui.power.set_preferred_immunity	Set preferred immunity
+ui.power.press_any_key_to_continue	[Press any key to continue]
+ui.power.power	Power? 
+ui.power.check_view_current_preference_don_t_set	Check (view current preference, don't set it)
+ui.power.none_pick_randomly_each_time	None (pick randomly each time)
+ui.power.electricity	Electricity
+ui.power.cold	Cold
+ui.power.fire	Fire
+ui.power.acid	Acid
+ui.power.poison	Poison
+ui.power.water	Water
+ui.power.which_form_name_or_number_0_for	Which form (name or number; 0 for player; -1 for previous) ? 
+ui.power.cannot_specify_monster_by_name_file_lib	Cannot specify monster by name: File lib/game/r_info.txt not found!
+ui.power.form_not_found_make_sure_the_file	Form not found. Make sure the file lib/game/r_info.txt is up to date.
+ui.power.server_version_too_old_this_feature_is	Server version too old - this feature is not available.
+ui.power.prefer_which_immunity	Prefer which immunity?
+ui.power.immunity	Immunity? 
+ui.power.spell_name	Spell name? 
+ui.power.balanced_stance_standard	Balanced stance (standard)
+ui.power.defensive_stance	Defensive stance
+ui.power.offensive_stance	Offensive stance
+ui.power.technique	Technique? 
+ui.power.breath_s_element	Breath's Element
+ui.power.lightning	Lightning
+ui.power.frost	Frost
+ui.power.confusion	Confusion
+ui.power.inertia	Inertia
+ui.power.sound	Sound
+ui.power.shards	Shards
+ui.power.chaos	Chaos
+ui.power.disenchantment	Disenchantment
+ui.power.element	Element? 
+ui.power.melee.0	Sprint
+ui.power.melee.1	Taunt
+ui.power.melee.2	Throw Dirt
+ui.power.melee.3	Bash
+ui.power.melee.4	Distract
+ui.power.melee.5	Apply Poison
+ui.power.melee.6	Track Animals
+ui.power.melee.7	Perceive Noise
+ui.power.melee.8	Flash Bomb
+ui.power.melee.9	Steam Blast
+ui.power.melee.10	Spin
+ui.power.melee.11	Assassinate
+ui.power.melee.12	Berserk
+ui.power.melee.13	Jump
+ui.power.melee.14	Shadow Jump
+ui.power.melee.15	Shadow Run
+ui.power.ranged.0	Flare Missile
+ui.power.ranged.1	Precision Shot
+ui.power.ranged.2	Craft Ammunition
+ui.power.ranged.3	Double Shot
+ui.power.ranged.4	Barrage
+ui.power.powers	Powers
+ui.power.list_name_esc_exit_use_which_power	, *=List, @=Name, ESC=exit) use which power? 
+ui.power.stances	Stances
+ui.power.or_for_previous_list_esc_exit_enter	 or '-' for previous, *=List, ESC=exit) enter which stance? 
+ui.power.techniques	Techniques
+ui.power.list_name_esc_exit_use_which_technique	, *=List, @=Name, ESC=exit) use which technique? 
+ui.power.breath_types	Breath types
+ui.power.list_name_esc_exit_switch_to_wich	, *=List, @=Name, ESC=exit) switch to wich element? 
+ui.power.no_techniques_available_esc_exit	No techniques available - ESC=exit
+ui.power.no_spells_available_esc_exit	No spells available - ESC=exit
+ui.power.really_change_the_form	Really change the form?
+ui.power.no_cast_book	You have no book to cast from.
+ui.power.no_choose_book	You have no book to choose from.
+ui.power.cast_book	Cast from which book?
+ui.power.choose_book	Choose from which book?
+ui.power.cannot_cast	You may not cast that spell.
+ui.power.cannot_choose	You may not choose that spell.
+ui.power.spells	Spells
+ui.power.descs	Descs
+ui.power.list_exit	*=List, ESC=exit
+ui.power.which_cast	Cast which spell?
+ui.power.which_choose	Choose which spell?
+ui.power.paste	Paste to chat
+ui.power.exit	ESC=exit
+ui.power.which	which spell?
+ui.transfer.skip	Ignoring update for file
+ui.transfer.receive	Receiving updated file
+ui.transfer.write	Write failed
+ui.transfer.done	Received file
+ui.transfer.reload	Reinitializing Lua
+ui.transfer.denied	No access to update files
+ui.transfer.lib	No access to lib directory!
+ui.transfer.failed	File could not be written!

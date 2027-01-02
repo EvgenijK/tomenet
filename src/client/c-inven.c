@@ -1,5 +1,6 @@
 /* $Id$ */
 #include "angband.h"
+#include "../common/item-locale.h"
 
 
 /* This is actually not very smart but done with a bad hack -
@@ -116,19 +117,22 @@ static bool get_item_okay(int i) {
 
 /* For c_get_item(): Capital letter leads to asking whether we really want to try that item. */
 static bool verify(cptr prompt, int item) {
-	char	o_name[ONAME_LEN];
-	char	out_val[MSG_LEN];
+	char	o_name[ITEM_DISPLAY_BYTES];
+	char	out_val[ITEM_DISPLAY_BYTES + MSG_LEN];
 
 	/* Describe */
 #ifdef ENABLE_SUBINVEN
 	if (using_subinven != -1)
-		strcpy(o_name, subinventory_name[using_subinven][item]);
+		item_display_caption(o_name, sizeof(o_name), subinventory_name[using_subinven][item], &subinventory_caption[using_subinven][item],
+			item_custom_name(subinventory[using_subinven][item].tval, subinventory[using_subinven][item].sval) ? -1 :
+			subinventory_inscription[using_subinven][item], MAX_CHARS - 16);
 	else
 #endif
-	strcpy(o_name, inventory_name[item]);
+	item_display_caption(o_name, sizeof(o_name), inventory_name[item], &inventory_caption[item],
+		item_custom_name(inventory[item].tval, inventory[item].sval) ? -1 : inventory_inscription[item], MAX_CHARS - 16);
 
 	/* Prompt */
-	(void)sprintf(out_val, "%s %s?", prompt, o_name);
+	(void)snprintf(out_val, sizeof(out_val), "%s %s?", prompt, o_name);
 
 	/* Query */
 	return(get_check2(out_val, FALSE));
@@ -1103,8 +1107,8 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 #endif
 	bool re_show_list = FALSE;
 
-	char tmp_val[160];
-	char out_val[160];
+	char tmp_val[LOCALE_TEXT * 10 + 64];
+	char out_val[LOCALE_TEXT * 9 + 32]; /* Up to nine translated prompt fragments. */
 
 	bool equip = FALSE;
 	bool inven = FALSE;
@@ -1176,7 +1180,7 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 		   If USE_EXTRA wasn't set though we must be careful to set get_item_extra_hook so it's not a null pointer! */
 		if (!extra) {
 			item_tester_hook = NULL;
-			get_item_hook_find_obj_what = "Item name? ";
+			get_item_hook_find_obj_what = tr("ui.prompt.name", "Item name?");
 			get_item_extra_hook = get_item_hook_find_obj;
 			extra = TRUE;
 		}
@@ -1332,7 +1336,7 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 
 		/* Actually output a warning to combat message window */
 		topline_icky = FALSE;
-		if (!(mode & NO_FAIL_MSG)) c_msg_print("You do not have an eligible item.");
+		if (!(mode & NO_FAIL_MSG)) c_msg_print(tr("ui.prompt.none", "You do not have an eligible item."));
 
 		/* Stop macro execution if we're on safe_macros! */
 		if (parse_macro && c_cfg.safe_macros) flush_now();
@@ -1440,7 +1444,7 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 #endif
 	    + inven + equip
 	    /* Some prompt texts are too long if we have +/- functionality enabled at the same time */
-	    + (strlen(pmt) > 15)
+	    + (utf8_cells(pmt) > 15)
 	    >= 4)
 		spammy = TRUE;
 
@@ -1524,7 +1528,7 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 		if (!command_wrk) {
 			/* Begin the prompt */
 			//if (spammy) sprintf(out_val, "Inv"); else  --not (yet?) needed, instead we just cut the 'ESC' part for now
-			sprintf(out_val, "Inven:");
+			snprintf(out_val, sizeof(out_val), "%s", tr("ui.prompt.inventory", "Inven:"));
 
 			/* Some legal items */
 			if (i1 <= i2) {
@@ -1538,20 +1542,20 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 
 			/* Indicate ability to "view" */
 			if (!command_see) {
-				if (spammy) strcat(out_val, " * see,");
-				else strcat(out_val, " * to see,");
+				if (spammy) strcat(out_val, tr("ui.prompt.show_short", " * see,"));
+				else strcat(out_val, tr("ui.prompt.show", " * to see,"));
 			}
 
 			/* Append */
 			if (equip) {
-				if (spammy) strcat(out_val, " / Equip,");
-				else strcat(out_val, " / for Equip,");
+				if (spammy) strcat(out_val, tr("ui.prompt.equip_short", " / Equip,"));
+				else strcat(out_val, tr("ui.prompt.equip", " / for Equip,"));
 			}
 		}
 		/* Viewing equipment */
 		else {
 			/* Begin the prompt */
-			sprintf(out_val, "Equip:");
+			snprintf(out_val, sizeof(out_val), "%s", tr("ui.prompt.equipment", "Equip:"));
 
 			/* Some legal items */
 			if (e1 <= e2) {
@@ -1564,65 +1568,66 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 			}
 
 			/* Indicate the ability to "view" */
-			if (!command_see) strcat(out_val, " * to see,");
+			if (!command_see) strcat(out_val, tr("ui.prompt.show", " * to see,"));
 
 			/* Append */
 			if (inven) {
-				if (spammy) strcat(out_val, " / Inven,");
-				else strcat(out_val, " / for Inven,");
+				if (spammy) strcat(out_val, tr("ui.prompt.inven_short", " / Inven,"));
+				else strcat(out_val, tr("ui.prompt.inven", " / for Inven,"));
 			}
 		}
 
 		/* Extra? */
 		if (extra) {
-			if (spammy) strcat(out_val, " @ name,");
-			else strcat(out_val, " @ to name,");
+			if (spammy) strcat(out_val, tr("ui.prompt.by_name_short", " @ name,"));
+			else strcat(out_val, tr("ui.prompt.by_name", " @ to name,"));
 		}
 
 		/* Limit? (for SFLG1_LIMIT_SPELLS -- default: disabled) */
 		if (limit) {
-			if (spammy) strcat(out_val, " # limit,");
-			else strcat(out_val, " # to limit,");
+			if (spammy) strcat(out_val, tr("ui.prompt.limit_short", " # limit,"));
+			else strcat(out_val, tr("ui.prompt.limit", " # to limit,"));
 		}
 
 #ifdef ITEM_PROMPT_ALLOWS_SWITCHING_TO_SUBINVEN
 		if (use_subinven) {
 			/* No need to show '! for bag' prompt if we don't have any eligible items inside any bags */
 			if (found_subinven) {
-				if (spammy) strcat(out_val, " ! bag,");
-				else strcat(out_val, " ! for bag,");
+				if (spammy) strcat(out_val, tr("ui.prompt.bag_short", " ! bag,"));
+				else strcat(out_val, tr("ui.prompt.bag", " ! for bag,"));
 			}
 		}
 #endif
 
 		/* Special request toggle? */
 		if (special_req) {
-			if (spammy) strcat(out_val, " & switch,");
-			else strcat(out_val, " & to switch,");
+			if (spammy) strcat(out_val, tr("ui.prompt.switch_short", " & switch,"));
+			else strcat(out_val, tr("ui.prompt.switch", " & to switch,"));
 		}
 		/* Re-use 'newest' item? */
 		if (newest != -1) {
-			if (spammy) strcat(out_val, " + newest,");
-			else strcat(out_val, " + for newest,");
+			if (spammy) strcat(out_val, tr("ui.prompt.latest_short", " + newest,"));
+			else strcat(out_val, tr("ui.prompt.latest", " + for newest,"));
 		}
 
 #ifdef ITEM_PROMPT_KEY_TO_LEAVE_BAG
 		/* If we're inside a subinventory, don't use ESC to go back to main inventory,
 		   but kepe using ESC to completely cancel the prompt and instead add new key '-' to go back: */
 		if (mode & EXCLUDE_SUBINVEN) {
-			if (spammy) strcat(out_val, " - inven,");
-			else strcat(out_val, " - leave bag,");
+			if (spammy) strcat(out_val, tr("ui.prompt.back_short", " - inven,"));
+			else strcat(out_val, tr("ui.prompt.back", " - leave bag,"));
 		}
 #endif
 
 		/* Finish the prompt */
 		//if (spammy)
-		if (strlen(out_val) + strlen(pmt) >= MAX_CHARS - 7)
-			out_val[strlen(out_val) - 1] = 0; //erase the comma
-		else strcat(out_val, " ESC");
+		if (utf8_cells(out_val) + utf8_cells(pmt) >= MAX_CHARS - 7) {
+			size_t len = strlen(out_val);
+			if (len && out_val[len - 1] == ',') out_val[len - 1] = 0;
+		} else strcat(out_val, " ESC");
 
 		/* Build the prompt */
-		sprintf(tmp_val, "(%s) %s", out_val, pmt);
+		snprintf(tmp_val, sizeof(tmp_val), "(%s) %s", out_val, pmt);
 
 		/* Show the prompt */
 		prompt_topline(tmp_val);
@@ -1662,7 +1667,7 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 				bool (*old_tester_hook)(object_type *o_ptr) = item_tester_hook;
 
 				item_tester_tval = TV_SUBINVEN;
-				get_item_hook_find_obj_what = "Bag name? ";
+				get_item_hook_find_obj_what = tr("ui.prompt.bag_name", "Bag name?");
 				get_item_extra_hook = get_item_hook_find_obj;
 				item_tester_max_weight = 0;
 				item_tester_hook = 0;
@@ -1674,8 +1679,8 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 					i = autoswitch_subinven;
 					autoswitch_subinven = -1;
 				} else
-				if (!c_get_item(&i, "Use which bag? ", (USE_INVEN | EXCLUDE_SUBINVEN | NO_FAIL_MSG))) {
-					if (i == -2) c_msg_print("You have no bags.");
+				if (!c_get_item(&i, tr("ui.item.pick_bag", "Use which bag?"), (USE_INVEN | EXCLUDE_SUBINVEN | NO_FAIL_MSG))) {
+					if (i == -2) c_msg_print(tr("ui.prompt.no_bags", "You have no bags."));
 					if (parse_macro && c_cfg.safe_macros) flush_now();//Term_flush();
 
 					/* Return to our original inventory-browsing prompt */
@@ -2010,7 +2015,7 @@ bool c_get_item(int *cp, cptr pmt, u32b mode) {
 			}
 
 			/* Verify, abort if requested */
-			if (ver && !verify("Try", k)) {
+			if (ver && !verify(tr("ui.prompt.try", "Try"), k)) {
 				done = TRUE;
 				break;
 			}

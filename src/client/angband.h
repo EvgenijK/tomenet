@@ -25,6 +25,7 @@
  * to reflect any hardware, operating system, or compiler nuances.
  */
 #include "../common/h-basic.h"
+#include "../common/i18n.h"
 
 
 /*
@@ -49,6 +50,7 @@
 #include "../common/defines.h"
 #include "../server/quests-defines.h" /* for quest stuff in player_type */
 #include "../common/types.h"
+#include "../common/item-locale.h"
 #include "externs.h"
 
 

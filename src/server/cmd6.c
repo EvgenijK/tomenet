@@ -206,7 +206,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 	case SV_FOOD_WEAKNESS:
 		if (!p_ptr->suscep_life) {
 			dam = damroll(4, 4);
-			msg_format(Ind, "Your body suffers from bad food for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.food", dam, "Your body suffers from bad food for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "bad food", 0);
 		}
 		(void)do_dec_stat(Ind, A_STR, STAT_DEC_NORMAL);
@@ -216,7 +216,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 	case SV_FOOD_SICKNESS:
 		if (!p_ptr->suscep_life) {
 			dam = damroll(5, 5);
-			msg_format(Ind, "Your body suffers from bad food for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.food", dam, "Your body suffers from bad food for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "bad food", 0);
 		}
 		(void)do_dec_stat(Ind, A_CON, STAT_DEC_NORMAL);
@@ -226,7 +226,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 	case SV_FOOD_STUPIDITY:
 		if (!p_ptr->suscep_life) {
 			dam = damroll(3, 3);
-			msg_format(Ind, "Your body suffers from bad food for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.food", dam, "Your body suffers from bad food for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "bad food", 0);
 		}
 		(void)do_dec_stat(Ind, A_INT, STAT_DEC_NORMAL);
@@ -236,7 +236,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 	case SV_FOOD_NAIVETY:
 		if (!p_ptr->suscep_life) {
 			dam = damroll(3, 3);
-			msg_format(Ind, "Your body suffers from bad food for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.food", dam, "Your body suffers from bad food for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "bad food", 0);
 		}
 		(void)do_dec_stat(Ind, A_WIS, STAT_DEC_NORMAL);
@@ -246,7 +246,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 	case SV_FOOD_UNHEALTH:
 		if (!p_ptr->suscep_life) {
 			dam = damroll(10, 10);
-			msg_format(Ind, "Your body suffers from bad food for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.food", dam, "Your body suffers from bad food for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "bad food", 0);
 		}
 		(void)do_dec_stat(Ind, A_CON, STAT_DEC_NORMAL);
@@ -256,7 +256,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 	case SV_FOOD_DISEASE:
 		if (!p_ptr->suscep_life) {
 			dam = damroll(8, 8);
-			msg_format(Ind, "Your body suffers from contaminated food for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "msg.world.cmd6.body.suffers.from.contaminated.food.damage", dam, "Your body suffers from contaminated food for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "contaminated food", 0);
 		}
 		(void)do_dec_stat(Ind, A_STR, STAT_DEC_NORMAL);
@@ -323,11 +323,11 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 
 	case SV_FOOD_FORTUNE_COOKIE:
 		if (!p_ptr->suscep_life)
-			msg_print(Ind, "That tastes good.");
+			msg_localized(Ind, "eat.good", "That tastes good.");
 		if (p_ptr->blind || no_lite(Ind)) {
-			msg_print(Ind, "You feel some paper in it - what a pity you cannot see!");
+			msg_colored(Ind, "msg.world.cmd6.feel.some.paper.what.pity.cannot.see", "You feel some paper in it - what a pity you cannot see!");
 		} else {
-			msg_print(Ind, "There is message in the cookie. It says:");
+			msg_colored(Ind, "msg.world.cmd6.there.message.cookie.says", "There is message in the cookie. It says:");
 			fortune(Ind, 1);
 		}
 		ident = TRUE;
@@ -337,7 +337,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 		/* https://tolkiengateway.net/wiki/Athelas
 		   "It clears and calms[2] the minds of those who smell it. Athelas also strengthens[5] those smelling the scent." */
 		if (!p_ptr->suscep_life) { // && !p_ptr->suscep_good
-			msg_print(Ind, "A fresh, clean essence rises, driving away wounds and poison.");
+			msg_colored(Ind, "msg.world.cmd6.fresh.clean.away.wounds.poison", "A fresh, clean essence rises, driving away wounds and poison.");
 			(void)hp_player(Ind, damroll(8, 8), FALSE, FALSE); // like Lembas, but stronger
 			(void)set_cut(Ind, -10000, 0, FALSE);	// like Lembas, but stronger
 			(void)set_stun(Ind, 0);		// "strengthens"
@@ -349,14 +349,14 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 			//(void)do_res_stat(Ind, A_STR);
 			//(void)do_res_stat(Ind, A_CON);
 			if (p_ptr->black_breath == 1) {
-				msg_print(Ind, "The hold of the Black Breath on you is broken!");
+				msg_colored(Ind, "msg.world.bldg.hold.black.breath.broken", "The hold of the Black Breath on you is broken!");
 				p_ptr->black_breath = FALSE;
 			}
 		} else {
 			dam = 250;
-			msg_format(Ind, "You are hit by cleansing powers for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "msg.world.cmd6.hit.cleansing.powers.damage", dam, "You are hit by cleansing powers for \377o{n} \377wdamage!");
 			if (p_ptr->black_breath == 1) {
-				msg_print(Ind, "The hold of the Black Breath on you is broken!");
+				msg_colored(Ind, "msg.world.bldg.hold.black.breath.broken", "The hold of the Black Breath on you is broken!");
 				p_ptr->black_breath = FALSE;
 			}
 			take_hit(Ind, dam, "a sprig of athelas", 0);
@@ -367,7 +367,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 	case SV_FOOD_RATION:
 		/* 'Rogue' tribute :) */
 		if (magik(10)) {
-			msg_print(Ind, "Yuk, that food tasted awful.");
+			msg_localized(Ind, "eat.bad", "Yuk, that food tasted awful.");
 			if (p_ptr->max_lev < 2 &&
 			    !((p_ptr->mode & MODE_DED_IDDC) && !in_irondeepdive(&p_ptr->wpos)
 #ifdef DED_IDDC_MANDOS
@@ -384,7 +384,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 		if (mycorrhiza) set_food(Ind, p_ptr->food + 1); //tba
 		else {
 			if (!p_ptr->suscep_life || sval == SV_FOOD_SLIME_MOLD)
-				msg_print(Ind, "That tastes good.");
+				msg_localized(Ind, "eat.good", "That tastes good.");
 			ident = TRUE;
 		}
 		break;
@@ -396,7 +396,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 		   if mortals eat often of this bread, they become weary of their mortality;
 		   It fed the will, and it gave strength to endure */
 		if (!p_ptr->suscep_life && !p_ptr->suscep_good) {
-			msg_print(Ind, "That tastes very good.");
+			msg_localized(Ind, "eat.great", "That tastes very good.");
 			(void)hp_player(Ind, damroll(5, 8), FALSE, FALSE);
 			if (p_ptr->cut < CUT_MORTAL_WOUND) (void)set_cut(Ind, HEAL_CUT(p_ptr, 50), p_ptr->cut_attacker, FALSE); //(csw potion does this) -- "hurt .. quickly healed"
 			//(void)set_stun(Ind, 0);
@@ -408,7 +408,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 			set_food(Ind, PY_FOOD_MAX - 1); // "strength to endure?" pft
 		} else {
 			dam = damroll(5, 2);
-			msg_format(Ind, "A surge of cleansing disrupts your body for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "msg.world.cmd6.surge.cleansing.disrupts.body.damage", dam, "A surge of cleansing disrupts your body for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "lembas", 0);
 			ident = TRUE;
 		}
@@ -421,7 +421,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 		/* as this counts as food and not as potion, there's a hack allowing ents to 'eat' this anyway.. */
 		if (!p_ptr->suscep_life && p_ptr->prace != RACE_ENT) {
 			if (!o_ptr) { // ???
-				msg_format(Ind, "\377%c*HIC*", random_colour());
+				msg_colored(Ind, "msg.world.cmd6.star.hic", format("\377%c*HIC*", random_colour()));
 				msg_format_near(Ind, "\377w%s hiccups!", p_ptr->name);
 
 				if (magik(TRUE ? 60 : 30)) set_confused(Ind, p_ptr->confused + 20 + randint(20));
@@ -443,7 +443,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 
 				/* Had too much */
 				if (rand_int(100) < p_ptr->food * magik(TRUE ? 40 : 60) / PY_FOOD_MAX) {
-					msg_print(Ind, "You become nauseous and vomit!");
+					msg_localized(Ind, "eat.sick", "You become nauseous and vomit!");
 					msg_format_near(Ind, "%s vomits!", p_ptr->name);
 					(void)set_food(Ind, (p_ptr->food / 2));
 					(void)set_poisoned(Ind, 0, 0);
@@ -459,10 +459,10 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 			/* Let's make this usable... - the_sandman */
 			else if (o_ptr->name1 == ART_DWARVEN_ALE) {
 				if (!rand_int(5)) {
-					msg_format(Ind, "\377%c*HIC*", random_colour());
+					msg_colored(Ind, "msg.world.cmd6.star.hic", format("\377%c*HIC*", random_colour()));
 					msg_format_near(Ind, "\377w%s hiccups!", p_ptr->name);
 				}
-				msg_print(Ind, "\377wYou drank the liquior of the gods");
+				msg_colored(Ind, "msg.world.cmd6.drank.liquior.gods", "\377wYou drank the liquior of the gods");
 				if (!rand_int(3)) msg_format_near(Ind, "\377wYou look enviously as %s took a sip of The Ale", p_ptr->name);
 				switch (randint(10)) {
 				case 1:
@@ -483,7 +483,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 				}
 				p_ptr->food = PY_FOOD_FULL;	// A quaff will bring you to the norm sustenance level!
 			} else if (magik(o_ptr->name2 ? 50 : 20)) {
-				msg_format(Ind, "\377%c*HIC*", random_colour());
+				msg_colored(Ind, "msg.world.cmd6.star.hic", format("\377%c*HIC*", random_colour()));
 				msg_format_near(Ind, "\377w%s hiccups!", p_ptr->name);
 
 				if (magik(o_ptr->name2 ? 60 : 30)) set_confused(Ind, p_ptr->confused + 20 + randint(20));
@@ -503,7 +503,7 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 				/* Methyl! */
 				if (magik(o_ptr->name2 ? 0 : 3)) set_blind(Ind, p_ptr->blind + 10 + randint(10));
 				if (rand_int(100) < p_ptr->food * magik(o_ptr->name2 ? 40 : 60) / PY_FOOD_MAX) {
-					msg_print(Ind, "You become nauseous and vomit!");
+					msg_localized(Ind, "eat.sick", "You become nauseous and vomit!");
 					msg_format_near(Ind, "%s vomits!", p_ptr->name);
 					(void)set_food(Ind, (p_ptr->food / 2));
 					(void)set_poisoned(Ind, 0, 0);
@@ -518,12 +518,12 @@ bool eat_food(int Ind, int sval, object_type *o_ptr, bool *keep) {
 				if (magik(o_ptr->name2 ? 3 : 5)) (void)dec_stat(Ind, A_CHR, 1, STAT_DEC_TEMPORARY);
 				if (magik(o_ptr->name2 ? 2 : 3)) (void)dec_stat(Ind, A_INT, 1, STAT_DEC_TEMPORARY);
 			}
-			else msg_print(Ind, "That tastes good.");
+			else msg_localized(Ind, "eat.good", "That tastes good.");
 		} else if (p_ptr->prace == RACE_ENT) {
 			if (!(p_ptr->resist_pois || p_ptr->oppose_pois || p_ptr->immune_poison))
 				if (set_poisoned(Ind, p_ptr->poisoned + rand_int(5) + 5, 0)) ident = TRUE;
 		} else { /* not sure whether Vampires like alcohol? o_O */
-			msg_print(Ind, "That tastes fair but has no effect.");
+			msg_localized(Ind, "eat.ineffective", "That tastes fair but has no effect.");
 		}
 
 		if (o_ptr && o_ptr->name1 == ART_DWARVEN_ALE) *keep = TRUE;
@@ -556,14 +556,14 @@ void do_cmd_eat_food(int Ind, int item) {
 	if (item >= SUBINVEN_INVEN_MUL) {
 		/* Sanity checks */
 		if (p_ptr->inventory[item / SUBINVEN_INVEN_MUL - 1].sval != SV_SI_FOOD_BAG) {
-			msg_print(Ind, "\377yFood bags are the only eligible sub-containers for eating food.");
+			msg_colored(Ind, "msg.world.cmd6.food.bags.containers.eating.food", "\377yFood bags are the only eligible sub-containers for eating food.");
 			return;
 		}
 	}
 #endif
 
 	if (check_guard_inscription(o_ptr->note, 'E')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	}
 
@@ -582,11 +582,11 @@ void do_cmd_eat_food(int Ind, int item) {
 		    (o_ptr->sval != SV_FOOD_PINT_OF_ALE &&
 		    o_ptr->sval != SV_FOOD_PINT_OF_WINE &&
 		    o_ptr->sval != SV_FOOD_KHAZAD)) {
-			msg_print(Ind, "You cannot eat food.");
+			msg_localized(Ind, "eat.cannot", "You cannot eat food.");
 			return;
 		}
 		if (o_ptr->tval == TV_FIRESTONE) {
-			msg_print(Ind, "You cannot eat firestones.");
+			msg_colored(Ind, "msg.world.cmd6.cannot.eat.firestones", "You cannot eat firestones.");
 			return;
 		}
 	}
@@ -625,22 +625,22 @@ void do_cmd_eat_food(int Ind, int item) {
 		if (p_ptr->prace == RACE_DRACONIAN) {
 			switch (o_ptr->sval) {
 			case SV_FIRE_SMALL:
-				msg_print(Ind, "Grrrmfff ...");
+				msg_colored(Ind, "msg.world.cmd6.grrrmfff", "Grrrmfff ...");
 				do_tank(Ind, 10);
 				ident = TRUE;
 				break;
 
 			case SV_FIRESTONE:
-				msg_print(Ind, "Grrrrmmmmmmfffffff ...");
+				msg_colored(Ind, "msg.world.cmd6.grrrrmmmmmmfffffff", "Grrrrmmmmmmfffffff ...");
 				do_tank(Ind, 25);
 				do_tank(Ind, 25);	// twice
 				ident = TRUE;
 				break;
 			}
 		}
-		else if (!dragon) msg_print(Ind, "Yikes, you cannot eat this, you vomit!");
+		else if (!dragon) msg_localized(Ind, "eat.vomit", "Yikes, you cannot eat this, you vomit!");
 		else {
-			msg_print(Ind, "That tastes weird..");
+			msg_localized(Ind, "eat.odd", "That tastes weird..");
 			switch (o_ptr->sval) {
 			case SV_FIRE_SMALL:
 				if (p_ptr->cmp < p_ptr->mmp
@@ -650,7 +650,7 @@ void do_cmd_eat_food(int Ind, int item) {
 				    ) {
 					p_ptr->cmp += 30;
 					if (p_ptr->cmp > p_ptr->mmp) p_ptr->cmp = p_ptr->mmp;
-					msg_print(Ind, "You feel your head clearing.");
+					msg_localized(Ind, "eat.clear", "You feel your head clearing.");
 					p_ptr->redraw |= (PR_MANA);
 					p_ptr->window |= (PW_PLAYER);
 					ident = TRUE;
@@ -665,7 +665,7 @@ void do_cmd_eat_food(int Ind, int item) {
 				    ) {
 					p_ptr->cmp += 100;
 					if (p_ptr->cmp > p_ptr->mmp) p_ptr->cmp = p_ptr->mmp;
-					msg_print(Ind, "You feel your head clearing.");
+					msg_localized(Ind, "eat.clear", "You feel your head clearing.");
 					p_ptr->redraw |= (PR_MANA);
 					p_ptr->window |= (PW_PLAYER);
 					ident = TRUE;
@@ -674,12 +674,12 @@ void do_cmd_eat_food(int Ind, int item) {
 			}
 		}
 	} else if (o_ptr->tval == TV_GAME) {
-		msg_print(Ind, "Brrrrr.."); //snowball
+		msg_colored(Ind, "msg.world.cmd6.brrrrr", "Brrrrr.."); //snowball
 		if ((p_ptr->ptrait == TRAIT_RED || p_ptr->ptrait == TRAIT_GOLD)
 		    && !p_ptr->resist_cold && !p_ptr->oppose_cold && !p_ptr->immune_cold)
 			take_hit(Ind, 1, "one too many snowballs eaten", 0);
 	} else if (o_ptr->tval == TV_SPECIAL) { /* Edible custom object? */
-		msg_print(Ind, "*chomp*..."); //munch?..
+		msg_colored(Ind, "msg.world.cmd6.star.chomp", "*chomp*..."); //munch?..
 		exec_lua(0, format("custom_object(%d,%d,0)", Ind, item));
 	}
 
@@ -762,7 +762,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 		case SV_POTION_WATER:
 		case SV_POTION_APPLE_JUICE:
 		case SV_POTION_SLIME_MOLD:
-			if (!p_ptr->suscep_life) msg_print(Ind, "You feel less thirsty.");
+			if (!p_ptr->suscep_life) msg_localized(Ind, "drink.thirst", "You feel less thirsty.");
 			ident = TRUE; //easy ident? by taste or something?
 			break;
 		case SV_POTION_SLOWNESS:
@@ -770,9 +770,9 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			break;
 		case SV_POTION_SALT_WATER:
 			if (!p_ptr->suscep_life && p_ptr->prace != RACE_ENT) {
-				if (!msg) msg_print(Ind, "The salty potion makes you vomit!");
-				else if (msg == 1) msg_print(Ind, "The water is so salty that it makes you vomit!");
-				else msg_print(Ind, "You feel sick and have to vomit!");
+				if (!msg) msg_colored(Ind, "msg.world.cmd6.salty.potion.makes.vomit", "The salty potion makes you vomit!");
+				else if (msg == 1) msg_colored(Ind, "msg.world.cmd6.water.so.salty.makes.vomit", "The water is so salty that it makes you vomit!");
+				else msg_colored(Ind, "msg.world.cmd6.feel.sick.vomit", "You feel sick and have to vomit!");
 				msg_format_near(Ind, "%s vomits!", p_ptr->name);
 				/* made salt water less deadly -APD */
 				(void)set_food(Ind, (p_ptr->food / 2) - 400);
@@ -780,13 +780,13 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 				(void)set_paralyzed(Ind, p_ptr->paralyzed + 4);
 			} else if (p_ptr->prace == RACE_ENT) {
 				dam = damroll(2, 3);
-				msg_format(Ind, "The salt water harms your metabolism for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.salt.water.harms.metabolism.damage", dam, "The salt water harms your metabolism for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "ingesting salt water", 0);
 				if (!(p_ptr->resist_pois || p_ptr->oppose_pois || p_ptr->immune_poison))
 					if (set_poisoned(Ind, p_ptr->poisoned + rand_int(5) + 5, 0)) ident = TRUE;
 			} else {
-				if (!msg) msg_print(Ind, "That potion tastes awfully salty.");
-				else if (msg == 1) msg_print(Ind, "The water tastes awfully salty.");
+				if (!msg) msg_colored(Ind, "msg.world.cmd6.potion.tastes.awfully.salty", "That potion tastes awfully salty.");
+				else if (msg == 1) msg_colored(Ind, "msg.world.cmd6.water.tastes.awfully.salty", "The water tastes awfully salty.");
 			}
 			ident = TRUE;
 			break;
@@ -801,7 +801,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 		case SV_POTION_CONFUSION: /* This is actually "Booze" - treat it accordingly: */
 			if (p_ptr->prace == RACE_ENT) {
 				dam = damroll(2, 3);
-				msg_format(Ind, "The booze harms your metabolism for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.booze.harms.metabolism.damage", dam, "The booze harms your metabolism for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "ingesting booze", 0);
 				if (!(p_ptr->resist_pois || p_ptr->oppose_pois || p_ptr->immune_poison))
 					if (set_poisoned(Ind, p_ptr->poisoned + rand_int(5) + 5, 0)) ident = TRUE;
@@ -824,23 +824,23 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			    !(p_ptr->mindboost && magik(p_ptr->mindboost_power / 2)) &&
 			    !(p_ptr->pclass == CLASS_MINDCRAFTER && magik(20))) {
 				if (lose_all_info(Ind)) {
-					msg_print(Ind, "Your memories fade.");
+					msg_localized(Ind, "drink.forget", "Your memories fade.");
 					ident = TRUE;
 				}
 			}
 			i = p_ptr->keep_life ? 0 : (p_ptr->exp / (p_ptr->hold_life ? 12 : 6));
 			if (!i) {
-				if (!ident) msg_print(Ind, "You resist the effect.");
+				if (!ident) msg_localized(Ind, "drink.resist", "You resist the effect.");
 				break;
 			}
-			if (!ident) msg_print(Ind, "Your memories fade.");
+			if (!ident) msg_localized(Ind, "drink.forget", "Your memories fade.");
 			lose_exp(Ind, i);
 			ident = TRUE;
 			break;
 		case SV_POTION_RUINATION:
-			msg_print(Ind, "Your nerves and muscles feel weak and lifeless!");
+			msg_colored(Ind, "msg.world.cmd6.nerves.muscles.feel.weak.lifeless", "Your nerves and muscles feel weak and lifeless!");
 			dam = damroll(10, 10);
-			msg_format(Ind, "Your body is hit by ruination for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "msg.world.cmd6.body.hit.ruination.damage", dam, "Your body is hit by ruination for \377o{n} \377wdamage!");
 			if (!msg) take_hit(Ind, dam, "a potion of ruination", 0);
 			else if (msg == 1) take_hit(Ind, dam, "a fountain of ruination", 0);
 			else take_hit(Ind, dam, "ruination", 0);
@@ -875,7 +875,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			sound(Ind, "detonation", NULL, SFX_TYPE_MISC, TRUE);
 #endif
 			dam = damroll(50, 20);
-			msg_format(Ind, "Massive explosions rupture your body for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "msg.world.cmd6.massive.explosions.rupture.body.damage", dam, "Massive explosions rupture your body for \377o{n} \377wdamage!");
 			msg_format_near(Ind, "%s blows up!", p_ptr->name);
 			if (!msg) take_hit(Ind, dam, "a potion of detonation", 0);
 			else if (msg == 1) take_hit(Ind, dam, "a fountain of detonation", 0); //disabled
@@ -887,19 +887,19 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 		case SV_POTION_DEATH:
 			if (!p_ptr->suscep_life) {
 				dam = 5000;
-				msg_format(Ind, "A feeling of death flows through your body for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.feeling.death.flows.through.body.damage", dam, "A feeling of death flows through your body for \377o{n} \377wdamage!");
 				if (!msg) take_hit(Ind, dam, "a potion of death", 0);
 				else if (msg == 1) take_hit(Ind, dam, "a fountain of death", 0); //disabled
 				else take_hit(Ind, dam, "death", 0);
 				ident = TRUE;
 			} else {
 				if (msg != 2) {
-					msg_print(Ind, "You burp.");
+					msg_colored(Ind, "msg.world.cmd6.burp", "You burp.");
 					msg_format_near(Ind, "%s burps.", p_ptr->name);
 				}
 #if 0 /* disable because of 'Dispersion' spell! */
 				if (p_ptr->cst < p_ptr->mst && !p_ptr->shadow_running) {
-					msg_print(Ind, "You feel refreshed.");
+					msg_localized(Ind, "drink.refresh", "You feel refreshed.");
 					p_ptr->cst = p_ptr->mst;
 					p_ptr->cst_frac = 0;
 					p_ptr->redraw |= PR_STAMINA;
@@ -913,7 +913,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 				    ) {
 					p_ptr->cmp += 500;
 					if (p_ptr->cmp > p_ptr->mmp) p_ptr->cmp = p_ptr->mmp;
-					msg_print(Ind, "You feel your head clearing!");
+					msg_localized(Ind, "drink.clear", "You feel your head clearing!");
 					p_ptr->redraw |= (PR_MANA);
 					p_ptr->window |= (PW_PLAYER);
 					ident = TRUE;
@@ -1002,11 +1002,11 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			if (set_cut(Ind, HEAL_CUT(p_ptr, 500), 0, FALSE)) ident = TRUE;
 			break;
 		case SV_POTION_LIFE:
-			msg_print(Ind, "\377GYou feel life flow through your body!");
+			msg_colored(Ind, "vitality.start", "\377GYou feel life flow through your body!");
 			restore_level(Ind);
 			if (p_ptr->suscep_life) {
 				dam = 500;
-				msg_format(Ind, "A feeling of pure life flows through your body for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.feeling.pure.life.flows.through.body.damage", dam, "A feeling of pure life flows through your body for \377o{n} \377wdamage!");
 				if (!msg) take_hit(Ind, dam, "a potion of life", 0);
 				else if (msg == 1) take_hit(Ind, dam, "a fountain of life", 0); //disabled
 				else take_hit(Ind, dam, "life", 0);
@@ -1028,12 +1028,12 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			(void)restore_level(Ind);
 			if (p_ptr->black_breath == 1) {
 				p_ptr->black_breath = FALSE;
-				msg_print(Ind, "The hold of the Black Breath on you is broken!");
+				msg_colored(Ind, "msg.world.bldg.hold.black.breath.broken", "The hold of the Black Breath on you is broken!");
 			}
 #if 0 /* disable because of 'Dispersion' spell! */
 			if (!p_ptr->suscep_life &&
 			    p_ptr->cst < p_ptr->mst && !p_ptr->shadow_running) {
-				msg_print(Ind, "You feel refreshed.");
+				msg_localized(Ind, "drink.refresh", "You feel refreshed.");
 				p_ptr->cst = p_ptr->mst;
 				p_ptr->cst_frac = 0;
 				p_ptr->redraw |= PR_STAMINA;
@@ -1049,7 +1049,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			    ) {
 				p_ptr->cmp += 500;
 				if (p_ptr->cmp > p_ptr->mmp) p_ptr->cmp = p_ptr->mmp;
-				msg_print(Ind, "You feel your head clearing.");
+				msg_localized(Ind, "eat.clear", "You feel your head clearing.");
 				p_ptr->redraw |= (PR_MANA);
 				p_ptr->window |= (PW_PLAYER);
 				ident = TRUE;
@@ -1063,7 +1063,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			    ) {
 				p_ptr->cmp += 1000;
 				if (p_ptr->cmp > p_ptr->mmp) p_ptr->cmp = p_ptr->mmp;
-				msg_print(Ind, "You feel your head clearing!");
+				msg_localized(Ind, "drink.clear", "You feel your head clearing!");
 				p_ptr->redraw |= (PR_MANA);
 				p_ptr->window |= (PW_PLAYER);
 				ident = TRUE;
@@ -1119,7 +1119,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 		case SV_POTION_ENLIGHTENMENT:
 			(void)set_image(Ind, 0);
 			identify_pack(Ind);
-			msg_print(Ind, "An image of your surroundings forms in your mind...");
+			msg_colored(Ind, "msg.world.cmd6.image.surroundings.forms.mind", "An image of your surroundings forms in your mind...");
 			wiz_lite_extra(Ind);
 			ident = TRUE;
 			break;
@@ -1131,7 +1131,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 #else
 			identify_pack(Ind);
 #endif
-			msg_print(Ind, "You begin to feel more enlightened...");
+			msg_colored(Ind, "msg.world.cmd6.begin.feel.more.enlightened", "You begin to feel more enlightened...");
 			msg_print(Ind, NULL);
 			wiz_lite_extra(Ind);
 			(void)do_inc_stat(Ind, A_INT);
@@ -1147,7 +1147,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			break;
 		case SV_POTION_SELF_KNOWLEDGE:
 			identify_pack(Ind);
-			msg_print(Ind, "You begin to know yourself a little better...");
+			msg_colored(Ind, "msg.world.cmd6.begin.know.yourself.little.better", "You begin to know yourself a little better...");
 			msg_print(Ind, NULL);
 			self_knowledge(Ind);
 			ident = TRUE;
@@ -1161,7 +1161,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 				ee = (ee * (s64b)p_ptr->expfact) / 100L; /* give same amount to anyone */
 #endif
 				if (!(p_ptr->mode & MODE_PVP)) {
-					msg_print(Ind, "\377GYou feel more experienced.");
+					msg_colored(Ind, "experience.gain", "\377GYou feel more experienced.");
 					gain_exp(Ind, ee);
 					ident = TRUE;
 				}
@@ -1224,7 +1224,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			if (!p_ptr->fruit_bat) {
 				/* FRUIT BAT!!!!!! */
 				if (p_ptr->body_monster) do_mimic_change(Ind, 0, TRUE);
-				msg_print(Ind, "You have been turned into a fruit bat!");
+				msg_colored(Ind, "msg.world.cmd6.been.turned.into.fruit.bat", "You have been turned into a fruit bat!");
 				if (!msg) {
 					strcpy(p_ptr->died_from, "a potion of Chauve-Souris");
 					strcpy(p_ptr->really_died_from, "a potion of Chauve-Souris");
@@ -1243,7 +1243,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 				player_death(Ind);
 				ident = TRUE;
 			} else if (p_ptr->fruit_bat == 2) {
-				msg_print(Ind, "You have been restored!");
+				msg_colored(Ind, "msg.world.cmd6.been.restored", "You have been restored!");
 				p_ptr->fruit_bat = 0;
 				p_ptr->body_monster = p_ptr->body_monster_prev;
 				p_ptr->update |= (PU_BONUS | PU_HP);
@@ -1258,7 +1258,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			p_ptr->skill_points += i;
 			p_ptr->update |= PU_SKILL_MOD;
 			if (is_older_than(&p_ptr->version, 4, 4, 8, 5, 0, 0)) p_ptr->redraw |= PR_STUDY;
-			msg_format(Ind, "You gained %d more skill point%s.", i, (i == 1) ? "" : "s");
+			msg_composed(Ind, "msg.skill.gain", (struct locale_args){.number = i}, format("You gained %d more skill point%s.", i, (i == 1) ? "" : "s"));
 			s_printf("LEARNING: %s gained %d more skill point%s.\n", p_ptr->name, i, (i == 1) ? "" : "s");
 			break;
 #endif
@@ -1290,7 +1290,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			if (!p_ptr->fruit_bat) {
 				/* FRUIT BAT!!!!!! */
 				if (p_ptr->body_monster) do_mimic_change(Ind, 0, TRUE);
-				msg_print(Ind, "You have been turned into a fruit bat!");
+				msg_colored(Ind, "msg.world.cmd6.been.turned.into.fruit.bat", "You have been turned into a fruit bat!");
 				if (!msg) {
 					strcpy(p_ptr->died_from, "a potion of Chauve-Souris");
 					strcpy(p_ptr->really_died_from, "a potion of Chauve-Souris");
@@ -1309,7 +1309,7 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 				player_death(Ind);
 				ident = TRUE;
 			} else if (p_ptr->fruit_bat == 2) {
-				msg_print(Ind, "You have been restored!");
+				msg_colored(Ind, "msg.world.cmd6.been.restored", "You have been restored!");
 				p_ptr->fruit_bat = 0;
 				p_ptr->update |= (PU_BONUS | PU_HP);
 				p_ptr->body_monster = p_ptr->body_monster_prev;
@@ -1324,12 +1324,12 @@ bool quaff_potion(int Ind, int tval, int sval, int pval) {
 			p_ptr->skill_points += i;
 			p_ptr->update |= PU_SKILL_MOD;
 			if (is_older_than(&p_ptr->version, 4, 4, 8, 5, 0, 0)) p_ptr->redraw |= PR_STUDY;
-			msg_format(Ind, "You gained %d more skill point%s.", i, (i == 1) ? "" : "s");
+			msg_composed(Ind, "msg.skill.gain", (struct locale_args){.number = i}, format("You gained %d more skill point%s.", i, (i == 1) ? "" : "s"));
 			s_printf("LEARNING: %s gained %d more skill point%s.\n", p_ptr->name, i, (i == 1) ? "" : "s");
 			break;
 		case SV_POTION2_AMBER:
 			ident = TRUE;
-			msg_print(Ind, "Your muscles bulge, and your skin turns to amber!");
+			msg_colored(Ind, "msg.world.cmd6.muscles.bulge.skin.turns.amber", "Your muscles bulge, and your skin turns to amber!");
 			do_xtra_stats(Ind, 4, 8, 20 + rand_int(5), FALSE);
 			set_shero(Ind, 20); /* -AC cancelled by blessing below */
 			p_ptr->blessed_power = 35;
@@ -1363,7 +1363,7 @@ void do_cmd_quaff_potion(int Ind, int item) {
 			/* Exception for wine/ale! */
 			if (!(p_ptr->inventory[item / SUBINVEN_INVEN_MUL - 1].sval == SV_SI_FOOD_BAG && o_ptr->tval == TV_FOOD &&
 			    (o_ptr->sval == SV_FOOD_PINT_OF_ALE || o_ptr->sval == SV_FOOD_PINT_OF_WINE || o_ptr->sval == SV_FOOD_KHAZAD))) {
-				msg_print(Ind, "\377yPotion belts are the only eligible sub-containers for quaffing potions.");
+				msg_colored(Ind, "msg.world.cmd6.potion.belts.containers.quaffing.potions", "\377yPotion belts are the only eligible sub-containers for quaffing potions.");
 				return;
 			}
 		}
@@ -1377,7 +1377,7 @@ void do_cmd_quaff_potion(int Ind, int item) {
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'q')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	};
 
@@ -1398,7 +1398,7 @@ void do_cmd_quaff_potion(int Ind, int item) {
 
 	/* For outdated learning potions */
 	if (o_ptr->tval != TV_SPECIAL && o_ptr->xtra1) {
-		msg_print(Ind, "\377yThis potion seems to have crystallized and cannot be consumed anymore.");
+		msg_colored(Ind, "potion.crystal", "\377yThis potion seems to have crystallized and cannot be consumed anymore.");
 		return;
 	}
 
@@ -1512,8 +1512,8 @@ void do_cmd_quaff_potion(int Ind, int item) {
 			if (keep_newest_potion) o_ptr->mode |= MODE_NOT_NEWEST_ITEM;
 			item = inven_carry(Ind, o_ptr);
 			if (!p_ptr->warning_limitbottles && p_ptr->inventory[item].number > 25) {
-				msg_print(Ind, "\374\377yHINT: You can inscribe your stack of empty bottles \377o!Kn\377y to limit their amount");
-				msg_print(Ind, "\374\377y      to at most n, eg \"!K20\". Useful if the bottles start weighing you down.");
+				msg_colored(Ind, "msg.world.cmd3.hint.can.limit.their.amount", "\374\377yHINT: You can inscribe your stack of empty bottles \377o!Kn\377y to limit their amount");
+				msg_colored(Ind, "msg.world.cmd3.at.most.start.weighing.down", "\374\377y      to at most n, eg \"!K20\". Useful if the bottles start weighing you down.");
 				s_printf("warning_limitbottles: %s\n", p_ptr->name);
 				p_ptr->warning_limitbottles = 1;
 			}
@@ -1558,7 +1558,7 @@ static void fountain_guard(int Ind, bool blood) {
 		summon_override_checks = SO_GRID_TERRAIN | SO_IDDC | SO_PLAYER_SUMMON;
 		if (summon_specific_race(&p_ptr->wpos, p_ptr->py, p_ptr->px, ridx, 0, 1)) {
 			s_printf("ok.\n");
-			msg_print(Ind, "A monster appears in the fountain!");
+			msg_colored(Ind, "msg.world.cmd6.monster.appears.fountain", "A monster appears in the fountain!");
 		} else s_printf("failed.\n");
 		summon_override_checks = SO_NONE;
 	}
@@ -1578,7 +1578,7 @@ void do_cmd_drink_fountain(int Ind) {
 	int tval, sval, pval = 0, k_idx;
 
 	if (p_ptr->IDDC_logscum) {
-		msg_print(Ind, "\377oThis floor has become stale, take a staircase to move on!");
+		msg_colored(Ind, "floor.stale", "\377oThis floor has become stale, take a staircase to move on!");
 		return;
 	}
 
@@ -1595,12 +1595,12 @@ void do_cmd_drink_fountain(int Ind) {
 
 	/* decided to allow players in WRAITHFORM to drink ;) */
 	if (p_ptr->ghost) {
-		msg_print(Ind, "\377yGhosts cannot interact.");
+		msg_colored(Ind, "ghost.interact", "\377yGhosts cannot interact.");
 		if (!is_admin(p_ptr)) return;
 	}
 
 	if (c_ptr->feat == FEAT_EMPTY_FOUNTAIN) {
-		msg_print(Ind, "\377yThe fountain is dried out.");
+		msg_colored(Ind, "fountain.dry", "\377yThe fountain is dried out.");
 		return;
 	}
 
@@ -1608,8 +1608,8 @@ void do_cmd_drink_fountain(int Ind) {
 	// || (feat_is_water(c_ptr->feat) && c_ptr->feat != FEAT_TAINTED_WATER)
 	    ) && !p_ptr->warning_fill) {
 		p_ptr->warning_fill = 1;
-		msg_print(Ind, "\374\377yHINT: You can use the \377o/fill\377y command to fill empty bottles at fountains! Bottles");
-		msg_print(Ind, "\374\377y      can be obtained via the \377o= 0 keep_bottle\377y option or the \377o/empty\377y command.");
+		msg_colored(Ind, "msg.world.cmd6.hint.can.at.fountains.bottles", "\374\377yHINT: You can use the \377o/fill\377y command to fill empty bottles at fountains! Bottles");
+		msg_colored(Ind, "msg.world.cmd6.can.be.or.empty.command", "\374\377y      can be obtained via the \377o= 0 keep_bottle\377y option or the \377o/empty\377y command.");
 		s_printf("warning_fill: %s\n", p_ptr->name);
 	}
 
@@ -1633,8 +1633,8 @@ void do_cmd_drink_fountain(int Ind) {
 #else /* abuse ambient-sfx logic - it works pretty well ^^ */
 				if (p_ptr->sound_ambient == SFX_AMBIENT_SHORE) {
 #endif
-					if (p_ptr->prace == RACE_ENT) msg_print(Ind, "\377yThe water is too salty to feed off.");
-					else msg_print(Ind, "The water tastes very salty.");
+					if (p_ptr->prace == RACE_ENT) msg_colored(Ind, "water.salty", "\377yThe water is too salty to feed off.");
+					else msg_colored(Ind, "msg.world.cmd6.water.tastes.very.salty", "The water tastes very salty.");
 
 					/* Take a turn */
 					p_ptr->energy -= level_speed(&p_ptr->wpos);
@@ -1645,8 +1645,8 @@ void do_cmd_drink_fountain(int Ind) {
 #endif
 		}
 		/* lake/river: fresh water */
-		if (!p_ptr->suscep_life) msg_print(Ind, "You feel less thirsty.");
-		else msg_print(Ind, "You drink some.");
+		if (!p_ptr->suscep_life) msg_localized(Ind, "drink.thirst", "You feel less thirsty.");
+		else msg_localized(Ind, "drink.sip", "You drink some.");
 		if (p_ptr->prace == RACE_ENT) (void)set_food(Ind, p_ptr->food + WATER_ENT_FOOD);
 
 #ifdef FOUNTAIN_GUARDS
@@ -1667,19 +1667,19 @@ void do_cmd_drink_fountain(int Ind) {
 
 		if (p_ptr->prace == RACE_VAMPIRE) {
 			switch (rand_int(3)) {
-			case 0: msg_print(Ind, "Delicious."); break;
-			case 1: msg_print(Ind, "It's fresh."); break;
-			case 2: msg_print(Ind, "You're less thirsty."); break;
+			case 0: msg_colored(Ind, "msg.world.cmd6.delicious", "Delicious."); break;
+			case 1: msg_colored(Ind, "msg.world.cmd6.s.fresh", "It's fresh."); break;
+			case 2: msg_colored(Ind, "msg.world.cmd6.re.less.thirsty", "You're less thirsty."); break;
 			}
 			set_food(Ind, k_info[lookup_kind(TV_POTION, SV_POTION_BLOOD)].pval + p_ptr->food);
 		} else if (p_ptr->suscep_life) {
-			msg_print(Ind, "You feel less thirsty.");
+			msg_localized(Ind, "drink.thirst", "You feel less thirsty.");
 			set_food(Ind, k_info[lookup_kind(TV_POTION, SV_POTION_BLOOD)].pval / 4 + p_ptr->food);
 		} else {
 			switch (rand_int(3)) {
-			case 0: msg_print(Ind, "Ew."); break;
-			case 1: msg_print(Ind, "Gross."); break;
-			case 2: msg_print(Ind, "Nasty."); break;
+			case 0: msg_colored(Ind, "msg.world.cmd6.ew", "Ew."); break;
+			case 1: msg_colored(Ind, "msg.world.cmd6.gross", "Gross."); break;
+			case 2: msg_colored(Ind, "msg.world.cmd6.nasty", "Nasty."); break;
 			}
 		}
 
@@ -1694,7 +1694,7 @@ void do_cmd_drink_fountain(int Ind) {
 		if (cs_ptr->sc.fountain.rest <= 0) {
 			cave_set_feat(&p_ptr->wpos, p_ptr->py, p_ptr->px, FEAT_EMPTY_FOUNTAIN);
 			cs_erase(c_ptr, cs_ptr);
-			msg_print(Ind, "\377yThe fountain is dried out.");
+			msg_colored(Ind, "fountain.dry", "\377yThe fountain is dried out.");
 		}
 		return;
 	}
@@ -1702,7 +1702,7 @@ void do_cmd_drink_fountain(int Ind) {
 
 	if (c_ptr->feat != FEAT_FOUNTAIN) {
 		//non-fountain-specific message, since we could also make snowballs instead of just filling bottles..
-		msg_print(Ind, "There is nothing here.");
+		msg_localized(Ind, "fountain.none", "There is nothing here.");
 		return;
 	}
 
@@ -1711,8 +1711,8 @@ void do_cmd_drink_fountain(int Ind) {
 #ifdef USE_SOUND_2010
 		sound(Ind, "quaff_potion", NULL, SFX_TYPE_COMMAND, FALSE);
 #endif
-		if (!p_ptr->suscep_life) msg_print(Ind, "You feel less thirsty.");
-		else msg_print(Ind, "You drink some.");
+		if (!p_ptr->suscep_life) msg_localized(Ind, "drink.thirst", "You feel less thirsty.");
+		else msg_localized(Ind, "drink.sip", "You drink some.");
 		if (p_ptr->prace == RACE_ENT) (void)set_food(Ind, p_ptr->food + WATER_ENT_FOOD);
 
 #ifdef FOUNTAIN_GUARDS
@@ -1724,7 +1724,7 @@ void do_cmd_drink_fountain(int Ind) {
 	}
 
 	if (cs_ptr->sc.fountain.rest <= 0) {
-		msg_print(Ind, "\377yThe fountain is dried out.");
+		msg_colored(Ind, "fountain.dry", "\377yThe fountain is dried out.");
 		return;
 	}
 
@@ -1743,8 +1743,8 @@ void do_cmd_drink_fountain(int Ind) {
 #ifdef USE_SOUND_2010
 		sound(Ind, "quaff_potion", NULL, SFX_TYPE_COMMAND, FALSE);
 #endif
-		if (!p_ptr->suscep_life) msg_print(Ind, "You feel less thirsty.");
-		else msg_print(Ind, "You drink some.");
+		if (!p_ptr->suscep_life) msg_localized(Ind, "drink.thirst", "You feel less thirsty.");
+		else msg_localized(Ind, "drink.sip", "You drink some.");
 		if (p_ptr->prace == RACE_ENT) (void)set_food(Ind, p_ptr->food + WATER_ENT_FOOD);
 
 #ifdef FOUNTAIN_GUARDS
@@ -1774,8 +1774,8 @@ void do_cmd_drink_fountain(int Ind) {
 		case SV_POTION_APPLE_JUICE:
 		case SV_POTION_SLIME_MOLD:
 			ident = TRUE;
-			if (p_ptr->prace != RACE_VAMPIRE) msg_print(Ind, "You feel less thirsty.");
-			else msg_print(Ind, "You drink some.");
+			if (p_ptr->prace != RACE_VAMPIRE) msg_localized(Ind, "drink.thirst", "You feel less thirsty.");
+			else msg_localized(Ind, "drink.sip", "You drink some.");
 			break;
 		default:
 			ident = quaff_potion(Ind, tval, sval, -1 - pval);
@@ -1803,8 +1803,8 @@ void do_cmd_drink_fountain(int Ind) {
 		}
 		/* The item has been tried */
 		object_tried_k_idx(Ind, k_idx, flipped);
-	} else if (p_ptr->prace != RACE_VAMPIRE) msg_print(Ind, "You feel less thirsty.");
-	else msg_print(Ind, "You drink some.");
+	} else if (p_ptr->prace != RACE_VAMPIRE) msg_localized(Ind, "drink.thirst", "You feel less thirsty.");
+	else msg_localized(Ind, "drink.sip", "You drink some.");
 
 	if (p_ptr->prace == RACE_VAMPIRE) ;
 	else if (p_ptr->prace == RACE_ENT) {
@@ -1819,7 +1819,7 @@ void do_cmd_drink_fountain(int Ind) {
 	if (cs_ptr->sc.fountain.rest <= 0) {
 		cave_set_feat(&p_ptr->wpos, p_ptr->py, p_ptr->px, FEAT_EMPTY_FOUNTAIN);
 		cs_erase(c_ptr, cs_ptr);
-		msg_print(Ind, "\377yThe fountain is dried out.");
+		msg_colored(Ind, "fountain.dry", "\377yThe fountain is dried out.");
 	}
 
 #ifdef FOUNTAIN_GUARDS
@@ -1861,7 +1861,7 @@ void do_cmd_fill_bottle(int Ind, int force_slot) {
 	}
 
 	if (p_ptr->IDDC_logscum) {
-		msg_print(Ind, "\377oThis floor has become stale, take a staircase to move on!");
+		msg_colored(Ind, "floor.stale", "\377oThis floor has become stale, take a staircase to move on!");
 		return;
 	}
 
@@ -1869,13 +1869,13 @@ void do_cmd_fill_bottle(int Ind, int force_slot) {
 	c_ptr = &zcave[p_ptr->py][p_ptr->px];
 
 	if (c_ptr->feat == FEAT_EMPTY_FOUNTAIN) {
-		msg_print(Ind, "\377yThe fountain is dried out.");
+		msg_colored(Ind, "fountain.dry", "\377yThe fountain is dried out.");
 		return;
 	}
 
 #ifndef ALLOW_BLOOD_BOTTLING
 	if (c_ptr->feat == FEAT_FOUNTAIN_BLOOD) {
-		msg_print(Ind, "Fresh blood perishes too quickly.");
+		msg_colored(Ind, "msg.world.cmd6.fresh.blood.perishes.too.quickly", "Fresh blood perishes too quickly.");
 		return;
 	}
 #endif
@@ -1887,18 +1887,18 @@ void do_cmd_fill_bottle(int Ind, int force_slot) {
 #endif
 	    ) {
 		if (!feat_is_water(c_ptr->feat) || c_ptr->feat == FEAT_TAINTED_WATER) {
-			msg_print(Ind, "\377yYou see nothing here to fill bottles with.");
+			msg_colored(Ind, "bottle.nothing", "\377yYou see nothing here to fill bottles with.");
 			return;
 		}
 
 		/* Find some empty bottle in the player inventory? */
 		if (force_slot == -1 && !get_something_tval(Ind, TV_BOTTLE, &item)) {
-			msg_print(Ind, "\377yYou have no bottles to fill.");
+			msg_colored(Ind, "fountain.bottle", "\377yYou have no bottles to fill.");
 			return;
 		}
 
 		if (p_ptr->tim_wraith) { /* not in WRAITHFORM */
-			msg_print(Ind, "The water seems to pass through the bottle!");
+			msg_colored(Ind, "msg.world.cmd6.water.seems.pass.through.bottle", "The water seems to pass through the bottle!");
 			return;
 		}
 
@@ -1969,11 +1969,10 @@ void do_cmd_fill_bottle(int Ind, int force_slot) {
 			object_desc(Ind, o_name, q_ptr, TRUE, 3);
 #ifdef ENABLE_SUBINVEN
 			if (item >= SUBINVEN_INVEN_MUL)
-				msg_format(Ind, "You have %s (%c)(%c).", o_name,
-				    index_to_label(item / SUBINVEN_INVEN_MUL - 1), index_to_label(item % SUBINVEN_INVEN_MUL));
+				msg_inventory(Ind, "You have", q_ptr, o_name, index_to_label(item / SUBINVEN_INVEN_MUL - 1), index_to_label(item % SUBINVEN_INVEN_MUL));
 			else
 #endif
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item));
+			msg_inventory(Ind, "You have", q_ptr, o_name, index_to_label(item), 0);
 		}
 		p_ptr->energy -= level_speed(&p_ptr->wpos);
 		return;
@@ -1983,13 +1982,13 @@ void do_cmd_fill_bottle(int Ind, int force_slot) {
 	if (!(cs_ptr = GetCS(c_ptr, CS_FOUNTAIN))) return;
 
 	if (cs_ptr->sc.fountain.rest <= 0) {
-		msg_print(Ind, "The fountain is dried out.");
+		msg_localized(Ind, "fountain.dry", "The fountain is dried out.");
 		return;
 	}
 
 	if (p_ptr->tim_wraith) { /* not in WRAITHFORM */
-		if (c_ptr->feat == FEAT_FOUNTAIN_BLOOD) msg_print(Ind, "The blood seems to pass through the bottle!");
-		else msg_print(Ind, "The water seems to pass through the bottle!");
+		if (c_ptr->feat == FEAT_FOUNTAIN_BLOOD) msg_colored(Ind, "msg.world.cmd6.blood.seems.pass.through.bottle", "The blood seems to pass through the bottle!");
+		else msg_colored(Ind, "msg.world.cmd6.water.seems.pass.through.bottle", "The water seems to pass through the bottle!");
 		return;
 	}
 
@@ -2013,7 +2012,7 @@ void do_cmd_fill_bottle(int Ind, int force_slot) {
 
 
 	if (!get_something_tval(Ind, TV_BOTTLE, &item)) {
-		msg_print(Ind, "You have no bottles to fill.");
+		msg_localized(Ind, "fountain.bottle", "You have no bottles to fill.");
 		return;
 	}
 
@@ -2071,11 +2070,10 @@ void do_cmd_fill_bottle(int Ind, int force_slot) {
 			object_desc(Ind, o_name, q_ptr, TRUE, 3);
 #ifdef ENABLE_SUBINVEN
 			if (item >= SUBINVEN_INVEN_MUL)
-				msg_format(Ind, "You have %s (%c)(%c).", o_name,
-				    index_to_label(item / SUBINVEN_INVEN_MUL - 1), index_to_label(item % SUBINVEN_INVEN_MUL));
+				msg_inventory(Ind, "You have", q_ptr, o_name, index_to_label(item / SUBINVEN_INVEN_MUL - 1), index_to_label(item % SUBINVEN_INVEN_MUL));
 			else
 #endif
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item));
+			msg_inventory(Ind, "You have", q_ptr, o_name, index_to_label(item), 0);
 		}
 	}
 
@@ -2107,12 +2105,12 @@ void do_cmd_empty_potion(int Ind, int slot) {
 	//cptr q, s;
 
 	if (!get_inven_item(Ind, slot, &o_ptr) || !o_ptr->k_idx) {
-		msg_print(Ind, "\377oInvalid item.");
+		msg_colored(Ind, "item.invalid", "\377oInvalid item.");
 		return;
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'k')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	};
 
@@ -2126,12 +2124,12 @@ void do_cmd_empty_potion(int Ind, int slot) {
 
 		/* Only fuelable ones! */
 		if (!(f4 & TR4_FUEL_LITE)) {
-			msg_print(Ind, "\377oThis lantern magically runs without fuel, you cannot empty it.");
+			msg_colored(Ind, "fuel.magic", "\377oThis lantern magically runs without fuel, you cannot empty it.");
 			return;
 		}
 
-		if (o_ptr->number == 1) msg_print(Ind, "You empty the lantern.");
-		else msg_print(Ind, "You empty the stack of lanterns.");
+		if (o_ptr->number == 1) msg_colored(Ind, "msg.world.cmd6.empty.lantern", "You empty the lantern.");
+		else msg_colored(Ind, "msg.world.cmd6.empty.stack.lanterns", "You empty the stack of lanterns.");
 
 		slippery_floor(o_ptr->timeout, &p_ptr->wpos, p_ptr->px, p_ptr->py);
 
@@ -2161,7 +2159,7 @@ void do_cmd_empty_potion(int Ind, int slot) {
 	if (tval == TV_FLASK && o_ptr->sval == SV_FLASK_OIL) slippery_floor(o_ptr->pval, &p_ptr->wpos, p_ptr->px, p_ptr->py);
 
 	if (tval != TV_POTION && tval != TV_POTION2 && tval != TV_FLASK) {
-		msg_print(Ind, "\377oYou cannot empty that.");
+		msg_colored(Ind, "empty.invalid", "\377oYou cannot empty that.");
 		return;
 	}
 
@@ -2216,17 +2214,17 @@ void do_cmd_rip_cloth(int Ind, int slot) {
 	object_type *o_ptr, *q_ptr, forge;
 
 	if (!get_inven_item(Ind, slot, &o_ptr) || !o_ptr->k_idx) {
-		msg_print(Ind, "\377oInvalid item.");
+		msg_colored(Ind, "item.invalid", "\377oInvalid item.");
 		return;
 	}
 
 	if (!is_cloth(o_ptr->tval, o_ptr->sval)) {
-		msg_print(Ind, "\377oThat's not a cloth item.");
+		msg_colored(Ind, "msg.world.cmd6.s.not.cloth.item", "\377oThat's not a cloth item.");
 		return;
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'k')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	}
 
@@ -2234,7 +2232,7 @@ void do_cmd_rip_cloth(int Ind, int slot) {
 	if (o_ptr->name1 ||
 	    o_ptr->questor ||
 	    (o_ptr->tval == TV_SPECIAL && o_ptr->sval == SV_QUEST)) {
-		msg_print(Ind, "\377yThe item resists!");
+		msg_colored(Ind, "item.resist", "\377yThe item resists!");
 		return;
 	}
 
@@ -2314,18 +2312,18 @@ bool curse_armor(int Ind) {
 
 	/* Attempt a saving throw for artifacts */
 	if (indestructible_artifact_p(o_ptr)) {
-		msg_format(Ind, "A %s tries to %s, but your %s resists the effects!",
-		    "terrible black aura", "surround your armour", o_name);
+		msg_item(Ind, "msg.world.curse.armour", o_ptr, o_name, 0,
+		    format("A %s tries to %s, but your %s resists the effects!", "terrible black aura", "surround your armour", o_name));
 	} else if (artifact_p(o_ptr) && (rand_int(100) < 30)) {
 		/* Cool */
-		msg_format(Ind, "A %s tries to %s, but your %s resists the effects!",
-		    "terrible black aura", "surround your armour", o_name);
+		msg_item(Ind, "msg.world.curse.armour", o_ptr, o_name, 0,
+		    format("A %s tries to %s, but your %s resists the effects!", "terrible black aura", "surround your armour", o_name));
 	}
 
 	/* not artifact or failed save... */
 	else {
 		/* Oops */
-		msg_format(Ind, "A terrible black aura blasts your %s!", o_name);
+		msg_item(Ind, "msg.world.cmd6.terrible.black.aura.blasts", o_ptr, o_name, 0, format("A terrible black aura blasts your %s!", o_name));
 
 		if (true_artifact_p(o_ptr)) handle_art_d(o_ptr->name1);
 
@@ -2399,18 +2397,18 @@ bool curse_weapon(int Ind) {
 
 	/* Attempt a saving throw */
 	if (indestructible_artifact_p(o_ptr)) {
-		msg_format(Ind, "A %s tries to %s, but your %s resists the effects!",
-		    "terrible black aura", "surround your weapon", o_name);
+		msg_item(Ind, "msg.world.curse.weapon", o_ptr, o_name, 0,
+		    format("A %s tries to %s, but your %s resists the effects!", "terrible black aura", "surround your weapon", o_name));
 	} else if (artifact_p(o_ptr) && (rand_int(100) < 30)) {
 		/* Cool */
-		msg_format(Ind, "A %s tries to %s, but your %s resists the effects!",
-		    "terrible black aura", "surround your weapon", o_name);
+		msg_item(Ind, "msg.world.curse.weapon", o_ptr, o_name, 0,
+		    format("A %s tries to %s, but your %s resists the effects!", "terrible black aura", "surround your weapon", o_name));
 	}
 
 	/* not artifact or failed save... */
 	else {
 		/* Oops */
-		msg_format(Ind, "A terrible black aura blasts your %s!", o_name);
+		msg_item(Ind, "msg.world.cmd6.terrible.black.aura.blasts", o_ptr, o_name, 0, format("A terrible black aura blasts your %s!", o_name));
 
 		if (true_artifact_p(o_ptr)) handle_art_d(o_ptr->name1);
 
@@ -2487,8 +2485,8 @@ bool curse_an_item(int Ind, int slot) {
 
 	/* Attempt a saving throw for artifacts */
 	if (indestructible_artifact_p(o_ptr)) {
-		msg_format(Ind, "A %s tries to %s, but your %s resists the effects!",
-		    "terrible black aura", "surround your weapon", o_name);
+		msg_item(Ind, "msg.world.curse.weapon", o_ptr, o_name, 0,
+		    format("A %s tries to %s, but your %s resists the effects!", "terrible black aura", "surround your weapon", o_name));
 	} else if (artifact_p(o_ptr) && (rand_int(100) < 50)) {
 		/* Cool */
 		msg_format(Ind, "A %s tries to %s, but your %s resists the effects!",
@@ -2698,7 +2696,7 @@ static void do_lottery(int Ind, object_type *o_ptr) {
 	}
 
 	if (!j) {
-		msg_print(Ind, "\377WYou draw a blank :-P");
+		msg_colored(Ind, "msg.world.cmd6.draw.blank.p", "\377WYou draw a blank :-P");
 		s_printf("Lottery results: %s drew a blank.\n", p_ptr->name);
 	} else {
 		cptr p = "th";
@@ -2821,7 +2819,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			bool floor = TRUE;
 			bool jail = FALSE;
 
-			msg_print(Ind, "This is a house creation scroll.");
+			msg_colored(Ind, "msg.world.cmd6.house.creation.scroll", "This is a house creation scroll.");
 			ident = TRUE;
 			if (ins) {
 				while ((*ins != '\0')) {
@@ -2844,12 +2842,12 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 #ifdef USE_SOUND_2010
 					sound(Ind, "am_field", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-					msg_print(Ind, "The scroll flares up for a moment but the magic seems to get suppressed here.");
+					msg_colored(Ind, "msg.world.cmd6.scroll.flares.get.suppressed.here", "The scroll flares up for a moment but the magic seems to get suppressed here.");
 				}
 				*keep = TRUE;
 				break;
 			}
-			if (o_ptr) msg_print(Ind, "This is a golem creation scroll.");
+			if (o_ptr) msg_colored(Ind, "msg.world.cmd6.golem.creation.scroll", "This is a golem creation scroll.");
 			ident = TRUE;
 			golem_creation(Ind, 1);
 			break;
@@ -2857,16 +2855,16 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		case SV_SCROLL_BLOOD_BOND:
 			if (!o_ptr) break;
 
-			msg_print(Ind, "This is a blood bond scroll.");
+			msg_colored(Ind, "msg.pvp.scroll", "This is a blood bond scroll.");
 			ident = TRUE;
 			if (!(p_ptr->mode & MODE_PVP)) blood_bond(Ind, o_ptr);
-			else msg_print(Ind, "True gladiators must fight to the death!");
+			else msg_colored(Ind, "msg.pvp.gladiators", "True gladiators must fight to the death!");
 			break;
 
 		case SV_SCROLL_ARTIFACT_CREATION:
 			if (!o_ptr) break;
 
-			msg_print(Ind, "This is an artifact creation scroll.");
+			msg_colored(Ind, "msg.world.cmd6.artifact.creation.scroll", "This is an artifact creation scroll.");
 			ident = TRUE;
 			/* check for 'no +LIFE' inscription */
 			if (o_ptr->note && check_guard_inscription(o_ptr->note, 'L'))
@@ -2887,7 +2885,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 #ifdef USE_SOUND_2010
 			sound_near(Ind, "shriek", NULL, SFX_TYPE_MON_SPELL);
 #endif
-				msg_print(Ind, "\377RThere is a high-pitched humming noise.");
+				msg_colored(Ind, "sound.high", "\377RThere is a high-pitched humming noise.");
 				msg_print_near(Ind, "\377RThere is a high-pitched humming noise.");
 			aggravate_monsters(Ind, -1);
 			ident = TRUE;
@@ -2943,7 +2941,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		}
 
 		case SV_SCROLL_SLEEPING:
-			msg_print(Ind, "A veil of sleep falls down over the wide surroundings..");
+			msg_colored(Ind, "msg.world.cmd6.veil.sleep.over.wide.surroundings", "A veil of sleep falls down over the wide surroundings..");
 			for (k = m_top - 1; k >= 0; k--) {
 				/* Access the monster */
 				m_ptr = &m_list[m_fast[k]];
@@ -3014,7 +3012,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			ident = TRUE;
 			if (p_ptr->current_item != -1) (void)ident_spell(Ind); /* XID */
 			else { /* Manual usage */
-				msg_print(Ind, "This is an identify scroll.");
+				msg_colored(Ind, "msg.world.cmd6.identify.scroll", "This is an identify scroll.");
 				(void)ident_spell(Ind);
 				*used_up = FALSE;
 			}
@@ -3027,7 +3025,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			ident = TRUE;
 			if (p_ptr->current_item != -1) (void)identify_fully(Ind); /* XID */
 			else { /* Manual usage */
-				msg_print(Ind, "This is an *Identify* scroll.");
+				msg_colored(Ind, "msg.world.cmd6.star.identify.scroll", "This is an *Identify* scroll.");
 				(void)identify_fully(Ind);
 				*used_up = FALSE;
 			}
@@ -3037,7 +3035,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		case SV_SCROLL_REMOVE_CURSE:
 #ifndef NEW_REMOVE_CURSE
 			if (remove_curse(Ind)) {
-				msg_print(Ind, "\377GYou feel as if someone is watching over you.");
+				msg_colored(Ind, "watch.over", "\377GYou feel as if someone is watching over you.");
 #else
 			if (remove_curse_aux(Ind, 0x0, 0)) {
 #endif
@@ -3048,7 +3046,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		case SV_SCROLL_STAR_REMOVE_CURSE:
 #ifndef NEW_REMOVE_CURSE
 			if (remove_all_curse(Ind)) {
-				msg_print(Ind, "\377GYou feel as if someone is watching over you.");
+				msg_colored(Ind, "watch.over", "\377GYou feel as if someone is watching over you.");
 #else
 			if (remove_curse_aux(Ind, 0x1, 0)) {
 #endif
@@ -3059,7 +3057,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		case SV_SCROLL_ENCHANT_ARMOR:
 			if (!o_ptr) break;
 
-			msg_print(Ind, "This is a Scroll of Enchant Armour.");
+			msg_colored(Ind, "msg.world.cmd6.scroll.enchant.armour", "This is a Scroll of Enchant Armour.");
 			ident = TRUE;
 			(void)enchant_spell(Ind, 0, 0, 1, o_ptr->discount == 100 ? ENCH_STOLEN : 0);
 			*used_up = FALSE;
@@ -3069,7 +3067,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		case SV_SCROLL_ENCHANT_WEAPON_TO_HIT:
 			if (!o_ptr) break;
 
-			msg_print(Ind, "This is a Scroll of Enchant Weapon To-Hit.");
+			msg_colored(Ind, "msg.world.cmd6.scroll.enchant.weapon.hit", "This is a Scroll of Enchant Weapon To-Hit.");
 			(void)enchant_spell(Ind, 1, 0, 0, o_ptr->discount == 100 ? ENCH_STOLEN : 0);
 			*used_up = FALSE;
 			p_ptr->using_up_item = item;
@@ -3079,7 +3077,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		case SV_SCROLL_ENCHANT_WEAPON_TO_DAM:
 			if (!o_ptr) break;
 
-			msg_print(Ind, "This is a Scroll of Enchant Weapon To-Dam.");
+			msg_colored(Ind, "msg.world.cmd6.scroll.enchant.weapon.dam", "This is a Scroll of Enchant Weapon To-Dam.");
 			(void)enchant_spell(Ind, 0, 1, 0, o_ptr->discount == 100 ? ENCH_STOLEN : 0);
 			*used_up = FALSE;
 			p_ptr->using_up_item = item;
@@ -3089,7 +3087,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		case SV_SCROLL_STAR_ENCHANT_ARMOR:
 			if (!o_ptr) break;
 
-			msg_print(Ind, "This is a Scroll of *Enchant Armour*.");
+			msg_colored(Ind, "msg.world.cmd6.star.scroll.enchant.armour", "This is a Scroll of *Enchant Armour*.");
 			(void)enchant_spell(Ind, 0, 0, randint(3) + 3, o_ptr->discount == 100 ? ENCH_STOLEN : 0);
 			*used_up = FALSE;
 			p_ptr->using_up_item = item;
@@ -3099,7 +3097,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		case SV_SCROLL_STAR_ENCHANT_WEAPON:
 			if (!o_ptr) break;
 
-			msg_print(Ind, "This is a Scroll of *Enchant Weapon*.");
+			msg_colored(Ind, "msg.world.cmd6.star.scroll.enchant.weapon", "This is a Scroll of *Enchant Weapon*.");
 			(void)enchant_spell(Ind, 1 + randint(2), 1 + randint(2), 0, o_ptr->discount == 100 ? ENCH_STOLEN : 0);
 			*used_up = FALSE;
 			p_ptr->using_up_item = item;
@@ -3109,7 +3107,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 		case SV_SCROLL_RECHARGING:
 			if (!o_ptr) break;
 
-			msg_print(Ind, "This is a Scroll of Recharging.");
+			msg_colored(Ind, "msg.world.cmd6.scroll.recharging", "This is a Scroll of Recharging.");
 			(void)recharge(Ind, 60, item);
 			*used_up = (p_ptr->current_recharge == 0); /* We need to use it up right away, if the 'item' '@I' direct recharge worked! */
 			if (!*used_up) p_ptr->using_up_item = item; /* Otherwise it will be used up later, after successful hanle_item()->recharge_aux() */
@@ -3121,7 +3119,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			//if (p_ptr->suscep_lite && !p_ptr->resist_lite)
 			if (p_ptr->prace == RACE_VAMPIRE && !p_ptr->resist_lite) {
 				dam = damroll(10, 3);
-				msg_format(Ind, "You are hit by bright light for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.light", dam, "You are hit by bright light for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, o_ptr ? "a Scroll of Light" : "a flash of light", 0);
 				//if (p_ptr->suscep_lite && !p_ptr->resist_lite && !p_ptr->resist_blind)
 				ident = TRUE;
@@ -3160,14 +3158,14 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			if (p_ptr->prace != RACE_VAMPIRE && p_ptr->prace != RACE_ENT) {
 				if (set_food(Ind, PY_FOOD_MAX - 1)) ident = TRUE;
 			} else
-				if (o_ptr) msg_print(Ind, "The scroll has no effect on you.");
+				if (o_ptr) msg_localized(Ind, "scroll.immune", "The scroll has no effect on you.");
 			break;
 
 		case SV_SCROLL_BLESSING:
 			if (p_ptr->suscep_good || p_ptr->suscep_life) {
 			//if (p_ptr->prace == RACE_VAMPIRE) {
 				dam = damroll(5, 3);
-				msg_format(Ind, "You are hit by a blessing for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.bless", dam, "You are hit by a blessing for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, o_ptr ? "a Scroll of Blessing" : "a blessing", 0);
 				ident = TRUE;
 			} else if (p_ptr->blessed_power <= 6) {
@@ -3180,7 +3178,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			if (p_ptr->suscep_good || p_ptr->suscep_life) {
 			//if (p_ptr->prace == RACE_VAMPIRE) {
 				dam = damroll(10, 3);
-				msg_format(Ind, "You are hit by a strong blessing for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.hit.strong.blessing.damage", dam, "You are hit by a strong blessing for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, o_ptr ? "a Scroll of Holy Chant" : "a chant", 0);
 				ident = TRUE;
 			} else if (p_ptr->blessed_power <= 10) {
@@ -3193,7 +3191,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			if (p_ptr->suscep_good || p_ptr->suscep_life) {
 			//if (p_ptr->prace == RACE_VAMPIRE) {
 				dam = damroll(30, 3);
-				msg_format(Ind, "You are hit by a mighty blessing for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.hit.mighty.blessing.damage", dam, "You are hit by a mighty blessing for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, o_ptr ? "a Scroll of Holy Prayer" : "a holy prayer", 0);
 				ident = TRUE;
 			} else if (p_ptr->blessed_power <= 16) {
@@ -3204,7 +3202,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 
 		case SV_SCROLL_MONSTER_CONFUSION:
 			if (p_ptr->confusing == 0) {
-				msg_print(Ind, "Your hands begin to glow.");
+				msg_localized(Ind, "hands.glow", "Your hands begin to glow.");
 				ident = TRUE;
 			}
 			p_ptr->confusing = randint(5);
@@ -3219,7 +3217,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			if (p_ptr->suscep_good || p_ptr->suscep_life) {
 			//if (p_ptr->prace == RACE_VAMPIRE) {
 				dam = damroll(10, 3);
-				msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, o_ptr ? "a Scroll of Protection from Evil" : "evil-repelling magic", 0);
 				ident = TRUE;
 			} else {
@@ -3247,20 +3245,20 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			if (p_ptr->suscep_life) {
 			//if (p_ptr->prace == RACE_VAMPIRE) {
 				dam = damroll(30, 3);
-				msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, o_ptr ? "a Scroll of Dispel Undead" : "undead-dispelling magic", 0);
 				ident = TRUE;
 			}
 			break;
 
 		case SV_SCROLL_GENOCIDE:
-			if (o_ptr) msg_print(Ind, "This is a genocide scroll.");
+			if (o_ptr) msg_colored(Ind, "msg.world.cmd6.genocide.scroll", "This is a genocide scroll.");
 			(void)genocide(Ind);
 			ident = TRUE;
 			break;
 
 		case SV_SCROLL_OBLITERATION:
-			if (o_ptr) msg_print(Ind, "This is a obliteration scroll.");
+			if (o_ptr) msg_colored(Ind, "msg.world.cmd6.obliteration.scroll", "This is a obliteration scroll.");
 			(void)obliteration(Ind);
 			ident = TRUE;
 			break;
@@ -3302,7 +3300,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			/* Note: "Double" damage since it is centered on the player ... */
 			if (!(p_ptr->oppose_fire || p_ptr->resist_fire || p_ptr->immune_fire)) {
 				dam = 100 + randint(100);
-				msg_format(Ind, "You are hit by fire for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.hit.fire.damage", dam, "You are hit by fire for \377o{n} \377wdamage!");
 				//take_hit(Ind, 50 + randint(50) + (p_ptr->suscep_fire) ? 20 : 0, "a Scroll of Fire", 0);
 				take_hit(Ind, dam, o_ptr ? "a Scroll of Fire" : "fire", 0);
 			}
@@ -3314,7 +3312,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			fire_ball(Ind, GF_ICE, 0, 500, 4, p_ptr->attacker);
 			if (!(p_ptr->oppose_cold || p_ptr->resist_cold || p_ptr->immune_cold)) {
 				dam = 100 + randint(100);
-				msg_format(Ind, "You are hit by frost for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.hit.frost.damage", dam, "You are hit by frost for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, o_ptr ? "a Scroll of Ice" : "ice", 0);
 			}
 			ident = TRUE;
@@ -3325,14 +3323,14 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			fire_ball(Ind, GF_CHAOS, 0, 500, 4, p_ptr->attacker);
 			if (!p_ptr->resist_chaos) {
 				dam = 100 + randint(100);
-				msg_format(Ind, "You are hit by chaos for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.hit.chaos.damage", dam, "You are hit by chaos for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, o_ptr ? "a Scroll of Chaos" : "chaos", 0);
 			}
 			ident = TRUE;
 			break;
 
 		case SV_SCROLL_RUMOR:
-			if (o_ptr) msg_print(Ind, "You read the scroll:");
+			if (o_ptr) msg_colored(Ind, "msg.world.cmd6.read.scroll", "You read the scroll:");
 			fortune(Ind, 0);
 			ident = TRUE;
 			break;
@@ -3361,14 +3359,14 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			break;
 
 		case SV_SCROLL_NOTHING:
-			if (o_ptr) msg_print(Ind, "This scroll seems to be blank.");
+			if (o_ptr) msg_localized(Ind, "scroll.blank", "This scroll seems to be blank.");
 			ident = TRUE;
 			*keep = TRUE;
 			break;
 
 		case SV_SCROLL_CANCELLATION:
 			ident = do_cancellation(Ind);
-			if (ident) msg_print(Ind, "You feel your backpack less worthy.");
+			if (ident) msg_colored(Ind, "msg.world.cmd6.feel.backpack.less.worthy", "You feel your backpack less worthy.");
 			break;
 
 		case SV_SCROLL_WILDERNESS_MAP:
@@ -3401,14 +3399,14 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 				for (x = 0; x < MAX_WILD_X; x++) {
 					if ((d_ptr = wild_info[y][x].tower)) {
 						if (d_ptr->type == d_no) {
-							if (o_ptr) msg_format(Ind, "\376\377sThe scroll carries an inscription: %s at %d , %d", d_info[d_no].name + d_name, x, y);
+							if (o_ptr) msg_composed(Ind, "msg.world.map.scroll", (struct locale_args){.name = d_info[d_no].name + d_name, .number = x, .amount = y}, format("\376\377sThe scroll carries an inscription: %s at %d , %d", d_info[d_no].name + d_name, x, y));
 							y = MAX_WILD_Y;
 							break;
 						}
 					}
 					if ((d_ptr = wild_info[y][x].dungeon)) {
 						if (d_ptr->type == d_no) {
-							if (o_ptr) msg_format(Ind, "\376\377sThe scroll carries an inscription: %s at %d , %d", d_info[d_no].name + d_name, x, y);
+							if (o_ptr) msg_composed(Ind, "msg.world.map.scroll", (struct locale_args){.name = d_info[d_no].name + d_name, .number = x, .amount = y}, format("\376\377sThe scroll carries an inscription: %s at %d , %d", d_info[d_no].name + d_name, x, y));
 							y = MAX_WILD_Y;
 							break;
 						}
@@ -3417,12 +3415,12 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			}
 
 			if (p_ptr->wpos.wz) {
-				msg_print(Ind, "You have a strange feeling of loss.");
+				msg_localized(Ind, "scroll.loss", "You have a strange feeling of loss.");
 				break;
 			}
 			ident = reveal_wilderness_around_player(Ind, p_ptr->wpos.wy, p_ptr->wpos.wx, 0, 3);
 			//if (ident) wild_display_mini_map(Ind);
-			if (ident) msg_print(Ind, "You seem to get a feel for the place.");
+			if (ident) msg_localized(Ind, "scroll.sense", "You seem to get a feel for the place.");
 
 #else /* new scrolls */
 			/* Reveal a random 3x3 patch of the world map, and give a message if it means we discovered a dungeon - C. Blue */
@@ -3433,7 +3431,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			wilderness_type *wild;
 			dungeon_type *d_ptr;
 
-			msg_format(Ind, "\376\377sThis wilderness map piece depicts terrain around sector \377u(%d,%d)\377s.", (xs + xe) / 2, (ys + ye) / 2); //for patch area revelation
+			msg_composed(Ind, "msg.world.map.wild", (struct locale_args){.number = (xs + xe) / 2, .amount = (ys + ye) / 2}, format("\376\377sThis wilderness map piece depicts terrain around sector \377u(%d,%d)\377s.", (xs + xe) / 2, (ys + ye) / 2));
 
 			for (x = xs; x <= xe; x++) for (y = ys; y <= ye; y++) {
 				wild = &wild_info[y][x];
@@ -3452,13 +3450,13 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 				/* Exclude (temporary) event dungeons at (0,0), including PvP arena */
 				if (x || y) {
 					if ((d_ptr = wild->tower) && !(d_ptr->flags1 & DF1_UNLISTED) && !(!d_ptr->type && d_ptr->theme == DI_DEATH_FATE)) {
-						msg_print(Ind, "\376\377sIt indicates that there is a tower at or next to that location, called:");
+						msg_colored(Ind, "msg.world.cmd6.indicates.tower", "\376\377sIt indicates that there is a tower at or next to that location, called:");
 						msg_format(Ind, "\376\377s  '\377u%s\377s'", get_dun_name(x, y, TRUE, d_ptr, 0, TRUE));
 						if (!is_admin(p_ptr) && !(d_ptr->known & DKF_SEEN)) {
  #if 0 /* learn about dungeon existance as character? */
 							s_printf("(%s) DUNFOUND: Player %s (%s) wildmapped dungeon '%s' (%d) at (%d,%d).\n", showtime(), p_ptr->name, p_ptr->accountname, get_dun_name(x, y, TRUE, d_ptr, 0, FALSE), d_ptr->type, x, y);
-							msg_format(Ind, "\374\377i***\377B You discovered the location of a new dungeon, '\377U%s\377B',", get_dun_name(x, y, TRUE, d_ptr, 0, FALSE));
-							msg_print(Ind, "\374\377B    that nobody has found before! \377i***");
+							msg_place(Ind, "msg.discover", get_dun_name(x, y, TRUE, d_ptr, 0, FALSE));
+							msg_colored(Ind, "hint.explore.new", "\374\377B    that nobody has found before! \377i***");
 							/* Announce it to publicly */
 							l_printf("%s \\{B%s discovered a dungeon: %s\n", showdate(), p_ptr->name, get_dun_name(x, y, TRUE, d_ptr, 0, FALSE));
 							msg_broadcast_format(Ind, "\374\377i*** \377B%s discovered a dungeon: '%s'! \377i***", p_ptr->name, get_dun_name(x, y, TRUE, d_ptr, 0, FALSE));
@@ -3472,13 +3470,13 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 						}
 					}
 					if ((d_ptr = wild->dungeon) && !(d_ptr->flags1 & DF1_UNLISTED) && !(!d_ptr->type && d_ptr->theme == DI_DEATH_FATE)) {
-						msg_print(Ind, "\376\377sIt indicates that there is a dungeon at or next to that location, called:");
+						msg_colored(Ind, "msg.world.cmd6.indicates.dungeon", "\376\377sIt indicates that there is a dungeon at or next to that location, called:");
 						msg_format(Ind, "\376\377s  '\377u%s\377s'", get_dun_name(x, y, FALSE, d_ptr, 0, TRUE));
 						if (!is_admin(p_ptr) && !(d_ptr->known & DKF_SEEN)) {
  #if 0 /* learn about dungeon existance as character? */
 							s_printf("(%s) DUNFOUND: Player %s (%s) wildmapped dungeon '%s' (%d) at (%d,%d).\n", showtime(), p_ptr->name, p_ptr->accountname, get_dun_name(x, y, FALSE, d_ptr, 0, FALSE), d_ptr->type, x, y);
-							msg_format(Ind, "\374\377i***\377B You discovered the location of a new dungeon, '\377U%s\377B',", get_dun_name(x, y, FALSE, d_ptr, 0, FALSE));
-							msg_print(Ind, "\374\377B    that nobody has found before! \377i***");
+							msg_place(Ind, "msg.discover", get_dun_name(x, y, FALSE, d_ptr, 0, FALSE));
+							msg_colored(Ind, "hint.explore.new", "\374\377B    that nobody has found before! \377i***");
 							/* Announce it to publicly */
 							l_printf("%s \\{B%s discovered a dungeon: %s\n", showdate(), p_ptr->name, get_dun_name(x, y, FALSE, d_ptr, 0, FALSE));
 							msg_broadcast_format(Ind, "\374\377i*** \377B%s discovered a dungeon: '%s'! \377i***", p_ptr->name, get_dun_name(x, y, FALSE, d_ptr, 0, FALSE));
@@ -3505,7 +3503,7 @@ bool read_scroll(int Ind, int tval, int sval, object_type *o_ptr, int item, bool
 			}
 #endif
 			if (o_ptr) {
-				msg_print(Ind, "You release a magical firework from the scroll!");
+				msg_colored(Ind, "msg.world.cmd6.release.magical.firework.from.scroll", "You release a magical firework from the scroll!");
 				msg_format_near(Ind, "%s releases a magical firework from a scroll!", p_ptr->name);
 			}
 			cast_fireworks(&p_ptr->wpos, p_ptr->px, p_ptr->py, o_ptr->xtra1 * FIREWORK_COLOURS + o_ptr->xtra2); //size, colour
@@ -3579,12 +3577,12 @@ void do_cmd_read_scroll(int Ind, int item) {
 
 	/* Check some conditions */
 	if (p_ptr->blind) {
-		msg_print(Ind, "\377oYou can't see anything.");
+		msg_colored(Ind, "sight.none", "\377oYou can't see anything.");
 		s_printf("%s EFFECT: Blind prevented scroll for %s.\n", showtime(), p_ptr->name);
 		return;
 	}
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377oYou are too confused!");
+		msg_colored(Ind, "confusion.severe", "\377oYou are too confused!");
 		s_printf("%s EFFECT: Confusion prevented scroll for %s.\n", showtime(), p_ptr->name);
 		return;
 	}
@@ -3595,13 +3593,13 @@ void do_cmd_read_scroll(int Ind, int item) {
 	if (!get_inven_item(Ind, item, &o_ptr)) return;
 
 	if (no_lite(Ind) && !(p_ptr->ghost && (o_ptr->tval == TV_PARCHMENT) && (o_ptr->sval == SV_PARCHMENT_DEATH))) {
-		msg_print(Ind, "\377oYou have no light to read by.");
+		msg_colored(Ind, "read.dark", "\377oYou have no light to read by.");
 		s_printf("%s EFFECT: No-light prevented scroll for %s.\n", showtime(), p_ptr->name);
 		return;
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'r')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		s_printf("%s EFFECT: Inscription prevented scroll for %s.\n", showtime(), p_ptr->name);
 		return;
 	};
@@ -3633,7 +3631,7 @@ void do_cmd_read_scroll(int Ind, int item) {
 
 s_printf("PLAYER_STORE_CASH: %s +%d (%s).\n", p_ptr->name, value, o_ptr->note ? quark_str(o_ptr->note) : "");
  #ifndef FORMAT_VALUE_WITH_COMMATA
-		msg_format(Ind, "\375\377sYou acquire \377y%d\377s gold pieces.", value);
+		msg_colored_int(Ind, "msg.world.cmd6.acquire.gold.pieces", value, "\375\377sYou acquire \377y{n}\377s gold pieces.");
  #else
 		sprintf(val, "%d", value);
 		val2[0] = 0;
@@ -3650,7 +3648,7 @@ s_printf("PLAYER_STORE_CASH: %s +%d (%s).\n", p_ptr->name, value, o_ptr->note ? 
 			d2++;
 		}
 		*d2 = 0;
-		msg_format(Ind, "\375\377sYou acquire \377y%s\377s gold pieces.", val2);
+		msg_composed(Ind, "msg.world.cmd6.acquire.formatted.gold", (struct locale_args){.name = val2}, format("\375\377sYou acquire \377y%s\377s gold pieces.", val2));
  #endif
 
 		if (o_ptr->custom_lua_usage) exec_lua(0, format("custom_object_usage(%d,%d,%d,%d,%d)", Ind, 0, item, 1, o_ptr->custom_lua_usage));
@@ -3831,8 +3829,8 @@ bool use_staff(int Ind, int sval, int rad, bool msg, bool *use_charge) {
 #ifndef NEW_REMOVE_CURSE
 		if (remove_curse(Ind)) {
 			if (!p_ptr->blind) {
-				if (msg) msg_print(Ind, "The staff glows blue for a moment...");
-				msg_print(Ind, "There is a blue glow for a moment...");
+				if (msg) msg_colored(Ind, "msg.world.cmd6.staff.glows.blue.moment", "The staff glows blue for a moment...");
+				msg_colored(Ind, "msg.world.cmd6.there.blue.glow.moment", "There is a blue glow for a moment...");
 			}
 #else
 		if (remove_curse_aux(Ind, 0x0, 0)) {
@@ -3843,14 +3841,14 @@ bool use_staff(int Ind, int sval, int rad, bool msg, bool *use_charge) {
 
 	case SV_STAFF_STARLITE:
 		if (!p_ptr->blind) {
-			if (msg) msg_print(Ind, "The end of the staff glows brightly...");
-			else msg_print(Ind, "A bright light appears...");
+			if (msg) msg_colored(Ind, "msg.world.cmd6.end.staff.glows.brightly", "The end of the staff glows brightly...");
+			else msg_colored(Ind, "msg.world.cmd6.bright.light.appears", "A bright light appears...");
 		}
 		lite_room(Ind, &p_ptr->wpos, p_ptr->py, p_ptr->px);
 		for (k = 0; k < 8; k++) lite_line(Ind, ddd[k], damroll(5, 8) + get_skill_scale(p_ptr, SKILL_DEVICE, 100), TRUE);
 		if (p_ptr->suscep_lite) {
 			dam = damroll((p_ptr->resist_lite ? 10: 30), 3);
-			msg_format(Ind, "You are hit by bright light for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.light", dam, "You are hit by bright light for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, msg ? "a staff of starlight" : "starlight", 0);
 		}
 		if (p_ptr->suscep_lite && !p_ptr->resist_lite && !p_ptr->resist_blind) (void)set_blind(Ind, p_ptr->blind + 5 + randint(10));
@@ -3863,7 +3861,7 @@ bool use_staff(int Ind, int sval, int rad, bool msg, bool *use_charge) {
 		if (lite_area(Ind, damroll(6 + get_skill_scale(p_ptr, SKILL_DEVICE, 20), 8), 2)) ident = TRUE;
 		if (p_ptr->suscep_lite && !p_ptr->resist_lite) {
 			dam = damroll(20, 3);
-			msg_format(Ind, "You are hit by bright light for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.light", dam, "You are hit by bright light for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, msg ? "a staff of Light" : "light", 0);
 			ident = TRUE;
 		}
@@ -3942,7 +3940,7 @@ bool use_staff(int Ind, int sval, int rad, bool msg, bool *use_charge) {
 			if (p_ptr->cmp > p_ptr->mmp) p_ptr->cmp = p_ptr->mmp;
 			p_ptr->cmp_frac = 0;
 			ident = TRUE;
-			msg_print(Ind, "You feel your head clearing.");
+			msg_localized(Ind, "eat.clear", "You feel your head clearing.");
 			p_ptr->redraw |= (PR_MANA);
 			p_ptr->window |= (PW_PLAYER);
 		}
@@ -3969,7 +3967,7 @@ bool use_staff(int Ind, int sval, int rad, bool msg, bool *use_charge) {
 		if (dispel_evil(Ind, 100 + get_skill_scale(p_ptr, SKILL_DEVICE, 300) + p_ptr->lev * 2)) ident = TRUE;
 		if (p_ptr->suscep_good) {
 			dam = damroll(30, 3);
-			msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, msg ? "a staff of dispel evil" : "evil-dispelling magic", 0);
 			ident = TRUE;
 		}
@@ -3992,7 +3990,7 @@ bool use_staff(int Ind, int sval, int rad, bool msg, bool *use_charge) {
 #endif
 		    ) {
 			dam = damroll(50, 3);
-			msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, msg ? "a staff of holiness" : "holy aura", 0);
 			ident = TRUE;
 		} else {
@@ -4082,14 +4080,14 @@ void do_cmd_use_staff(int Ind, int item) {
 
 
 	if (p_ptr->no_house_magic && inside_house(&p_ptr->wpos, p_ptr->px, p_ptr->py)) {
-		msg_print(Ind, "You decide to better not use staves inside a house.");
+		msg_colored(Ind, "msg.world.cmd6.decide.better.not.use.staves.inside.house", "You decide to better not use staves inside a house.");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 2;
 		return;
 	}
 
 #if 1
 	if (p_ptr->anti_magic) {
-		msg_format(Ind, "\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.anti.magic.shell.disrupts.attempt", format("\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN));
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -4100,7 +4098,7 @@ void do_cmd_use_staff(int Ind, int item) {
 	}
 #endif
 	if (get_skill(p_ptr, SKILL_ANTIMAGIC)) {
-		msg_format(Ind, "\377%cYou don't believe in magic.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.don.t.believe.magic", format("\377%cYou don't believe in magic.", COLOUR_AM_OWN));
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -4113,7 +4111,7 @@ void do_cmd_use_staff(int Ind, int item) {
 #ifdef USE_SOUND_2010
 		sound(Ind, "am_field", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-		msg_format(Ind, "\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.anti.magic.field.disrupts.attempt", format("\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN));
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -4140,14 +4138,14 @@ void do_cmd_use_staff(int Ind, int item) {
 	if (item >= SUBINVEN_INVEN_MUL) {
 		/* Sanity check */
 		if (p_ptr->inventory[item / SUBINVEN_INVEN_MUL - 1].sval != SV_SI_MDEVP_WRAPPING) {
-			msg_print(Ind, "\377yAntistatic wrappings are the only eligible sub-containers for using staves.");
+			msg_colored(Ind, "msg.world.cmd6.antistatic.wrappings.containers.using.staves", "\377yAntistatic wrappings are the only eligible sub-containers for using staves.");
 			return;
 		}
 	}
 #endif
 
 	if (check_guard_inscription(o_ptr->note, 'u')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -4183,7 +4181,7 @@ void do_cmd_use_staff(int Ind, int item) {
 
 	/* Mega-Hack -- refuse to use a pile from the ground */
 	if ((item < 0) && (o_ptr->number > 1)) {
-		msg_print(Ind, "\377yYou must first pick up the staff.");
+		msg_colored(Ind, "staff.pick", "\377yYou must first pick up the staff.");
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -4219,10 +4217,10 @@ void do_cmd_use_staff(int Ind, int item) {
 #endif
 
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_format(Ind, "\377%cYou failed to use the mage staff properly." , COLOUR_MD_FAIL);
+		if (mstaff) msg_colored(Ind, "mage.fail", format("\377%cYou failed to use the mage staff properly.", COLOUR_MD_FAIL));
 		else
 #endif
-		msg_format(Ind, "\377%cYou failed to use the staff properly." , COLOUR_MD_FAIL);
+		msg_colored(Ind, "staff.fail", format("\377%cYou failed to use the staff properly.", COLOUR_MD_FAIL));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -4251,10 +4249,10 @@ void do_cmd_use_staff(int Ind, int item) {
 	/* Notice empty staffs */
 	if (o_ptr->pval <= 0) {
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_format(Ind, "\377%cThe mage staff has no charges left.", COLOUR_MD_NOCHARGE);
+		if (mstaff) msg_colored(Ind, "mage.empty", format("\377%cThe mage staff has no charges left.", COLOUR_MD_NOCHARGE));
 		else
 #endif
-		msg_format(Ind, "\377%cThe staff has no charges left.", COLOUR_MD_NOCHARGE);
+		msg_colored(Ind, "staff.empty", format("\377%cThe staff has no charges left.", COLOUR_MD_NOCHARGE));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -4372,7 +4370,7 @@ void do_cmd_use_staff(int Ind, int item) {
 		item = inven_carry(Ind, &tmp_obj);
 
 		/* Message */
-		msg_print(Ind, "You unstack your staff.");
+		msg_colored(Ind, "msg.world.cmd6.unstack.staff", "You unstack your staff.");
 	}
 #endif
 
@@ -4469,29 +4467,29 @@ void do_cmd_aim_wand(int Ind, int item, int dir) {
 
 	if (p_ptr->no_house_magic && inside_house(&p_ptr->wpos, p_ptr->px, p_ptr->py)) {
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_print(Ind, "You decide to better not aim the mage staff inside a house.");
+		if (mstaff) msg_colored(Ind, "msg.world.cmd6.aim.staff.house", "You decide to better not aim the mage staff inside a house.");
 		else
 #endif
-		msg_print(Ind, "You decide to better not aim wands inside a house.");
+		msg_colored(Ind, "msg.world.cmd6.decide.better.not.aim.wands.inside.house", "You decide to better not aim wands inside a house.");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 2;
 		return;
 	}
 
 #if 1	// anti_magic is not antimagic :)
 	if (p_ptr->anti_magic) {
-		msg_format(Ind, "\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.anti.magic.shell.disrupts.attempt", format("\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN));
 		return;
 	}
 #endif	// 0
 	if (get_skill(p_ptr, SKILL_ANTIMAGIC)) {
-		msg_format(Ind, "\377%cYou don't believe in magic.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.don.t.believe.magic", format("\377%cYou don't believe in magic.", COLOUR_AM_OWN));
 		return;
 	}
 	/* Restrict choices to wands */
 	item_tester_tval = TV_WAND;
 
 	if (check_guard_inscription(o_ptr->note, 'a')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	};
 
@@ -4499,7 +4497,7 @@ void do_cmd_aim_wand(int Ind, int item, int dir) {
 
 	/* Mega-Hack -- refuse to aim a pile from the ground */
 	if ((item < 0) && (o_ptr->number > 1)) {
-		msg_print(Ind, "\377yYou must first pick up the wands.");
+		msg_colored(Ind, "wand.pick", "\377yYou must first pick up the wands.");
 		return;
 	}
 
@@ -4540,7 +4538,7 @@ void do_cmd_aim_wand(int Ind, int item, int dir) {
 #ifdef USE_SOUND_2010
 		sound(Ind, "am_field", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-		msg_format(Ind, "\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.anti.magic.field.disrupts.attempt", format("\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN));
 
 		//don't cancel FTK since this failure was just a chance thing
 		if (p_ptr->shooty_till_kill) {
@@ -4557,10 +4555,10 @@ void do_cmd_aim_wand(int Ind, int item, int dir) {
 
 	if (!activate_magic_device(Ind, o_ptr, is_magic_device(o_ptr->tval) && item == INVEN_WIELD)) {
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_format(Ind, "\377%cYou failed to use the mage staff properly." , COLOUR_MD_FAIL);
+		if (mstaff) msg_colored(Ind, "mage.fail", format("\377%cYou failed to use the mage staff properly.", COLOUR_MD_FAIL));
 		else
 #endif
-		msg_format(Ind, "\377%cYou failed to use the wand properly." , COLOUR_MD_FAIL);
+		msg_colored(Ind, "wand.fail", format("\377%cYou failed to use the wand properly.", COLOUR_MD_FAIL));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -4581,10 +4579,10 @@ void do_cmd_aim_wand(int Ind, int item, int dir) {
 	/* The wand is already empty! */
 	if (o_ptr->pval <= 0) {
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_format(Ind, "\377%cThe mage staff has no charges left.", COLOUR_MD_NOCHARGE);
+		if (mstaff) msg_colored(Ind, "mage.empty", format("\377%cThe mage staff has no charges left.", COLOUR_MD_NOCHARGE));
 		else
 #endif
-		msg_format(Ind, "\377%cThe wand has no charges left.", COLOUR_MD_NOCHARGE);
+		msg_colored(Ind, "wand.empty", format("\377%cThe wand has no charges left.", COLOUR_MD_NOCHARGE));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -4656,7 +4654,7 @@ void do_cmd_aim_wand(int Ind, int item, int dir) {
 		break;
 
 	case SV_WAND_LITE:
-		msg_print(Ind, "A line of blue shimmering light appears.");
+		msg_colored(Ind, "msg.world.cmd6.line.blue.shimmering.light.appears", "A line of blue shimmering light appears.");
 		lite_line(Ind, dir, damroll(6, 8) + get_skill_scale(p_ptr, SKILL_DEVICE, 50), FALSE);
 		ident = TRUE;
 		break;
@@ -4815,7 +4813,7 @@ void do_cmd_aim_wand(int Ind, int item, int dir) {
 
 	/* Additions from PernAngband	- Jir - */
 	case SV_WAND_ROCKETS:
-		msg_print(Ind, "You launch a rocket!");
+		msg_colored(Ind, "msg.world.cmd6.launch.rocket", "You launch a rocket!");
 		sprintf(p_ptr->attacker, " launches a rocket for");
 		fire_ball(Ind, GF_ROCKET, dir, 600 + (randint(100) + get_skill_scale(p_ptr, SKILL_DEVICE, 600)), 2, p_ptr->attacker);
 		ident = TRUE;
@@ -4960,7 +4958,7 @@ bool zap_rod(int Ind, int sval, int rad, object_type *o_ptr, bool *use_charge) {
 		if (lite_area(Ind, damroll(3 + get_skill_scale(p_ptr, SKILL_DEVICE, 20), 4), 2)) ident = TRUE;
 		if (p_ptr->suscep_lite && !p_ptr->resist_lite) {
 			dam = damroll(10, 3);
-			msg_format(Ind, "You are hit by bright light for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.light", dam, "You are hit by bright light for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "a rod of illumination", 0);
 			ident = TRUE;
 		}
@@ -5095,7 +5093,7 @@ void do_cmd_zap_rod(int Ind, int item, int dir) {
 #endif	// 0
 
 	if (get_skill(p_ptr, SKILL_ANTIMAGIC)) {
-		msg_format(Ind, "\377%cYou don't believe in magic.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.don.t.believe.magic", format("\377%cYou don't believe in magic.", COLOUR_AM_OWN));
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -5121,14 +5119,14 @@ void do_cmd_zap_rod(int Ind, int item, int dir) {
 #ifdef ENABLE_SUBINVEN
 	if (item >= SUBINVEN_INVEN_MUL) {
 		if (p_ptr->inventory[item / SUBINVEN_INVEN_MUL - 1].sval != SV_SI_MDEVP_WRAPPING) {
-			msg_print(Ind, "\377yAntistatic wrappings are the only eligible sub-containers for zapping rods.");
+			msg_colored(Ind, "msg.world.cmd6.antistatic.wrappings.containers.zapping.rods", "\377yAntistatic wrappings are the only eligible sub-containers for zapping rods.");
 			return;
 		}
 	}
 #endif
 
 	if (check_guard_inscription(o_ptr->note, 'z')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -5154,7 +5152,7 @@ void do_cmd_zap_rod(int Ind, int item, int dir) {
 
 	/* Mega-Hack -- refuse to zap a pile from the ground */
 	if ((item < 0) && (o_ptr->number > 1)) {
-		msg_print(Ind, "You must first pick up the rod.");
+		msg_localized(Ind, "rod.pick", "You must first pick up the rod.");
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -5176,7 +5174,7 @@ void do_cmd_zap_rod(int Ind, int item, int dir) {
 
 #if 1
 	if (p_ptr->anti_magic) {
-		msg_format(Ind, "\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.anti.magic.shell.disrupts.attempt", format("\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN));
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -5229,7 +5227,7 @@ void do_cmd_zap_rod(int Ind, int item, int dir) {
 #ifdef USE_SOUND_2010
 		sound(Ind, "am_field", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-		msg_format(Ind, "\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.anti.magic.field.disrupts.attempt", format("\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN));
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -5247,10 +5245,10 @@ void do_cmd_zap_rod(int Ind, int item, int dir) {
 #endif
 
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_format(Ind, "\377%cYou failed to use the mage staff properly." , COLOUR_MD_FAIL);
+		if (mstaff) msg_colored(Ind, "mage.fail", format("\377%cYou failed to use the mage staff properly.", COLOUR_MD_FAIL));
 		else
 #endif
-		msg_format(Ind, "\377%cYou failed to use the rod properly." , COLOUR_MD_FAIL);
+		msg_colored(Ind, "rod.fail", format("\377%cYou failed to use the rod properly.", COLOUR_MD_FAIL));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -5280,11 +5278,11 @@ void do_cmd_zap_rod(int Ind, int item, int dir) {
 	if (o_ptr->bpval == o_ptr->number) {
 #endif
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_format(Ind, "\377%cThe mage staff is still charging.", COLOUR_MD_NOCHARGE);
+		if (mstaff) msg_colored(Ind, "mage.charge", format("\377%cThe mage staff is still charging.", COLOUR_MD_NOCHARGE));
 		else
 #endif
-		if (o_ptr->number == 1) msg_format(Ind, "\377%cThe rod is still charging.", COLOUR_MD_NOCHARGE);
-		else msg_format(Ind, "\377%cThe rods are still charging.", COLOUR_MD_NOCHARGE);
+		if (o_ptr->number == 1) msg_colored(Ind, "rod.charge", format("\377%cThe rod is still charging.", COLOUR_MD_NOCHARGE));
+		else msg_colored(Ind, "rods.charge", format("\377%cThe rods are still charging.", COLOUR_MD_NOCHARGE));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -5400,7 +5398,7 @@ void do_cmd_zap_rod(int Ind, int item, int dir) {
 		item = inven_carry(Ind, &tmp_obj);
 
 		/* Message */
-		msg_print(Ind, "You unstack your rod.");
+		msg_colored(Ind, "msg.world.cmd6.unstack.rod", "You unstack your rod.");
 	}
 #endif
 
@@ -5481,27 +5479,27 @@ void do_cmd_zap_rod_dir(int Ind, int dir) {
 
 	if (p_ptr->no_house_magic && inside_house(&p_ptr->wpos, p_ptr->px, p_ptr->py)) {
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_print(Ind, "You decide to better not zap the mage staff inside a house.");
+		if (mstaff) msg_colored(Ind, "msg.world.cmd6.zap.staff.house", "You decide to better not zap the mage staff inside a house.");
 		else
 #endif
-		msg_print(Ind, "You decide to better not zap rods inside a house.");
+		msg_colored(Ind, "msg.world.cmd6.decide.better.not.zap.rods.inside.house", "You decide to better not zap rods inside a house.");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 2;
 		return;
 	}
 
 	if (get_skill(p_ptr, SKILL_ANTIMAGIC)) {
-		msg_format(Ind, "\377%cYou don't believe in magic.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.don.t.believe.magic", format("\377%cYou don't believe in magic.", COLOUR_AM_OWN));
 		return;
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'z')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	};
 
 	/* Mega-Hack -- refuse to zap a pile from the ground */
 	if ((item < 0) && (o_ptr->number > 1)) {
-		msg_print(Ind, "\377yYou must first pick up the rods.");
+		msg_colored(Ind, "rods.pick", "\377yYou must first pick up the rods.");
 		return;
 	}
 
@@ -5509,7 +5507,7 @@ void do_cmd_zap_rod_dir(int Ind, int dir) {
 
 #if 1
 	if (p_ptr->anti_magic) {
-		msg_format(Ind, "\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.anti.magic.shell.disrupts.attempt", format("\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN));
 		return;
 	}
 #endif
@@ -5543,7 +5541,7 @@ void do_cmd_zap_rod_dir(int Ind, int dir) {
 #ifdef USE_SOUND_2010
 		sound(Ind, "am_field", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-		msg_format(Ind, "\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN);
+		msg_colored(Ind, "msg.world.cmd6.anti.magic.field.disrupts.attempt", format("\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN));
 
 		//don't cancel FTK since this failure was just a chance thing
 		if (p_ptr->shooty_till_kill) {
@@ -5561,10 +5559,10 @@ void do_cmd_zap_rod_dir(int Ind, int dir) {
 	/* Roll for usage */
 	if (!activate_magic_device(Ind, o_ptr, is_magic_device(o_ptr->tval) && item == INVEN_WIELD)) {
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_format(Ind, "\377%cYou failed to use the mage staff properly." , COLOUR_MD_FAIL);
+		if (mstaff) msg_colored(Ind, "mage.fail", format("\377%cYou failed to use the mage staff properly.", COLOUR_MD_FAIL));
 		else
 #endif
-		msg_format(Ind, "\377%cYou failed to use the rod properly." , COLOUR_MD_FAIL);
+		msg_colored(Ind, "rod.fail", format("\377%cYou failed to use the rod properly.", COLOUR_MD_FAIL));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -5589,11 +5587,11 @@ void do_cmd_zap_rod_dir(int Ind, int dir) {
 	if (o_ptr->bpval == o_ptr->number) {
 #endif
 #ifdef MSTAFF_MDEV_COMBO
-		if (mstaff) msg_format(Ind, "\377%cThe mage staff is still charging.", COLOUR_MD_NOCHARGE);
+		if (mstaff) msg_colored(Ind, "mage.charge", format("\377%cThe mage staff is still charging.", COLOUR_MD_NOCHARGE));
 		else
 #endif
-		if (o_ptr->number == 1) msg_format(Ind, "\377%cThe rod is still charging.", COLOUR_MD_NOCHARGE);
-		else msg_format(Ind, "\377%cThe rods are still charging.", COLOUR_MD_NOCHARGE);
+		if (o_ptr->number == 1) msg_colored(Ind, "rod.charge", format("\377%cThe rod is still charging.", COLOUR_MD_NOCHARGE));
+		else msg_colored(Ind, "rods.charge", format("\377%cThe rods are still charging.", COLOUR_MD_NOCHARGE));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -5631,7 +5629,7 @@ void do_cmd_zap_rod_dir(int Ind, int dir) {
 		break;
 
 	case SV_ROD_LITE:
-		msg_print(Ind, "A line of blue shimmering light appears.");
+		msg_colored(Ind, "msg.world.cmd6.line.blue.shimmering.light.appears", "A line of blue shimmering light appears.");
 		lite_line(Ind, dir, damroll(2, 8) + get_skill_scale(p_ptr, SKILL_DEVICE, 50), FALSE);
 		ident = TRUE;
 		/* up to 50% faster with maxed MD - the_sandman */
@@ -5772,7 +5770,7 @@ void do_cmd_zap_rod_dir(int Ind, int dir) {
 		if (lite_area(Ind, damroll(3 + get_skill_scale(p_ptr, SKILL_DEVICE, 20), 4), 2)) ident = TRUE;
 		if (p_ptr->suscep_lite && !p_ptr->resist_lite) {
 			dam = damroll(10, 3);
-			msg_format(Ind, "You are hit by bright light for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.light", dam, "You are hit by bright light for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "a rod of illumination", 0);
 			ident = TRUE;
 		}
@@ -5938,7 +5936,7 @@ void do_cmd_zap_rod_dir(int Ind, int dir) {
 		item = inven_carry(Ind, &tmp_obj);
 
 		/* Message */
-		msg_print(Ind, "You unstack your rod.");
+		msg_colored(Ind, "msg.world.cmd6.unstack.rod", "You unstack your rod.");
 	}
 #endif
 
@@ -6004,7 +6002,7 @@ static void the_one_ring(int Ind, int dir) {
 	switch (randint(7)) {
 	case 1:
 		/* Message */
-		msg_print(Ind, "You are surrounded by a *malignant* aura.");
+		msg_colored(Ind, "msg.world.cmd6.star.surrounded.malignant.aura", "You are surrounded by a *malignant* aura.");
 
 		/* Decrease all stats (permanently) - at max ST still 5% chance each -> 74% chance for no stat loss at all */
 		if (!p_ptr->sustain_str || rand_int(100) > p_ptr->skill_sav) (void)dec_stat(Ind, A_STR, ROP_DEC, STAT_DEC_PERMANENT);
@@ -6020,21 +6018,21 @@ static void the_one_ring(int Ind, int dir) {
 
 	case 2:
 		/* Dispel monsters */
-		msg_print(Ind, "You are surrounded by a *powerful* aura.");
+		msg_colored(Ind, "msg.world.cmd6.star.surrounded.powerful.aura", "You are surrounded by a *powerful* aura.");
 		dispel_monsters(Ind, 3000); /* (5k: Enough to insta-kill even lesser Wyrms and non-leader greater demons) */
 		break;
 
 	case 3:
 	case 4:
 		/* Mana Ball */
-		msg_print(Ind, "The ring releases a mana storm!");
+		msg_colored(Ind, "msg.world.cmd6.ring.releases.mana.storm", "The ring releases a mana storm!");
 		sprintf(p_ptr->attacker, " invokes a mana storm for");
 		fire_ball(Ind, GF_MANA, dir, 2500, 3, p_ptr->attacker);
 		break;
 
 	default:
 		/* Mana Bolt */
-		msg_print(Ind, "The ring releases a mana bolt!");
+		msg_colored(Ind, "msg.world.cmd6.ring.releases.mana.bolt", "The ring releases a mana bolt!");
 		sprintf(p_ptr->attacker, " fires a mana bolt for");
 		fire_bolt(Ind, GF_MANA, dir, 2000, p_ptr->attacker);
 		break;
@@ -6070,7 +6068,7 @@ static bool brand_bolts(int Ind) {
 		if (rand_int(100) < 75) continue;
 
 		/* Message */
-		msg_print(Ind, "Your bolts are covered in a fiery aura!");
+		msg_colored(Ind, "msg.world.cmd6.bolts.covered.fiery.aura", "Your bolts are covered in a fiery aura!");
 
 		/* Ego-item */
 		o_ptr->name2 = EGO_FLAME;
@@ -6086,7 +6084,7 @@ static bool brand_bolts(int Ind) {
 	}
 
 	/* Fail */
-	msg_print(Ind, "The fiery enchantment failed.");
+	msg_colored(Ind, "msg.world.cmd6.fiery.enchantment.failed", "The fiery enchantment failed.");
 
 	/* Notice */
 	return(TRUE);
@@ -6261,12 +6259,12 @@ void do_cmd_activate(int Ind, int item, int dir) {
 	if (item >= SUBINVEN_INVEN_MUL) {
 		/* For now, only allow demo-alch from here */
 		if (o_ptr->tval != TV_CHEMICAL) {
-			msg_print(Ind, "\377yIn a container you can only activate demolition-related chemicals.");
+			msg_colored(Ind, "msg.world.cmd6.container.can.demolition.related.chemicals", "\377yIn a container you can only activate demolition-related chemicals.");
 			return;
 		}
 		/* Sanity check */
 		if (p_ptr->inventory[item / SUBINVEN_INVEN_MUL - 1].sval != SV_SI_SATCHEL) {
-			msg_print(Ind, "\377yAlchemy Satchels are the only eligible sub-containers for activating chemicals.");
+			msg_colored(Ind, "msg.world.cmd6.alchemy.activating.chemicals", "\377yAlchemy Satchels are the only eligible sub-containers for activating chemicals.");
 			return;
 		}
 	}
@@ -6275,7 +6273,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 	/* dual-wield hack: cannot activate items if armour is too heavy.
 	   Spectral weapons will not drain life either ;). */
 	if (item == INVEN_ARM && o_ptr->tval != TV_SHIELD && p_ptr->rogue_heavyarmor) {
-		msg_format(Ind, "\377oYour armour is too heavy for dual-wielding, preventing activation of your secondary weapon.");
+		msg_colored(Ind, "msg.world.cmd6.too.heavy.dual", "\377oYour armour is too heavy for dual-wielding, preventing activation of your secondary weapon.");
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -6294,8 +6292,8 @@ void do_cmd_activate(int Ind, int item, int dir) {
  #endif
 #endif
 
-		if (!object_known_p(Ind, o_ptr)) msg_print(Ind, "\377yYou cannot activate unknown items.");
-		else msg_print(Ind, "\377yYou cannot activate that item.");
+		if (!object_known_p(Ind, o_ptr)) msg_colored(Ind, "activate.unknown", "\377yYou cannot activate unknown items.");
+		else msg_colored(Ind, "activate.invalid", "\377yYou cannot activate that item.");
 		return;
 	}
 
@@ -6315,7 +6313,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 	    || item >= SUBINVEN_INVEN_MUL
 #endif
 	    ) && wearable_p(o_ptr)) { // MSTAFF_MDEV_COMBO : Could maybe exempt mage staves for mdev-absorption
-		msg_print(Ind, "\377yYou must be using this item to activate it.");
+		msg_colored(Ind, "activate.equip", "\377yYou must be using this item to activate it.");
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -6326,7 +6324,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'A')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it..");
+		msg_colored(Ind, "msg.world.cmd6.item.s.inscription.prevents", "\377yThe item's inscription prevents it..");
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 		p_ptr->current_item = -1;
@@ -6351,7 +6349,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 	    && !(o_ptr->tval == TV_JUNK && (o_ptr->sval == SV_GLASS_SHARD || o_ptr->sval == SV_ENERGY_CELL || o_ptr->sval == SV_BANDAGE))
 	    ) {
 		if (p_ptr->anti_magic) {
-			msg_format(Ind, "\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN);
+			msg_colored(Ind, "msg.world.cmd6.anti.magic.shell.disrupts.attempt", format("\377%cYour anti-magic shell disrupts your attempt.", COLOUR_AM_OWN));
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 			p_ptr->current_item = -1;
@@ -6361,7 +6359,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			return;
 		}
 		if (get_skill(p_ptr, SKILL_ANTIMAGIC)) {
-			msg_format(Ind, "\377%cYou don't believe in magic.", COLOUR_AM_OWN);
+			msg_colored(Ind, "msg.world.cmd6.don.t.believe.magic", format("\377%cYou don't believe in magic.", COLOUR_AM_OWN));
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 			p_ptr->current_item = -1;
@@ -6374,7 +6372,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 #ifdef USE_SOUND_2010
 			sound(Ind, "am_field", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-			msg_format(Ind, "\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN);
+			msg_colored(Ind, "msg.world.cmd6.anti.magic.field.disrupts.attempt", format("\377%cYour anti-magic field disrupts your attempt.", COLOUR_AM_OWN));
 #ifdef ENABLE_XID_MDEV
  #ifndef XID_REPEAT
 			p_ptr->current_item = -1;
@@ -6411,7 +6409,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 		/* Specialty: Charges actually use Digging skill to determine activation chance */
 		if (o_ptr->tval == TV_CHARGE) {
 			if (rand_int(k_info[o_ptr->k_idx].level) > rand_int(get_skill_scale(p_ptr, SKILL_DIG, 100))) {
-				msg_format(Ind, "\377%cYou failed to set the charge up properly.", COLOUR_MD_FAIL);
+				msg_colored(Ind, "activate.charge", format("\377%cYou failed to set the charge up properly.", COLOUR_MD_FAIL));
 				return;
 			}
 		}
@@ -6425,8 +6423,8 @@ void do_cmd_activate(int Ind, int item, int dir) {
 				if (!magik(chance + 25)) {
 					inven_item_increase(Ind, item, -1);
 					inven_item_optimize(Ind, item);
-					msg_format(Ind, "\377%cThe bandage is ruined in the process.", COLOUR_MD_FAIL);
-				} else msg_format(Ind, "\377%cYou fail to apply the bandage properly.", COLOUR_MD_FAIL);
+					msg_colored(Ind, "bandage.ruined", format("\377%cThe bandage is ruined in the process.", COLOUR_MD_FAIL));
+				} else msg_colored(Ind, "bandage.fail", format("\377%cYou fail to apply the bandage properly.", COLOUR_MD_FAIL));
 				return;
 			}
 		}
@@ -6437,7 +6435,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
  #endif
 #endif
 
-		msg_format(Ind, "\377%cYou failed to activate it properly.", COLOUR_MD_FAIL);
+		msg_colored(Ind, "activate.fail", format("\377%cYou failed to activate it properly.", COLOUR_MD_FAIL));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -6462,7 +6460,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 
 	/* Check the recharge */
 	if (o_ptr->recharging) {
-		msg_format(Ind, "\377%cIt whines, glows and fades...", COLOUR_MD_NOCHARGE);
+		msg_colored(Ind, "msg.world.cmd6.whines.glows.fades", format("\377%cIt whines, glows and fades...", COLOUR_MD_NOCHARGE));
 #ifdef USE_SOUND_2010
 		if (check_guard_inscription(o_ptr->note, 'B')) sound(Ind, "bell", NULL, SFX_TYPE_NO_OVERLAP, FALSE);
 #endif
@@ -6485,22 +6483,22 @@ void do_cmd_activate(int Ind, int item, int dir) {
 
 	/* Custom or default activation messages... */
 	switch (o_ptr->tval) {
-	case TV_RUNE: msg_print(Ind, "The rune glows with power!"); break;
-	case TV_BOOK: msg_print(Ind, "You open the book to add a new spell.."); break;
+	case TV_RUNE: msg_localized(Ind, "rune.glow", "The rune glows with power!"); break;
+	case TV_BOOK: msg_localized(Ind, "book.open", "You open the book to add a new spell.."); break;
 #ifdef MSTAFF_MDEV_COMBO
 	case TV_MSTAFF:
-		if (!o_ptr->xtra1 && !o_ptr->xtra2 && !o_ptr->xtra3) msg_print(Ind, "You activate the staff to absorb a magic device...");
+		if (!o_ptr->xtra1 && !o_ptr->xtra2 && !o_ptr->xtra3) msg_colored(Ind, "msg.world.cmd6.activate.staff.absorb.magic.device", "You activate the staff to absorb a magic device...");
 		/* else: no message, same as for triggering magic devices */
 		break;
 #endif
 	case TV_JUNK:
-		if (o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END) msg_print(Ind, "You prepare the gift wrapping...");
+		if (o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END) msg_localized(Ind, "wrap.prepare", "You prepare the gift wrapping...");
 		else if (o_ptr->sval == SV_BANDAGE) ; // message is given later, when the target is verified
-		else msg_print(Ind, "You activate it...");
+		else msg_localized(Ind, "item.activate", "You activate it...");
 		break;
 	case TV_SPECIAL:
-		if (o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END) msg_print(Ind, "You open the gift wrapping...");
-		else msg_print(Ind, "You activate it...");
+		if (o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END) msg_localized(Ind, "wrap.open", "You open the gift wrapping...");
+		else msg_localized(Ind, "item.activate", "You activate it...");
 		break;
 #ifdef ENABLE_DEMOLITIONIST
 	case TV_CHEMICAL: case TV_CHARGE: break;
@@ -6509,7 +6507,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 #endif
 	default:
 		/* Wonder Twin Powers... Activate! */
-		msg_print(Ind, "You activate it...");
+		msg_localized(Ind, "item.activate", "You activate it...");
 	}
 
 	break_cloaking(Ind, 0);
@@ -6565,35 +6563,35 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			m_ptr = &m_list[m_idx];
 
 			if (!(m_ptr->r_ptr->extra & (1U << (o_ptr->sval - 200)))) {
-				msg_print(Ind, "The golem appears indifferent to your command.");
+				msg_localized(Ind, "golem.ignore", "The golem appears indifferent to your command.");
 				continue;
 			}
 
 			switch (o_ptr->sval) {
 			case SV_GOLEM_ATTACK:
 				if (m_ptr->mind & (1U << (o_ptr->sval - 200))) {
-					msg_print(Ind, "The golem stops going for your target.");
+					msg_localized(Ind, "golem.stop", "The golem stops going for your target.");
 					m_ptr->mind &= ~(1U << (o_ptr->sval - 200));
 				} else {
-					msg_print(Ind, "The golem approaches your target!");
+					msg_localized(Ind, "golem.attack", "The golem approaches your target!");
 					m_ptr->mind |= (1U << (o_ptr->sval - 200));
 				}
 				break;
 			case SV_GOLEM_FOLLOW:
 				if (m_ptr->mind & (1U << (o_ptr->sval - 200))) {
-					msg_print(Ind, "The golem stops following you around.");
+					msg_localized(Ind, "golem.stay", "The golem stops following you around.");
 					m_ptr->mind &= ~(1U << (o_ptr->sval - 200));
 				} else {
-					msg_print(Ind, "The golem starts following you around!");
+					msg_localized(Ind, "golem.follow", "The golem starts following you around!");
 					m_ptr->mind |= (1U << (o_ptr->sval - 200));
 				}
 				break;
 			case SV_GOLEM_GUARD:
 				if (m_ptr->mind & (1U << (o_ptr->sval - 200))) {
-					msg_print(Ind, "The golem stops being on guard.");
+					msg_localized(Ind, "golem.relax", "The golem stops being on guard.");
 					m_ptr->mind &= ~(1U << (o_ptr->sval - 200));
 				} else {
-					msg_print(Ind, "The golem seems to be on guard now!");
+					msg_localized(Ind, "golem.guard", "The golem seems to be on guard now!");
 					m_ptr->mind |= (1U << (o_ptr->sval - 200));
 				}
 				break;
@@ -6609,11 +6607,11 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			struct dun_level *l_ptr = getfloor(&p_ptr->wpos);
 
 			if (!l_ptr || (l_ptr->flags2 & LF2_BROKEN)) {
-				msg_print(Ind, "The glass shard sparkles and twinkles...");
+				msg_colored(Ind, "msg.world.cmd6.glass.shard.sparkles.twinkles", "The glass shard sparkles and twinkles...");
 				return;
 			}
 
-			msg_print(Ind, "The glass shard disintegrates in a flurry of colours...");
+			msg_colored(Ind, "msg.world.cmd6.glass.shard.disintegrates.flurry.colours", "The glass shard disintegrates in a flurry of colours...");
 			inven_item_increase(Ind, item, -1);
 			inven_item_describe(Ind, item);
 			inven_item_optimize(Ind, item);
@@ -6628,7 +6626,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 #endif
 			return;
 		}
-		msg_print(Ind, "The glass shard sparkles and twinkles...");
+		msg_colored(Ind, "msg.world.cmd6.glass.shard.sparkles.twinkles", "The glass shard sparkles and twinkles...");
 		return;
 	}
 
@@ -6685,7 +6683,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 		default: break;
 		}
 		if (!i) {
-			msg_print(Ind, "\377yThat book has no blank pages left!");
+			msg_colored(Ind, "msg.world.cmd6.book.has.no.blank.pages.left", "\377yThat book has no blank pages left!");
 			return;
 		}
 
@@ -6721,7 +6719,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			object_type forge, *ox_ptr = &p_ptr->inventory[INVEN_LITE];
 
 			if (!ox_ptr->k_idx || ox_ptr->sval == SV_LITE_FEANORIAN) {
-				msg_print(Ind, "\377yYou need to equip a fire-based light source to process the wood chips.");
+				msg_colored(Ind, "msg.world.cmd6.need.equip.process.wood.chips", "\377yYou need to equip a fire-based light source to process the wood chips.");
 				return;
 			}
 
@@ -6730,7 +6728,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			sound_item(Ind, ox_ptr->tval, ox_ptr->sval, "wearwield_");
  #endif
 
-			msg_print(Ind, "You heat the wood chips, turning them into charcoal.");
+			msg_colored(Ind, "msg.world.cmd6.heat.wood.chips.turning.them.into.charcoal", "You heat the wood chips, turning them into charcoal.");
 			ox_ptr = &forge;
 			invcopy(ox_ptr, lookup_kind(TV_CHEMICAL, SV_CHARCOAL));
 			ox_ptr->weight = k_info[ox_ptr->k_idx].weight;
@@ -6800,32 +6798,32 @@ void do_cmd_activate(int Ind, int item, int dir) {
 		/* Choose effect */
 		switch (o_ptr->name1) {
 		case ART_NARTHANC:
-			msg_print(Ind, "Your dagger is covered in fire...");
+			msg_colored(Ind, "msg.world.cmd6.dagger.covered.fire", "Your dagger is covered in fire...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_NIMTHANC:
-			msg_print(Ind, "Your dagger is covered in frost...");
+			msg_colored(Ind, "msg.world.cmd6.dagger.covered.frost", "Your dagger is covered in frost...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_DETHANC:
-			msg_print(Ind, "Your dagger is covered in sparks...");
+			msg_colored(Ind, "msg.world.cmd6.dagger.covered.sparks", "Your dagger is covered in sparks...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_RILIA:
-			msg_print(Ind, "Your dagger throbs deep green...");
+			msg_colored(Ind, "msg.world.cmd6.dagger.throbs.deep.green", "Your dagger throbs deep green...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_BELANGIL:
-			msg_print(Ind, "Your dagger is covered in frost...");
+			msg_colored(Ind, "msg.world.cmd6.dagger.covered.frost", "Your dagger is covered in frost...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_DAL:
-			msg_print(Ind, "\377GYou feel energy flow through your feet...");
+			msg_colored(Ind, "msg.world.cmd6.feel.energy.flow.through.feet", "\377GYou feel energy flow through your feet...");
 			(void)set_afraid(Ind, 0);
 			(void)set_res_fear(Ind, 5);
 			(void)set_poisoned(Ind, 0, 0);
@@ -6833,17 +6831,17 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = 5;
 			break;
 		case ART_RINGIL:
-			msg_print(Ind, "Your sword glows an intense blue...");
+			msg_colored(Ind, "msg.world.cmd6.sword.glows.intense.blue", "Your sword glows an intense blue...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_ANDURIL:
-			msg_print(Ind, "Your sword glows an intense red...");
+			msg_colored(Ind, "msg.world.cmd6.sword.glows.intense.red", "Your sword glows an intense red...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_FIRESTAR:
-			msg_print(Ind, "Your morningstar rages in fire...");
+			msg_colored(Ind, "msg.world.cmd6.morningstar.rages.fire", "Your morningstar rages in fire...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
@@ -6852,22 +6850,22 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = 200 - get_skill_scale(p_ptr, SKILL_DEVICE, 150);
 			break;
 		case ART_THEODEN:
-			msg_print(Ind, "The blade of your axe glows black...");
+			msg_colored(Ind, "msg.world.cmd6.blade.axe.glows.black", "The blade of your axe glows black...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_TURMIL:
-			msg_print(Ind, "The head of your hammer glows white...");
+			msg_colored(Ind, "msg.world.cmd6.head.hammer.glows.white", "The head of your hammer glows white...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_CASPANION:
-			msg_print(Ind, "Your armour glows bright red...");
+			msg_colored(Ind, "msg.world.cmd6.armour.glows.bright.red", "Your armour glows bright red...");
 			destroy_traps_doors_touch(Ind, 1);
 			o_ptr->recharging = 10 - get_skill_scale(p_ptr, SKILL_DEVICE, 6);
 			break;
 		case ART_AVAVIR:
-			msg_print(Ind, "Your scythe glows soft white...");
+			msg_colored(Ind, "msg.world.cmd6.scythe.glows.soft.white", "Your scythe glows soft white...");
 			set_recall(Ind, rand_int(20) + 15, o_ptr);
 			o_ptr->recharging = 200 - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			break;
@@ -6892,12 +6890,12 @@ void do_cmd_activate(int Ind, int item, int dir) {
 #endif
 			break;
 		case ART_EONWE:
-			msg_print(Ind, "Your axe lets out a long, shrill note...");
+			msg_colored(Ind, "msg.world.cmd6.axe.lets.out.long.shrill.note", "Your axe lets out a long, shrill note...");
 			(void)obliteration(Ind);
 			o_ptr->recharging = 1000 - get_skill_scale(p_ptr, SKILL_DEVICE, 500);
 			break;
 		case ART_LOTHARANG:
-			msg_print(Ind, "Your battle axe radiates deep purple...");
+			msg_colored(Ind, "msg.world.cmd6.battle.axe.radiates.deep.purple", "Your battle axe radiates deep purple...");
 			hp_player(Ind, damroll(4, 8 + get_skill_scale(p_ptr, SKILL_DEVICE, 20)), FALSE, FALSE);
 			if (p_ptr->cut < CUT_MORTAL_WOUND) (void)set_cut(Ind, p_ptr->cut - 150, p_ptr->cut_attacker, FALSE); //flat cut-healing :o
 			o_ptr->recharging = randint(3) + 2 - get_skill_scale(p_ptr, SKILL_DEVICE, 2);//o_o
@@ -6907,23 +6905,23 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = 999 - get_skill_scale(p_ptr, SKILL_DEVICE, 777);
 			break;
 		case ART_ARUNRUTH:
-			msg_print(Ind, "Your sword glows a pale blue...");
+			msg_colored(Ind, "msg.world.cmd6.sword.glows.pale.blue", "Your sword glows a pale blue...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_AEGLOS:
-			msg_print(Ind, "Your spear glows a bright white...");
+			msg_colored(Ind, "msg.world.cmd6.spear.glows.bright.white", "Your spear glows a bright white...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_OROME:
-			msg_print(Ind, "Your spear pulsates...");
+			msg_colored(Ind, "msg.world.cmd6.spear.pulsates", "Your spear pulsates...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_SOULKEEPER:
-			msg_print(Ind, "Your armour glows a bright white...");
-			msg_print(Ind, "\377GYou feel much better...");
+			msg_colored(Ind, "msg.world.cmd6.armour.glows.bright.white", "Your armour glows a bright white...");
+			msg_colored(Ind, "msg.world.cmd6.feel.much.better", "\377GYou feel much better...");
 			(void)hp_player(Ind, 1000, FALSE, FALSE);
 			(void)set_cut(Ind, -10000, 0, FALSE);
 			o_ptr->recharging = 888 - get_skill_scale(p_ptr, SKILL_DEVICE, 666);
@@ -6941,12 +6939,12 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = 450 - get_skill_scale(p_ptr, SKILL_DEVICE, 350);
 			break;
 		case ART_ULMO:
-			msg_print(Ind, "Your trident glows deep red...");
+			msg_colored(Ind, "msg.world.cmd6.trident.glows.deep.red", "Your trident glows deep red...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_COLLUIN:
-			msg_print(Ind, "Your cloak glows many colours...");
+			msg_colored(Ind, "msg.world.cmd6.cloak.glows.many.colours", "Your cloak glows many colours...");
 			(void)set_oppose_acid(Ind, randint(20) + 20); /* removed stacking */
 			(void)set_oppose_elec(Ind, randint(20) + 20);
 			(void)set_oppose_fire(Ind, randint(20) + 20);
@@ -6955,12 +6953,12 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = 111 - get_skill_scale(p_ptr, SKILL_DEVICE, 56);
 			break;
 		case ART_HOLCOLLETH:
-			msg_print(Ind, "Your cloak glows deep blue...");
+			msg_colored(Ind, "msg.world.cmd6.cloak.glows.deep.blue", "Your cloak glows deep blue...");
 			sleep_monsters_touch(Ind);
 			o_ptr->recharging = 55 - get_skill_scale(p_ptr, SKILL_DEVICE, 40);
 			break;
 		case ART_THINGOL:
-			msg_print(Ind, "You hear a low humming noise...");
+			msg_colored(Ind, "msg.world.cmd6.hear.low.humming.noise", "You hear a low humming noise...");
 			(void)recharge(Ind, 80 + get_skill_scale(p_ptr, SKILL_DEVICE, 30), item);
 			o_ptr->recharging = 70 - get_skill_scale(p_ptr, SKILL_DEVICE, 50);
 			break;
@@ -6969,59 +6967,59 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = 45 - get_skill_scale(p_ptr, SKILL_DEVICE, 35);
 			break;
 		case ART_TOTILA:
-			msg_print(Ind, "Your flail glows in scintillating colours...");
+			msg_colored(Ind, "msg.world.cmd6.flail.glows.scintillating.colours", "Your flail glows in scintillating colours...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_CAMMITHRIM:
-			msg_print(Ind, "Your gloves glow extremely brightly...");
+			msg_colored(Ind, "msg.world.cmd6.gloves.glow.extremely.brightly", "Your gloves glow extremely brightly...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_PAURHACH:
-			msg_print(Ind, "Your gauntlets are covered in fire...");
+			msg_colored(Ind, "msg.world.cmd6.gauntlets.covered.fire", "Your gauntlets are covered in fire...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_PAURNIMMEN:
-			msg_print(Ind, "Your gauntlets are covered in frost...");
+			msg_colored(Ind, "msg.world.cmd6.gauntlets.covered.frost", "Your gauntlets are covered in frost...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_PAURAEGEN:
-			msg_print(Ind, "Your gauntlets are covered in sparks...");
+			msg_colored(Ind, "msg.world.cmd6.gauntlets.covered.sparks", "Your gauntlets are covered in sparks...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_PAURNEN:
-			msg_print(Ind, "Your gauntlets look very acidic...");
+			msg_colored(Ind, "msg.world.cmd6.gauntlets.look.very.acidic", "Your gauntlets look very acidic...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_FINGOLFIN:
-			msg_print(Ind, "Magical spikes appear on your cesti...");
+			msg_colored(Ind, "msg.world.cmd6.magical.spikes.appear.cesti", "Magical spikes appear on your cesti...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_HOLHENNETH:
-			msg_print(Ind, "An image forms in your mind...");
+			msg_colored(Ind, "msg.world.cmd6.image.forms.mind", "An image forms in your mind...");
 			detection(Ind, DEFAULT_RADIUS * 2);
 			o_ptr->recharging = randint(25) + 55 - get_skill_scale(p_ptr, SKILL_DEVICE, 40);
 			break;
 		case ART_GONDOR:
-			msg_print(Ind, "\377GYou feel a warm tingling inside...");
+			msg_colored(Ind, "msg.world.cmd6.feel.warm.tingling.inside", "\377GYou feel a warm tingling inside...");
 			(void)hp_player(Ind, 500, FALSE, FALSE);
 			(void)set_cut(Ind, -10000, 0, FALSE);
 			o_ptr->recharging = 500 - get_skill_scale(p_ptr, SKILL_DEVICE, 400);
 			break;
 		case ART_RAZORBACK:
-			msg_print(Ind, "You are surrounded by lightning!");
+			msg_colored(Ind, "msg.world.cmd6.surrounded.lightning", "You are surrounded by lightning!");
 			sprintf(p_ptr->attacker, " casts a lightning ball for");
 			for (i = 0; i < 8; i++) fire_ball(Ind, GF_ELEC, ddd[i], 150 + get_skill_scale(p_ptr, SKILL_DEVICE, 450), 3, p_ptr->attacker);
 			o_ptr->recharging = 1000 - get_skill_scale(p_ptr, SKILL_DEVICE, 700);
 			break;
 		case ART_BLADETURNER:
-			msg_print(Ind, "Your armour glows in many colours...");
+			msg_colored(Ind, "msg.world.cmd6.armour.glows.many.colours", "Your armour glows in many colours...");
 			(void)set_shero(Ind, randint(50) + 50); /* removed stacking */
 			//p_ptr->blessed_power = 20;
 			//(void)set_blessed(Ind, randint(50) + 50, FALSE); /* removed stacking */
@@ -7033,22 +7031,22 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = 400 - get_skill_scale(p_ptr, SKILL_DEVICE, 200);
 			break;
 		case ART_GALADRIEL:
-			msg_print(Ind, "The phial wells with clear light...");
+			msg_colored(Ind, "msg.world.cmd6.phial.wells.with.clear.light", "The phial wells with clear light...");
 			lite_area(Ind, damroll(2, 15 + get_skill_scale(p_ptr, SKILL_DEVICE, 50)), 3);
 			if (p_ptr->suscep_lite) {
 				dam = damroll(50, 4);
-				msg_format(Ind, "You are hit by bright light for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.light", dam, "You are hit by bright light for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "The Phial of Galadriel", 0);
 			}
 			if (p_ptr->suscep_lite && !p_ptr->resist_lite && !p_ptr->resist_blind) (void)set_blind(Ind, p_ptr->blind + 5 + randint(10));
 			o_ptr->recharging = randint(10) + 10 - get_skill_scale(p_ptr, SKILL_DEVICE, 5);
 			break;
 		case ART_ELENDIL:
-			msg_print(Ind, "The star shines brightly...");
+			msg_colored(Ind, "msg.world.cmd6.star.shines.brightly", "The star shines brightly...");
 			lite_area(Ind, damroll(2, 15 + get_skill_scale(p_ptr, SKILL_DEVICE, 50)), 3);
 			if (p_ptr->suscep_lite) {
 				dam = damroll(50, 4);
-				msg_format(Ind, "You are hit by bright light for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.light", dam, "You are hit by bright light for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "The Star of Elendil", 0);
 			}
 			if (p_ptr->suscep_lite && !p_ptr->resist_lite && !p_ptr->resist_blind) (void)set_blind(Ind, p_ptr->blind + 5 + randint(10));
@@ -7056,27 +7054,27 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = randint(25) + 50 - get_skill_scale(p_ptr, SKILL_DEVICE, 40);
 			break;
 		case ART_THRAIN:
-			msg_print(Ind, "The stone glows a deep green...");
+			msg_colored(Ind, "msg.world.cmd6.stone.glows.deep.green", "The stone glows a deep green...");
 			wiz_lite(Ind);
 			(void)detect_sdoor(Ind, DEFAULT_RADIUS * 2);
 			(void)detect_trap(Ind, DEFAULT_RADIUS * 2);
 			o_ptr->recharging = randint(150) + 1000 - get_skill_scale(p_ptr, SKILL_DEVICE, 800);
 			break;
 		case ART_INGWE:
-			msg_print(Ind, "An aura of good floods the area...");
+			msg_colored(Ind, "msg.world.cmd6.aura.good.floods.area", "An aura of good floods the area...");
 			dispel_evil(Ind, p_ptr->lev * 10 + get_skill_scale(p_ptr, SKILL_DEVICE, 500));
 			if (p_ptr->suscep_good) {
 				dam = damroll(35, 3);
-				msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "The Amulet of Ingwe", 0);
 			}
 			o_ptr->recharging = randint(150) + 300 - get_skill_scale(p_ptr, SKILL_DEVICE, 250);
 			break;
 		case ART_CARLAMMAS:
-			msg_print(Ind, "The amulet lets out a shrill wail...");
+			msg_colored(Ind, "msg.world.cmd6.amulet.lets.out.shrill.wail", "The amulet lets out a shrill wail...");
 			if (p_ptr->suscep_good) { /* No dispel, just PfE, actually. See SV_SCROLL_PROTECTION_FROM_EVIL notes, might be debatable. */
 				dam = damroll(10, 3);
-				msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "The Amulet of Carlammas", 0);
 			} else {
 				(void)set_protevil(Ind, randint(15) + 30, FALSE); /* removed stacking */
@@ -7084,27 +7082,27 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = randint(125) + 225 - get_skill_scale(p_ptr, SKILL_DEVICE, 200);
 			break;
 		case ART_TULKAS:
-			msg_print(Ind, "The ring glows brightly...");
+			msg_colored(Ind, "msg.world.cmd6.ring.glows.brightly", "The ring glows brightly...");
 			(void)set_fast(Ind, randint(50) + 75, 15); /* removed stacking */
 			o_ptr->recharging = randint(100) + 150 - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			break;
 		case ART_NARYA:
-			msg_print(Ind, "The ring glows deep red...");
+			msg_colored(Ind, "msg.world.cmd6.ring.glows.deep.red", "The ring glows deep red...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_NENYA:
-			msg_print(Ind, "The ring glows bright white...");
+			msg_colored(Ind, "msg.world.cmd6.ring.glows.bright.white", "The ring glows bright white...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_VILYA:
-			msg_print(Ind, "The ring glows deep blue...");
+			msg_colored(Ind, "msg.world.cmd6.ring.glows.deep.blue", "The ring glows deep blue...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_POWER:
-			msg_print(Ind, "The ring glows intensely black...");
+			msg_colored(Ind, "msg.world.cmd6.ring.glows.intensely.black", "The ring glows intensely black...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
@@ -7130,7 +7128,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			dispel_evil(Ind, p_ptr->lev * 8 + get_skill_scale(p_ptr, SKILL_DEVICE, 400));
 			if (p_ptr->suscep_good) {
 				dam = damroll(35, 3);
-				msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "the Ball-and-Chain of Fundin Bluecloak", 0);
 			}
 			o_ptr->recharging = randint(50) + 100 - get_skill_scale(p_ptr, SKILL_DEVICE, 80);
@@ -7205,16 +7203,16 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			break;
 		case ART_KNOWLEDGE:
 			identify_fully(Ind);
-			msg_print(Ind, "\377RYou hear horrible, otherworldy sounds of the dead in your head..");
+			msg_colored(Ind, "msg.world.cmd6.hear.horrible.otherworldy.sounds.dead.head", "\377RYou hear horrible, otherworldy sounds of the dead in your head..");
 			take_sanity_hit(Ind, damroll(2, 7), "the sounds of the dead", 0);
 			//take_hit(Ind, damroll(10, 7), "the sounds of the dead", 0);
 			o_ptr->recharging = randint(100) + 200 - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			break;
 		case ART_UNDEATH:
-			msg_print(Ind, "The phial wells with dark light...");
+			msg_colored(Ind, "msg.world.cmd6.phial.wells.with.dark.light", "The phial wells with dark light...");
 			unlite_area(Ind, TRUE, damroll(2, 15 + get_skill_scale(p_ptr, SKILL_DEVICE, 50)), 3);
 			dam = damroll(10, 10);
-			msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "activating The Phial of Undeath", 0);
 			if (!p_ptr->suscep_life) {
 				(void)dec_stat(Ind, A_DEX, 25, STAT_DEC_PERMANENT);
@@ -7229,7 +7227,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 		case ART_HIMRING:
 			if (p_ptr->suscep_good) { /* No dispel, just PfE, actually. See SV_SCROLL_PROTECTION_FROM_EVIL notes, might be debatable. */
 				dam = damroll(10, 3);
-				msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "The Hard Leather Armour of Himring", 0);
 			} else {
 				(void)set_protevil(Ind, randint(15) + 30, FALSE); /* removed stacking */
@@ -7261,13 +7259,13 @@ void do_cmd_activate(int Ind, int item, int dir) {
 #endif
 			break;
 		case ART_BARAHIR:
-			msg_print(Ind, "You exterminate small life.");
+			msg_colored(Ind, "msg.world.cmd6.exterminate.small.life", "You exterminate small life.");
 			(void)dispel_monsters(Ind, 100 + get_skill_scale(p_ptr, SKILL_DEVICE, 300));
 			o_ptr->recharging = randint(55) + 55 - get_skill_scale(p_ptr, SKILL_DEVICE, 40);
 			break;
 		/* The Stone of Lore is perilous, for the sake of game balance. */
 		case ART_STONE_LORE:
-			msg_print(Ind, "The stone reveals hidden mysteries...");
+			msg_colored(Ind, "msg.world.cmd6.stone.reveals.hidden.mysteries", "The stone reveals hidden mysteries...");
 			if (!ident_spell(Ind)) return;
 			//if (!p_ptr->realm1)
 			if (1) {
@@ -7287,7 +7285,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 					p_ptr->cmp_frac = 0;
 
 					/* Message */
-					msg_print(Ind, "You do not have enough mana to control the stone!");
+					msg_colored(Ind, "msg.world.cmd6.do.not.enough.mana.control.stone", "You do not have enough mana to control the stone!");
 
 					/* Confusing. */
 					(void)set_confused(Ind, p_ptr->confused + 5 + randint(5));
@@ -7300,13 +7298,13 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			/* Exercise a little care... */
 			//if (rand_int(20) == 0) take_hit(Ind, damroll(4, 10), "perilous secrets", 0); else
 			dam = damroll(1, 12);
-			msg_format(Ind, "You are hit by psionic powers for \377o%d \377wdamage!", dam);
+			msg_colored_int(Ind, "msg.world.cmd6.hit.psionic.powers.damage", dam, "You are hit by psionic powers for \377o{n} \377wdamage!");
 			take_hit(Ind, dam, "perilous secrets", 0);
 
 			o_ptr->recharging = 10 - get_skill_scale(p_ptr, SKILL_DEVICE, 6);
 			break;
 		case ART_ANCHOR:
-			msg_print(Ind, "A sphere of green light rapidly expands from the anchor, then comes to a halt.");
+			msg_colored(Ind, "msg.world.cmd6.sphere.green.then.comes.halt", "A sphere of green light rapidly expands from the anchor, then comes to a halt.");
 			set_st_anchor(Ind, 10);
 			o_ptr->recharging = 300 - get_skill_scale(p_ptr, SKILL_DEVICE, 200) + randint(20);
 			break;
@@ -7335,7 +7333,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = 35 - get_skill_scale(p_ptr, SKILL_DEVICE, 20);
 			break;
 		case ART_ERU:
-			msg_print(Ind, "Your sword glows an intense white...");
+			msg_colored(Ind, "msg.world.cmd6.sword.glows.intense.white", "Your sword glows an intense white...");
 			hp_player(Ind, 1000, FALSE, FALSE);
 			heal_insanity(Ind, 50);
 			set_blind(Ind, 0);
@@ -7359,7 +7357,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
  #if 0 /* just 0'ed because banish-dragons and banish-animals don't do anything either.. */
 			if (p_ptr->suscep_life) {
 				dam = damroll(100, 3);
-				msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "The Long Sword of the Dawn", 0);
 			}
  #endif
@@ -7379,7 +7377,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 #if 1
 		case ART_ELESSAR:
 			if (p_ptr->black_breath == 1) {
-				msg_print(Ind, "The hold of the Black Breath on you is broken!");
+				msg_colored(Ind, "msg.world.bldg.hold.black.breath.broken", "The hold of the Black Breath on you is broken!");
 				p_ptr->black_breath = FALSE;
 			}
 			hp_player(Ind, 100, FALSE, FALSE);
@@ -7387,7 +7385,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			break;
 #endif
 		case ART_GANDALF:
-			msg_print(Ind, "Your mage staff glows deep blue...");
+			msg_colored(Ind, "msg.world.cmd6.mage.staff.glows.deep.blue", "Your mage staff glows deep blue...");
 			if (p_ptr->cmp < p_ptr->mmp
 #ifdef MARTYR_NO_MANA
 			     && !p_ptr->martyr
@@ -7395,7 +7393,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			     ) {
 				p_ptr->cmp = p_ptr->mmp;
 				p_ptr->cmp_frac = 0;
-				msg_print(Ind, "You feel your head clearing.");
+				msg_localized(Ind, "eat.clear", "You feel your head clearing.");
 				p_ptr->redraw |= (PR_MANA);
 				p_ptr->window |= (PW_PLAYER);
 			}
@@ -7426,7 +7424,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
  #if 0 /* maybe doesn't make sense that her own coat does this (to her)?.. */
 			if (p_ptr->prace == RACE_DRACONIAN || (p_ptr->body_monster && (r_info[p_ptr->body_monster].flags3 & (RF3_DRAGON | RF3_DRAGONRIDER)))) {
 				dam = damroll(100, 3);
-				msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "The Dragonrider Coat of Mardra", 0);
 			}
  #endif
@@ -7435,7 +7433,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			break;
 		case ART_PALANTIR_ORTHANC:
 		case ART_PALANTIR_ITHIL:
-			msg_print(Ind, "The stone glows a deep green...");
+			msg_colored(Ind, "msg.world.cmd6.stone.glows.deep.green", "The stone glows a deep green...");
 			wiz_lite_extra(Ind);
 			(void)detect_trap(Ind, DEFAULT_RADIUS * 2);
 			(void)detect_sdoor(Ind, DEFAULT_RADIUS * 2);
@@ -7460,7 +7458,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			break;
 #endif
 		case ART_EREBOR:
-			msg_print(Ind, "Your pick twists in your hands.");
+			msg_colored(Ind, "msg.world.cmd6.pick.twists.hands", "Your pick twists in your hands.");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
@@ -7500,12 +7498,12 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			o_ptr->recharging = randint(75) + 175 - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			break;
 		case ART_AXE_GOTHMOG:
-			msg_print(Ind, "Your axe erupts in fire...");
+			msg_colored(Ind, "msg.world.cmd6.axe.erupts.fire", "Your axe erupts in fire...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 		case ART_MELKOR:
-			msg_print(Ind, "Your spear is covered of darkness...");
+			msg_colored(Ind, "msg.world.cmd6.spear.covered.darkness", "Your spear is covered of darkness...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
@@ -7517,56 +7515,56 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			break;
 #endif
 		case ART_NATUREBANE:
-			msg_print(Ind, "Your axe glows blood red...");
+			msg_colored(Ind, "msg.world.cmd6.axe.glows.blood.red", "Your axe glows blood red...");
 			//dispel_monsters(500 + get_skill_scale(p_ptr, SKILL_DEVICE, 500));
 			do_banish_animals(Ind, 80);
  #if 0 /* 0'ed because the druid spell doing this too would be silyl, since druids are always in animal form */
 			if (p_ptr->prace == RACE_YEEK || (p_ptr->body_monster && (r_info[p_ptr->body_monster].flags3 & RF3_ANIMAL))) {
 				dam = damroll(100, 2);
-				msg_format(Ind, "You are hit by dispelling powers for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.dispel", dam, "You are hit by dispelling powers for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "The Slaughter Axe 'Naturebane'", 0);
 			}
  #endif
 			o_ptr->recharging = 200 + randint(200) - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			break;
 		case ART_NIGHT:
-			msg_print(Ind, "Your axe emits a black aura...");
+			msg_colored(Ind, "msg.world.cmd6.axe.emits.black.aura", "Your axe emits a black aura...");
 			p_ptr->current_activation = item;
 			get_aim_dir(Ind);
 			return;
 #if 1
 		case ART_ORCHAST:
-			msg_print(Ind, "Your weapon glows brightly...");
+			msg_colored(Ind, "msg.world.cmd6.weapon.glows.brightly", "Your weapon glows brightly...");
 			(void)detect_creatures_xxx(Ind, RF3_ORC);
 			o_ptr->recharging = 10;
 			break;
 #endif	// 0
 		/* ToNE-NET additions */
 		case ART_BILBO:
-			msg_print(Ind, "Your picklock flashes...");
+			msg_colored(Ind, "msg.world.cmd6.picklock.flashes", "Your picklock flashes...");
 			destroy_traps_touch(Ind, 1);
 			o_ptr->recharging = 30 + randint(10) - get_skill_scale(p_ptr, SKILL_DEVICE, 25);
 			break;
 		case ART_SOULGRIP:
 			if (p_ptr->suscep_life) {
 				dam = damroll(30, 3);
-				msg_format(Ind, "You are hit by a blessing for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "notice.bless", dam, "You are hit by a blessing for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "The Set of Leather Gloves 'Soul Grip'", 0);
 				o_ptr->recharging = 150 + randint(100) - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			} else if (p_ptr->blessed_power <= 16) {
-				msg_print(Ind, "Your gloves glow golden...");
+				msg_colored(Ind, "msg.world.cmd6.gloves.glow.golden", "Your gloves glow golden...");
 				p_ptr->blessed_power = 16;
 				set_blessed(Ind, randint(48) + 24, FALSE); /* removed stacking */
 				o_ptr->recharging = 150 + randint(100) - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			} else {
-				msg_print(Ind, "Your gloves shimmer..");
+				msg_colored(Ind, "msg.world.cmd6.gloves.shimmer", "Your gloves shimmer..");
 			}
 			break;
 		case ART_GOGGLES_DM:
 			identify_pack(Ind);
 			return; //doesn't recharge, so we mustn't break here!
 		case ART_AMUGROM:
-			msg_print(Ind, "The amulet sparkles in scintillating colours...");
+			msg_colored(Ind, "msg.world.cmd6.amulet.sparkles.scintillating.colours", "The amulet sparkles in scintillating colours...");
 			o_ptr->recharging = 150 + randint(50) - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			(void)set_oppose_acid(Ind, randint(30) + 40); /* removed stacking */
 			(void)set_oppose_elec(Ind, randint(30) + 40);
@@ -7575,7 +7573,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			(void)set_oppose_pois(Ind, randint(30) + 40);
 			break;
 		case ART_SPIRITSHARD:
-			msg_print(Ind, "Shimmers and flashes travel over the surface of the amulet...");
+			msg_colored(Ind, "msg.world.cmd6.shimmers.flashes.travel.over.surface.amulet", "Shimmers and flashes travel over the surface of the amulet...");
 			o_ptr->recharging = 100 + randint(50) - get_skill_scale(p_ptr, SKILL_DEVICE, 50);
 			(void)set_tim_wraith(Ind, 50 + rand_int(11));
 			break;
@@ -7590,7 +7588,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 				if ((((d_ptr->flags2 & DF2_IRON) || (d_ptr->flags1 & DF1_FORCE_DOWN)) && d_ptr->maxdepth > ABS(p_ptr->wpos.wz)) ||
 				    (d_ptr->flags1 & DF1_NO_RECALL)) {
 					if (!(getfloor(&p_ptr->wpos)->flags1 & LF1_IRON_RECALL)) {
-						msg_print(Ind, "There are some flashes of light around you for a moment!");
+						msg_colored(Ind, "msg.world.cmd6.there.some.flashes.light.around.moment", "There are some flashes of light around you for a moment!");
 						o_ptr->recharging = 25;
 						break;
 					}
@@ -7599,20 +7597,20 @@ void do_cmd_activate(int Ind, int item, int dir) {
 				     && !(l_ptr && (l_ptr->flags2 & LF2_NO_TELE))) ||
 				    p_ptr->store_num != -1 ||
 				    (zcave && zcave[p_ptr->py][p_ptr->px].info & CAVE_STCK)) {
-					msg_print(Ind, "There are some flashes of light around you for a moment!");
+					msg_colored(Ind, "msg.world.cmd6.there.some.flashes.light.around.moment", "There are some flashes of light around you for a moment!");
 					o_ptr->recharging = 25;
 					break;
 				}
 			}
 
-			msg_print(Ind, "Your surroundings fade.. you are carried away through a tunnel of light!");
+			msg_colored(Ind, "msg.world.cmd6.surroundings.fade.through.tunnel.light", "Your surroundings fade.. you are carried away through a tunnel of light!");
 			//msg_print(Ind, "You hear a voice, saying 'Sorry, not yet implemented!'");
 			o_ptr->recharging = 1000;
 			p_ptr->auto_transport = AT_VALINOR;
 			//p_ptr->paralyzed = 1; /* Paranoia? In case there is a timing glitch, allowing to drop the Ring of Phasing before arriving in Valinor ;) */
 			break;
 		case ART_LEBOHAUM:
-			msg_print(Ind, "\377wYou hear a little song in your head in some unknown tongue:");
+			msg_colored(Ind, "msg.world.cmd6.hear.little.song.head.some.unknown.tongue", "\377wYou hear a little song in your head in some unknown tongue:");
 			msg_print(Ind, "\377u ~'Avec le casque Lebohaum y a jamais d'anicroches, je parcours les dongeons,~");
 			msg_print(Ind, "\377u ~j'en prend plein la caboche. Avec le casque Lebohaum, tout ces monstres a la~");
 			msg_print(Ind, "\377u ~con, je leur met bien profond: c'est moi le maitre du dongeon!~'");
@@ -7703,7 +7701,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			/* Done */
 			return;
 		} else if (is_ego_p(o_ptr, EGO_CLOAK_LORDLY_RES)) {
-			msg_print(Ind, "Your cloak flashes many colors...");
+			msg_colored(Ind, "msg.world.cmd6.cloak.flashes.many.colors", "Your cloak flashes many colors...");
 			(void)set_oppose_acid(Ind, randint(20) + 50); /* removed stacking */
 			(void)set_oppose_elec(Ind, randint(20) + 50);
 			(void)set_oppose_fire(Ind, randint(20) + 50);
@@ -7714,21 +7712,21 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			return;
 		} else if (is_ego_p(o_ptr, EGO_AURA_FIRE2)) {
 		//else if (is_ego_p(o_ptr, EGO_AURA_FIRE) || is_ego_p(o_ptr, EGO_AURA_FIRE2)) {
-			msg_print(Ind, "Your cloak flashes in flames...");
+			msg_colored(Ind, "msg.world.cmd6.cloak.flashes.flames", "Your cloak flashes in flames...");
 			(void)set_oppose_fire(Ind, randint(20) + 40);
 			o_ptr->recharging = rand_int(20) + 150 - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			p_ptr->window |= (PW_INVEN | PW_EQUIP);
 			return;
 		} else if (is_ego_p(o_ptr, EGO_AURA_ELEC2)) {
 		//else if (is_ego_p(o_ptr, EGO_AURA_ELEC) || is_ego_p(o_ptr, EGO_AURA_ELEC2)) {
-			msg_print(Ind, "Your cloak sparkles with lightning...");
+			msg_colored(Ind, "msg.world.cmd6.cloak.sparkles.with.lightning", "Your cloak sparkles with lightning...");
 			(void)set_oppose_elec(Ind, randint(20) + 40);
 			o_ptr->recharging = rand_int(20) + 150 - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			p_ptr->window |= (PW_INVEN | PW_EQUIP);
 			return;
 		} else if (is_ego_p(o_ptr, EGO_AURA_COLD2)) {
 		//else if (is_ego_p(o_ptr, EGO_AURA_COLD) || is_ego_p(o_ptr, EGO_AURA_COLD2)) {
-			msg_print(Ind, "Your cloak shines with frost...");
+			msg_colored(Ind, "msg.world.cmd6.cloak.shines.with.frost", "Your cloak shines with frost...");
 			(void)set_oppose_cold(Ind, randint(20) + 40);
 			o_ptr->recharging = rand_int(20) + 150 - get_skill_scale(p_ptr, SKILL_DEVICE, 100);
 			p_ptr->window |= (PW_INVEN | PW_EQUIP);
@@ -7757,14 +7755,14 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			return;
 		/* Amulets of the moon can be activated for sleep monster */
 		case SV_AMULET_THE_MOON:
-			msg_print(Ind, "Your amulet glows a deep blue...");
+			msg_colored(Ind, "msg.world.cmd6.amulet.glows.deep.blue", "Your amulet glows a deep blue...");
 			sleep_monsters(Ind, 20 + p_ptr->lev + get_skill_scale(p_ptr, SKILL_DEVICE, 80));
 			o_ptr->recharging = rand_int(100) + 100;
 			p_ptr->window |= (PW_INVEN | PW_EQUIP);
 			return;
 		/* Amulets of rage can be activated for berserk strength */
 		case SV_AMULET_RAGE:
-			msg_print(Ind, "Your amulet sparkles bright red...");
+			msg_colored(Ind, "msg.world.cmd6.amulet.sparkles.bright.red", "Your amulet sparkles bright red...");
 			set_fury(Ind, randint(10) + 15); /* removed stacking */
 			o_ptr->recharging = rand_int(150) + 250 - get_skill_scale(p_ptr, SKILL_DEVICE, 150);
 			p_ptr->window |= (PW_INVEN | PW_EQUIP);
@@ -7785,12 +7783,12 @@ void do_cmd_activate(int Ind, int item, int dir) {
 			/* Yes, this can be activated but at the cost of it's destruction */
 			case SV_RING_TELEPORTATION:
 				//if (!get_check("This will destroy the ring, do you want to continue ?")) break;
-				msg_print(Ind, "The ring explode into a space distorsion.");
+				msg_colored(Ind, "msg.world.cmd6.ring.explode.into.space.distorsion", "The ring explode into a space distorsion.");
 				teleport_player(Ind, 200, FALSE);
 
 				/* It explodes, doesnt it ? */
 				dam = damroll(2, 10);
-				msg_format(Ind, "You are hit by an explosion for \377o%d \377wdamage!", dam);
+				msg_colored_int(Ind, "msg.world.cmd6.hit.explosion.damage", dam, "You are hit by an explosion for \377o{n} \377wdamage!");
 				take_hit(Ind, dam, "an exploding ring", 0);
 
 				inven_item_increase(Ind, item, -255);
@@ -7798,14 +7796,14 @@ void do_cmd_activate(int Ind, int item, int dir) {
 				break;
 			case SV_RING_POLYMORPH:
 				if (!(item == INVEN_LEFT || item == INVEN_RIGHT)) {
-					msg_print(Ind, "\377yYou must be wearing the ring!");
+					msg_colored(Ind, "msg.world.cmd6.must.be.wearing.ring", "\377yYou must be wearing the ring!");
 					return;
 				}
 				if (!get_skill(p_ptr, SKILL_MIMIC) ||
 				    (p_ptr->pclass == CLASS_DRUID) ||
 				    (p_ptr->prace == RACE_VAMPIRE) ||
 				    (p_ptr->pclass == CLASS_SHAMAN && !mimic_shaman(o_ptr->pval))) {
-					msg_print(Ind, "The ring starts to glow brightly, then fades again.");
+					msg_colored(Ind, "msg.world.cmd6.ring.starts.glow.brightly.then.fades.again", "The ring starts to glow brightly, then fades again.");
 					return;
 				}
 
@@ -7814,14 +7812,14 @@ void do_cmd_activate(int Ind, int item, int dir) {
 				if (!o_ptr->pval) {
 					if ((p_ptr->r_mimicry[p_ptr->body_monster] < r_info[p_ptr->body_monster].level) ||
 					    (get_skill_scale(p_ptr, SKILL_MIMIC, 100) < r_info[p_ptr->body_monster].level))
-						msg_print(Ind, "The ring flashes briefly, but nothing happens.");
+						msg_colored(Ind, "msg.world.cmd6.ring.flashes.briefly.but.nothing.happens", "The ring flashes briefly, but nothing happens.");
 #ifdef MIMICRY_NO_L0_RINGS /* disallow level 0 forms aka townies? why though */
 					else if (r_info[p_ptr->body_monster].level == 0)
-						msg_print(Ind, "The ring starts to glow brightly, then fades again.");
+						msg_colored(Ind, "msg.world.cmd6.ring.starts.glow.brightly.then.fades.again", "The ring starts to glow brightly, then fades again.");
 #else
 					else if (!r_info[p_ptr->body_monster].level &&
 					    (!p_ptr->r_mimicry[p_ptr->body_monster] || !get_skill_scale(p_ptr, SKILL_MIMIC, 100)))
-						msg_print(Ind, "The ring flashes briefly, but nothing happens.");
+						msg_colored(Ind, "msg.world.cmd6.ring.flashes.briefly.but.nothing.happens", "The ring flashes briefly, but nothing happens.");
 #endif
 					else {
 						msg_format(Ind, "The form of the ring seems to change to a small %s.", r_info[p_ptr->body_monster].name + r_name);
@@ -7835,7 +7833,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 						o_ptr->timeout_magic = 3000 + get_skill_scale(p_ptr, SKILL_DEVICE, 2000) +
 								rand_int(3001 - get_skill_scale(p_ptr, SKILL_DEVICE, 2000));
 
-						msg_print(Ind, "Your knowledge is absorbed by the ring!");
+						msg_colored(Ind, "msg.world.cmd6.knowledge.absorbed.ring", "Your knowledge is absorbed by the ring!");
 						p_ptr->r_mimicry[p_ptr->body_monster] = 0;
 
 						do_mimic_change(Ind, 0, TRUE);
@@ -7856,7 +7854,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 				else {
 					/* Need skill; no need of killing count */
 					if (r_info[o_ptr->pval].level > get_skill_scale(p_ptr, SKILL_MIMIC, 100)) {
-						msg_print(Ind, "\377yYour mimicry is not powerful enough yet.");
+						msg_colored(Ind, "msg.world.cmd6.mimicry.not.powerful.enough.yet", "\377yYour mimicry is not powerful enough yet.");
 						return;
 					}
 
@@ -7878,7 +7876,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 #endif
 
 #if POLY_RING_METHOD == 1
-					msg_print(Ind, "\377yThe ring disintegrates, releasing a powerful magic wave!");
+					msg_colored(Ind, "msg.world.cmd6.ring.disintegrates.powerful.magic.wave", "\377yThe ring disintegrates, releasing a powerful magic wave!");
 					do_mimic_change(Ind, o_ptr->pval, TRUE);
 					p_ptr->tim_mimic = o_ptr->timeout_magic;
 					p_ptr->tim_mimic_what = o_ptr->pval;
@@ -7914,15 +7912,15 @@ void do_cmd_activate(int Ind, int item, int dir) {
 	/* Deprecated - this is now a directional activation so we can bandage other players, see do_cmd_activate_dir() instead. */
 	if (!done && o_ptr->tval == TV_JUNK && o_ptr->sval == SV_BANDAGE) {
 		if (!p_ptr->cut) {
-			msg_print(Ind, "\377yYou have no open wounds."); //yellow?
+			msg_colored(Ind, "msg.world.cmd6.no.open.wounds", "\377yYou have no open wounds."); //yellow?
 			return;
 		} else if (p_ptr->cut_bandaged) {
-			msg_print(Ind, "\377yYou have already applied a bandage."); //yellow?
+			msg_colored(Ind, "msg.world.cmd6.already.applied.bandage", "\377yYou have already applied a bandage."); //yellow?
 			return;
 		}
 		inven_item_increase(Ind, item, -1);
 		inven_item_optimize(Ind, item);
-		msg_print(Ind, "\376You apply a bandage to your wound.");
+		msg_colored(Ind, "msg.world.cmd6.apply.bandage.wound", "\376You apply a bandage to your wound.");
 
 		/* Bandages can only lessen very bad cuts somewhat */
 		if (p_ptr->cut <= BANDAGE_CUT_HEAL) {
@@ -7941,7 +7939,7 @@ void do_cmd_activate(int Ind, int item, int dir) {
 	}
 
 	/* Mistake */
-	msg_print(Ind, "\377yThat object cannot be activated.");
+	msg_colored(Ind, "activate.cannot", "\377yThat object cannot be activated.");
 }
 
 
@@ -7974,13 +7972,13 @@ void do_cmd_activate_dir(int Ind, int dir) {
 	    || item >= SUBINVEN_INVEN_MUL
 #endif
 	    ) && wearable_p(o_ptr)) { // MSTAFF_MDEV_COMBO : Could maybe exempt mage staves for mdev-absorption
-		msg_print(Ind, "\377yYou must be using this item to activate it.");
+		msg_colored(Ind, "activate.equip", "\377yYou must be using this item to activate it.");
 		return;
 	}
 
 	/* paranoia? */
 	if (check_guard_inscription(o_ptr->note, 'A')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	};
 
@@ -8129,10 +8127,10 @@ void do_cmd_activate_dir(int Ind, int dir) {
 			o_ptr->recharging = randint(450) + 450;// - get_skill_scale(p_ptr, SKILL_DEVICE, 225);
 			break;
 		case ART_MEDIATOR:
-			msg_print(Ind, "You breathe the elements.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.elements", "You breathe the elements.");
 			sprintf(p_ptr->attacker, " breathes the elements for");
 			fire_ball(Ind, GF_MISSILE, dir, 300 + get_skill_scale(p_ptr, SKILL_DEVICE, 300), 4, p_ptr->attacker);
-			msg_print(Ind, "Your armour glows in many colours...");
+			msg_colored(Ind, "msg.world.cmd6.armour.glows.many.colours", "Your armour glows in many colours...");
 			(void)set_shero(Ind, randint(50) + 50); /* removed stacking */
 			//p_ptr->blessed_power = 16;
 			//(void)set_blessed(Ind, randint(50) + 50, FALSE); /* removed stacking */
@@ -8145,9 +8143,9 @@ void do_cmd_activate_dir(int Ind, int dir) {
 			break;
 		case ART_EREBOR:
 			if (do_prob_travel(Ind, dir)) {
-				msg_print(Ind, "You found a passage!");
+				msg_colored(Ind, "msg.world.cmd6.found.passage", "You found a passage!");
 				o_ptr->recharging = 200 - get_skill_scale(p_ptr, SKILL_DEVICE, 150);
-			} else msg_print(Ind, "Nothing happens!");
+			} else msg_localized(Ind, "item.nothing", "Nothing happens!");
 			break;
 		case ART_AXE_GOTHMOG:
 			sprintf(p_ptr->attacker, " casts a fireball for");
@@ -8220,49 +8218,49 @@ void do_cmd_activate_dir(int Ind, int dir) {
 	if (!done && o_ptr->tval == TV_DRAG_ARMOR && item == INVEN_BODY) {
 		switch (o_ptr->sval) {
 		case SV_DRAGON_BLACK:
-			msg_print(Ind, "You breathe acid.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.acid", "You breathe acid.");
 			sprintf(p_ptr->attacker, " breathes acid for");
 			fire_ball(Ind, GF_ACID, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_BLUE:
-			msg_print(Ind, "You breathe lightning.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.lightning", "You breathe lightning.");
 			sprintf(p_ptr->attacker, " breathes lightning for");
 			fire_ball(Ind, GF_ELEC, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_WHITE:
-			msg_print(Ind, "You breathe frost.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.frost", "You breathe frost.");
 			sprintf(p_ptr->attacker, " breathes frost for");
 			fire_ball(Ind, GF_COLD, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_RED:
-			msg_print(Ind, "You breathe fire.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.fire", "You breathe fire.");
 			sprintf(p_ptr->attacker, " breathes fire for");
 			fire_ball(Ind, GF_FIRE, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_GREEN:
-			msg_print(Ind, "You breathe poison.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.poison", "You breathe poison.");
 			sprintf(p_ptr->attacker, " breathes poison for");
 			fire_ball(Ind, GF_POIS, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_MULTIHUED:
 			switch (rand_int(5)) {
-			case 0:	msg_print(Ind, "You breathe acid.");
+			case 0:	msg_colored(Ind, "msg.world.cmd6.breathe.acid", "You breathe acid.");
 				sprintf(p_ptr->attacker, " breathes acid for");
 				fire_ball(Ind, GF_ACID, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 				break;
-			case 1:	msg_print(Ind, "You breathe lightning.");
+			case 1:	msg_colored(Ind, "msg.world.cmd6.breathe.lightning", "You breathe lightning.");
 				sprintf(p_ptr->attacker, " breathes lightning for");
 				fire_ball(Ind, GF_ELEC, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 				break;
-			case 2:	msg_print(Ind, "You breathe frost.");
+			case 2:	msg_colored(Ind, "msg.world.cmd6.breathe.frost", "You breathe frost.");
 				sprintf(p_ptr->attacker, " breathes frost for");
 				fire_ball(Ind, GF_COLD, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 				break;
-			case 3:	msg_print(Ind, "You breathe fire.");
+			case 3:	msg_colored(Ind, "msg.world.cmd6.breathe.fire", "You breathe fire.");
 				sprintf(p_ptr->attacker, " breathes fire for");
 				fire_ball(Ind, GF_FIRE, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 				break;
-			case 4:	msg_print(Ind, "You breathe poison.");
+			case 4:	msg_colored(Ind, "msg.world.cmd6.breathe.poison", "You breathe poison.");
 				sprintf(p_ptr->attacker, " breathes poison for");
 				fire_ball(Ind, GF_POIS, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 				break;
@@ -8270,55 +8268,55 @@ void do_cmd_activate_dir(int Ind, int dir) {
 			break;
 		case SV_DRAGON_PSEUDO:
 			if (magik(50)) {
-				msg_print(Ind, "You breathe light.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.light", "You breathe light.");
 				sprintf(p_ptr->attacker, " breathes light for");
 				fire_ball(Ind, GF_LITE, dir, 200 + get_skill_scale(p_ptr, SKILL_DEVICE, 200), 4, p_ptr->attacker);
 			} else {
-				msg_print(Ind, "You breathe darkness.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.darkness", "You breathe darkness.");
 				sprintf(p_ptr->attacker, " breathes darkness for");
 				fire_ball(Ind, GF_DARK, dir, 200 + get_skill_scale(p_ptr, SKILL_DEVICE, 200), 4, p_ptr->attacker);
 			}
 			break;
 		case SV_DRAGON_SHINING:
 			if (magik(50)) {
-				msg_print(Ind, "You breathe light.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.light", "You breathe light.");
 				sprintf(p_ptr->attacker, " breathes light for");
 				fire_ball(Ind, GF_LITE, dir, 400 + get_skill_scale(p_ptr, SKILL_DEVICE, 400), 4, p_ptr->attacker);
 			} else {
-				msg_print(Ind, "You breathe darkness.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.darkness", "You breathe darkness.");
 				sprintf(p_ptr->attacker, " breathes darkness for");
 				fire_ball(Ind, GF_DARK, dir, 400 + get_skill_scale(p_ptr, SKILL_DEVICE, 400), 4, p_ptr->attacker);
 			}
 			break;
 		case SV_DRAGON_LAW:
 			switch (rand_int(2)) {
-			case 0:	msg_print(Ind, "You breathe shards.");
+			case 0:	msg_colored(Ind, "msg.world.cmd6.breathe.shards", "You breathe shards.");
 				sprintf(p_ptr->attacker, " breathes shards for");
 				fire_ball(Ind, GF_SHARDS, dir, 400 + get_skill_scale(p_ptr, SKILL_DEVICE, 400), 4, p_ptr->attacker);
 				break;
-			case 1:	msg_print(Ind, "You breathe sound.");
+			case 1:	msg_colored(Ind, "msg.world.cmd6.breathe.sound", "You breathe sound.");
 				sprintf(p_ptr->attacker, " breathes sound for");
 				fire_ball(Ind, GF_SOUND, dir, 400 + get_skill_scale(p_ptr, SKILL_DEVICE, 400), 4, p_ptr->attacker);
 				break;
 			}
 			break;
 		case SV_DRAGON_BRONZE:
-			msg_print(Ind, "You breathe confusion.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.confusion", "You breathe confusion.");
 			sprintf(p_ptr->attacker, " breathes confusion for");
 			fire_ball(Ind, GF_CONFUSION, dir, 300 + get_skill_scale(p_ptr, SKILL_DEVICE, 300), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_GOLD:
-			msg_print(Ind, "You breathe sound.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.sound", "You breathe sound.");
 			sprintf(p_ptr->attacker, " breathes sound for");
 			fire_ball(Ind, GF_SOUND, dir, 400 + get_skill_scale(p_ptr, SKILL_DEVICE, 400), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_CHAOS:
-			msg_print(Ind, "You breathe chaos.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.chaos", "You breathe chaos.");
 			sprintf(p_ptr->attacker, " breathes chaos for");
 			fire_ball(Ind, GF_CHAOS, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_BALANCE:
-			msg_print(Ind, "You breathe disenchantment.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.disenchantment", "You breathe disenchantment.");
 			sprintf(p_ptr->attacker, " breathes disenchantment for");
 			fire_ball(Ind, GF_DISENCHANT, dir, 500 + get_skill_scale(p_ptr, SKILL_DEVICE, 500), 4, p_ptr->attacker);
 			break;
@@ -8332,89 +8330,89 @@ void do_cmd_activate_dir(int Ind, int dir) {
 			*/
 			switch (rand_int(13)) {
 			case 0:
-				msg_print(Ind, "You breathe shards.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.shards", "You breathe shards.");
 				sprintf(p_ptr->attacker, " breathes shards for");
 				fire_ball(Ind, GF_SHARDS, dir, 500 + get_skill_scale(p_ptr, SKILL_DEVICE, 500), 4, p_ptr->attacker);
 				break;
 			case 1:
-				msg_print(Ind, "You breathe sound.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.sound", "You breathe sound.");
 				sprintf(p_ptr->attacker, " breathes sound for");
 				fire_ball(Ind, GF_SOUND, dir, 500 + get_skill_scale(p_ptr, SKILL_DEVICE, 500), 4, p_ptr->attacker);
 				break;
 			case 2:
-				msg_print(Ind, "You breathe force.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.force", "You breathe force.");
 				sprintf(p_ptr->attacker, " breathes force for");
 				fire_ball(Ind, GF_FORCE, dir, 375 + get_skill_scale(p_ptr, SKILL_DEVICE, 375), 4, p_ptr->attacker);
 				break;
 			case 3:
-				msg_print(Ind, "You breathe inertia.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.inertia", "You breathe inertia.");
 				sprintf(p_ptr->attacker, " breathes inertia for");
 				fire_ball(Ind, GF_INERTIA, dir, 375 + get_skill_scale(p_ptr, SKILL_DEVICE, 375), 4, p_ptr->attacker);
 				break;
 			case 4:
-				msg_print(Ind, "You breathe gravity.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.gravity", "You breathe gravity.");
 				sprintf(p_ptr->attacker, " breathes gravity for");
 				fire_ball(Ind, GF_GRAVITY, dir, 350 + get_skill_scale(p_ptr, SKILL_DEVICE, 350), 4, p_ptr->attacker); //extra-boosted damage
 				break;
 			case 5:
-				msg_print(Ind, "You breathe nexus.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.nexus", "You breathe nexus.");
 				sprintf(p_ptr->attacker, " breathes nexus for");
 				fire_ball(Ind, GF_NEXUS, dir, 375 + get_skill_scale(p_ptr, SKILL_DEVICE, 375), 4, p_ptr->attacker);
 				break;
 			case 6:
-				msg_print(Ind, "You breathe time.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.time", "You breathe time.");
 				sprintf(p_ptr->attacker, " breathes time for");
 				fire_ball(Ind, GF_TIME, dir, 350 + get_skill_scale(p_ptr, SKILL_DEVICE, 350), 4, p_ptr->attacker); //extra-boosted damage
 				break;
 			case 7:
-				msg_print(Ind, "You breathe mana.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.mana", "You breathe mana.");
 				sprintf(p_ptr->attacker, " breathes mana for");
 				fire_ball(Ind, GF_MANA, dir, 450 + get_skill_scale(p_ptr, SKILL_DEVICE, 450), 4, p_ptr->attacker);
 				break;
 			case 8:
-				msg_print(Ind, "You breathe plasma.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.plasma", "You breathe plasma.");
 				sprintf(p_ptr->attacker, " breathes plasma for");
 				fire_ball(Ind, GF_PLASMA, dir, 500 + get_skill_scale(p_ptr, SKILL_DEVICE, 500), 4, p_ptr->attacker);
 				break;
 			case 9:
-				msg_print(Ind, "You breathe toxic waste.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.toxic.waste", "You breathe toxic waste.");
 				sprintf(p_ptr->attacker, " breathes toxic waste for");
 				fire_ball(Ind, GF_NUKE, dir, 500 + get_skill_scale(p_ptr, SKILL_DEVICE, 500), 4, p_ptr->attacker);
 				break;
 			case 10:
-				msg_print(Ind, "You breathe chaos.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.chaos", "You breathe chaos.");
 				sprintf(p_ptr->attacker, " breathes chaos for");
 				fire_ball(Ind, GF_CHAOS, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 				break;
 			case 11:
-				msg_print(Ind, "You breathe disenchantment.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.disenchantment", "You breathe disenchantment.");
 				sprintf(p_ptr->attacker, " breathes disenchantment for");
 				fire_ball(Ind, GF_DISENCHANT, dir, 500 + get_skill_scale(p_ptr, SKILL_DEVICE, 500), 4, p_ptr->attacker);
 				break;
 			case 12:
-				msg_print(Ind, "You breathe disintegration.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.disintegration", "You breathe disintegration.");
 				sprintf(p_ptr->attacker, " breathes disintegration for");
 				fire_ball(Ind, GF_DISINTEGRATE, dir, 400 + get_skill_scale(p_ptr, SKILL_DEVICE, 400), 4, p_ptr->attacker);
 				break;
 			}
 			break;
 		case SV_DRAGON_DEATH:
-			msg_print(Ind, "You breathe nether.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.nether", "You breathe nether.");
 			sprintf(p_ptr->attacker, " breathes nether for");
 			fire_ball(Ind, GF_NETHER, dir, 550 + get_skill_scale(p_ptr, SKILL_DEVICE, 500), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_CRYSTAL:
-			msg_print(Ind, "You breathe shards.");
+			msg_colored(Ind, "msg.world.cmd6.breathe.shards", "You breathe shards.");
 			sprintf(p_ptr->attacker, " breathes shards for");
 			fire_ball(Ind, GF_SHARDS, dir, 400 + get_skill_scale(p_ptr, SKILL_DEVICE, 400), 4, p_ptr->attacker);
 			break;
 		case SV_DRAGON_DRACOLICH:
 			switch (rand_int(2)) {
-			case 0:	msg_print(Ind, "You breathe nether.");
+			case 0:	msg_colored(Ind, "msg.world.cmd6.breathe.nether", "You breathe nether.");
 				sprintf(p_ptr->attacker, " breathes nether for");
 				fire_ball(Ind, GF_NETHER, dir, 550 + get_skill_scale(p_ptr, SKILL_DEVICE, 550), 4, p_ptr->attacker);
 				break;
-			case 1:	msg_print(Ind, "You breathe cold.");
+			case 1:	msg_colored(Ind, "msg.world.cmd6.breathe.cold", "You breathe cold.");
 				sprintf(p_ptr->attacker, " breathes cold for");
 				fire_ball(Ind, GF_COLD, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 				break;
@@ -8422,11 +8420,11 @@ void do_cmd_activate_dir(int Ind, int dir) {
 			break;
 		case SV_DRAGON_DRACOLISK:
 			switch (rand_int(2)) {
-			case 0:	msg_print(Ind, "You breathe fire.");
+			case 0:	msg_colored(Ind, "msg.world.cmd6.breathe.fire", "You breathe fire.");
 				sprintf(p_ptr->attacker, " breathes fire for");
 				fire_ball(Ind, GF_FIRE, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 				break;
-			case 1:	msg_print(Ind, "You breathe nexus.");
+			case 1:	msg_colored(Ind, "msg.world.cmd6.breathe.nexus", "You breathe nexus.");
 				sprintf(p_ptr->attacker, " breathes nexus for");
 				fire_ball(Ind, GF_NEXUS, dir, 250 + get_skill_scale(p_ptr, SKILL_DEVICE, 250), 4, p_ptr->attacker);
 				break;
@@ -8434,15 +8432,15 @@ void do_cmd_activate_dir(int Ind, int dir) {
 			break;
 		case SV_DRAGON_SKY:
 			switch (rand_int(3)) {
-			case 0:	msg_print(Ind, "You breathe lightning.");
+			case 0:	msg_colored(Ind, "msg.world.cmd6.breathe.lightning", "You breathe lightning.");
 				sprintf(p_ptr->attacker, " breathes lightning for");
 				fire_ball(Ind, GF_ELEC, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 				break;
-			case 1:	msg_print(Ind, "You breathe light.");
+			case 1:	msg_colored(Ind, "msg.world.cmd6.breathe.light", "You breathe light.");
 				sprintf(p_ptr->attacker, " breathes light for");
 				fire_ball(Ind, GF_LITE, dir, 400 + get_skill_scale(p_ptr, SKILL_DEVICE, 400), 4, p_ptr->attacker);
 				break;
-			case 2:	msg_print(Ind, "You breathe gravity.");
+			case 2:	msg_colored(Ind, "msg.world.cmd6.breathe.gravity", "You breathe gravity.");
 				sprintf(p_ptr->attacker, " breathes gravity for");
 				fire_ball(Ind, GF_GRAVITY, dir, 300 + get_skill_scale(p_ptr, SKILL_DEVICE, 300), 4, p_ptr->attacker); //extra-boosted damage
 				break;
@@ -8450,11 +8448,11 @@ void do_cmd_activate_dir(int Ind, int dir) {
 			break;
 		case SV_DRAGON_SILVER:
 			if (magik(50)) {
-				msg_print(Ind, "You breathe inertia.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.inertia", "You breathe inertia.");
 				sprintf(p_ptr->attacker, " breathes inertia for");
 				fire_ball(Ind, GF_INERTIA, dir, 250 + get_skill_scale(p_ptr, SKILL_DEVICE, 250), 4, p_ptr->attacker);
 			} else {
-				msg_print(Ind, "You breathe cold.");
+				msg_colored(Ind, "msg.world.cmd6.breathe.cold", "You breathe cold.");
 				sprintf(p_ptr->attacker, " breathes cold for");
 				fire_ball(Ind, GF_COLD, dir, 600 + get_skill_scale(p_ptr, SKILL_DEVICE, 600), 4, p_ptr->attacker);
 			}
@@ -8465,7 +8463,7 @@ void do_cmd_activate_dir(int Ind, int dir) {
 
 	/* Hack -- Amulet of the Serpents can be activated as well */
 	if (!done && o_ptr->tval == TV_AMULET && o_ptr->sval == SV_AMULET_SERPENT) {
-		msg_print(Ind, "You breathe venom...");
+		msg_colored(Ind, "msg.world.cmd6.breathe.venom", "You breathe venom...");
 		sprintf(p_ptr->attacker, " breathes venom for");
 		fire_ball(Ind, GF_POIS, dir, 100 + get_skill_scale(p_ptr, SKILL_DEVICE, 200), 2, p_ptr->attacker);
 		o_ptr->recharging = randint(60) + 40 - get_skill_scale(p_ptr, SKILL_DEVICE, 30);
@@ -8517,16 +8515,16 @@ void do_cmd_activate_dir(int Ind, int dir) {
 		/* Bandage ourselves? */
 		if (dir == 5) {
 			if (!p_ptr->cut) {
-				msg_print(Ind, "\377yYou have no open wounds."); //yellow?
+				msg_colored(Ind, "msg.world.cmd6.no.open.wounds", "\377yYou have no open wounds."); //yellow?
 				return;
 			} else if (p_ptr->cut_bandaged) {
-				msg_print(Ind, "\377yYou have already applied a bandage."); //yellow?
+				msg_colored(Ind, "msg.world.cmd6.already.applied.bandage", "\377yYou have already applied a bandage."); //yellow?
 				return;
 			}
 
 			inven_item_increase(Ind, item, -1);
 			inven_item_optimize(Ind, item);
-			msg_print(Ind, "\376You apply a bandage to your wound.");
+			msg_colored(Ind, "msg.world.cmd6.apply.bandage.wound", "\376You apply a bandage to your wound.");
 
 			/* Bandages can only lessen very bad cuts somewhat */
 			if (p_ptr->cut <= BANDAGE_CUT_HEAL) {
@@ -8550,16 +8548,16 @@ void do_cmd_activate_dir(int Ind, int dir) {
 			c_ptr = &zcave[p_ptr->py + ddy[dir]][p_ptr->px + ddx[dir]];
 			Ind2 = -c_ptr->m_idx;
 			if (Ind2 <= 0 || Ind2 > NumPlayers) {
-				msg_print(Ind, "\377yThere is no player next to you in that direction.");
+				msg_colored(Ind, "bandage.nobody", "\377yThere is no player next to you in that direction.");
 				return;
 			}
 			p2_ptr = Players[Ind2];
 
 			if (!p2_ptr->cut) {
-				msg_print(Ind, "\377yThat player has no open wounds."); //yellow?
+				msg_colored(Ind, "bandage.healthy", "\377yThat player has no open wounds."); //yellow?
 				return;
 			} else if (p2_ptr->cut_bandaged) {
-				msg_print(Ind, "\377yThat player already has a bandage applied."); //yellow?
+				msg_colored(Ind, "bandage.already", "\377yThat player already has a bandage applied."); //yellow?
 				return;
 			}
 
@@ -8567,12 +8565,12 @@ void do_cmd_activate_dir(int Ind, int dir) {
 			inven_item_optimize(Ind, item);
 			switch (p2_ptr->name[strlen(p2_ptr->name) - 1]) {
 			case 's': case 'x': case 'z':
-				msg_format(Ind, "\376You apply a bandage to %s' wound.", p2_ptr->name);
+				msg_composed(Ind, "msg.world.cmd6.bandage.possessive", (struct locale_args){.name = p2_ptr->name}, format("\376You apply a bandage to %s' wound.", p2_ptr->name));
 				break;
 			default:
-				msg_format(Ind, "\376You apply a bandage to %s's wound.", p2_ptr->name);
+				msg_composed(Ind, "msg.world.cmd6.apply.bandage.s.wound", (struct locale_args){.name = p2_ptr->name}, format("\376You apply a bandage to %s's wound.", p2_ptr->name));
 			}
-			msg_format(Ind2, "\376%s applies a bandage to your wound.", p_ptr->name);
+			msg_composed(Ind2, "msg.world.cmd6.applies.bandage.wound", (struct locale_args){.name = p_ptr->name}, format("\376%s applies a bandage to your wound.", p_ptr->name));
 
 			/* Bandages can only lessen very bad cuts somewhat */
 			if (p2_ptr->cut <= BANDAGE_CUT_HEAL) {
@@ -8798,7 +8796,7 @@ static int fletchery_items(int Ind, int type) {
 	q_ptr->ident &= ~ID_CURSED; \
 	q_ptr->note = quark_add("handmade"); \
 	/* q_ptr->discount = 50 + 25 * rand_int(3); */ \
-	msg_print(Ind, "You make some ammo.")
+	msg_colored(Ind, "msg.world.cmd6.make.some.ammo", "You make some ammo.")
 /*
 	apply_magic(&p_ptr->wpos, q_ptr, tlev, TRUE, get_skill(p_ptr, SKILL_ARCHERY) >= 20, (magik(tlev / 10)) ? TRUE : FALSE, FALSE, make_resf(p_ptr)); \
 	apply_magic(&p_ptr->wpos, q_ptr, tlev, TRUE, TRUE, (magik(tlev / 10)) ? TRUE : FALSE, FALSE, make_resf(p_ptr));
@@ -8858,25 +8856,25 @@ void do_cmd_fletchery(int Ind) {
 	if (!(zcave = getcave(&p_ptr->wpos))) return;
 
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377oYou are too confused!");
+		msg_colored(Ind, "confusion.severe", "\377oYou are too confused!");
 		return;
 	}
 	if (p_ptr->blind) {
-		msg_print(Ind, "\377oYou are blind!");
+		msg_colored(Ind, "color.blind.start", "\377oYou are blind!");
 		return;
 	}
 	if (get_skill(p_ptr, SKILL_ARCHERY) < 10) {
-		msg_print(Ind, "\377yYou don't know how to craft ammo well.");
+		msg_colored(Ind, "craft.ammo", "\377yYou don't know how to craft ammo well.");
 		return;
 	}
 
 	ext = get_archery_skill(p_ptr);
 	if (ext < 1) {
-		msg_print(Ind, "\377ySorry, you have to wield a launcher first.");
+		msg_colored(Ind, "craft.launcher", "\377ySorry, you have to wield a launcher first.");
 		return;
 	}
 	if (ext == SKILL_BOOMERANG) {
-		msg_print(Ind, "\377yYou don't need ammo for boomerangs, naturally.");
+		msg_colored(Ind, "craft.boomerang", "\377yYou don't need ammo for boomerangs, naturally.");
 		return;
 	}
 
@@ -8907,11 +8905,11 @@ void do_cmd_fletchery(int Ind) {
 #endif
 
 			if (CANNOT_OPERATE_SPECTRAL) { /* Not in WRAITHFORM ^^ */
-				msg_print(Ind, "\377yYou can't pick up rubble in incorporeal form!");
+				msg_colored(Ind, "msg.world.cmd6.can.t.pick.up.rubble.incorporeal.form", "\377yYou can't pick up rubble in incorporeal form!");
 				return;
 			}
 			if (p_ptr->IDDC_logscum) {
-				msg_print(Ind, "\377RThis floor has become stale, take a staircase to move on!");
+				msg_colored(Ind, "floor.stale", "\377RThis floor has become stale, take a staircase to move on!");
 				return;
 			}
 
@@ -8931,7 +8929,7 @@ void do_cmd_fletchery(int Ind) {
 					return;
 				}
 			}
-			msg_print(Ind, "\377yThere are no appropriate materials available.");
+			msg_colored(Ind, "craft.unavailable", "\377yThere are no appropriate materials available.");
 			return;
 		}
 
@@ -8988,7 +8986,7 @@ void do_cmd_fletchery(int Ind) {
 		if (item >= 0) q_ptr = &p_ptr->inventory[item];
 		/* Get the item (on the floor) */
 		else {
-			msg_print(Ind, "\377yYou don't have appropriate materials.");
+			msg_colored(Ind, "craft.missing", "\377yYou don't have appropriate materials.");
 			return;
 #if 0
 			if (-item >= o_max)
@@ -9047,7 +9045,7 @@ void do_cmd_fletchery(int Ind) {
 		if (item >= 0) q_ptr = &p_ptr->inventory[item];
 		/* Get the item (on the floor) */
 		else {
-			msg_print(Ind, "\377yYou don't have appropriate materials.");
+			msg_colored(Ind, "craft.missing", "\377yYou don't have appropriate materials.");
 			return;
 #if 0
 			if (-item >= o_max)
@@ -9130,23 +9128,23 @@ void do_cmd_stance(int Ind, int stance) {
 	switch (stance) {
 	case 0: /* always known, no different power levels here */
 		if (!p_ptr->combat_stance) {
-			msg_print(Ind, "\377sYou already are in balanced stance!");
+			msg_colored(Ind, "stance.balanced.same", "\377sYou already are in balanced stance!");
 			return;
 		}
-		msg_print(Ind, "\377sYou enter a balanced stance!");
+		msg_colored(Ind, "stance.balanced", "\377sYou enter a balanced stance!");
 		s_printf("SWITCH_STANCE: %s - balance\n", p_ptr->name);
 	break;
 	case 1:
 		switch (p_ptr->pclass) {
 		case CLASS_WARRIOR:
 			if (p_ptr->max_lev < 5) {
-				msg_print(Ind, "\377sYou haven't learned a defensive stance yet.");
+				msg_colored(Ind, "stance.defence.learn", "\377sYou haven't learned a defensive stance yet.");
 				return;
 			}
 		break;
 		case CLASS_MIMIC:
 			if (p_ptr->max_lev < 10) {
-				msg_print(Ind, "\377sYou haven't learned a defensive stance yet.");
+				msg_colored(Ind, "stance.defence.learn", "\377sYou haven't learned a defensive stance yet.");
 				return;
 			}
 		break;
@@ -9158,32 +9156,32 @@ void do_cmd_stance(int Ind, int stance) {
 		case CLASS_HELLKNIGHT:
 #endif
 			if (p_ptr->max_lev < 5) {
-				msg_print(Ind, "\377sYou haven't learned a defensive stance yet.");
+				msg_colored(Ind, "stance.defence.learn", "\377sYou haven't learned a defensive stance yet.");
 				return;
 			}
 		break;
 		case CLASS_RANGER:
 		case CLASS_MINDCRAFTER:
 			if (p_ptr->max_lev < 10) {
-				msg_print(Ind, "\377sYou haven't learned a defensive stance yet.");
+				msg_colored(Ind, "stance.defence.learn", "\377sYou haven't learned a defensive stance yet.");
 				return;
 			}
 		break;
 		}
 
 		if (p_ptr->combat_stance == 1) {
-			msg_print(Ind, "\377sYou already are in defensive stance!");
+			msg_colored(Ind, "stance.defence.same", "\377sYou already are in defensive stance!");
 			return;
 		}
 #ifndef ALLOW_SHIELDLESS_DEFENSIVE_STANCE
 		if (!p_ptr->inventory[INVEN_ARM].k_idx ||
 		    p_ptr->inventory[INVEN_ARM].tval != TV_SHIELD) { /* not dual-wielding? */
-			msg_print(Ind, "\377yYou cannot enter defensive stance without wielding a shield.");
+			msg_colored(Ind, "stance.shield", "\377yYou cannot enter defensive stance without wielding a shield.");
 			return;
 		}
 #else
 		if (!p_ptr->inventory[INVEN_WIELD].k_idx && !p_ptr->inventory[INVEN_ARM].k_idx) {
-			msg_print(Ind, "\377yYou cannot enter defensive stance without wielding either weapon or shield.");
+			msg_colored(Ind, "stance.weapon", "\377yYou cannot enter defensive stance without wielding either weapon or shield.");
 			return;
 		}
 #endif
@@ -9192,31 +9190,31 @@ void do_cmd_stance(int Ind, int stance) {
 		case CLASS_WARRIOR:
 			if (p_ptr->max_lev < 15) {
 				power = 0;
-				msg_print(Ind, "\377sYou enter defensive stance rank I");
+				msg_colored(Ind, "stance.defence.one", "\377sYou enter defensive stance rank I");
 			} else if (p_ptr->max_lev < 35) {
 				power = 1;
-				msg_print(Ind, "\377sYou enter defensive stance rank II");
+				msg_colored(Ind, "stance.defence.two", "\377sYou enter defensive stance rank II");
 			} else if (!p_ptr->total_winner || p_ptr->max_lev < 45) {
 				power = 2; /* up to level 50, and highest rank for non-totalwinners! */
-				msg_print(Ind, "\377sYou enter defensive stance rank III");
+				msg_colored(Ind, "stance.defence.three", "\377sYou enter defensive stance rank III");
 			} else {
 				power = 3; /* royal rank */
-				msg_print(Ind, "\377sYou enter Royal Rank defensive stance");
+				msg_colored(Ind, "stance.defence.royal", "\377sYou enter Royal Rank defensive stance");
 			}
 			break;
 		case CLASS_MIMIC:
 			if (p_ptr->max_lev < 20) {
 				power = 0;
-				msg_print(Ind, "\377sYou enter defensive stance rank I");
+				msg_colored(Ind, "stance.defence.one", "\377sYou enter defensive stance rank I");
 			} else if (p_ptr->max_lev < 40) {
 				power = 1;
-				msg_print(Ind, "\377sYou enter defensive stance rank II");
+				msg_colored(Ind, "stance.defence.two", "\377sYou enter defensive stance rank II");
 			} else if (!p_ptr->total_winner || p_ptr->max_lev < 45) {
 				power = 2; /* up to level 50, and highest rank for non-totalwinners! */
-				msg_print(Ind, "\377sYou enter defensive stance rank III");
+				msg_colored(Ind, "stance.defence.three", "\377sYou enter defensive stance rank III");
 			} else {
 				power = 3; /* royal rank */
-				msg_print(Ind, "\377sYou enter Royal Rank defensive stance");
+				msg_colored(Ind, "stance.defence.royal", "\377sYou enter Royal Rank defensive stance");
 			}
 			break;
 		case CLASS_PALADIN:
@@ -9228,32 +9226,32 @@ void do_cmd_stance(int Ind, int stance) {
 #endif
 			if (p_ptr->max_lev < 20) {
 				power = 0;
-				msg_print(Ind, "\377sYou enter defensive stance rank I");
+				msg_colored(Ind, "stance.defence.one", "\377sYou enter defensive stance rank I");
 			} else if (p_ptr->max_lev < 35) {
 				power = 1;
-				msg_print(Ind, "\377sYou enter defensive stance rank II");
+				msg_colored(Ind, "stance.defence.two", "\377sYou enter defensive stance rank II");
 			} else if (!p_ptr->total_winner || p_ptr->max_lev < 45) {
 				power = 2; /* up to level 50, and highest rank for non-totalwinners! */
-				msg_print(Ind, "\377sYou enter defensive stance rank III");
+				msg_colored(Ind, "stance.defence.three", "\377sYou enter defensive stance rank III");
 			} else {
 				power = 3; /* royal rank */
-				msg_print(Ind, "\377sYou enter Royal Rank defensive stance");
+				msg_colored(Ind, "stance.defence.royal", "\377sYou enter Royal Rank defensive stance");
 			}
 			break;
 		case CLASS_RANGER:
 		case CLASS_MINDCRAFTER:
 			if (p_ptr->max_lev < 20) {
 				power = 0;
-				msg_print(Ind, "\377sYou enter defensive stance rank I");
+				msg_colored(Ind, "stance.defence.one", "\377sYou enter defensive stance rank I");
 			} else if (p_ptr->max_lev < 40) {
 				power = 1;
-				msg_print(Ind, "\377sYou enter defensive stance rank II");
+				msg_colored(Ind, "stance.defence.two", "\377sYou enter defensive stance rank II");
 			} else if (!p_ptr->total_winner || p_ptr->max_lev < 45) {
 				power = 2; /* up to level 50, and highest rank for non-totalwinners! */
-				msg_print(Ind, "\377sYou enter defensive stance rank III");
+				msg_colored(Ind, "stance.defence.three", "\377sYou enter defensive stance rank III");
 			} else {
 				power = 3; /* royal rank */
-				msg_print(Ind, "\377sYou enter Royal Rank defensive stance");
+				msg_colored(Ind, "stance.defence.royal", "\377sYou enter Royal Rank defensive stance");
 			}
 			break;
 		}
@@ -9264,13 +9262,13 @@ void do_cmd_stance(int Ind, int stance) {
 		switch (p_ptr->pclass) {
 		case CLASS_WARRIOR:
 			if (p_ptr->max_lev < 10) {
-				msg_print(Ind, "\377sYou haven't learned an offensive stance yet.");
+				msg_colored(Ind, "stance.attack.learn", "\377sYou haven't learned an offensive stance yet.");
 				return;
 			}
 			break;
 		case CLASS_MIMIC:
 			if (p_ptr->max_lev < 15) {
-				msg_print(Ind, "\377sYou haven't learned an offensive stance yet.");
+				msg_colored(Ind, "stance.attack.learn", "\377sYou haven't learned an offensive stance yet.");
 				return;
 			}
 			break;
@@ -9282,29 +9280,29 @@ void do_cmd_stance(int Ind, int stance) {
 		case CLASS_HELLKNIGHT:
 #endif
 			if (p_ptr->max_lev < 15) {
-				msg_print(Ind, "\377sYou haven't learned an offensive stance yet.");
+				msg_colored(Ind, "stance.attack.learn", "\377sYou haven't learned an offensive stance yet.");
 				return;
 			}
 			break;
 		case CLASS_RANGER:
 		case CLASS_MINDCRAFTER:
 			if (p_ptr->max_lev < 15) {
-				msg_print(Ind, "\377sYou haven't learned an offensive stance yet.");
+				msg_colored(Ind, "stance.attack.learn", "\377sYou haven't learned an offensive stance yet.");
 				return;
 			}
 			break;
 		}
 
 		if (p_ptr->combat_stance == 2) {
-			msg_print(Ind, "\377sYou already are in offensive stance!");
+			msg_colored(Ind, "stance.attack.same", "\377sYou already are in offensive stance!");
 			return;
 		}
 		if (!p_ptr->inventory[INVEN_WIELD].k_idx || p_ptr->inventory[INVEN_ARM].k_idx) {
-			msg_print(Ind, "\377yYou need to wield one weapon with both your hands for offensive stances.");
+			msg_colored(Ind, "stance.hands", "\377yYou need to wield one weapon with both your hands for offensive stances.");
 			return;
 		}
 		if (!(k_info[p_ptr->inventory[INVEN_WIELD].k_idx].flags4 & (TR4_MUST2H | TR4_SHOULD2H | TR4_COULD2H))) {
-			msg_print(Ind, "\377yYour weapon is too small to use it in offensive stance effectively.");
+			msg_colored(Ind, "stance.small", "\377yYour weapon is too small to use it in offensive stance effectively.");
 			return;
 		}
 
@@ -9312,31 +9310,31 @@ void do_cmd_stance(int Ind, int stance) {
 		case CLASS_WARRIOR:
 			if (p_ptr->max_lev < 20) {
 				power = 0;
-				msg_print(Ind, "\377sYou enter offensive stance rank I");
+				msg_colored(Ind, "stance.attack.one", "\377sYou enter offensive stance rank I");
 			} else if (p_ptr->max_lev < 40) {
 				power = 1;
-				msg_print(Ind, "\377sYou enter offensive stance rank II");
+				msg_colored(Ind, "stance.attack.two", "\377sYou enter offensive stance rank II");
 			} else if (!p_ptr->total_winner || p_ptr->max_lev < 45) {
 				power = 2; /* up to level 50, and highest rank for non-totalwinners! */
-				msg_print(Ind, "\377sYou enter offensive stance rank III");
+				msg_colored(Ind, "stance.attack.three", "\377sYou enter offensive stance rank III");
 			} else {
 				power = 3; /* royal rank */
-				msg_print(Ind, "\377sYou enter Royal Rank offensive stance");
+				msg_colored(Ind, "stance.attack.royal", "\377sYou enter Royal Rank offensive stance");
 			}
 			break;
 		case CLASS_MIMIC:
 			if (p_ptr->max_lev < 25) {
 				power = 0;
-				msg_print(Ind, "\377sYou enter offensive stance rank I");
+				msg_colored(Ind, "stance.attack.one", "\377sYou enter offensive stance rank I");
 			} else if (p_ptr->max_lev < 40) {
 				power = 1;
-				msg_print(Ind, "\377sYou enter offensive stance rank II");
+				msg_colored(Ind, "stance.attack.two", "\377sYou enter offensive stance rank II");
 			} else if (!p_ptr->total_winner || p_ptr->max_lev < 45) {
 				power = 2; /* up to level 50, and highest rank for non-totalwinners! */
-				msg_print(Ind, "\377sYou enter offensive stance rank III");
+				msg_colored(Ind, "stance.attack.three", "\377sYou enter offensive stance rank III");
 			} else {
 				power = 3; /* royal rank */
-				msg_print(Ind, "\377sYou enter Royal Rank offensive stance");
+				msg_colored(Ind, "stance.attack.royal", "\377sYou enter Royal Rank offensive stance");
 			}
 			break;
 #ifdef ENABLE_DEATHKNIGHT
@@ -9348,32 +9346,32 @@ void do_cmd_stance(int Ind, int stance) {
 		case CLASS_PALADIN:
 			if (p_ptr->max_lev < 25) {
 				power = 0;
-				msg_print(Ind, "\377sYou enter offensive stance rank I");
+				msg_colored(Ind, "stance.attack.one", "\377sYou enter offensive stance rank I");
 			} else if (p_ptr->max_lev < 40) {
 				power = 1;
-				msg_print(Ind, "\377sYou enter offensive stance rank II");
+				msg_colored(Ind, "stance.attack.two", "\377sYou enter offensive stance rank II");
 			} else if (!p_ptr->total_winner || p_ptr->max_lev < 45) {
 				power = 2; /* up to level 50, and highest rank for non-totalwinners! */
-				msg_print(Ind, "\377sYou enter offensive stance rank III");
+				msg_colored(Ind, "stance.attack.three", "\377sYou enter offensive stance rank III");
 			} else {
 				power = 3; /* royal rank */
-				msg_print(Ind, "\377sYou enter Royal Rank offensive stance");
+				msg_colored(Ind, "stance.attack.royal", "\377sYou enter Royal Rank offensive stance");
 			}
 			break;
 		case CLASS_RANGER:
 		case CLASS_MINDCRAFTER:
 			if (p_ptr->max_lev < 25) {
 				power = 0;
-				msg_print(Ind, "\377sYou enter offensive stance rank I");
+				msg_colored(Ind, "stance.attack.one", "\377sYou enter offensive stance rank I");
 			} else if (p_ptr->max_lev < 40) {
 				power = 1;
-				msg_print(Ind, "\377sYou enter offensive stance rank II");
+				msg_colored(Ind, "stance.attack.two", "\377sYou enter offensive stance rank II");
 			} else if (!p_ptr->total_winner || p_ptr->max_lev < 45) {
 				power = 2; /* up to level 50, and highest rank for non-totalwinners! */
-				msg_print(Ind, "\377sYou enter offensive stance rank III");
+				msg_colored(Ind, "stance.attack.three", "\377sYou enter offensive stance rank III");
 			} else {
 				power = 3; /* royal rank */
-				msg_print(Ind, "\377sYou enter Royal Rank offensive stance");
+				msg_colored(Ind, "stance.attack.royal", "\377sYou enter Royal Rank offensive stance");
 			}
 			break;
 		}
@@ -9395,22 +9393,22 @@ void do_cmd_melee_technique(int Ind, int technique) {
 	object_type *o_ptr;
 
 	if (p_ptr->prace == RACE_VAMPIRE && p_ptr->body_monster) {
-		msg_print(Ind, "\377yYou cannot use techniques while transformed.");
+		msg_colored(Ind, "tech.shape", "\377yYou cannot use techniques while transformed.");
 		return;
 	}
 	if (p_ptr->ghost) {
-		msg_print(Ind, "\377yYou cannot use techniques as a ghost.");
+		msg_colored(Ind, "tech.ghost", "\377yYou cannot use techniques as a ghost.");
 		if (!admin_p(Ind)) return;
 	}
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377yYou cannot use techniques while confused.");
+		msg_colored(Ind, "tech.confused", "\377yYou cannot use techniques while confused.");
 		return;
 	}
 	if (p_ptr->blind) {
 		switch (technique) {
 		case 1: case 3: case 9:
 		case 10: case 14:
-			msg_print(Ind, "\377yYou cannot use this technique while blind.");
+			msg_colored(Ind, "tech.blind", "\377yYou cannot use this technique while blind.");
 			return;
 		}
 	}
@@ -9420,7 +9418,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 
 	if ((p_ptr->pclass == CLASS_ROGUE || p_ptr->pclass == CLASS_RUNEMASTER) &&
 	    p_ptr->rogue_heavyarmor) {
-		msg_print(Ind, "\377yYou cannot utilize techniques well while wearing too heavy armour.");
+		msg_colored(Ind, "tech.armour", "\377yYou cannot utilize techniques well while wearing too heavy armour.");
 		return;
 	}
 
@@ -9428,7 +9426,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 
 	switch (technique) {
 	case 0:	if (!(p_ptr->melee_techniques & MT_SPRINT)) return; /* Sprint */
-		if (p_ptr->cst < 6) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 6) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		use_stamina(p_ptr, 6);
 		un_afk_idle(Ind);
 		//break_cloaking(Ind, 0);
@@ -9441,7 +9439,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 		p_ptr->warning_technique_melee = 1;
 		break;
 	case 1:	if (!(p_ptr->melee_techniques & MT_TAUNT)) return; /* Taunt */
-		if (p_ptr->cst < 2) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 2) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		//if (p_ptr->energy < level_speed(&p_ptr->wpos) / 4) return;
 		if (p_ptr->energy <= 0) return;
 		use_stamina(p_ptr, 2);
@@ -9457,7 +9455,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 		break;
 
 	case 2:	if (!(p_ptr->melee_techniques & MT_DIRT)) return; /* Throw Dirt */
-		if (p_ptr->cst < 3) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 3) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		use_stamina(p_ptr, 3);
 		p_ptr->energy -= level_speed(&p_ptr->wpos);// / 2
 		un_afk_idle(Ind);
@@ -9474,10 +9472,10 @@ void do_cmd_melee_technique(int Ind, int technique) {
 		//msg_print(Ind, "To use Bash, instead press '%s' (or create a macro for that key).", p_ptr->rogue_like_commands ? "f", "B");  -- not any more
 //s_printf("TECHNIQUE_MELEE: %s - bash\n", p_ptr->name);  -- logged in cmd1.c in py_bash..() instead
 		//if (!target_okay(Ind)) { msg_print(Ind, "You don't have a target."); return; }  -- wrong, as target_okay() acquires a new target, overwriting our designated one
-		if (!p_ptr->target_who) { msg_print(Ind, "\377yYou don't have a target."); return; }
+		if (!p_ptr->target_who) { msg_colored(Ind, "target.empty", "\377yYou don't have a target."); return; }
 		else {
 			if (distance(p_ptr->target_row, p_ptr->target_col, p_ptr->py, p_ptr->px) > 1) {
-				msg_print(Ind, "\377yNo melee target in range.");
+				msg_colored(Ind, "target.far", "\377yNo melee target in range.");
 				return;
 			}
 		}
@@ -9486,7 +9484,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 		break;
 
 	case 4:	if (!(p_ptr->melee_techniques & MT_DISTRACT)) return; /* Distract */
-		if (p_ptr->cst < 1) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 1) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		use_stamina(p_ptr, 1);
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 2; /* just a quick grimace and mimicking ;) */
 		un_afk_idle(Ind);
@@ -9510,7 +9508,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 		if (!(p_ptr->melee_techniques & MT_POISON)) return; /* Apply Poison */
 		//if (p_ptr->cst < 2) { msg_print(Ind, "Not enough stamina!"); return; }
 		if (!p_ptr->inventory[INVEN_WIELD].k_idx && (!p_ptr->inventory[INVEN_ARM].k_idx || p_ptr->inventory[INVEN_ARM].tval == TV_SHIELD)) {
-			msg_print(Ind, "\377yYou must wield a melee weapon to apply poison.");
+			msg_colored(Ind, "tech.poison", "\377yYou must wield a melee weapon to apply poison.");
 			return;
 		}
 		i = -1;
@@ -9549,12 +9547,12 @@ void do_cmd_melee_technique(int Ind, int technique) {
 			/* Look for "!p[1|2]" inscription */
 			if (!(k = check_guard_inscription(o_ptr->note, 'p'))) continue;
 			if (k != -1 && k != 2 && k != 3) {
-				msg_print(Ind, "\377yThe !p inscription can only be '!p' (both weapons at once) or '!p1' or '!p2'.");
+				msg_colored(Ind, "msg.world.cmd6.p.inscription.p1.or.p2", "\377yThe !p inscription can only be '!p' (both weapons at once) or '!p1' or '!p2'.");
 				continue;
 			}
 			/* Allow specifying a potion or mushroom (which may be unknown, tradeoff: If it wasn't usable it will just be lost!) */
 			if (o_ptr->tval != TV_POTION && !(o_ptr->tval == TV_FOOD && o_ptr->sval <= SV_FOOD_MUSHROOMS_MAX)) {
-				msg_print(Ind, "\377yThe !p inscription can only be used on potions or mushrooms.");
+				msg_colored(Ind, "msg.world.cmd6.p.inscription.potions.or.mushrooms", "\377yThe !p inscription can only be used on potions or mushrooms.");
 				continue;
 			}
 			/* We can actually use the item? (Level requirements met/we are owner) */
@@ -9605,7 +9603,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 			if (applied1 && applied2) break;
 		}
 		if (!found) {
-			msg_print(Ind, "\377yYou must inscribe an ingredient '!p', '!p1' or '!p2'.");
+			msg_colored(Ind, "msg.world.cmd6.must.inscribe.ingredient.p.p1.or.p2", "\377yYou must inscribe an ingredient '!p', '!p1' or '!p2'.");
 			return;
 		}
 		break_shadow_running(Ind);
@@ -9617,7 +9615,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 		break; }
 
 	case 6:	if (!(p_ptr->melee_techniques & MT_TRACKANIM)) return; /* Track Animals */
-		if (p_ptr->cst < 1) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 1) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		use_stamina(p_ptr, 1);
 		p_ptr->energy -= level_speed(&p_ptr->wpos);
 		(void)detect_creatures_xxx(Ind, RF3_ANIMAL);
@@ -9626,7 +9624,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 		break;
 
 	case 7:	if (!(p_ptr->melee_techniques & MT_DETNOISE)) return; /* Perceive Noise */
-		if (p_ptr->cst < 1) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 1) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		use_stamina(p_ptr, 1);
 		p_ptr->energy -= level_speed(&p_ptr->wpos);
 		detect_noise(Ind);
@@ -9635,7 +9633,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 		break;
 
 	case 8:	if (!(p_ptr->melee_techniques & MT_FLASH)) return; /* Flash bomb */
-		if (p_ptr->cst < 4) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 4) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		//if (p_ptr->energy < level_speed(&p_ptr->wpos)) return;
 		if (p_ptr->energy <= 0) return;
 		use_stamina(p_ptr, 4);
@@ -9658,7 +9656,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 
 		if (!(p_ptr->melee_techniques & MT_STEAMBLAST)) return; /* Steam Blast */
 		if (p_ptr->steamblast) {
-			msg_print(Ind, "\377yYou have already prepared a steam blast charge.");
+			msg_colored(Ind, "msg.world.cmd6.already.prepared.steam.blast.charge", "\377yYou have already prepared a steam blast charge.");
 			return;
 		}
 		//if (p_ptr->cst < 3) { msg_print(Ind, "Not enough stamina!"); return; }
@@ -9696,7 +9694,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 			if (p != -1 && t != -1) break;
 		}
 		if (p == -1 || t == -1) {
-			msg_print(Ind, "\377yYou need to inscribe both a fumes trap kit or blast charge and a potion '!S'.");
+			msg_colored(Ind, "msg.world.cmd6.need.inscribe.charge.potion.s", "\377yYou need to inscribe both a fumes trap kit or blast charge and a potion '!S'.");
 			return;
 		}
 		/* Check for chest under us first */
@@ -9707,16 +9705,16 @@ void do_cmd_melee_technique(int Ind, int technique) {
 			do_steamblast(Ind, p_ptr->px, p_ptr->py, FALSE);
 		/* No chest there, go for a door */
 		else {
-			msg_print(Ind, "Bump a door next to you to set up the steam blast charge..");
+			msg_colored(Ind, "msg.world.cmd6.bump.door.next.set.up.steam.blast.charge", "Bump a door next to you to set up the steam blast charge..");
 			p_ptr->steamblast = -1;
 		}
 		break;
 		}
 
 	case 10: if (!(p_ptr->melee_techniques & MT_SPIN)) return; /* Spin */
-		if (p_ptr->cst < 5) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 5) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		if (p_ptr->afraid) {
-			msg_print(Ind, "\377yYou are too afraid to attack!");
+			msg_colored(Ind, "attack.fear", "\377yYou are too afraid to attack!");
 			return;
 		}
 		if (p_ptr->energy < level_speed(&p_ptr->wpos)) return; // ?
@@ -9736,20 +9734,20 @@ void do_cmd_melee_technique(int Ind, int technique) {
 #ifdef ENABLE_ASSASSINATE
 	case 11: if (!(p_ptr->melee_techniques & MT_ASSA)) return; /* Assassinate */
 		if (p_ptr->piercing_charged) {
-			msg_print(Ind, "You drop your preparations for assassination.");
+			msg_colored(Ind, "msg.world.cmd6.drop.preparations.assassination", "You drop your preparations for assassination.");
 			p_ptr->piercing_charged = FALSE;
 			p_ptr->piercing = 0;
 			return;
 		}
-		if (p_ptr->cst < 9) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 9) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		if (!p_ptr->dual_wield || !p_ptr->dual_mode) {
-			msg_print(Ind, "\377yThis attack requires two dual-wielded weapons!");
+			msg_colored(Ind, "attack.dual", "\377yThis attack requires two dual-wielded weapons!");
 			return;
 		}
 		stop_precision(Ind);
 		stop_shooting_till_kill(Ind);
 
-		msg_print(Ind, "You prepare an armour-piercing attack combination..");
+		msg_colored(Ind, "msg.world.cmd6.prepare.armour.piercing.attack.combination", "You prepare an armour-piercing attack combination..");
 		p_ptr->piercing = 1000; /* [1000] : one round of piercing blows */
 		p_ptr->piercing_charged = TRUE; /* Prepared and ready - ST won't regenerate until we use it! */
 		s_printf("TECHNIQUE_MELEE: %s - assassinate\n", p_ptr->name);
@@ -9758,7 +9756,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 #endif
 
 	case 12 :if (!(p_ptr->melee_techniques & MT_BERSERK)) return; /* Berserk */
-		if (p_ptr->cst < 10) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 10) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		break_cloaking(Ind, 0);
 		break_shadow_running(Ind);
 		stop_precision(Ind);
@@ -9778,7 +9776,7 @@ void do_cmd_melee_technique(int Ind, int technique) {
 		break;
 
 	default:
-		msg_print(Ind, "Invalid technique.");
+		msg_colored(Ind, "msg.world.cmd6.invalid.technique", "Invalid technique.");
 		s_printf("TECHNIQUE_MELEE: %s used invalid code %d.\n", p_ptr->name, technique);
 		return;
 	}
@@ -9792,19 +9790,19 @@ void do_cmd_ranged_technique(int Ind, int technique) {
 	int i;
 
 	if (p_ptr->prace == RACE_VAMPIRE && p_ptr->body_monster) {
-		msg_print(Ind, "\377yYou cannot use techniques while transformed.");
+		msg_colored(Ind, "tech.shape", "\377yYou cannot use techniques while transformed.");
 		return;
 	}
 	if (p_ptr->ghost) {
-		msg_print(Ind, "\377yYou cannot use techniques as a ghost.");
+		msg_colored(Ind, "tech.ghost", "\377yYou cannot use techniques as a ghost.");
 		if (!admin_p(Ind)) return;
 	}
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377yYou cannot use techniques while confused.");
+		msg_colored(Ind, "tech.confused", "\377yYou cannot use techniques while confused.");
 		return;
 	}
 	if (p_ptr->blind) {
-		msg_print(Ind, "\377yYou cannot use ranged techniques while blinded.");
+		msg_colored(Ind, "ranged.blind", "\377yYou cannot use ranged techniques while blinded.");
 		return;
 	}
 
@@ -9813,20 +9811,20 @@ void do_cmd_ranged_technique(int Ind, int technique) {
 	if (technique != 3 || !p_ptr->ranged_double) { /* just toggling that one off? */
 		if (technique != 2) {
 			if (!p_ptr->inventory[INVEN_AMMO].tval) {
-				msg_print(Ind, "\377yYou have no ammunition equipped.");
+				msg_colored(Ind, "ranged.ammo", "\377yYou have no ammunition equipped.");
 				return;
 			}
 			if (p_ptr->inventory[INVEN_AMMO].sval == SV_AMMO_CHARRED) {
-				msg_print(Ind, "\377yCharred ammunition is too brittle to use.");
+				msg_colored(Ind, "ranged.burn", "\377yCharred ammunition is too brittle to use.");
 				return;
 			}
 		}
 		if (p_ptr->inventory[INVEN_BOW].tval == TV_BOOMERANG) {
-			msg_print(Ind, "\377yYou cannot use techniques with a boomerang.");
+			msg_colored(Ind, "ranged.boomerang", "\377yYou cannot use techniques with a boomerang.");
 			return;
 		}
 		if (p_ptr->inventory[INVEN_ARM].tval == TV_SHIELD) {
-			msg_print(Ind, "\377yYou cannot use techniques with a shield equipped.");
+			msg_colored(Ind, "msg.world.cmd6.cannot.use.techniques.with.shield.equipped", "\377yYou cannot use techniques with a shield equipped.");
 			return;
 		}
 	}
@@ -9836,13 +9834,13 @@ void do_cmd_ranged_technique(int Ind, int technique) {
 	switch (technique) {
 	case 0:	if (!(p_ptr->ranged_techniques & RT_FLARE)) return; /* Flare missile */
 		if (p_ptr->ranged_flare) {
-			msg_print(Ind, "You dispose of the flare missile.");
+			msg_colored(Ind, "msg.world.cmd3.dispose.flare.missile", "You dispose of the flare missile.");
 			p_ptr->ranged_flare = FALSE;
 			return;
 		}
-		if (p_ptr->cst < 2) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 2) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		if (check_guard_inscription(p_ptr->inventory[INVEN_AMMO].note, 'k')) {
-			msg_print(Ind, "\377yYour ammo's inscription (!k) prevents using it as flare missile.");
+			msg_colored(Ind, "msg.world.cmd2.ammo.s.as.flare.missile", "\377yYour ammo's inscription (!k) prevents using it as flare missile.");
 			return;
 		}
 #if 0 /* using !k inscription in birth.c instead? */
@@ -9864,32 +9862,32 @@ void do_cmd_ranged_technique(int Ind, int technique) {
 				break;
 			}
 		if (!p_ptr->ranged_flare) {
-			msg_print(Ind, "\377yYou are missing a flask of oil.");
+			msg_colored(Ind, "flare.oil", "\377yYou are missing a flask of oil.");
 			return;
 		}
 		break_shadow_running(Ind);
 		stop_shooting_till_kill(Ind);
 		p_ptr->ranged_precision = FALSE; p_ptr->ranged_double = FALSE; p_ptr->ranged_barrage = FALSE;
 		p_ptr->energy -= level_speed(&p_ptr->wpos); /* prepare the shit.. */
-		msg_print(Ind, "You prepare an oil-drenched shot..");
+		msg_colored(Ind, "msg.world.cmd6.prepare.oil.drenched.shot", "You prepare an oil-drenched shot..");
 		s_printf("TECHNIQUE_RANGED: %s - flare missile\n", p_ptr->name);
 		p_ptr->warning_technique_ranged = 1;
 		break;
 
 	case 1:	if (!(p_ptr->ranged_techniques & RT_PRECS)) return; /* Precision shot */
 		if (p_ptr->ranged_precision) {
-			msg_print(Ind, "You stop aiming overly precisely.");
+			msg_colored(Ind, "msg.world.cmd3.stop.aiming.overly.precisely", "You stop aiming overly precisely.");
 			p_ptr->ranged_precision = FALSE;
 			return;
 		}
-		if (p_ptr->cst < 7) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 7) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		//use_stamina(p_ptr, 7);
 		break_shadow_running(Ind);
 		stop_shooting_till_kill(Ind);
 		p_ptr->ranged_flare = FALSE; p_ptr->ranged_double = FALSE; p_ptr->ranged_barrage = FALSE;
 		p_ptr->ranged_precision = TRUE;
 		p_ptr->energy -= level_speed(&p_ptr->wpos); /* focus.. >:) (maybe even 2 turns oO) */
-		msg_print(Ind, "You aim carefully for a precise shot..");
+		msg_colored(Ind, "msg.world.cmd6.aim.carefully.precise.shot", "You aim carefully for a precise shot..");
 		s_printf("TECHNIQUE_RANGED: %s - precision\n", p_ptr->name);
 		p_ptr->warning_technique_ranged = 1;
 		break;
@@ -9904,7 +9902,7 @@ void do_cmd_ranged_technique(int Ind, int technique) {
 		if (!p_ptr->ranged_double) {
 			//if (p_ptr->cst < 1) { msg_print(Ind, "Not enough stamina!"); return; }
 			if (p_ptr->inventory[INVEN_AMMO].tval && p_ptr->inventory[INVEN_AMMO].number < 2) {
-				msg_print(Ind, "\377yYou need at least 2 projectiles for a dual-shot!");
+				msg_colored(Ind, "msg.world.cmd6.need.at.least.2.projectiles.dual.shot", "\377yYou need at least 2 projectiles for a dual-shot!");
 				return;
 			}
 			p_ptr->ranged_double_used = 0;
@@ -9912,21 +9910,21 @@ void do_cmd_ranged_technique(int Ind, int technique) {
 		}
 		break_shadow_running(Ind);
 		p_ptr->ranged_double = !p_ptr->ranged_double; /* toggle */
-		if (p_ptr->ranged_double) msg_print(Ind, "You switch to shooting double shots.");
-		else msg_print(Ind, "You stop using double shots.");
+		if (p_ptr->ranged_double) msg_colored(Ind, "msg.world.cmd6.switch.shooting.double.shots", "You switch to shooting double shots.");
+		else msg_colored(Ind, "msg.world.cmd3.stop.using.double.shots", "You stop using double shots.");
 		s_printf("TECHNIQUE_RANGED: %s - double\n", p_ptr->name);
 		p_ptr->warning_technique_ranged = 1;
 		break;
 
 	case 4:	if (!(p_ptr->ranged_techniques & RT_BARRAGE)) return; /* Barrage */
 		if (p_ptr->ranged_barrage) {
-			msg_print(Ind, "You cancel preparations for barrage.");
+			msg_colored(Ind, "msg.world.cmd6.cancel.preparations.barrage", "You cancel preparations for barrage.");
 			p_ptr->ranged_barrage = FALSE;
 			return;
 		}
-		if (p_ptr->cst < 9) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+		if (p_ptr->cst < 9) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 		if (p_ptr->inventory[INVEN_AMMO].tval && p_ptr->inventory[INVEN_AMMO].number < 6) {
-			msg_print(Ind, "\377yYou need at least 6 projectiles for a barrage!");
+			msg_colored(Ind, "missile.barrage", "\377yYou need at least 6 projectiles for a barrage!");
 			return;
 		}
 		//use_stamina(p_ptr, 9);
@@ -9934,14 +9932,14 @@ void do_cmd_ranged_technique(int Ind, int technique) {
 		stop_shooting_till_kill(Ind);
 		p_ptr->ranged_flare = FALSE; p_ptr->ranged_precision = FALSE; p_ptr->ranged_double = FALSE;
 		p_ptr->ranged_barrage = TRUE;
-		msg_print(Ind, "You prepare a powerful multi-shot barrage...");
+		msg_colored(Ind, "msg.world.cmd6.prepare.powerful.multi.shot.barrage", "You prepare a powerful multi-shot barrage...");
 		s_printf("TECHNIQUE_RANGED: %s - barrage\n", p_ptr->name);
 		p_ptr->warning_technique_ranged = 1;
 //in cmd2.c!	p_ptr->energy -= level_speed(&p_ptr->wpos) / 2; /* You _prepare_ it.. */
 		break;
 
 	default:
-		msg_print(Ind, "Invalid technique.");
+		msg_colored(Ind, "msg.world.cmd6.invalid.technique", "Invalid technique.");
 		s_printf("TECHNIQUE_RANGED: %s used invalid code %d.\n", p_ptr->name, technique);
 		return;
 	}
@@ -9958,36 +9956,36 @@ void do_steamblast(int Ind, int x, int y, bool door) {
 	bool trapping = FALSE;
 
 	if (!zcave) { /* paranoia */
-		msg_print(Ind, "\377yYou cannot plant a steam blast charge on this floor.");
+		msg_colored(Ind, "msg.world.cmd6.cannot.plant.steam.blast.charge.floor", "\377yYou cannot plant a steam blast charge on this floor.");
 		return;
 	}
 
 	if (steamblasts >= MAX_STEAMBLASTS) {
 		p_ptr->steamblast = 0;
-		msg_print(Ind, "\377ySorry, there are already too many active steam blast charges.");
+		msg_colored(Ind, "msg.world.cmd6.sorry.there.steam.blast.charges", "\377ySorry, there are already too many active steam blast charges.");
 		return;
 	}
 
 	if (p_ptr->prace == RACE_VAMPIRE && p_ptr->body_monster) {
-		msg_print(Ind, "\377yYou cannot use techniques while transformed.");
+		msg_colored(Ind, "tech.shape", "\377yYou cannot use techniques while transformed.");
 		return;
 	}
 	if (p_ptr->ghost) {
-		msg_print(Ind, "\377yYou cannot use techniques as a ghost.");
+		msg_colored(Ind, "tech.ghost", "\377yYou cannot use techniques as a ghost.");
 		if (!admin_p(Ind)) return;
 	}
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377yYou cannot use techniques while confused.");
+		msg_colored(Ind, "tech.confused", "\377yYou cannot use techniques while confused.");
 		return;
 	}
 	if (p_ptr->blind) {
-		msg_print(Ind, "\377yYou cannot use this technique while blind.");
+		msg_colored(Ind, "tech.blind", "\377yYou cannot use this technique while blind.");
 		return;
 	}
 
 	if ((p_ptr->pclass == CLASS_ROGUE || p_ptr->pclass == CLASS_RUNEMASTER) &&
 	    p_ptr->rogue_heavyarmor) {
-		msg_print(Ind, "\377yYou cannot utilize techniques well while wearing too heavy armour.");
+		msg_colored(Ind, "tech.armour", "\377yYou cannot utilize techniques well while wearing too heavy armour.");
 		return;
 	}
 
@@ -10032,7 +10030,7 @@ void do_steamblast(int Ind, int x, int y, bool door) {
 		if (t != -1 && p != -1) break;
 	}
 	if (t == -1 || p == -1) {
-		msg_print(Ind, "\377yYou need to inscribe both a fumes trap kit or blast charge and a potion '!S'.");
+		msg_colored(Ind, "msg.world.cmd6.need.inscribe.charge.potion.s", "\377yYou need to inscribe both a fumes trap kit or blast charge and a potion '!S'.");
 		return;
 	}
 
@@ -10046,20 +10044,20 @@ void do_steamblast(int Ind, int x, int y, bool door) {
 		int o_idx = zcave[y][x].o_idx;
 
 		if (!o_idx) { /* paranoia */
-			msg_print(Ind, "\377yThere is no chest here.");
+			msg_colored(Ind, "msg.world.cmd6.there.no.chest.here", "\377yThere is no chest here.");
 			return;
 		}
 		o_ptr = &o_list[o_idx];
 		if (o_ptr->tval != TV_CHEST) {
-			msg_print(Ind, "\377yYou are not standing on a chest.");
+			msg_colored(Ind, "msg.world.cmd6.not.standing.chest", "\377yYou are not standing on a chest.");
 			return;
 		}
 		if ((o_ptr->temp & 0x08)) {
-			msg_print(Ind, "\377yThere is already an active steam blast charge on this chest.");
+			msg_colored(Ind, "msg.world.cmd6.there.already.blast.charge.chest", "\377yThere is already an active steam blast charge on this chest.");
 			return;
 		}
 		if (o_ptr->pval <= 0) {
-			msg_print(Ind, "\377yThat chest is not trapped or locked.");
+			msg_colored(Ind, "msg.world.cmd6.chest.not.trapped.or.locked", "\377yThat chest is not trapped or locked.");
 			return;
 		}
 		o_ptr->temp |= 0x08;
@@ -10091,11 +10089,11 @@ void do_steamblast(int Ind, int x, int y, bool door) {
 	zcave[y][x].info |= CAVE_STEAMBLAST; /* for colouring */
 
 	if (door) {
-		msg_print(Ind, "You set up a steam blast charge on the door..");
+		msg_colored(Ind, "msg.world.cmd6.set.up.steam.blast.charge.door", "You set up a steam blast charge on the door..");
 		s_printf("TECHNIQUE_MELEE: (Door) %s - steam blast\n", p_ptr->name);
 		lite_spot(Ind, y, x);
 	} else {
-		msg_print(Ind, "You set up a steam blast charge on the chest..");
+		msg_colored(Ind, "msg.world.cmd6.set.up.steam.blast.charge.chest", "You set up a steam blast charge on the chest..");
 		s_printf("TECHNIQUE_MELEE: (Chest) %s - steam blast\n", p_ptr->name);
 		o_ptr->temp |= 0x08;
 	}
@@ -10113,20 +10111,20 @@ void do_pick_breath(int Ind, int element) {
 
 	if (!get_skill(p_ptr, SKILL_PICK_BREATH)) return;
 	if (element < 0) {
-		msg_print(Ind, "\377sInvalid element.");
+		msg_colored(Ind, "msg.world.cmd6.invalid.element", "\377sInvalid element.");
 		return;
 	}
 
 	switch (p_ptr->ptrait) {
 	case TRAIT_MULTI:
 		if (element > 6) { //client num-1
-			msg_print(Ind, "\377sInvalid element.");
+			msg_colored(Ind, "msg.world.cmd6.invalid.element", "\377sInvalid element.");
 			return;
 		}
 		break;
 	case TRAIT_POWER:
 		if (element > 12) { //client num-1
-			msg_print(Ind, "\377sInvalid element.");
+			msg_colored(Ind, "msg.world.cmd6.invalid.element", "\377sInvalid element.");
 			return;
 		}
 		break;
@@ -10134,37 +10132,37 @@ void do_pick_breath(int Ind, int element) {
 
 	if (!element) {
 		switch (p_ptr->breath_element) {
-		case 1: msg_print(Ind, "\377sYour current breath element is random."); return;
-		case 2: msg_print(Ind, "\377sYour current breath element is \377blightning."); return;
-		case 3: msg_print(Ind, "\377sYour current breath element is \377wfrost."); return;
-		case 4: msg_print(Ind, "\377sYour current breath element is \377rfire."); return;
-		case 5: msg_print(Ind, "\377sYour current breath element is \377sacid."); return;
-		case 6: msg_print(Ind, "\377sYour current breath element is \377gpoison."); return;
-		case 7: msg_print(Ind, "\377sYour current breath element is \377Uconfusion."); return;
-		case 8: msg_print(Ind, "\377sYour current breath element is \377Winertia."); return;
-		case 9: msg_print(Ind, "\377sYour current breath element is \377ysound."); return;
-		case 10: msg_print(Ind, "\377sYour current breath element is \377ushards."); return;
-		case 11: msg_print(Ind, "\377sYour current breath element is \377vchaos."); return;
-		case 12: msg_print(Ind, "\377sYour current breath element is \377odisenchantment."); return;
+		case 1: msg_colored(Ind, "msg.world.cmd6.current.breath.element.random", "\377sYour current breath element is random."); return;
+		case 2: msg_colored(Ind, "msg.world.cmd6.current.breath.element.lightning", "\377sYour current breath element is \377blightning."); return;
+		case 3: msg_colored(Ind, "msg.world.cmd6.current.breath.element.frost", "\377sYour current breath element is \377wfrost."); return;
+		case 4: msg_colored(Ind, "msg.world.cmd6.current.breath.element.fire", "\377sYour current breath element is \377rfire."); return;
+		case 5: msg_colored(Ind, "msg.world.cmd6.current.breath.element.acid", "\377sYour current breath element is \377sacid."); return;
+		case 6: msg_colored(Ind, "msg.world.cmd6.current.breath.element.poison", "\377sYour current breath element is \377gpoison."); return;
+		case 7: msg_colored(Ind, "msg.world.cmd6.current.breath.element.confusion", "\377sYour current breath element is \377Uconfusion."); return;
+		case 8: msg_colored(Ind, "msg.world.cmd6.current.breath.element.inertia", "\377sYour current breath element is \377Winertia."); return;
+		case 9: msg_colored(Ind, "msg.world.cmd6.current.breath.element.sound", "\377sYour current breath element is \377ysound."); return;
+		case 10: msg_colored(Ind, "msg.world.cmd6.current.breath.element.shards", "\377sYour current breath element is \377ushards."); return;
+		case 11: msg_colored(Ind, "msg.world.cmd6.current.breath.element.chaos", "\377sYour current breath element is \377vchaos."); return;
+		case 12: msg_colored(Ind, "msg.world.cmd6.current.breath.element.disenchantment", "\377sYour current breath element is \377odisenchantment."); return;
 		}
 		return;
 	}
 
 	p_ptr->breath_element = element;
 	switch (element) {
-	case 1: msg_print(Ind, "\377sYour breath element is now random."); return;
-	case 2: msg_print(Ind, "\377sYour breath element is now \377blightning."); return;
-	case 3: msg_print(Ind, "\377sYour breath element is now \377wfrost."); return;
-	case 4: msg_print(Ind, "\377sYour breath element is now \377rfire."); return;
-	case 5: msg_print(Ind, "\377sYour breath element is now \377sacid."); return;
-	case 6: msg_print(Ind, "\377sYour breath element is now \377gpoison."); return;
+	case 1: msg_colored(Ind, "msg.world.cmd6.breath.element.now.random", "\377sYour breath element is now random."); return;
+	case 2: msg_colored(Ind, "msg.world.cmd6.breath.element.now.lightning", "\377sYour breath element is now \377blightning."); return;
+	case 3: msg_colored(Ind, "msg.world.cmd6.breath.element.now.frost", "\377sYour breath element is now \377wfrost."); return;
+	case 4: msg_colored(Ind, "msg.world.cmd6.breath.element.now.fire", "\377sYour breath element is now \377rfire."); return;
+	case 5: msg_colored(Ind, "msg.world.cmd6.breath.element.now.acid", "\377sYour breath element is now \377sacid."); return;
+	case 6: msg_colored(Ind, "msg.world.cmd6.breath.element.now.poison", "\377sYour breath element is now \377gpoison."); return;
 	/* extended elements for power trait */
-	case 7: msg_print(Ind, "\377sYour breath element is now \377Uconfusion."); return;
-	case 8: msg_print(Ind, "\377sYour breath element is now \377Winertia."); return;
-	case 9: msg_print(Ind, "\377sYour breath element is now \377ysound."); return;
-	case 10: msg_print(Ind, "\377sYour breath element is now \377ushards."); return;
-	case 11: msg_print(Ind, "\377sYour breath element is now \377vchaos."); return;
-	case 12: msg_print(Ind, "\377sYour breath element is now \377odisenchantment."); return;
+	case 7: msg_colored(Ind, "msg.world.cmd6.breath.element.now.confusion", "\377sYour breath element is now \377Uconfusion."); return;
+	case 8: msg_colored(Ind, "msg.world.cmd6.breath.element.now.inertia", "\377sYour breath element is now \377Winertia."); return;
+	case 9: msg_colored(Ind, "msg.world.cmd6.breath.element.now.sound", "\377sYour breath element is now \377ysound."); return;
+	case 10: msg_colored(Ind, "msg.world.cmd6.breath.element.now.shards", "\377sYour breath element is now \377ushards."); return;
+	case 11: msg_colored(Ind, "msg.world.cmd6.breath.element.now.chaos", "\377sYour breath element is now \377vchaos."); return;
+	case 12: msg_colored(Ind, "msg.world.cmd6.breath.element.now.disenchantment", "\377sYour breath element is now \377odisenchantment."); return;
 	}
 }
 
@@ -10198,26 +10196,26 @@ void do_cmd_breathe_aux(int Ind, int dir) {
 	}
 
 	if (p_ptr->prace != RACE_DRACONIAN || !p_ptr->ptrait) {
-		msg_print(Ind, "\377yYou cannot breathe elements.");
+		msg_colored(Ind, "msg.world.cmd6.cannot.breathe.elements", "\377yYou cannot breathe elements.");
 		return;
 	}
 	if (p_ptr->ghost) {
-		msg_print(Ind, "\377yYou cannot use your elemental breath as a ghost.");
+		msg_colored(Ind, "msg.world.cmd6.cannot.use.elemental.breath.as.ghost", "\377yYou cannot use your elemental breath as a ghost.");
 		return;
 	}
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377yYou cannot use your elemental breath while confused.");
+		msg_colored(Ind, "msg.world.cmd6.cannot.use.elemental.breath.while.confused", "\377yYou cannot use your elemental breath while confused.");
 		return;
 	}
 	if (p_ptr->body_monster && !strchr("dDJRM", r_info[p_ptr->body_monster].d_char)) {
-		msg_print(Ind, "\377yYou cannot use your elemental breath in your current form.");
+		msg_colored(Ind, "msg.world.cmd6.cannot.use.elemental.breath.current.form", "\377yYou cannot use your elemental breath in your current form.");
 		return;
 	}
 	if (p_ptr->lev < 8) {
-		msg_print(Ind, "\377yYou need to be at least level 8 to breathe elements.");
+		msg_colored(Ind, "msg.world.cmd6.need.be.at.least.level.8.breathe.elements", "\377yYou need to be at least level 8 to breathe elements.");
 		return;
 	}
-	if (p_ptr->cst < 3) { msg_print(Ind, "\377oNot enough stamina!"); return; }
+	if (p_ptr->cst < 3) { msg_colored(Ind, "color.stamina.low", "\377oNot enough stamina!"); return; }
 
 	/* New '+' feat in 4.4.6.2 */
 	if (dir == 11) {
@@ -10253,61 +10251,61 @@ void do_cmd_breathe_aux(int Ind, int dir) {
 	switch (trait) {
 	case TRAIT_BLUE: /* Draconic Blue */
 		sprintf(p_ptr->attacker, " breathes lightning for");
-		msg_print(Ind, "You breathe lightning.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.lightning", "You breathe lightning.");
 		fire_ball(Ind, GF_ELEC, dir, ((p_ptr->chp / 3) > 500) ? 500 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_WHITE: /* Draconic White */
 		sprintf(p_ptr->attacker, " breathes frost for");
-		msg_print(Ind, "You breathe frost.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.frost", "You breathe frost.");
 		fire_ball(Ind, GF_COLD, dir, ((p_ptr->chp / 3) > 500) ? 500 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_RED: /* Draconic Red */
 		sprintf(p_ptr->attacker, " breathes fire for");
-		msg_print(Ind, "You breathe fire.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.fire", "You breathe fire.");
 		fire_ball(Ind, GF_FIRE, dir, ((p_ptr->chp / 3) > 500) ? 500 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_BLACK: /* Draconic Black */
 		sprintf(p_ptr->attacker, " breathes acid for");
-		msg_print(Ind, "You breathe acid.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.acid", "You breathe acid.");
 		fire_ball(Ind, GF_ACID, dir, ((p_ptr->chp / 3) > 500) ? 500 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_GREEN: /* Draconic Green */
 		sprintf(p_ptr->attacker, " breathes poison for");
-		msg_print(Ind, "You breathe poison.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.poison", "You breathe poison.");
 		fire_ball(Ind, GF_POIS, dir, ((p_ptr->chp / 3) > 450) ? 450 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_BRONZE: /* Draconic Bronze */
 		sprintf(p_ptr->attacker, " breathes confusion for");
-		msg_print(Ind, "You breathe confusion.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.confusion", "You breathe confusion.");
 		fire_ball(Ind, GF_CONFUSION, dir, ((p_ptr->chp / 3) > 350) ? 350 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_SILVER: /* Draconic Silver */
 		sprintf(p_ptr->attacker, " breathes inertia for");
-		msg_print(Ind, "You breathe inertia.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.inertia", "You breathe inertia.");
 		fire_ball(Ind, GF_INERTIA, dir, ((p_ptr->chp / 3) > 500) ? 500 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_GOLD: /* Draconic Gold */
 		sprintf(p_ptr->attacker, " breathes sound for");
-		msg_print(Ind, "You breathe sound.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.sound", "You breathe sound.");
 		fire_ball(Ind, GF_SOUND, dir, ((p_ptr->chp / 3) > 350) ? 350 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_LAW: /* Draconic Law */
 		sprintf(p_ptr->attacker, " breathes shards for");
-		msg_print(Ind, "You breathe shards.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.shards", "You breathe shards.");
 		fire_ball(Ind, GF_SHARDS, dir, ((p_ptr->chp / 3) > 350) ? 350 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_CHAOS: /* Draconic Chaos */
 		sprintf(p_ptr->attacker, " breathes chaos for");
-		msg_print(Ind, "You breathe chaos.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.chaos", "You breathe chaos.");
 		fire_ball(Ind, GF_CHAOS, dir, ((p_ptr->chp / 3) > 450) ? 450 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	case TRAIT_BALANCE: /* Draconic Balance */
 		sprintf(p_ptr->attacker, " breathes disenchantment for");
-		msg_print(Ind, "You breathe disenchantment.");
+		msg_colored(Ind, "msg.world.cmd6.breathe.disenchantment", "You breathe disenchantment.");
 		fire_ball(Ind, GF_DISENCHANT, dir, ((p_ptr->chp / 3) > 400) ? 400 : (p_ptr->chp / 3), 2, p_ptr->attacker);
 		break;
 	default: /* paranoia */
-		msg_print(Ind, "\377yYou fail to breathe elements.");
+		msg_colored(Ind, "msg.world.cmd6.fail.breathe.elements", "\377yYou fail to breathe elements.");
 		p_ptr->cst += 3; /* reimburse */
 	}
 }
@@ -10318,46 +10316,46 @@ void do_set_mycorrhiza(int Ind, int item) {
 	char o_name[ONAME_LEN];
 
 #ifndef ENABLE_MYCORRHIZA
-	msg_print(Ind, "\377yMycorrhiza is not an available gameplay function.");
+	msg_colored(Ind, "msg.world.cmd6.mycorrhiza.not.available.gameplay.function", "\377yMycorrhiza is not an available gameplay function.");
 	return;
 #else
 	/* Paranoia checks */
 	if (p_ptr->prace != RACE_ENT || p_ptr->lev < ENABLE_MYCORRHIZA) {
-		if (p_ptr->prace != RACE_ENT) msg_print(Ind, "\377yYou cannot undergo mycorrhiza.");
-		else msg_format(Ind, "\377yYou cannot undergo mycorrhiza before level %d.", ENABLE_MYCORRHIZA);
+		if (p_ptr->prace != RACE_ENT) msg_colored(Ind, "msg.world.cmd6.cannot.undergo.mycorrhiza", "\377yYou cannot undergo mycorrhiza.");
+		else msg_colored_int(Ind, "msg.world.cmd6.cannot.undergo.mycorrhiza.before.level", ENABLE_MYCORRHIZA, "\377yYou cannot undergo mycorrhiza before level {n}.");
 		return;
 	}
 #endif
 
 	if (p_ptr->paralyzed || p_ptr->stun > 100 || p_ptr->suspended) {
-		msg_print(Ind, "\377yYou cannot undergo or leave mycorrhiza while you cannot move.");
+		msg_colored(Ind, "msg.world.cmd6.cannot.undergo.while.cannot.move", "\377yYou cannot undergo or leave mycorrhiza while you cannot move.");
 		return;
 	}
 
 	/* Leave existing mycorrhiza? */
 	if (item == -1) {
 		if (!p_ptr->mycorrhiza) {
-			msg_print(Ind, "\377yYou are not currently in a mycorrhiza.");
+			msg_colored(Ind, "msg.world.cmd6.not.currently.mycorrhiza", "\377yYou are not currently in a mycorrhiza.");
 			return;
 		}
 		s_printf("MYCORRHIZA: %s : end.\n", p_ptr->name);
-		msg_print(Ind, "\376\377WYou end your current mycorrhiza and the fungus decays.");
+		msg_colored(Ind, "msg.world.cmd6.end.current.mycorrhiza.fungus.decays", "\376\377WYou end your current mycorrhiza and the fungus decays.");
 		p_ptr->mycorrhiza = 0;
 		p_ptr->energy -= level_speed(&p_ptr->wpos);
 		return;
 	}
 
 	if (!get_inven_item(Ind, item, &o_ptr)) {
-		msg_print(Ind, "\377yYou must select a fungus for mycorrhiza.");
+		msg_colored(Ind, "msg.world.cmd6.must.select.fungus.mycorrhiza", "\377yYou must select a fungus for mycorrhiza.");
 		return; /* item doesn't exist */
 	}
 	if (o_ptr->tval != TV_FOOD || (o_ptr->sval > SV_FOOD_MUSHROOMS_MAX && o_ptr->sval != SV_FOOD_SLIME_MOLD)) {
-		msg_print(Ind, "\377yYou must select a fungus for mycorrhiza.");
+		msg_colored(Ind, "msg.world.cmd6.must.select.fungus.mycorrhiza", "\377yYou must select a fungus for mycorrhiza.");
 		return; /* not a mushroom */
 	}
 
 	/* Are we already in a mycorrhiza? Imply ending it first then. */
-	msg_print(Ind, "\376\377WYou end your current mycorrhiza and the previous fungus decays.");
+	msg_colored(Ind, "msg.world.cmd6.end.current.previous.fungus.decays", "\376\377WYou end your current mycorrhiza and the previous fungus decays.");
 
 	/* Enter mycorrhiza! */
 	p_ptr->mycorrhiza = o_ptr->sval + 1;
@@ -10372,7 +10370,7 @@ void do_set_mycorrhiza(int Ind, int item) {
 	inven_item_describe(Ind, item);
 	inven_item_optimize(Ind, item);
 
-	msg_format(Ind, "\376\377gYou plant the fungus on your bark, to enter a new mycorrhiza...");
+	msg_colored(Ind, "msg.world.cmd6.plant", "\376\377gYou plant the fungus on your bark, to enter a new mycorrhiza...");
 
 	/* Item-specific adjustments and maintenance */
 	switch (p_ptr->mycorrhiza - 1) {
@@ -10380,10 +10378,10 @@ void do_set_mycorrhiza(int Ind, int item) {
 	case SV_FOOD_CURE_BLINDNESS:
 	case SV_FOOD_CURE_CONFUSION:
 		p_ptr->mycorrhiza_dur = 1500;
-		msg_print(Ind, "The mushroom seems to be especially adept.");
+		msg_colored(Ind, "msg.world.cmd6.mushroom.seems.be.especially.adept", "The mushroom seems to be especially adept.");
 		break;
 	case SV_FOOD_SLIME_MOLD:
-		msg_print(Ind, "The slime mold seems to collect moisture from the air and share it with you.");
+		msg_colored(Ind, "msg.world.cmd6.slime.mold.air.share.with", "The slime mold seems to collect moisture from the air and share it with you.");
 		break;
 	}
 
@@ -10422,7 +10420,7 @@ bool create_snowball(int Ind, cave_type *c_ptr) {
 		    b) timeout is shown while pval is hidden, which is nice! */
 		forge.pval = 150 + rand_int(51);
 		if (!inven_carry_okay(Ind, &forge, 0x0)) {
-			msg_print(Ind, "You have no room in your inventory to pick up snow.");
+			msg_colored(Ind, "msg.world.cmd6.no.room.inventory.pick.up.snow", "You have no room in your inventory to pick up snow.");
 			p_ptr->energy -= level_speed(&p_ptr->wpos) / 3;
 			return(FALSE);
 		}

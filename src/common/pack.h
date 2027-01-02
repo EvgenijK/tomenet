@@ -279,6 +279,10 @@
 #define PKT_STORE_SPECIAL_ANIM	217	/* For the casino: Special store screen animations */
 #define PKT_REQUEST_NUM		218	/* (special) gets a number from the player */
 #define PKT_MACRO_FAILURE	219
+#define PKT_LOCALE              220 /* negotiated event catalog manifest */
+#define PKT_LOCAL_MESSAGE       221 /* event key + integer, or rendered UTF-8 */
+#define PKT_PLAY_RU_FIELDS      223 /* PKT_PLAY_RU with item fields during startup */
+#define PKT_PLAY_RU             222 /* PKT_PLAY with Russian login notices */
 
 /*
  * Possible error codes returned

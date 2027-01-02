@@ -14,6 +14,8 @@
 #define SERVER
 
 #include "angband.h"
+#include "pvp-locale.h"
+#include "monster-locale.h"
 
 
 /* Shots that the player deflected and that are now bouncing elsewhere
@@ -185,11 +187,11 @@ bool potion_smash_effect(int who, worldpos *wpos, int y, int x, int o_sval) {
 			if (!(f_info[zcave[y][x].feat].flags2 & FF2_NO_TFORM) && !(zcave[y][x].info & CAVE_NO_TFORM) && allow_terraforming(wpos, FEAT_NONE)) {
 				if (zcave[y][x].feat == FEAT_ICE_WALL) {
 					if (!rand_int(3)) {
-						if (who < 0 && who > PROJECTOR_UNUSUAL) msg_print(-who, "The ice wall melts.");
+						if (who < 0 && who > PROJECTOR_UNUSUAL) msg_colored(-who, "msg.fx.hit.ice_wall_melts", "The ice wall melts.");
 						cave_set_feat_live(wpos, y, x, FEAT_SHAL_WATER);
 					}
 				} else if (zcave[y][x].feat == FEAT_ICE) {
-					if (who < 0 && who > PROJECTOR_UNUSUAL) msg_print(-who, "The ice melts.");
+					if (who < 0 && who > PROJECTOR_UNUSUAL) msg_colored(-who, "msg.fx.hit.ice_melts", "The ice melts.");
 					cave_set_feat_live(wpos, y, x, FEAT_SHAL_WATER);
 				}
 			}
@@ -1245,18 +1247,18 @@ bool teleport_player(int Ind, int dis, bool ignore_pvp) {
 #endif
 
 			if (!ignore_pvp && p_ptr->pvp_prevent_tele) {
-				msg_print(Ind, "\377yThere's no easy way out of this fight!");
+				msg_colored(Ind, "teleport.fight", "\377yThere's no easy way out of this fight!");
 				s_printf("%s TELEPORT_FAIL: pvp_prevent_tele for %s.\n", showtime(), p_ptr->name);
 				return(FALSE);
 			}
 		}
 		if (p_ptr->anti_tele || check_st_anchor(wpos, p_ptr->py, p_ptr->px)) {
-			msg_print(Ind, "\377oYou are surrounded by an anti-teleportation field!");
+			msg_colored(Ind, "teleport.field", "\377oYou are surrounded by an anti-teleportation field!");
 			s_printf("%s TELEPORT_FAIL: Anti-Tele for %s.\n", showtime(), p_ptr->name);
 			return(FALSE);
 		}
 		if (zcave[p_ptr->py][p_ptr->px].info & CAVE_STCK) {
-			msg_print(Ind, "\377RThis location suppresses teleportation!");
+			msg_colored(Ind, "teleport.blocked", "\377RThis location suppresses teleportation!");
 			s_printf("%s TELEPORT_FAIL: Cave-Stck for %s.\n", showtime(), p_ptr->name);
 			return(FALSE);
 		}
@@ -1264,7 +1266,7 @@ bool teleport_player(int Ind, int dis, bool ignore_pvp) {
 #ifdef AUTO_RET_NEW
 		/* Don't allow phase/teleport for auto-retaliation methods */
 		if (p_ptr->auto_retaliaty) {
-			msg_print(Ind, "\377yYou cannot use means of self-translocation for auto-retaliation.");
+			msg_colored(Ind, "teleport.auto", "\377yYou cannot use means of self-translocation for auto-retaliation.");
 			return(FALSE);
 		}
 #endif
@@ -1389,7 +1391,7 @@ bool teleport_player(int Ind, int dis, bool ignore_pvp) {
 	/* No empty field on this map o_O */
 	if (!tries) {
 		s_printf("%s TELEPORT_FAIL: No empty field found for %s.\n", showtime(), p_ptr->name);
-		msg_print(Ind, "\377oThe teleportation spell strangely fizzles!");
+		msg_colored(Ind, "teleport.fail", "\377oThe teleportation spell strangely fizzles!");
 		return(FALSE);
 	}
 
@@ -1581,7 +1583,7 @@ void teleport_player_to(int Ind, int ny, int nx, char forced) {
 		if (check_st_anchor2(wpos, p_ptr->py, p_ptr->px, ny, nx)) fail = TRUE;
 
 		if (fail) {
-			msg_print(Ind, "There is a static discharge in the air around you.");
+			msg_localized(Ind, "magic.static", "There is a static discharge in the air around you.");
 			return;
 		}
 	}
@@ -2061,12 +2063,12 @@ bool retreat_player(int Ind, int dis) {
 	}
 
 	if (p_ptr->anti_tele || check_st_anchor(wpos, p_ptr->py, p_ptr->px)) {
-		msg_print(Ind, "\377oYou are surrounded by an anti-teleportation field!");
+		msg_colored(Ind, "teleport.field", "\377oYou are surrounded by an anti-teleportation field!");
 		s_printf("%s TELEPORT_FAIL: Anti-Tele for %s.\n", showtime(), p_ptr->name);
 		return(FALSE);
 	}
 	if (zcave[p_ptr->py][p_ptr->px].info & CAVE_STCK) {
-		msg_print(Ind, "\377RThis location suppresses teleportation!");
+		msg_colored(Ind, "teleport.blocked", "\377RThis location suppresses teleportation!");
 		s_printf("%s TELEPORT_FAIL: Cave-Stck for %s.\n", showtime(), p_ptr->name);
 		return(FALSE);
 	}
@@ -2074,7 +2076,7 @@ bool retreat_player(int Ind, int dis) {
 #ifdef AUTO_RET_NEW
 	/* Don't allow phase/teleport for auto-retaliation methods */
 	if (p_ptr->auto_retaliaty) {
-		msg_print(Ind, "\377yYou cannot use means of self-translocation for auto-retaliation.");
+		msg_colored(Ind, "teleport.auto", "\377yYou cannot use means of self-translocation for auto-retaliation.");
 		return(FALSE);
 	}
 #endif
@@ -2519,7 +2521,7 @@ void take_hit(int Ind, int damage, cptr hit_from, int Ind_attacker) {
 			if (p_ptr->paging == 0) p_ptr->paging = 1;
  #endif
 			/* continuous-damage message only */
-			if (bypass_invuln) msg_print(Ind, "\377RWarning - you are taking damage!");
+			if (bypass_invuln) msg_colored(Ind, "warning.damage", "\377RWarning - you are taking damage!");
 		}
 #endif
 	}
@@ -2578,7 +2580,7 @@ void take_hit(int Ind, int damage, cptr hit_from, int Ind_attacker) {
 	if (p_ptr->invuln && (!bypass_invuln) && !p_ptr->invuln_applied) {
 		/* 1 in 2 chance to fully deflect the damage */
 		if (magik(40)) {
-			msg_print(Ind, "The attack is fully deflected by a magic shield.");
+			msg_localized(Ind, "shield.deflect", "The attack is fully deflected by a magic shield.");
 			if (-Ind_attacker != PROJECTOR_TERRAIN && !drain) break_cloaking(Ind, 0);
 			return;
 		}
@@ -2705,7 +2707,9 @@ destined_defeat:
 				p2_ptr->redraw |= PR_HP | PR_MANA;
 
 				s_printf("BLOOD_BOND: %s won the blood bond against %s\n", p2_ptr->name, p_ptr->name);
-				msg_broadcast_format(0, "\374\377c*** %s won the blood bond against %s. ***", p2_ptr->name, p_ptr->name);
+				msg_broadcast_composed(0, "msg.pvp.duel.won",
+				    (struct locale_args){.name = p2_ptr->name, .extra = p_ptr->name},
+				    format("\374\377c*** %s won the blood bond against %s. ***", p2_ptr->name, p_ptr->name));
 
 				remove_hostility(Ind, p2_ptr->name, FALSE);
 				remove_hostility(Ind_attacker, p_ptr->name, FALSE);
@@ -2788,7 +2792,7 @@ void take_sanity_hit(int Ind, int damage, cptr hit_from, int Ind_attacker) {
 
 	/* For 'Arena Monster Challenge' event: */
 	if (safe_area(Ind)) {
-		msg_print(Ind, "\377wYou feel disturbed, but the feeling passes.");
+		msg_colored(Ind, "sanity.disturbed", "\377wYou feel disturbed, but the feeling passes.");
 		return;
 	}
 
@@ -2840,7 +2844,7 @@ void take_sanity_hit(int Ind, int damage, cptr hit_from, int Ind_attacker) {
 	if (p_ptr->invuln && (!bypass_invuln) && !p_ptr->invuln_applied) {
 		/* 1 in 2 chance to fully deflect the damage */
 		if (magik(40)) {
-			msg_print(Ind, "The attack is fully deflected by a magic shield.");
+			msg_localized(Ind, "shield.deflect", "The attack is fully deflected by a magic shield.");
 			return;
 		}
 
@@ -2928,24 +2932,24 @@ void take_sanity_hit(int Ind, int damage, cptr hit_from, int Ind_attacker) {
 	/* Insanity warning (better message needed!) */
 	if (p_ptr->csane < p_ptr->msane / 8) {
 		/* Message */
-		msg_print(Ind, "\377fYou can hardly suppress screaming out insane laughters!");
+		msg_colored(Ind, "sanity.laughter", "\377fYou can hardly suppress screaming out insane laughters!");
 		msg_print(Ind, NULL);
 		break_cloaking(Ind, 0);
 		break_shadow_running(Ind);
 		stop_precision(Ind);
 	} else if (p_ptr->csane < p_ptr->msane / 4) {
 		/* Message */
-		msg_print(Ind, "\377RYou feel severly disturbed and paranoid..");
+		msg_colored(Ind, "sanity.paranoia", "\377RYou feel severly disturbed and paranoid..");
 		msg_print(Ind, NULL);
 		stop_precision(Ind);
 	} else if (p_ptr->csane < p_ptr->msane / 2) {
 		/* Message */
-		msg_print(Ind, "\377rYou feel insanity creep into your mind..");
+		msg_colored(Ind, "sanity.madness", "\377rYou feel insanity creep into your mind..");
 		msg_print(Ind, NULL);
 	}
 
 	if (!p_ptr->warning_sanity && p_ptr->csane < p_ptr->msane / 2) { /* <50% is the 'Crazy' threshold */
-		msg_print(Ind, "\377RWARNING: If your sanity ever drops below zero, you die PERMANENTLY!");
+		msg_colored(Ind, "warning.insanity", "\377RWARNING: If your sanity ever drops below zero, you die PERMANENTLY!");
 		p_ptr->warning_sanity = 1;
 		s_printf("warning_sanity: %s\n", p_ptr->name);
 	}
@@ -3009,7 +3013,7 @@ void take_xp_hit(int Ind, int damage, cptr hit_from, bool mode, bool fatal, bool
 		if (p_ptr->paging == 0) p_ptr->paging = 1;
  #endif
 		/* continuous-damage message only */
-		if (bypass_invuln) msg_print(Ind, "\377RWarning - your experience is getting drained!");
+		if (bypass_invuln) msg_colored(Ind, "warning.experience", "\377RWarning - your experience is getting drained!");
 	}
 #endif
 
@@ -3912,15 +3916,15 @@ int equip_damage(int Ind, int typ) {
 	object_desc(Ind, o_name, o_ptr, FALSE, 0);
 
 	/* Message */
-	msg_format(Ind, "\376\377oYour %s is damaged!", o_name);
+	msg_item(Ind, "msg.fx.hit.damaged", o_ptr, o_name, 0, format("\376\377oYour %s is damaged!", o_name));
 
 	/* Damage the item */
 	o_ptr->to_a--;
 	o_ptr->got_damaged++;
 
 	if (!p_ptr->warning_repair && o_ptr->to_a < 0) {
-		msg_print(Ind, "\377yYou can get it repaired at the armoury in town.");
-		msg_print(Ind, "\377y Enter it and press '\377oR\377y' key, then select the item.");
+		msg_colored(Ind, "repair.armour", "\377yYou can get it repaired at the armoury in town.");
+		msg_colored(Ind, "msg.fx.hit.enter_press_r_key_then", "\377y Enter it and press '\377oR\377y' key, then select the item.");
 		p_ptr->warning_repair = 1;
 		s_printf("warning_repair: %s\n", p_ptr->name);
 	}
@@ -3984,15 +3988,15 @@ int shield_takes_damage(int Ind, int typ) {
 	object_desc(Ind, o_name, o_ptr, FALSE, 0);
 
 	/* Message */
-	msg_format(Ind, "\376\377oYour %s is damaged!", o_name);
+	msg_item(Ind, "msg.fx.hit.damaged", o_ptr, o_name, 0, format("\376\377oYour %s is damaged!", o_name));
 
 	/* Damage the item */
 	o_ptr->to_a--;
 	o_ptr->got_damaged++;
 
 	if (!p_ptr->warning_repair && o_ptr->to_a < 0) {
-		msg_print(Ind, "\377yYou can get it repaired at the armoury in town.");
-		msg_print(Ind, "\377y Enter it and press '\377oR\377y' key, then select your shield.");
+		msg_colored(Ind, "repair.armour", "\377yYou can get it repaired at the armoury in town.");
+		msg_colored(Ind, "msg.fx.hit.enter_press_r_key_then_2", "\377y Enter it and press '\377oR\377y' key, then select your shield.");
 		p_ptr->warning_repair = 1;
 		s_printf("warning_repair: %s\n", p_ptr->name);
 	}
@@ -4065,15 +4069,15 @@ int weapon_takes_damage(int Ind, int typ, int slot) {
 	object_desc(Ind, o_name, o_ptr, FALSE, 0);
 
 	/* Message */
-	msg_format(Ind, "\376\377oYour %s is damaged!", o_name);
+	msg_item(Ind, "msg.fx.hit.damaged", o_ptr, o_name, 0, format("\376\377oYour %s is damaged!", o_name));
 
 	/* Damage the item */
 	o_ptr->to_d--;
 	o_ptr->got_damaged++;
 
 	if (!p_ptr->warning_repair && o_ptr->to_d < 0) {
-		msg_print(Ind, "\377yYou can get it repaired at the weaponsmith in town.");
-		msg_print(Ind, "\377y Enter it and press '\377oR\377y' key, then select the item.");
+		msg_colored(Ind, "repair.weapon", "\377yYou can get it repaired at the weaponsmith in town.");
+		msg_colored(Ind, "msg.fx.hit.enter_press_r_key_then", "\377y Enter it and press '\377oR\377y' key, then select the item.");
 		p_ptr->warning_repair = 1;
 		s_printf("warning_repair: %s\n", p_ptr->name);
 	}
@@ -4142,7 +4146,7 @@ int acid_dam(int Ind, int dam, cptr kb_str, int Ind_attacker) {
 		else if (magik(100 - TARPAULIN_ACID_PROTECTION))
 			inven_destroy(Ind, set_acid_destroy, inv);
 		else if (magik(TARPAULIN_ACID_DESTRUCTION)) {
-			msg_print(Ind, "\377oYour tarpaulin protected your inventory but was destroyed in the process!");
+			msg_colored(Ind, "damage.tarpaulin", "\377oYour tarpaulin protected your inventory but was destroyed in the process!");
 			inven_item_increase(Ind, INVEN_TOOL, -1);
 			inven_item_optimize(Ind, INVEN_TOOL);
 		}
@@ -4243,7 +4247,7 @@ int fire_dam(int Ind, int dam, cptr kb_str, int Ind_attacker) {
 					char o_name[ONAME_LEN];
 
 					object_desc(Ind, o_name, o_ptr, FALSE, 0);
-					msg_format(Ind, "\376\377oYour %s is damaged!", o_name);
+					msg_item(Ind, "msg.fx.hit.damaged", o_ptr, o_name, 0, format("\376\377oYour %s is damaged!", o_name));
 
 					/* Damage the item */
 					o_ptr->to_a--;
@@ -4932,10 +4936,10 @@ static void apply_nexus(int Ind, monster_type *m_ptr, int Ind_attacker) {
 	switch (randint((safe_area(Ind) || (p_ptr->mode & MODE_PVP)) ? 5 : 8)) {
 	case 4: case 5:
 		if (p_ptr->anti_tele) {
-			msg_print(Ind, "You are unaffected!");
+			msg_localized(Ind, "effect.immune", "You are unaffected!");
 			break;
 		} else if (magik(chance)) {
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 			break;
 		}
 		if (m_ptr) teleport_player_to(Ind, m_ptr->fy, m_ptr->fx, FALSE);
@@ -4943,20 +4947,20 @@ static void apply_nexus(int Ind, monster_type *m_ptr, int Ind_attacker) {
 		break;
 	case 1: case 2: case 3:
 		if (p_ptr->anti_tele) {
-			msg_print(Ind, "You are unaffected!");
+			msg_localized(Ind, "effect.immune", "You are unaffected!");
 			break;
 		} else if (magik(chance)) {
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 			break;
 		}
 		teleport_player(Ind, 200, TRUE);
 		break;
 	case 6:
 		if (p_ptr->anti_tele) {
-			msg_print(Ind, "You are unaffected!");
+			msg_localized(Ind, "effect.immune", "You are unaffected!");
 			break;
 		} else if (magik(chance)) {
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 			break;
 		}
 		/* Teleport Level */
@@ -4965,10 +4969,10 @@ static void apply_nexus(int Ind, monster_type *m_ptr, int Ind_attacker) {
 	case 7:
 		/* for now full saving throw for this one, since it's especially nasty */
 		if (rand_int(100) < p_ptr->skill_sav) {
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 			break;
 		}
-		msg_print(Ind, "\376\377oYour body starts to scramble...");
+		msg_colored(Ind, "msg.fx.hit.body_starts_scramble", "\376\377oYour body starts to scramble...");
 
 		/* Pick a pair of stats */
 		ii = rand_int(C_ATTRIBUTES);
@@ -4987,13 +4991,13 @@ static void apply_nexus(int Ind, monster_type *m_ptr, int Ind_attacker) {
 	case 8:
 		if (check_st_anchor(&p_ptr->wpos, p_ptr->py, p_ptr->px)) break;
 		if (p_ptr->anti_tele) {
-			msg_print(Ind, "You are unaffected!");
+			msg_localized(Ind, "effect.immune", "You are unaffected!");
 			break;
 		} else if (magik(chance)) {
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 			break;
 		}
-		msg_print(Ind, "\376\377oYour backpack starts to scramble...");
+		msg_colored(Ind, "msg.fx.hit.backpack_starts_scramble", "\376\377oYour backpack starts to scramble...");
 		if (m_ptr) {
 			ii = 10 + m_ptr->level / 3;
 			if (ii > 50) ii = 50;
@@ -5032,11 +5036,11 @@ static void apply_morph(int Ind, int power, char *killer, int Ind_attacker) {
 	switch (randint(2)) {
 	case 1:
 		if (rand_int(40 + power * 2) < p_ptr->skill_sav) {
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 			break;
 		}
 
-		msg_print(Ind, "\376\377oYour body starts to scramble...");
+		msg_colored(Ind, "msg.fx.hit.body_starts_scramble", "\376\377oYour body starts to scramble...");
 
 		/* Pick a pair of stats */
 		ii = rand_int(C_ATTRIBUTES);
@@ -5060,12 +5064,12 @@ static void apply_morph(int Ind, int power, char *killer, int Ind_attacker) {
 #endif
 		if (!p_ptr->fruit_bat) {
 			if (rand_int(10 + power * 4) < p_ptr->skill_sav) {
-				msg_print(Ind, "You resist the effects!");
+				msg_localized(Ind, "effect.resist", "You resist the effects!");
 			} else {
 				s_printf("MORPH_FRUITBAT: %s\n", p_ptr->name);
 				/* FRUIT BAT!!!!!! */
 				if (p_ptr->body_monster) do_mimic_change(Ind, 0, TRUE);
-				msg_print(Ind, "\377yYou have been turned into a fruit bat!");
+				msg_colored(Ind, "msg.fx.hit.been_turned_into_fruit_bat", "\377yYou have been turned into a fruit bat!");
 				strcpy(p_ptr->died_from, killer);
 				strcpy(p_ptr->really_died_from, killer);
 				p_ptr->died_from_ridx = IS_MONSTER(Ind_attacker) ? m_list[-Ind_attacker].r_idx : 0;
@@ -5075,12 +5079,12 @@ static void apply_morph(int Ind, int power, char *killer, int Ind_attacker) {
 			}
 		} else if (p_ptr->fruit_bat == 2) {
 			/* no saving throw for being restored..... */
-			msg_print(Ind, "You have been restored!");
+			msg_colored(Ind, "msg.fx.hit.been_restored", "You have been restored!");
 			p_ptr->fruit_bat = 0;
 			p_ptr->update |= (PU_BONUS | PU_HP);
 			p_ptr->body_monster = p_ptr->body_monster_prev;
 		} else {
-			msg_print(Ind, "You feel certain you are a fruit bat!");
+			msg_localized(Ind, "bat.conviction", "You feel certain you are a fruit bat!");
 		}
 #ifndef DISABLE_MORPH_SCRAMBLE
 	}
@@ -5250,7 +5254,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 #if 0 /* no msg spam maybe */
 			/* Hack -- special message */
 			if (!quiet && player_can_see_bold(Ind, y, x)) {
-				msg_print(Ind, "The tree decays!");
+				msg_localized(Ind, "tree.decay", "The tree decays!");
 				/* Notice */
 				note_spot(Ind, y, x);
 				obvious = TRUE;
@@ -5463,7 +5467,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 #if 0 /* no need for message spam maybe - and spot is note'd in cave_set_feat_live already */
 			/* Hack -- special message */
 			if (!quiet && player_can_see_bold(Ind, y, x)) {
-				msg_print(Ind, "The tree burns to the ground!");
+				msg_localized(Ind, "tree.fire", "The tree burns to the ground!");
 				/* Notice */
 				note_spot(Ind, y, x);
 				obvious = TRUE;
@@ -5496,9 +5500,9 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 				if (!p_ptr->warning_ingredients
 				    //&& !quiet
 				    ) {
-					msg_print(Ind, "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
-					msg_print(Ind, "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
-					msg_print(Ind, "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
+					msg_colored(Ind, "msg.fx.state.hint_sometimes_find_ingredients_addition", "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
+					msg_colored(Ind, "msg.fx.state.demolitionist_perk_toggle_these_drops", "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
+					msg_colored(Ind, "msg.fx.state.save_bag_space_buy_alchemy", "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
 					p_ptr->warning_ingredients = 1;
 					s_printf("warning_ingredients: %s\n", p_ptr->name);
 				}
@@ -5550,7 +5554,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if ((cs_ptr = GetCS(c_ptr, CS_TRAPS))) {
 			/* Hack -- special message */
 			if (!quiet && player_can_see_bold(Ind, y, x)) {
-				msg_print(Ind, "There is a bright flash of light!");
+				msg_localized(Ind, "light.flash", "There is a bright flash of light!");
 				obvious = TRUE;
 			}
 
@@ -5570,7 +5574,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		    c_ptr->feat <= FEAT_DOOR_HEAD + 0x07)) {
 			/* Notice */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "Click!");
+				msg_localized(Ind, "trigger.click", "Click!");
 				obvious = TRUE;
 			}
 
@@ -5627,7 +5631,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 			/* Hack -- special message */
 			if (!quiet && player_can_see_bold(Ind, y, x)) {
-				msg_print(Ind, "There is a bright flash of light!");
+				msg_localized(Ind, "light.flash", "There is a bright flash of light!");
 				obvious = TRUE;
 			}
 
@@ -5685,7 +5689,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (note) {
 			/* Hack -- special message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "There is a bright flash of light!");
+				msg_localized(Ind, "light.flash", "There is a bright flash of light!");
 				obvious = TRUE;
 			}
 
@@ -5731,7 +5735,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (c_ptr->feat == FEAT_SANDWALL) {
 			/* Message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "The sandwall collapses!");
+				msg_localized(Ind, "sand.collapse", "The sandwall collapses!");
 				obvious = TRUE;
 			}
 
@@ -5744,8 +5748,8 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 			/* Message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "The sandwall collapses!");
-				if (!istown(wpos)) msg_print(Ind, "You have found something!");
+				msg_localized(Ind, "sand.collapse", "The sandwall collapses!");
+				if (!istown(wpos)) msg_localized(Ind, "dig.found", "You have found something!");
 				obvious = TRUE;
 			}
 
@@ -5761,7 +5765,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		else if (c_ptr->feat >= FEAT_WALL_EXTRA) {
 			/* Message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "The wall turns into mud!");
+				msg_localized(Ind, "mud.wall", "The wall turns into mud!");
 				obvious = TRUE;
 			}
 
@@ -5774,8 +5778,8 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 			/* Message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "The vein turns into mud!");
-				if (!istown(wpos)) msg_print(Ind, "You have found something!");
+				msg_localized(Ind, "mud.vein", "The vein turns into mud!");
+				if (!istown(wpos)) msg_localized(Ind, "dig.found", "You have found something!");
 				obvious = TRUE;
 			}
 
@@ -5791,7 +5795,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		else if (c_ptr->feat >= FEAT_MAGMA) {
 			/* Message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "The vein turns into mud!");
+				msg_localized(Ind, "mud.vein", "The vein turns into mud!");
 				obvious = TRUE;
 			}
 
@@ -5802,7 +5806,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		else if (c_ptr->feat == FEAT_RUBBLE) {
 			/* Message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "The rubble turns into mud!");
+				msg_localized(Ind, "mud.rubble", "The rubble turns into mud!");
 				obvious = TRUE;
 			}
 
@@ -5813,7 +5817,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (rand_int(100) < 10 && !quiet) {
 				/* Found something */
 				if (player_can_see_bold(Ind, y, x) && !istown(wpos)) {
-					msg_print(Ind, "There was something buried in the rubble!");
+					msg_localized(Ind, "rubble.buried", "There was something buried in the rubble!");
 					obvious = TRUE;
 				}
 
@@ -5828,7 +5832,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		else if (c_ptr->feat == FEAT_HOME) {
 			/* Message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "The door resists.");
+				msg_localized(Ind, "door.resist", "The door resists.");
 				obvious = TRUE;
 			}
 			break;
@@ -5839,7 +5843,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		    c_ptr->feat <= FEAT_DOOR_TAIL) {
 			/* Hack -- special message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "The door turns into mud!");
+				msg_localized(Ind, "mud.door", "The door turns into mud!");
 				obvious = TRUE;
 			}
 			door = TRUE;
@@ -5851,7 +5855,7 @@ static bool project_f(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		else if (c_ptr->feat == FEAT_SECRET) {
 			/* Hack -- special message */
 			if (!quiet && (*w_ptr & CAVE_MARK)) {
-				msg_print(Ind, "The wall turns into mud!"); // "wall" ^^ we might also have been able to notice that it was actually a secret door that just melted
+				msg_localized(Ind, "mud.wall", "The wall turns into mud!"); // "wall" ^^ we might also have been able to notice that it was actually a secret door that just melted
 				obvious = TRUE;
 			}
 			door = TRUE;
@@ -6611,7 +6615,7 @@ static bool project_i(int Ind, int who, int r, struct worldpos *wpos, int y, int
 					/* Notice */
 					//if (!quiet && p_ptr->obj_vis[c_ptr->o_idx])
 					if (!quiet && p_ptr->obj_vis[this_o_idx]) {
-						msg_print(Ind, "Click!");
+						msg_localized(Ind, "trigger.click", "Click!");
 						obvious = TRUE;
 					}
 				}
@@ -6767,9 +6771,9 @@ static bool project_i(int Ind, int who, int r, struct worldpos *wpos, int y, int
 						if (!p_ptr->warning_ingredients
 						    //&& !quiet
 						    ) {
-							msg_print(Ind, "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
-							msg_print(Ind, "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
-							msg_print(Ind, "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
+							msg_colored(Ind, "msg.fx.state.hint_sometimes_find_ingredients_addition", "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
+							msg_colored(Ind, "msg.fx.state.demolitionist_perk_toggle_these_drops", "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
+							msg_colored(Ind, "msg.fx.state.save_bag_space_buy_alchemy", "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
 							p_ptr->warning_ingredients = 1;
 							s_printf("warning_ingredients: %s\n", p_ptr->name);
 						}
@@ -6978,10 +6982,10 @@ static bool psi_backlash(int Ind, int m_idx, int dam) {
 		monster_desc(Ind, m_name, m_idx, 0);
 		switch (m_name[strlen(m_name) - 1]) {
 		case 's': case 'x': case 'z':
-			msg_format(Ind, "%^s' corrupted mind backlashes your attack!", m_name);
+			msg_composed(Ind, "msg.fx.hit.corrupted_mind_backlashes_attack", (struct locale_args){.name = m_name}, format("%^s' corrupted mind backlashes your attack!", m_name));
 			break;
 		default:
-			msg_format(Ind, "%^s's corrupted mind backlashes your attack!", m_name);
+			msg_composed(Ind, "msg.fx.hit.corrupted_mind_backlashes_attack_2", (struct locale_args){.name = m_name}, format("%^s's corrupted mind backlashes your attack!", m_name));
 		}
 		project(0 - Ind, m_idx, 0, p_ptr->py, p_ptr->px ,dam / 3, GF_PSI, 0, "");
 		return(TRUE);
@@ -7189,7 +7193,7 @@ static bool project_m(int Ind, int who, int y_origin, int x_origin, int r, struc
 	if ((r_ptr->flags2 & RF2_REFLECTING) &&
 	    (flg & PROJECT_KILL) && !(flg & (PROJECT_NORF | PROJECT_JUMP)) /* only for fire_bolt() */
 	    && magik(50)) {
-		if (seen) msg_print(Ind, "Your attack was deflected.");
+		if (seen) msg_localized(Ind, "combat.deflected", "Your attack was deflected.");
 		return(TRUE); /* notice */
 	}
 
@@ -10502,7 +10506,7 @@ static bool project_m(int Ind, int who, int y_origin, int x_origin, int r, struc
 
 			/* XXX XXX XXX Hack -- Assume success */
 			if (!quiet && c_ptr->m_idx == 0) {
-				msg_format(Ind, "%^s disappears!", m_name);
+				msg_composed(Ind, "msg.fx.hit.disappears", (struct locale_args){.name = m_name}, format("%^s disappears!", m_name));
 				return(FALSE);
 			}
 
@@ -10699,7 +10703,7 @@ static bool project_m(int Ind, int who, int y_origin, int x_origin, int r, struc
 		else {
 			if (!quiet) {
 				/* Give detailed messages if visible or destroyed */
-				if (note && seen) msg_format(Ind, "%^s%s.", m_name, note);
+				if (note && seen) monster_effect_message(Ind, m_ptr, m_name, note, dam, FALSE, format("%^s%s.", m_name, note));
 				/* Hack -- Pain message */
 				else if (dam) message_pain(Ind, c_ptr->m_idx, dam);
 			}
@@ -10744,15 +10748,15 @@ static bool project_m(int Ind, int who, int y_origin, int x_origin, int r, struc
 					if (note) {
 						if (r_ptr->flags1 & RF1_UNIQUE) {
 							if (p_ptr->r_killed[m_ptr->r_idx] == 1) {
-								msg_format(Ind, "\377D%^s%s and takes \377e%d \377Ddamage.", m_name, note, dam);
+								monster_effect_message(Ind, m_ptr, m_name, note, dam, TRUE, format("\377D%^s%s and takes \377e%d \377Ddamage.", m_name, note, dam));
 								if (p_ptr->warn_unique_credit) Send_beep(Ind);
-							} else msg_format(Ind, "%^s%s and takes \377e%d \377wdamage.", m_name, note, dam);
-						} else msg_format(Ind, "%^s%s and takes \377g%d \377wdamage.", m_name, note, dam);
+							} else monster_effect_message(Ind, m_ptr, m_name, note, dam, TRUE, format("%^s%s and takes \377e%d \377wdamage.", m_name, note, dam));
+						} else monster_effect_message(Ind, m_ptr, m_name, note, dam, TRUE, format("%^s%s and takes \377g%d \377wdamage.", m_name, note, dam));
 					/* Hack -- Pain message */
 					} else if (dam) message_pain(Ind, c_ptr->m_idx, dam);
 				}
 				/* Still any observable effect other than damage-induced pain? */
-				else if (seen && note) msg_format(Ind, "%^s%s.", m_name, note);
+				else if (seen && note) monster_effect_message(Ind, m_ptr, m_name, note, dam, FALSE, format("%^s%s.", m_name, note));
 
 				/* Take note */
 				if ((fear || do_fear) && seen) mon_fear_note(Ind, c_ptr->m_idx, FALSE);
@@ -10861,9 +10865,9 @@ static bool project_m(int Ind, int who, int y_origin, int x_origin, int r, struc
 			/* XXX XXX XXX Hack -- Assume success */
 			if (!quiet) {
 				if (c_ptr->m_idx == 0) {
-					msg_format(Ind, "%^s disappears!", m_name);
+					msg_composed(Ind, "msg.fx.hit.disappears", (struct locale_args){.name = m_name}, format("%^s disappears!", m_name));
 					return(FALSE);
-				} else msg_format(Ind, "%^s changes!", m_name);
+				} else msg_composed(Ind, "msg.fx.hit.changes", (struct locale_args){.name = m_name}, format("%^s changes!", m_name));
 			}
 		}
 	}
@@ -10934,16 +10938,66 @@ static void check_warning_res(int Ind, int dam, int typ) {
 	/* hint at weakness */
 	if (warn_double) {
 		if (p_ptr->warning_doubleres) return;
-		msg_print(Ind, "\377yHINT: You took excessive elemental damage. Acquire \377odouble resistance\377y, meaning");
-		msg_print(Ind, "\377y      \377opermanent+temporary resistance\377y eg an equipped item and resistance potion.");
+		msg_colored(Ind, "msg.fx.hit.hint_took_excessive_elemental_damage", "\377yHINT: You took excessive elemental damage. Acquire \377odouble resistance\377y, meaning");
+		msg_colored(Ind, "msg.fx.hit.permanent_temporary_resistance_eg_equipp", "\377y      \377opermanent+temporary resistance\377y eg an equipped item and resistance potion.");
 		s_printf("warning_doubleres: %s\n", p_ptr->name);
 		p_ptr->warning_doubleres = 1;
 	} else {
 		if (p_ptr->warning_res) return;
-		msg_print(Ind, "\377yHINT: You took excessive elemental damage. Acquire the matching \377oresistance\377y!");
+		msg_colored(Ind, "msg.fx.hit.hint_took_excessive_elemental_damage_2", "\377yHINT: You took excessive elemental damage. Acquire the matching \377oresistance\377y!");
 		s_printf("warning_res: %s\n", p_ptr->name);
 		p_ptr->warning_res = 1;
 	}
+}
+
+/* One area attack has a shared English cause, but visibility belongs
+ * to each viewer. Never look up a player's name in the monster catalog. */
+static void projectile_message(int Ind, int who, monster_type *monster, const char *seen,
+    const char *attacker, char colour, int damage) {
+	if (!IS_PVP || -who == Ind) {
+		monster_projectile(Ind, monster, seen, attacker, colour, damage);
+		return;
+	}
+	if (!Players[Ind]->play_vis[-who] || Players[Ind]->image || strcmp(seen, Players[-who]->name)) {
+		msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = damage},
+		    format("You are hit by something for \377%c%d \377wdamage!", colour, damage));
+		return;
+	}
+
+	/* Only translate complete system phrases. Never reinterpret the name,
+	 * including names that happen to match a monster or an item. */
+	size_t len = strlen(seen);
+	const char *key = NULL;
+	if (len && !strncmp(seen, attacker, len)) {
+		const char *action = attacker + len;
+		if (*action == ' ') action++;
+		key = locale_key_for("pvp.ranged.", action);
+		if (!key) key = locale_key_for("monster.ranged.", action);
+	}
+	const char *legacy = format("%s \377%c%d \377wdamage!", attacker, colour, damage);
+	if (key) msg_composed(Ind, "msg.ranged",
+	    (struct locale_args){.name = seen, .extra = locale_event(LANG_RU, key), .number = damage}, legacy);
+	else msg_print(Ind, legacy);
+}
+
+static void projectile_defense(int Ind, int who, monster_type *monster, const char *seen, const char *key, const char *legacy) {
+	if (monster) monster_message(Ind, monster, seen, key, 0, legacy);
+	else if (IS_PVP && -who != Ind) {
+		char text[MSG_LEN];
+		const char *name = Players[Ind]->play_vis[-who] && !Players[Ind]->image ?
+		    seen : locale_server_text(LANG_RU, "msg.pvp.hidden", "It");
+		if (locale_expand(text, sizeof(text), locale_monster(LANG_RU, key), (struct locale_args){.name = name}))
+			msg_translated(Ind, text, legacy);
+		else msg_print(Ind, legacy);
+	} else msg_print(Ind, legacy);
+}
+
+/* Use only the description already visible to this target. Traps,
+ * player names and special monsters keep their original wording. */
+static const char *effect_source(const monster_type *monster, const char *seen, const char *other) {
+	if (!monster) return other;
+	const char *forms = monster_display_forms(monster, seen);
+	return forms ? locale_noun_form(forms, 0) : seen;
 }
 
 /*
@@ -11021,7 +11075,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 #ifdef AUTO_RET_NEW
 		/* Don't allow phase/teleport for auto-retaliation methods */
 		if (p_ptr->auto_retaliaty) {
-			msg_print(Ind, "\377yYou cannot use means of healing for auto-retaliation.");
+			msg_colored(Ind, "heal.auto", "\377yYou cannot use means of healing for auto-retaliation.");
 			return(FALSE);
 		}
 #endif
@@ -11243,7 +11297,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		//strcpy(m_name, p_ptr->play_vis[0 - who] ? Players[0 - who]->name : "It");
 		sprintf(killer, "%s", p_ptr->play_vis[0 - who] ? Players[0 - who]->name : "It");
 		sprintf(m_name, "%s", p_ptr->play_vis[0 - who] ? Players[0 - who]->name : "It");
-		if (p_ptr->play_vis[0 - who]) {
+		if (p_ptr->play_vis[0 - who] && !p_ptr->image) {
 			switch (Players[0 - who]->name[strlen(Players[0 - who]->name) - 1]) {
 			case 's': case 'x': case 'z':
 				sprintf(m_name_gen, "%s'", Players[0 - who]->name);
@@ -11464,7 +11518,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	if (!physical_shield && p_ptr->dispersion && !friendly_player && p_ptr->cst && // !p_ptr->blind &&
 	    !(flg & (PROJECT_HIDE | PROJECT_JUMP | PROJECT_STAY | PROJECT_NODO))) {
 		if (!rad && who >= PROJECTOR_TRAP) {
-			msg_format(Ind, "\377%cYou disperse around %s projectile!", COLOUR_DODGE_GOOD, m_name_gen);
+			projectile_defense(Ind, who, m_ptr, m_name, "monster.defense.disperse", format("\377%cYou disperse around %s projectile!", COLOUR_DODGE_GOOD, m_name_gen));
 			if (magik(p_ptr->dispersion)) use_stamina(p_ptr, 1);
 			return(TRUE);
 		}
@@ -11506,7 +11560,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 			if (chance > 0 && magik(chance)) {
 				//msg_print(Ind, "You dodge a magical attack!");
-				msg_format(Ind, "\377%cYou dodge the projectile!", COLOUR_DODGE_GOOD);
+				msg_colored(Ind, "dodge.projectile", format("\377%cYou dodge the projectile!", COLOUR_DODGE_GOOD));
 				return(TRUE);
 			}
 		}
@@ -11516,7 +11570,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			int chance = (p_ptr->dodge_level - dam / 4) / 4;
 
 			if (chance > 0 && magik(chance)) {
-				msg_format(Ind, "\377%cYou dodge a magical attack!", COLOUR_DODGE_GOOD);
+				msg_colored(Ind, "dodge.magic", format("\377%cYou dodge a magical attack!", COLOUR_DODGE_GOOD));
 				return(TRUE);
 			}
 		}
@@ -11526,7 +11580,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	if (!friendly_player &&
 	    !p_ptr->blind && !(flg & (PROJECT_HIDE | PROJECT_JUMP | PROJECT_STAY | PROJECT_NODO)) && magik(apply_dodge_chance(Ind, getlevel(wpos)))) {
 		if (!rad && who >= PROJECTOR_TRAP) {
-			msg_format(Ind, "\377%cYou dodge %s projectile!", COLOUR_DODGE_GOOD, m_name_gen);
+			projectile_defense(Ind, who, m_ptr, m_name, "monster.defense.dodge", format("\377%cYou dodge %s projectile!", COLOUR_DODGE_GOOD, m_name_gen));
 			return(TRUE);
 		}
 		/* MEGAHACK -- allow to dodge 'bolt' traps */
@@ -11560,15 +11614,15 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		int t_y, t_x, ay, ax;
 		int max_attempts = 10;
 
-		if (blind) msg_print(Ind, "Something bounces!");
+		if (blind) msg_localized(Ind, "bounce.something", "Something bounces!");
 		else {
 			if (IS_PVP) {
-				if (p_ptr->play_vis[0 - who]) msg_format(Ind, "%^s attack bounces!", m_name_gen);
-				else msg_print(Ind, "Its attack bounces!");
+				if (p_ptr->play_vis[0 - who]) projectile_defense(Ind, who, m_ptr, m_name, "monster.defense.bounce", format("%^s attack bounces!", m_name_gen));
+				else msg_localized(Ind, "bounce.enemy", "Its attack bounces!");
 			} else if (who >= 0) {
-				if (p_ptr->mon_vis[who]) msg_format(Ind, "%^s attack bounces!", m_name_gen);
-				else msg_print(Ind, "Its attack bounces!");
-			} else msg_print(Ind, "The attack bounces!");
+				if (p_ptr->mon_vis[who]) projectile_defense(Ind, who, m_ptr, m_name, "monster.defense.bounce", format("%^s attack bounces!", m_name_gen));
+				else msg_localized(Ind, "bounce.enemy", "Its attack bounces!");
+			} else msg_localized(Ind, "bounce.attack", "The attack bounces!");
 		}
 
 		/*if ((who != PROJECTOR_TRAP) && who)  isn't this wrong? */
@@ -11619,8 +11673,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	    ) /* requires stances to * 2 etc.. post-king -> best stance */
 	{
 		if (p_ptr->shield_deflect && magik(apply_block_chance(p_ptr, p_ptr->shield_deflect) / ((flg & PROJECT_LODF) ? 2 : 1))) {
-			if (blind) msg_format(Ind, "\377%cSomething glances off your shield!", COLOUR_BLOCK_GOOD);
-			else msg_format(Ind, "\377%cYou deflect %s attack!", COLOUR_BLOCK_GOOD, m_name_gen);
+			if (blind) msg_colored(Ind, "shield.glance", format("\377%cSomething glances off your shield!", COLOUR_BLOCK_GOOD));
+			else projectile_defense(Ind, who, m_ptr, m_name, "monster.defense.deflect", format("\377%cYou deflect %s attack!", COLOUR_BLOCK_GOOD, m_name_gen));
  #ifdef USE_SOUND_2010
 			if (p_ptr->sfx_defense) sound(Ind, "block_shield", NULL, SFX_TYPE_ATTACK, FALSE);//not block_shield_projectile (silly for magical attacks)
  #endif
@@ -11641,8 +11695,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	    /* requires stances to * 2 etc.. post-king -> best stance */
 	{
 		if (p_ptr->shield_deflect && magik(apply_block_chance(p_ptr, p_ptr->shield_deflect) / ((flg & PROJECT_LODF) ? 4 : 2))) {
-			if (blind) msg_format(Ind, "\377%cSomething hurls along your shield!", COLOUR_BLOCK_GOOD);
-			else msg_format(Ind, "\377%cYou cover before %s attack!", COLOUR_BLOCK_GOOD, m_name_gen);
+			if (blind) msg_colored(Ind, "shield.slide", format("\377%cSomething hurls along your shield!", COLOUR_BLOCK_GOOD));
+			else projectile_defense(Ind, who, m_ptr, m_name, "monster.defense.cover", format("\377%cYou cover before %s attack!", COLOUR_BLOCK_GOOD, m_name_gen));
 
  #ifndef NEW_SHIELDS_NO_AC
 			/* if we hid behind the shield from an acidic attack, damage the shield probably! */
@@ -11667,7 +11721,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	if (!friendly_player && p_ptr->invuln && (!bypass_invuln)) {
 		/* 1 in 2 chance to fully deflect the damage */
 		if (magik(40)) {
-			msg_print(Ind, "The attack is fully deflected by a magic shield.");
+			msg_localized(Ind, "shield.deflect", "The attack is fully deflected by a magic shield.");
 			if (who != PROJECTOR_TERRAIN) break_cloaking(Ind, 0);
 			return(TRUE);
 		}
@@ -11677,6 +11731,12 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		p_ptr->invuln_applied = TRUE;
 	}
 
+
+	/* Keep the cause of death and hostility checks unchanged. Only the
+	 * displayed source is anonymous while an opponent is hidden. */
+	bool hidden_actor = IS_PVP && !self && (!p_ptr->play_vis[-who] || p_ptr->image);
+	const char *actor_en = hidden_actor ? "It" : killer;
+	const char *actor_ru = hidden_actor ? locale_server_text(LANG_RU, "msg.pvp.hidden", "It") : killer;
 
 	/* Analyze the damage */
 	switch (typ) {
@@ -11709,8 +11769,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		/* Professionals */
 		if (p_ptr->pclass == CLASS_MINDCRAFTER) dam /= 2;
 
-		if (fuzzy) msg_format(Ind, "Your mind is hit by mental energy for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.19", (struct locale_args){.number = dam}, format("Your mind is hit by mental energy for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 
 		if (psi_resists <= 0) {
 			/* Unresisted */
@@ -11732,8 +11792,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_ACID_BLIND:
 		dam = acid_dam(Ind, dam, killer, -who);
 		if (who == PROJECTOR_TERRAIN && dam == 0) ;
-		else if (fuzzy) msg_format(Ind, "You are hit by acid for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		else if (fuzzy) msg_composed(Ind, "msg.incoming.2", (struct locale_args){.number = dam}, format("You are hit by acid for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		check_warning_res(Ind, dam, typ);
 		take_hit(Ind, dam, killer, -who);
 		break;
@@ -11742,8 +11802,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_FIRE:
 		dam = fire_dam(Ind, dam, killer, -who);
 		if (who == PROJECTOR_TERRAIN && dam == 0) ;
-		else if (fuzzy) msg_format(Ind, "You are hit by fire for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		else if (fuzzy) msg_composed(Ind, "msg.incoming.4", (struct locale_args){.number = dam}, format("You are hit by fire for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		check_warning_res(Ind, dam, typ);
 		take_hit(Ind, dam, killer, -who);
 		break;
@@ -11752,8 +11812,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_COLD:
 		dam = cold_dam(Ind, dam, killer, -who);
 		if (who == PROJECTOR_TERRAIN && dam == 0) ;
-		else if (fuzzy) msg_format(Ind, "You are hit by cold for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		else if (fuzzy) msg_composed(Ind, "msg.incoming.3", (struct locale_args){.number = dam}, format("You are hit by cold for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		check_warning_res(Ind, dam, typ);
 		take_hit(Ind, dam, killer, -who);
 		break;
@@ -11763,8 +11823,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		dam = elec_dam(Ind, dam, killer, -who);
 		apply_discharge(Ind, dam);
 		if (who == PROJECTOR_TERRAIN && dam == 0) ;
-		else if (fuzzy) msg_format(Ind, "You are hit by lightning for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		else if (fuzzy) msg_composed(Ind, "msg.incoming.5", (struct locale_args){.number = dam}, format("You are hit by lightning for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		check_warning_res(Ind, dam, typ);
 		take_hit(Ind, dam, killer, -who);
 		break;
@@ -11774,15 +11834,15 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->immune_poison) {
 			dam = 0;
 			if (who == PROJECTOR_TERRAIN) ;
-			else if (fuzzy) msg_format(Ind, "You are hit by poison for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			else if (fuzzy) msg_composed(Ind, "msg.incoming.6", (struct locale_args){.number = dam}, format("You are hit by poison for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		} else {
 			if (p_ptr->resist_pois) dam = (dam + 2) / 3;
 			if (p_ptr->oppose_pois) dam = (dam + 2) / 3;
 			if (p_ptr->suscep_pois && !(p_ptr->resist_pois || p_ptr->oppose_pois)) dam = (dam + 2) * 2;
 
-			if (fuzzy) msg_format(Ind, "You are hit by poison for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.6", (struct locale_args){.number = dam}, format("You are hit by poison for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			take_hit(Ind, dam, killer, -who);
 			if (!(p_ptr->resist_pois || p_ptr->oppose_pois) && dam > 0) {
 				/* don't poison for too long in pvp */
@@ -11798,39 +11858,39 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	/* Standard damage */
 	case GF_MISSILE:
 		if (p_ptr->biofeedback) dam /= 2;
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 	case GF_SHOT:
 		if (p_ptr->biofeedback) dam /= 2;
-		if (fuzzy) msg_format(Ind, "You are hit by some small projectile for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.11", (struct locale_args){.number = dam}, format("You are hit by some small projectile for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 	case GF_BOLT:
 		if (p_ptr->biofeedback) dam /= 2;
-		if (fuzzy) msg_format(Ind, "You are hit by some heavy projectile for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.9", (struct locale_args){.number = dam}, format("You are hit by some heavy projectile for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 	case GF_ARROW:
 		if (p_ptr->biofeedback) dam /= 2;
-		if (fuzzy) msg_format(Ind, "You are hit by some sharp projectile for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.10", (struct locale_args){.number = dam}, format("You are hit by some sharp projectile for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 	case GF_BOULDER:
 		//if (p_ptr->biofeedback) dam /= 2;
-		if (fuzzy) msg_format(Ind, "You are hit by something heavy for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.14", (struct locale_args){.number = dam}, format("You are hit by something heavy for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 
 #ifdef ARCADE_SERVER
 	case GF_PUSH:
 		//msg_print(Ind, "You are pushed by something!");
-		msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		(void)set_pushed(Ind, dam);
 		break;
 #endif
@@ -11844,8 +11904,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (p_ptr->oppose_fire) dam = ((dam + 2) * 3) / 4;
 			if (p_ptr->suscep_fire) dam = ((dam + 2) * 5) / 3;
 		}
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 
@@ -11854,8 +11914,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->suscep_good) dam *= 2;
 		else if (p_ptr->pclass == CLASS_PRIEST) dam = 0;
 		else if (p_ptr->suscep_evil || p_ptr->pclass == CLASS_PALADIN) dam /= 2;
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 
@@ -11869,8 +11929,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (p_ptr->oppose_fire) dam = ((dam + 2) * 3) / 4;
 			if (p_ptr->suscep_fire && !(p_ptr->resist_fire || p_ptr->oppose_fire)) dam = ((dam + 2) * 4) / 3;
 		}
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 
@@ -11901,8 +11961,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		else (void)set_stun(Ind, p_ptr->stun + (randint((k_sound > 22) ? 35 : (k_sound * 4 / 3 + 5)))); //strong stun
 		dam = k + k_elec + k_sound;
 
-		if (fuzzy) msg_format(Ind, "You are hit by something hot for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.15", (struct locale_args){.number = dam}, format("You are hit by something hot for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 
 		take_hit(Ind, dam, killer, -who);
 
@@ -11939,8 +11999,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->suscep_life || p_ptr->ghost) {
 			dam = 0;
 			if (who == PROJECTOR_TERRAIN) ;
-			else if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			else if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			break;
 		}
 		/* Fall through */
@@ -11948,31 +12008,31 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->immune_neth) {
 			dam = 0;
 			if (who == PROJECTOR_TERRAIN) ;
-			else if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			else if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		} else if (p_ptr->resist_neth) {
 			dam *= 6; dam /= (randint(6) + 6);
-			if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			take_hit(Ind, dam, killer, -who); /* Prevent going down to level 1 and then taking full damage -> instakill */
 		} else {
-			if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			take_hit(Ind, dam, killer, -who); /* Prevent going down to level 1 and then taking full damage -> instakill */
 
 			if (p_ptr->keep_life || (p_ptr->mode & MODE_PVP))
-				msg_print(Ind, "You are unaffected!");
+				msg_localized(Ind, "effect.immune", "You are unaffected!");
 #ifdef NECROMANCY_HOLDS_LIFE
 			else if (rand_int(100) < get_skill(p_ptr, SKILL_NECROMANCY))
-				msg_print(Ind, "You keep hold of your life force!");
+				msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 #endif
 			else if (p_ptr->hold_life && (rand_int(100) < 75))
-				msg_print(Ind, "You keep hold of your life force!");
+				msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 			else if (p_ptr->hold_life) {
-				msg_print(Ind, "You feel your life slipping away!");
+				msg_localized(Ind, "drain.life", "You feel your life slipping away!");
 				lose_exp(Ind, 200 + (p_ptr->exp / 1000) * MON_DRAIN_LIFE);
 			} else {
-				msg_print(Ind, "You feel your life draining away!");
+				msg_localized(Ind, "drain.strong", "You feel your life draining away!");
 				lose_exp(Ind, 200 + (p_ptr->exp / 100) * MON_DRAIN_LIFE);
 			}
 		}
@@ -11991,14 +12051,14 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->immune_water) {
 			dam = 0;
 			//doesn't make much sense--  if (who == PROJECTOR_TERRAIN) ; else
-			if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			take_hit(Ind, dam, killer, -who);
 		} else {
 			if (p_ptr->body_monster && (r_ptr->flags7 & RF7_AQUATIC)) dam = (dam + 3) / 4;
 			else if (p_ptr->resist_water) dam = (dam + 2) / 3;
-			if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			if (magik(20 + dam / 20)
 			    && !(p_ptr->body_monster && (r_ptr->flags7 & RF7_AQUATIC))
 			    && (!p_ptr->resist_water || magik(50))) {
@@ -12036,16 +12096,16 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->immune_water) {
 			dam = 0;
 			//not really needed-- if (who == PROJECTOR_TERRAIN) ; else
-			if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			take_hit(Ind, dam, killer, -who);
 		} else {
 			if (p_ptr->body_monster && (r_ptr->flags7 & RF7_AQUATIC))
 				dam = (dam + 3) / 4;
 			else if (p_ptr->resist_water)
 				dam = (dam + 2) / 3;
-			if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 
 			/* no item damage */
 
@@ -12057,7 +12117,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 	/* Stun */
 	case GF_STUN:
-		if (fuzzy) msg_print(Ind, "You are hit by something!");
+		if (fuzzy) msg_localized(Ind, "combat.unseen", "You are hit by something!");
 		if (!p_ptr->resist_sound) (void)set_stun(Ind, p_ptr->stun + randint(40));
 		dam = 0;
 		break;
@@ -12068,8 +12128,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			//dam *= 6; dam /= (randint(7) + 8);
 			dam *= 6; dam /= (randint(6) + 6);
 		}
-		if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 
 		take_hit(Ind, dam, killer, -who); /* Prevent going down to level 1 and then taking full damage -> instakill */
 
@@ -12079,18 +12139,18 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			(void)set_image(Ind, p_ptr->image + randint(10));
 		if (!p_ptr->resist_neth && !p_ptr->resist_chaos) {
 			if (p_ptr->keep_life || (p_ptr->mode & MODE_PVP))
-				msg_print(Ind, "You are unaffected!");
+				msg_localized(Ind, "effect.immune", "You are unaffected!");
 #ifdef NECROMANCY_HOLDS_LIFE
 			else if (rand_int(100) < get_skill(p_ptr, SKILL_NECROMANCY))
-				msg_print(Ind, "You keep hold of your life force!");
+				msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 #endif
 			else if (p_ptr->hold_life && (rand_int(100) < 75))
-				msg_print(Ind, "You keep hold of your life force!");
+				msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 			else if (p_ptr->hold_life) {
-				msg_print(Ind, "You feel your life slipping away!");
+				msg_localized(Ind, "drain.life", "You feel your life slipping away!");
 				lose_exp(Ind, 500 + (p_ptr->exp / 1000) * MON_DRAIN_LIFE);
 			} else {
-				msg_print(Ind, "You feel your life draining away!");
+				msg_localized(Ind, "drain.strong", "You feel your life draining away!");
 				lose_exp(Ind, 5000 + (p_ptr->exp / 100) * MON_DRAIN_LIFE);
 			}
 		}
@@ -12100,8 +12160,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_SHARDS:
 		if (p_ptr->biofeedback) dam /= 2;
 		if (p_ptr->resist_shard) { dam *= 6; dam /= (randint(6) + 6); }
-		if (fuzzy) msg_format(Ind, "You are hit by something sharp for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.16", (struct locale_args){.number = dam}, format("You are hit by something sharp for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		if ((!p_ptr->resist_shard) && (!p_ptr->no_cut))
 			(void)set_cut(Ind, p_ptr->cut + dam, -who, FALSE);
@@ -12116,8 +12176,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->biofeedback) dam /= 2;
 		if (p_ptr->resist_sound) {
 			dam *= 5; dam /= (randint(6) + 6);
-			if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		} else {
 			int k = (randint((dam > 90) ? 35 : (dam / 3 + 5)));
 
@@ -12125,8 +12185,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (dam > 100 && p_ptr->stun < 35) k = 35;
 			/* for kavlax, ancient things, wyrms, and (unfortunately? dunno..) also aether vortex/hound */
 			if (dam > 200 && p_ptr->stun < 50) k = 50;
-			if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			(void)set_stun(Ind, p_ptr->stun + k);
 		}
 		take_hit(Ind, dam, killer, -who);
@@ -12136,11 +12196,11 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_CONFUSION:
 		if (p_ptr->resist_conf || p_ptr->resist_chaos) {
 			dam *= 5; dam /= (randint(6) + 6);
-			if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		} else {
-			if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			(void)set_confused(Ind, p_ptr->confused + randint(20) + 10);
 		}
 		take_hit(Ind, dam, killer, -who);
@@ -12150,11 +12210,11 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_DISENCHANT:
 		if (p_ptr->resist_disen) {
 			dam *= 6; dam /= (randint(6) + 6);
-			if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		} else {
-			if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			(void)apply_disenchant(Ind, 0);
 		}
 		take_hit(Ind, dam, killer, -who);
@@ -12164,11 +12224,11 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_NEXUS:
 		if (p_ptr->resist_nexus) {
 			dam *= 6; dam /= (randint(6) + 6);
-			if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		} else {
-			if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			apply_nexus(Ind, m_ptr, -who);
 		}
 		take_hit(Ind, dam, killer, -who);
@@ -12176,16 +12236,16 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 	/* Force -- mostly stun */
 	case GF_FORCE:
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		if (!p_ptr->resist_sound) (void)set_stun(Ind, p_ptr->stun + randint(20));
 		take_hit(Ind, dam, killer, -who);
 		break;
 
 	/* Inertia -- slowness */
 	case GF_INERTIA:
-		if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		if (p_ptr->mindboost && magik(p_ptr->mindboost_power)) /* resist the effect */ ;
 		else if (!p_ptr->free_act) (void)set_slow(Ind, p_ptr->slow + rand_int(4) + 4);
 		else (void)set_slow(Ind, p_ptr->slow + rand_int(3) + 2);
@@ -12196,8 +12256,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_LITE:
 		if (p_ptr->resist_lite) { dam *= 4; dam /= (randint(6) + 6); }
 		else if (p_ptr->suscep_lite) dam *= 2;
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		if (!p_ptr->resist_lite && !blind && !p_ptr->resist_blind)
 			(void)set_blind(Ind, p_ptr->blind + randint(5) + 2);
 		take_hit(Ind, dam, killer, -who);
@@ -12216,8 +12276,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		break;
 	case GF_DARK:
 		if (p_ptr->resist_dark) { dam *= 4; dam /= (randint(6) + 6); }
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		if (!p_ptr->resist_dark && !blind && !p_ptr->resist_blind)
 			/* Exception: Bolt-type spells have no special effect */
 			if (flg & (PROJECT_NORF | PROJECT_JUMP))
@@ -12228,8 +12288,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	/* Time -- bolt fewer effects XXX */
 	case GF_TIME:
 		if (p_ptr->resist_time) { dam *= 6; dam /= (randint(6) + 6); }
-		if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who); /* Prevent going down to level 1 and then taking full damage -> instakill */
 
 		if ((p_ptr->mode & MODE_PVP)) break;
@@ -12248,18 +12308,18 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (p_ptr->resist_time) {
 				/* let's disable it for now to improve time resistance: */
 				if (magik(25)) {
-					if (p_ptr->keep_life) msg_print(Ind, "You are unaffected!");
+					if (p_ptr->keep_life) msg_localized(Ind, "effect.immune", "You are unaffected!");
 					else {
-						msg_print(Ind, "You feel life has clocked back.");
+						msg_localized(Ind, "time.reverse", "You feel life has clocked back.");
 						lose_exp(Ind, (p_ptr->exp / 100) * MON_DRAIN_LIFE / 4);
 					}
 				} else {
-					msg_print(Ind, "You feel as if life has clocked back, but the feeling passes.");
+					msg_localized(Ind, "time.brief", "You feel as if life has clocked back, but the feeling passes.");
 				}
 			} else {
-				if (p_ptr->keep_life) msg_print(Ind, "You are unaffected.");
+				if (p_ptr->keep_life) msg_localized(Ind, "effect.unaffected", "You are unaffected.");
 				else {
-					msg_print(Ind, "You feel life has clocked back.");
+					msg_localized(Ind, "time.reverse", "You feel life has clocked back.");
 					lose_exp(Ind, 100 + (p_ptr->exp / 100) * MON_DRAIN_LIFE);
 				}
 			}
@@ -12271,7 +12331,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			break;
 
 		case 10:
-			msg_print(Ind, "You're not as powerful as you used to be...");
+			msg_localized(Ind, "time.weak", "You're not as powerful as you used to be...");
 			for (k = 0; k < C_ATTRIBUTES; k++) {
 				/* Sustenance slightly helps (50%) */
 				do_dec_stat_time(Ind, rand_int(C_ATTRIBUTES), STAT_DEC_NORMAL, 50, p_ptr->resist_time ? 1 : 3, FALSE);
@@ -12285,9 +12345,9 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_GRAVITY:
 		/* Feather fall (flying implies it, so flying is covered too) lets us resist gravity */
 		if (p_ptr->feather_fall) { dam *= 6; dam /= (randint(6) + 6); }
-		if (fuzzy) msg_format(Ind, "You are hit by something strange for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
-		msg_print(Ind, "Gravity warps around you.");
+		if (fuzzy) msg_composed(Ind, "msg.incoming.17", (struct locale_args){.number = dam}, format("You are hit by something strange for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
+		msg_localized(Ind, "gravity.warp", "Gravity warps around you.");
 		if (!p_ptr->martyr) teleport_player(Ind, 5, TRUE);
 		(void)set_slow(Ind, p_ptr->slow + rand_int(4) + 3);
 		if (!p_ptr->resist_sound) {
@@ -12300,22 +12360,22 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 	/* Pure damage */
 	case GF_CODE:
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 
 	case GF_MANA:
 		if (p_ptr->resist_mana) { dam *= 6; dam /= (randint(6) + 6); }
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 
 	/* Pure damage + stun */
 	case GF_METEOR:
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		if (!p_ptr->resist_sound) (void)set_stun(Ind, p_ptr->stun + 25 + randint(15));
 		break;
@@ -12332,8 +12392,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->resist_shard) { k *= 6; k /= (randint(6) + 6); }
 
 		dam = dam + k;
-		if (fuzzy) msg_format(Ind, "You are hit by something cold and sharp for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.12", (struct locale_args){.number = dam}, format("You are hit by something cold and sharp for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 
 		if ((!p_ptr->resist_shard) && (!p_ptr->no_cut))
@@ -12363,8 +12423,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 		dam = k_elec + k_sound + k_lite;
 
-		if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 
 		if (!p_ptr->resist_sound)
@@ -12380,14 +12440,14 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (p_ptr->immune_poison) {
 				dam = 0;
 				//not really needed-- if (who == PROJECTOR_TERRAIN) ; else
-				if (fuzzy) msg_format(Ind, "You are hit by poison for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.6", (struct locale_args){.number = dam}, format("You are hit by poison for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			} else {
 				if (p_ptr->resist_pois) dam = (dam + 2) / 3;
 				if (p_ptr->oppose_pois) dam = (dam + 2) / 3;
 				if (p_ptr->suscep_pois && !(p_ptr->resist_pois || p_ptr->oppose_pois)) dam = (dam + 2) * 2;
-				if (fuzzy) msg_format(Ind, "You are hit by poison for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.6", (struct locale_args){.number = dam}, format("You are hit by poison for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 				take_hit(Ind, dam, killer, -who);
 				if (!(p_ptr->resist_pois || p_ptr->oppose_pois)) {
 					/* don't poison for too long in pvp */
@@ -12403,15 +12463,15 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (p_ptr->immune_water) {
 				dam = 0;
 				//not really needed-- if (who == PROJECTOR_TERRAIN) ; else
-				if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			} else {
 				if (p_ptr->body_monster && (r_ptr->flags7 & RF7_AQUATIC))
 					dam = (dam + 3) / 4;
 				else if (p_ptr->resist_water)
 					dam = (dam + 2) / 3;
-				if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 				if (magik(20 + dam / 20)
 				    && !(p_ptr->body_monster && (r_ptr->flags7 & RF7_AQUATIC))
 				    && (!p_ptr->resist_water || magik(50))) {
@@ -12438,8 +12498,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		case 4:
 			if (p_ptr->biofeedback) dam /= 2;
 			if (p_ptr->resist_shard) { dam *= 6; dam /= (randint(6) + 6); }
-			if (fuzzy) msg_format(Ind, "You are hit by something sharp for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.16", (struct locale_args){.number = dam}, format("You are hit by something sharp for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			take_hit(Ind, dam, killer, -who);
 			break;
 		case 5: // Water
@@ -12449,12 +12509,12 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (p_ptr->immune_water) {
 				dam = 0;
 				//not really needed-- if (who == PROJECTOR_TERRAIN) ; else
-				if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			} else {
 				if (p_ptr->resist_water) dam = (dam + 2) / 3;
-				if (fuzzy) msg_format(Ind, "You are hit by something for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.13", (struct locale_args){.number = dam}, format("You are hit by something for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 				if (magik(20 + dam / 20)
 				    && !(p_ptr->body_monster && (r_ptr->flags7 & RF7_AQUATIC))
 				    && (!p_ptr->resist_water || magik(50))) {
@@ -12474,14 +12534,14 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (p_ptr->immune_poison) {
 				dam = 0;
 				//not really needed-- if (who == PROJECTOR_TERRAIN) ; else
-				if (fuzzy) msg_format(Ind, "You are hit by poison for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.6", (struct locale_args){.number = dam}, format("You are hit by poison for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			} else {
 				if (p_ptr->resist_pois) dam = (dam + 2) / 3;
 				if (p_ptr->oppose_pois) dam = (dam + 2) / 3;
 				if (p_ptr->suscep_pois && !(p_ptr->resist_pois || p_ptr->oppose_pois)) dam = (dam + 2) * 2;
-				if (fuzzy) msg_format(Ind, "You are hit by poison for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.6", (struct locale_args){.number = dam}, format("You are hit by poison for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 				take_hit(Ind, dam, killer, -who);
 				if (!(p_ptr->resist_pois || p_ptr->oppose_pois)) {
 					/* don't poison for too long in pvp */
@@ -12498,8 +12558,9 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_CURSE:
 		switch (randint(3)) {
 		case 1: //Slow
-			if (fuzzy) msg_print(Ind, "Your body seems difficult to move!");
-			else msg_format(Ind, "%s curses at you, slowing your movements!", killer);
+			if (fuzzy) msg_localized(Ind, "body.slow", "Your body seems difficult to move!");
+			else msg_composed(Ind, "msg.fx.hit.curses_at_slowing_movements", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+			    format("%s curses at you, slowing your movements!", actor_en));
 			if (p_ptr->pspeed <= 100) {
 				/* unaffected */
 			} else if (p_ptr->mindboost && magik(p_ptr->mindboost_power)) {
@@ -12514,28 +12575,30 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		case 2: //Conf
 			dam = damroll(3, (dam / 2)) + 1;
 			if (p_ptr->resist_conf || p_ptr->resist_chaos) {
-				if (fuzzy) msg_format(Ind, "Your mind is hit by confusion for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.18", (struct locale_args){.number = dam}, format("Your mind is hit by confusion for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 				dam *= 5; dam /= (randint(6) + 6);
 			} else {
-				if (fuzzy) msg_format(Ind, "Your mind is hit by confusion for \377%c%d \377wdamage!", damcol, dam);
-				else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+				if (fuzzy) msg_composed(Ind, "msg.incoming.18", (struct locale_args){.number = dam}, format("Your mind is hit by confusion for \377%c%d \377wdamage!", damcol, dam));
+				else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 				if (!(p_ptr->mindboost && magik(p_ptr->mindboost_power)))
 					(void)set_confused(Ind, p_ptr->confused + randint(5) + 5);
 			}
 			take_hit(Ind, dam, killer, -who);
 			break;
 		default: //Blind
-			if (fuzzy) msg_print(Ind, "Your eyes suddenly burn!");
-			else msg_format(Ind, "%s casts a spell, burning your eyes!", killer);
+			if (fuzzy) msg_localized(Ind, "eyes.burn", "Your eyes suddenly burn!");
+			else msg_composed(Ind, "msg.fx.hit.casts_spell_burning_eyes", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+			    format("%s casts a spell, burning your eyes!", actor_en));
 			if (!blind && !p_ptr->resist_blind) (void)set_blind(Ind, p_ptr->blind + randint(5) + 2);
 			dam = 0;
 		}
 		break;
 
 	case GF_WRAITH_PLAYER:
-		if (fuzzy) msg_print(Ind, "You feel less constant!");
-		else msg_format(Ind, "%^s turns you into a wraith!", killer);
+		if (fuzzy) msg_colored(Ind, "msg.fx.hit.less_constant", "You feel less constant!");
+		else msg_composed(Ind, "msg.fx.hit.turns_into_wraith", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s turns you into a wraith!", actor_en));
 		set_tim_wraith(Ind, dam);
 		dam = 0;
 		break;
@@ -12723,10 +12786,10 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 #if 0 /* causes a prob with 'Cure Wounds' spell - targetting cannot determine if to skip vampires or not -_- */
 		if (p_ptr->ghost || (r_ptr->flags3 & RF3_UNDEAD) || p_ptr->suscep_life) {
 			if (rand_int(100) < p_ptr->skill_sav)
-				msg_print(Ind, "You shudder, but you resist the effect!");
+				msg_localized(Ind, "effect.shiver", "You shudder, but you resist the effect!");
 			else {
 				/* Message */
-				msg_print(Ind, "You somehow feel.. cleaned!");
+				msg_colored(Ind, "msg.fx.hit.somehow_cleaned", "You somehow feel.. cleaned!");
 				dam /= 3; /* full dam is too harsh */
 
 				/* Don't let the player get killed by it - mikaelh */
@@ -12739,9 +12802,14 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			dam = hp_player(Ind, dam, TRUE, FALSE); /* Actually 'quiet' .. */
 			//(spammy) msg_format_near(Ind, "\377g%s has been healed for %d hit points!.", p_ptr->name, dam);
 			if (IS_OTHER_PLAYER(-who, Ind)) { /* paranoia? also don't notify ourselves about healing ourselves */
-				msg_format(-who, "\377w%s has been healed for \377g%d\377w hit points.", p_ptr->name, dam);
-				msg_format(Ind, "\377g%s heals you for %d hit points.", Players[-who]->name, dam);
-			} else msg_format(Ind, "\377gYou are healed for %d hit points.", dam);
+				struct pvp_name healer = pvp_seen_by(p_ptr, -who), recipient = pvp_seen_by(Players[-who], Ind);
+				msg_composed(-who, "msg.pvp.healed",
+				    (struct locale_args){.name = recipient.ru, .number = dam},
+				    format("\377w%s has been healed for \377g%d\377w hit points.", recipient.en, dam));
+				msg_composed(Ind, "msg.pvp.healer",
+				    (struct locale_args){.name = healer.ru, .number = dam},
+				    format("\377g%s heals you for %d hit points.", healer.en, dam));
+			} else msg_colored_int(Ind, "hp.heal", dam, "\377gYou are healed for {n} hit points.");
 			dam = 0;
 		}
 		break;
@@ -12751,10 +12819,10 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_HEALINGCLOUD:
 		if (p_ptr->ghost || p_ptr->suscep_life) {
 			if (rand_int(100) < p_ptr->skill_sav)
-				msg_print(Ind, "You shudder, but you resist the effect!");
+				msg_localized(Ind, "effect.shiver", "You shudder, but you resist the effect!");
 			else {
 				/* Message */
-				msg_print(Ind, "You somehow feel.. cleaned!");
+				msg_colored(Ind, "msg.fx.hit.somehow_cleaned", "You somehow feel.. cleaned!");
 				dam /= 3; /* full dam is too harsh */
 
 				/* Don't let the player get killed by it - mikaelh */
@@ -12765,7 +12833,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			/* Healed */
 			dam = hp_player(Ind, dam, TRUE, FALSE); /* Actually 'quiet' .. */
 			/* ..and then we just print the received-message (omitting the message for the caster): */
-			if (dam) msg_format(Ind, "\377gYou are healed for %d points.", dam);
+			if (dam) msg_colored_int(Ind, "hp.restore", dam, "\377gYou are healed for {n} points.");
 			dam = 0;
 		}
 		break;
@@ -12781,8 +12849,9 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			break;
 		}
 
-		if (fuzzy) msg_print(Ind, "You feel faster!");
-		else msg_format(Ind, "%^s speeds you up!", killer);
+		if (fuzzy) msg_localized(Ind, "speed.gain", "You feel faster!");
+		else msg_composed(Ind, "msg.fx.hit.speeds_up", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s speeds you up!", actor_en));
 		(void)set_fast(Ind, 10 + rand_int(10) + dam * 3, dam); /* removed stacking */
 		dam = 0;
 		break;
@@ -12801,8 +12870,9 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 	case GF_SHIELD_PLAYER: //unused
 		if (dam > 10) dam = 10; /* cap AC bonus for others - Kurzel */
-		if (fuzzy) msg_print(Ind, "You feel protected!");
-		else msg_format(Ind, "%^s shields you!", killer);
+		if (fuzzy) msg_localized(Ind, "ward.gain", "You feel protected!");
+		else msg_composed(Ind, "msg.fx.hit.shields", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s shields you!", actor_en));
 
 		(void)set_shield(Ind, 10 + (dam * 5), dam, SHIELD_NONE, 0, 0); /* removed stacking */
 		dam = 0;
@@ -12836,16 +12906,19 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			    p_ptr->wpos.wx, p_ptr->wpos.wy, p_ptr->wpos.wz);
 
 			/* Tell the one who caused it */
-			msg_format(0 - who, "You teleport %s away.", Players[0 - who]->play_vis[Ind] ? p_ptr->name : "It");
+			msg_composed(0 - who, "msg.pvp.teleport",
+			    (struct locale_args){.name = pvp_seen_by(Players[-who], Ind).ru},
+			    format("You teleport %s away.", pvp_seen_by(Players[-who], Ind).en));
 		}
 
 		if (p_ptr->res_tele) chance >>= 1;
 		if (rand_int(100) < chance) {
-			if (fuzzy) msg_print(Ind, "Someone teleports you away!");
-			else msg_format(Ind, "%^s teleports you away!", killer);
+			if (fuzzy) msg_localized(Ind, "teleport.forced", "Someone teleports you away!");
+			else msg_composed(Ind, "msg.fx.hit.teleports_away", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+			    format("%^s teleports you away!", actor_en));
 
 			teleport_player(Ind, dam, TRUE);
-		} else msg_print(Ind, "You resist the effect!");
+		} else msg_localized(Ind, "effect.resisted", "You resist the effect!");
 		dam = 0;
 		break; }
 
@@ -12862,7 +12935,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
  #endif
 #endif
 		    ) {
-			msg_print(Ind, "\377oThere is some static discharge in the air around you, but nothing happens.");
+			msg_colored(Ind, "static.nothing", "\377oThere is some static discharge in the air around you, but nothing happens.");
 			break;
 		}
 
@@ -12873,13 +12946,15 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			p_ptr->recall_pos.wz = p_ptr->max_dlv;
 #endif
 			p_ptr->word_recall = dam;
-			if (fuzzy) msg_print(Ind, "\377oThe air around you suddenly becomes charged!");
-			else msg_format(Ind, "\377o%^s charges the air around you!", killer);
+			if (fuzzy) msg_colored(Ind, "static.start", "\377oThe air around you suddenly becomes charged!");
+			else msg_composed(Ind, "msg.fx.hit.charges_air_around", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+			    format("\377o%^s charges the air around you!", actor_en));
 		} else {
 			p_ptr->word_recall = 0;
 			p_ptr->recall_x = p_ptr->recall_y = 0;
-			if (fuzzy) msg_print(Ind, "\377oA tension leaves the air around you!");
-			else msg_format(Ind, "\377o%^s dispels the tension from the air around you!", killer);
+			if (fuzzy) msg_colored(Ind, "static.end", "\377oA tension leaves the air around you!");
+			else msg_composed(Ind, "msg.fx.hit.dispels_tension_from_air_around", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+			    format("\377o%^s dispels the tension from the air around you!", actor_en));
 		}
 		p_ptr->redraw |= (PR_DEPTH);
 		break;
@@ -12907,7 +12982,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		}
 		if (dam & 0x08) { /* Black breath (herbal tea) */
 			if (p_ptr->black_breath == 1) {
-				msg_print(Ind, "The hold of the Black Breath on you is broken!");
+				msg_colored(Ind, "msg.fx.hit.hold_black_breath_broken", "The hold of the Black Breath on you is broken!");
 				p_ptr->black_breath = FALSE;
 			}
 		}
@@ -12966,7 +13041,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		break;
 
 	case GF_SANITY_PLAYER: /* Note: ONLY comes from spells, does not exist as potion_smash_effect() */
-		msg_format(Ind, "%s waves over your eyes, murmuring some words..", killer);
+		msg_composed(Ind, "msg.fx.hit.waves_over_eyes_murmuring_some", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%s waves over your eyes, murmuring some words..", actor_en));
 		set_afraid(Ind, 0);
 		/* Stay bold for some turns */
 		(void)set_res_fear(Ind, dam);
@@ -12987,8 +13063,10 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			if (p_ptr->csane + dam > max_msane && p_ptr->csane < p_ptr->msane) {
 				dam = max_msane - p_ptr->csane;
 				if (dam <= 0) {
-					if (IS_PLAYER(-who)) msg_format(-who, "Your spell is too weak to cure %s further.", p_ptr->name);
-					msg_print(Ind, "A restoring spell touches your mind but is too weak to cure you further.");
+					if (IS_PLAYER(-who)) msg_composed(-who, "msg.pvp.heal.limit",
+					    (struct locale_args){.name = pvp_seen_by(Players[-who], Ind).ru},
+					    format("Your spell is too weak to cure %s further.", pvp_seen_by(Players[-who], Ind).en));
+					msg_colored(Ind, "msg.fx.hit.restoring_spell_touches_mind_but", "A restoring spell touches your mind but is too weak to cure you further.");
 					break;
 				}
 			}
@@ -13011,11 +13089,11 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_SOULCURE_PLAYER:
 		/* priest variant hurts undead, druid tea is fine */
 		if (p_ptr->suscep_life) {
-			msg_print(Ind, "You feel a calming warmth touching your soul.");
+			msg_localized(Ind, "soul.calm", "You feel a calming warmth touching your soul.");
 			take_hit(Ind, (p_ptr->chp / 3) * 2, killer, -who);
 		}
 		if (p_ptr->black_breath == 1) {
-			msg_print(Ind, "The hold of the Black Breath on you is broken!");
+			msg_colored(Ind, "msg.fx.hit.hold_black_breath_broken", "The hold of the Black Breath on you is broken!");
 			p_ptr->black_breath = FALSE;
 		}
 		dam = 0;
@@ -13033,19 +13111,20 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		break;
 
 	case GF_TERROR:
-		if (fuzzy || self) msg_print(Ind, "You hear terrifying noises!");
-		else msg_format(Ind, "%^s creates a disturbing illusion!", killer);
+		if (fuzzy || self) msg_localized(Ind, "sound.terrifying", "You hear terrifying noises!");
+		else msg_composed(Ind, "msg.fx.hit.creates_disturbing_illusion", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s creates a disturbing illusion!", actor_en));
 
 		if (p_ptr->resist_conf ||
 		    (p_ptr->mindboost && magik(p_ptr->mindboost_power)))
-			msg_print(Ind, "You disbelieve the feeble spell.");
+			msg_localized(Ind, "spell.disbelieve", "You disbelieve the feeble spell.");
 		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav)
-			msg_print(Ind, "You disbelieve the feeble spell.");
+			msg_localized(Ind, "spell.disbelieve", "You disbelieve the feeble spell.");
 		//else set_confused(Ind, p_ptr->confused + dam); too much for pvp
 		else set_confused(Ind, p_ptr->confused + 2 + rand_int(3));
 
-		if (p_ptr->resist_fear) msg_print(Ind, "You refuse to be frightened.");
-		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav) msg_print(Ind, "You refuse to be frightened.");
+		if (p_ptr->resist_fear) msg_localized(Ind, "fear.resist", "You refuse to be frightened.");
+		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav) msg_localized(Ind, "fear.resist", "You refuse to be frightened.");
 		else {
 			//(void)set_afraid(Ind, p_ptr->afraid + dam);  too much for pvp
 			(void)set_afraid(Ind, p_ptr->afraid + 2 + rand_int(3));
@@ -13055,14 +13134,15 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		break;
 
 	case GF_OLD_CONF:
-		if (fuzzy || self) msg_print(Ind, "You hear puzzling noises!");
-		else msg_format(Ind, "%^s creates a mesmerising illusion!", killer);
+		if (fuzzy || self) msg_localized(Ind, "sound.puzzling", "You hear puzzling noises!");
+		else msg_composed(Ind, "msg.fx.hit.creates_mesmerising_illusion", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s creates a mesmerising illusion!", actor_en));
 
 		if (p_ptr->resist_conf ||
 		    (p_ptr->mindboost && magik(p_ptr->mindboost_power)))
-			msg_print(Ind, "You disbelieve the feeble spell.");
+			msg_localized(Ind, "spell.disbelieve", "You disbelieve the feeble spell.");
 		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav && !(p_ptr->esp_link_flags & LINKF_OPEN)) /* An open mind invites psi attacks */
-			msg_print(Ind, "You disbelieve the feeble spell.");
+			msg_localized(Ind, "spell.disbelieve", "You disbelieve the feeble spell.");
 		//else set_confused(Ind, p_ptr->confused + dam); too much for pvp
 		else set_confused(Ind, p_ptr->confused + 2 + rand_int(3));
 
@@ -13070,58 +13150,62 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		break;
 
 	case GF_LIFE_SLOW:
-		if (fuzzy || self) msg_print(Ind, "Something tries to numb your mind!");
-		else msg_format(Ind, "%^s tries to numb your mind!", killer);
+		if (fuzzy || self) msg_localized(Ind, "mind.numb", "Something tries to numb your mind!");
+		else msg_composed(Ind, "msg.fx.hit.tries_numb_mind", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s tries to numb your mind!", actor_en));
 
 		if (p_ptr->prace == RACE_VAMPIRE) /* Also: mimic form UNDEAD/NONLIVING? */
-			msg_print(Ind, "You are unaffected!");
+			msg_localized(Ind, "effect.immune", "You are unaffected!");
 		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav ||
 		    (p_ptr->mindboost && magik(p_ptr->mindboost_power)))
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 		//else set_slow(Ind, p_ptr->slow + dam); too much for pvp..
 		else set_slow(Ind, p_ptr->slow + 2 + rand_int(3));
 
 		dam = 0;
 		break;
 	case GF_MIND_SLOW:
-		if (fuzzy || self) msg_print(Ind, "Something drains power from your muscles!");
-		else msg_format(Ind, "%^s drains power from your muscles!", killer);
+		if (fuzzy || self) msg_localized(Ind, "muscle.drain", "Something drains power from your muscles!");
+		else msg_composed(Ind, "msg.fx.hit.drains_power_from_muscles", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s drains power from your muscles!", actor_en));
 
 		if (p_ptr->reduce_insanity == 2) // IM_PSI/RES_PSI/Mindcrafter class, NONLIVING/EMPTY_MIND monster form
-			msg_print(Ind, "You are unaffected!");
+			msg_localized(Ind, "effect.immune", "You are unaffected!");
 		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav ||
 		    (p_ptr->mindboost && magik(p_ptr->mindboost_power)))
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 		//else set_slow(Ind, p_ptr->slow + dam); too much for pvp..
 		else set_slow(Ind, p_ptr->slow + 2 + rand_int(3));
 
 		dam = 0;
 		break;
 	case GF_OLD_SLOW:
-		if (fuzzy || self) msg_print(Ind, "Something drains power from your muscles!");
-		else msg_format(Ind, "%^s drains power from your muscles!", killer);
+		if (fuzzy || self) msg_localized(Ind, "muscle.drain", "Something drains power from your muscles!");
+		else msg_composed(Ind, "msg.fx.hit.drains_power_from_muscles", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s drains power from your muscles!", actor_en));
 
-		if (p_ptr->free_act) msg_print(Ind, "You are unaffected!"); //(r_ptr->flags4 & RF4_BR_INER) -- mimic flag translates to FA
+		if (p_ptr->free_act) msg_localized(Ind, "effect.immune", "You are unaffected!"); //(r_ptr->flags4 & RF4_BR_INER) -- mimic flag translates to FA
 		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav ||
 		    (p_ptr->mindboost && magik(p_ptr->mindboost_power)))
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 		//else set_slow(Ind, p_ptr->slow + dam); too much for pvp..
 		else set_slow(Ind, p_ptr->slow + 2 + rand_int(3));
 
 		dam = 0;
 		break;
 	case GF_VINE_SLOW:
-		if (fuzzy || self) msg_print(Ind, "Something drains power from your muscles!");
-		else msg_format(Ind, "%^s drains power from your muscles!", killer);
+		if (fuzzy || self) msg_localized(Ind, "muscle.drain", "Something drains power from your muscles!");
+		else msg_composed(Ind, "msg.fx.hit.drains_power_from_muscles", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s drains power from your muscles!", actor_en));
 
 		if (p_ptr->levitate) dam = (dam + 1) / 2;
 
 		if (p_ptr->tim_wraith || p_ptr->auto_tunnel || //PASS_WALL/KILL_WALL
 		    r_ptr->d_char == 'I' || (r_ptr->d_char == 'W' && !r_ptr->weight)) /* Insects, Wraiths */
-			msg_print(Ind, "You are unaffected!");
+			msg_localized(Ind, "effect.immune", "You are unaffected!");
 		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav ||
 		    (p_ptr->mindboost && magik(p_ptr->mindboost_power)))
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 		//else set_slow(Ind, p_ptr->slow + dam); too much for pvp..
 		else set_slow(Ind, p_ptr->slow + 2 + rand_int(3));
 
@@ -13130,26 +13214,28 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 	case GF_OLD_SLEEP: //pvp only
 	case GF_STASIS: //pvp only
-		if (fuzzy || self) msg_print(Ind, "Something tries to veil your mind!");
-		else msg_format(Ind, "%^s creates a dreamlike illusion!", killer);
+		if (fuzzy || self) msg_localized(Ind, "mind.veil", "Something tries to veil your mind!");
+		else msg_composed(Ind, "msg.fx.hit.creates_dreamlike_illusion", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s creates a dreamlike illusion!", actor_en));
 
-		if (p_ptr->free_act) msg_print(Ind, "You are unaffected!");
+		if (p_ptr->free_act) msg_localized(Ind, "effect.immune", "You are unaffected!");
 		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav ||
 		    (p_ptr->mindboost && magik(p_ptr->mindboost_power)))
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 		else set_paralyzed(Ind, p_ptr->paralyzed + 2 + rand_int(2));
 
 		dam = 0;
 		break;
 
 	case GF_STOP: //pvp only
-		if (fuzzy || self) msg_print(Ind, "Something binds you to the spot!");
-		else msg_format(Ind, "%^s binds you to the spot!", killer);
+		if (fuzzy || self) msg_localized(Ind, "bind.spot", "Something binds you to the spot!");
+		else msg_composed(Ind, "msg.fx.hit.binds_spot", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s binds you to the spot!", actor_en));
 #if 0
-		if (p_ptr->free_act) msg_print(Ind, "You are unaffected!");
+		if (p_ptr->free_act) msg_localized(Ind, "effect.immune", "You are unaffected!");
 		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav ||
 		    (p_ptr->mindboost && magik(p_ptr->mindboost_power)))
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 		else
 #endif
 		set_stopped(Ind, p_ptr->stopped + 2 + rand_int(2));
@@ -13158,11 +13244,12 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		break;
 
 	case GF_TURN_ALL:
-		if (fuzzy || self) msg_print(Ind, "Something mumbles, and you hear scary noises!");
-		else msg_format(Ind, "%^s casts a fearful illusion!", killer);
+		if (fuzzy || self) msg_localized(Ind, "sound.mumble", "Something mumbles, and you hear scary noises!");
+		else msg_composed(Ind, "msg.fx.hit.casts_fearful_illusion", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s casts a fearful illusion!", actor_en));
 
-		if (p_ptr->resist_fear) msg_print(Ind, "You refuse to be frightened.");
-		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav) msg_print(Ind, "You refuse to be frightened.");
+		if (p_ptr->resist_fear) msg_localized(Ind, "fear.resist", "You refuse to be frightened.");
+		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav) msg_localized(Ind, "fear.resist", "You refuse to be frightened.");
 		else {
 			//(void)set_afraid(Ind, p_ptr->afraid + dam);  too much for pvp
 			(void)set_afraid(Ind, p_ptr->afraid + 2 + rand_int(3));
@@ -13174,30 +13261,34 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_OLD_POLY:
 		s_printf("PLAYER_POLY: %s -> %s ", Players[0 - who]->name, p_ptr->name);
 		if (p_ptr->mode & MODE_PVP) {
-			if (fuzzy || self) msg_print(Ind, "You feel bizzare for a moment, but you are unaffected!");
-			else msg_format(Ind, "%^s tries to polymorph you, but you are unaffected!", killer);
+			if (fuzzy || self) msg_colored(Ind, "msg.fx.hit.bizzare_moment_but_unaffected", "You feel bizzare for a moment, but you are unaffected!");
+			else msg_composed(Ind, "msg.fx.hit.tries_polymorph_but_unaffected", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+			    format("%^s tries to polymorph you, but you are unaffected!", actor_en));
 			dam = 0;
 			break;
 		} else if (p_ptr->afk) {
-			if (fuzzy || self) msg_print(Ind, "You feel bizzare for a moment, but being AFK you are unaffected!");
-			else msg_format(Ind, "%^s tries to polymorph you, but being AFK you are unaffected!", killer);
+			if (fuzzy || self) msg_colored(Ind, "msg.fx.hit.bizzare_moment_but_being_afk", "You feel bizzare for a moment, but being AFK you are unaffected!");
+			else msg_composed(Ind, "msg.fx.hit.tries_polymorph_but_being_afk", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+			    format("%^s tries to polymorph you, but being AFK you are unaffected!", actor_en));
 			dam = 0;
 			break;
 		}
 		if ((zcave = getcave(wpos)) && (f_info[zcave[p_ptr->py][p_ptr->px].feat].flags1 & FF1_PROTECTED)) {
-			if (fuzzy || self) msg_print(Ind, "You feel bizzare for a moment, but this location prevents the effect!");
-			else msg_format(Ind, "%^s polymorphs you, but this location prevents the effect!", killer);
+			if (fuzzy || self) msg_colored(Ind, "msg.fx.hit.bizzare_moment_but_location_prevents", "You feel bizzare for a moment, but this location prevents the effect!");
+			else msg_composed(Ind, "msg.fx.hit.polymorphs_but_location_prevents_effect", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+			    format("%^s polymorphs you, but this location prevents the effect!", actor_en));
 			dam = 0;
 			break;
 		}
-		if (fuzzy || self) msg_print(Ind, "You feel bizzare!");
-		else msg_format(Ind, "%^s tries to polymorph you!", killer);
+		if (fuzzy || self) msg_localized(Ind, "body.strange", "You feel bizzare!");
+		else msg_composed(Ind, "msg.fx.hit.tries_polymorph", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+		    format("%^s tries to polymorph you!", actor_en));
 		if (p_ptr->resist_nexus) {
 			s_printf("resists\n");
-			msg_print(Ind, "You resist the effects!");
+			msg_localized(Ind, "effect.resist", "You resist the effects!");
 		} else {
 			s_printf("morphs\n");
-			msg_print(Ind, "The magic continuum twists around you!");
+			msg_localized(Ind, "magic.warp", "The magic continuum twists around you!");
 			apply_morph(Ind, dam, killer, -who);
 		}
 		/* No "real" damage */
@@ -13214,8 +13305,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->resist_mana) dam = (dam * 5) / 6;
 		if (p_ptr->resist_chaos) dam = (dam * 5) / 6;
 
-		if (fuzzy) msg_format(Ind, "There is a shockwave around you of \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.0", (struct locale_args){.number = dam}, format("There is a shockwave around you of \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 
 		if (!p_ptr->resist_shard && !p_ptr->no_cut)
 			(void)set_cut(Ind, p_ptr->cut + (dam / 2), -who, FALSE);
@@ -13248,8 +13339,8 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->immune_fire) dam = (dam * 3) / 4;
 		else if (p_ptr->resist_fire || p_ptr->oppose_fire) dam = (dam * 4) / 5;
 
-		if (fuzzy) msg_format(Ind, "There is an explosion around you of \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.1", (struct locale_args){.number = dam}, format("There is an explosion around you of \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 
 		if (!p_ptr->resist_shard && !p_ptr->no_cut)
 			(void)set_cut(Ind, p_ptr->cut + (dam / 2), -who, FALSE);
@@ -13276,14 +13367,14 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (p_ptr->immune_poison) {
 			dam = 0;
 			if (who == PROJECTOR_TERRAIN) ; else /* RL-Doom? ;) */
-			if (fuzzy) msg_format(Ind, "You are hit by radiation for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.8", (struct locale_args){.number = dam}, format("You are hit by radiation for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		} else {
 			if (p_ptr->resist_pois) dam = (2 * dam + 2) / 5;
 			if (p_ptr->oppose_pois) dam = (2 * dam + 2) / 5;
 			if (p_ptr->suscep_pois && !(p_ptr->resist_pois || p_ptr->oppose_pois)) dam = (5 * dam + 2) / 3;
-			if (fuzzy) msg_format(Ind, "You are hit by radiation for \377%c%d \377wdamage!", damcol, dam);
-			else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+			if (fuzzy) msg_composed(Ind, "msg.incoming.8", (struct locale_args){.number = dam}, format("You are hit by radiation for \377%c%d \377wdamage!", damcol, dam));
+			else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 			take_hit(Ind, dam, killer, -who);
 			if (!(p_ptr->resist_pois || p_ptr->oppose_pois)) {
 				/* don't poison for too long in pvp */
@@ -13319,7 +13410,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 			else if (magik(100 - TARPAULIN_ACID_PROTECTION))
 				inven_destroy(Ind, set_acid_destroy, 2);
 			else if (magik(TARPAULIN_ACID_DESTRUCTION)) {
-				msg_print(Ind, "\377oYour tarpaulin protected your inventory but was destroyed in the process!");
+				msg_colored(Ind, "damage.tarpaulin", "\377oYour tarpaulin protected your inventory but was destroyed in the process!");
 				inven_item_increase(Ind, INVEN_TOOL, -1);
 				inven_item_optimize(Ind, INVEN_TOOL);
 			}
@@ -13330,15 +13421,15 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	/* Standard damage */
 	case GF_DISINTEGRATE:
 		if (p_ptr->body_monster && (r_ptr->flags3 & RF3_HURT_ROCK)) dam = (dam * 3) / 2;
-		if (fuzzy) msg_format(Ind, "You are hit by pure energy for \377%c%d \377wdamage!", damcol, dam);
-		else msg_format(Ind, "%s \377%c%d \377wdamage!", attacker, damcol, dam);
+		if (fuzzy) msg_composed(Ind, "msg.incoming.7", (struct locale_args){.number = dam}, format("You are hit by pure energy for \377%c%d \377wdamage!", damcol, dam));
+		else projectile_message(Ind, who, m_ptr, m_name, attacker, damcol, dam);
 		take_hit(Ind, dam, killer, -who);
 		break;
 
 	/* GF_BLIND - C. Blue */
 	case GF_BLIND:
-		if (p_ptr->resist_blind) msg_print(Ind, "You are unaffected!");
-		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav) msg_print(Ind, "You resist the effects!");
+		if (p_ptr->resist_blind) msg_localized(Ind, "effect.immune", "You are unaffected!");
+		else if (rand_int(100 + dam * 6) < p_ptr->skill_sav) msg_localized(Ind, "effect.resist", "You resist the effects!");
 		else if (!p_ptr->blind) (void)set_blind(Ind, dam);
 		/* No "real" damage */
 		dam = 0;
@@ -13346,13 +13437,13 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 	/* For shattering potions, but maybe work for wands too? */
 	case GF_OLD_HEAL:
-		if (fuzzy) msg_print(Ind, "You are hit by something invigorating!");
+		if (fuzzy) msg_colored(Ind, "msg.fx.hit.hit_by_something_invigorating", "You are hit by something invigorating!");
 		(void)hp_player(Ind, dam, FALSE, FALSE);
 		dam = 0;
 		break;
 
 	case GF_OLD_SPEED:
-		if (fuzzy) msg_print(Ind, "You are hit by something!");
+		if (fuzzy) msg_localized(Ind, "combat.unseen", "You are hit by something!");
 
 		/* Don't override higher speed */
 		if (p_ptr->fast && p_ptr->fast_mod > 10) {
@@ -13374,34 +13465,45 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 		if (!IS_PVP) break; //GF_TELE_TO can only be caused by other players
 		q_ptr = Players[0 - who];
+		struct pvp_name caster = pvp_seen_by(p_ptr, -who);
 
 		/* protect players in inns */
 		if ((zcave = getcave(wpos))) {
 			c_ptr = &zcave[p_ptr->py][p_ptr->px];
 			if (f_info[c_ptr->feat].flags1 & FF1_PROTECTED) {
-				msg_format(Ind, "%^s commands you to return, but you are unaffected.", q_ptr->name);
+				msg_composed(Ind, "msg.pvp.return.resist",
+				    (struct locale_args){.name = caster.ru},
+				    format("%^s commands you to return, but you are unaffected.", caster.en));
 				break;
 			}
 		}
 
 		/* protect AFK players */
 		if (p_ptr->afk) {
-			msg_format(Ind, "%^s commands you to return, but you are unaffected.", q_ptr->name);
+			msg_composed(Ind, "msg.pvp.return.resist",
+			    (struct locale_args){.name = caster.ru},
+			    format("%^s commands you to return, but you are unaffected.", caster.en));
 			break;
 		}
 
 		if (p_ptr->martyr) {
-			msg_format(Ind, "%^s commands you to return, but you don't care.", q_ptr->name);
+			msg_composed(Ind, "msg.pvp.return.ignore",
+			    (struct locale_args){.name = caster.ru},
+			    format("%^s commands you to return, but you don't care.", caster.en));
 			break;
 		}
 
 		if (p_ptr->anti_tele || check_st_anchor2(&p_ptr->wpos, p_ptr->py, p_ptr->px, q_ptr->py, q_ptr->px)) {
-			msg_format(Ind, "%^s commands you to return, but you don't care.", q_ptr->name);
+			msg_composed(Ind, "msg.pvp.return.ignore",
+			    (struct locale_args){.name = caster.ru},
+			    format("%^s commands you to return, but you don't care.", caster.en));
 			break;
 		}
 
 		if (magik(chance)) {
-			msg_format(Ind, "%^s commands you to return, but you don't care.", q_ptr->name);
+			msg_composed(Ind, "msg.pvp.return.ignore",
+			    (struct locale_args){.name = caster.ru},
+			    format("%^s commands you to return, but you don't care.", caster.en));
 			break;
 		}
 
@@ -13410,7 +13512,9 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		    p_ptr->wpos.wx, p_ptr->wpos.wy, p_ptr->wpos.wz);
 
 		/* Tell the one who caused it */
-		msg_format(0 - who, "You command %s to return.", Players[0 - who]->play_vis[Ind] ? p_ptr->name : "It");
+		msg_composed(0 - who, "msg.pvp.return",
+		    (struct locale_args){.name = pvp_seen_by(Players[-who], Ind).ru},
+		    format("You command %s to return.", pvp_seen_by(Players[-who], Ind).en));
 
 		/* Prepare to teleport */
 		teleport_player_to(Ind, q_ptr->py, q_ptr->px, FALSE);
@@ -13421,14 +13525,14 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		/* Teleport to nowhere..? */
 		if (who >= 0 || who <= PROJECTOR_UNUSUAL) break;
 
-		msg_format(Ind, "%^s invokes the Hand of Doom!", Players[0 - who]->name);
+		msg_composed(Ind, "msg.fx.hit.invokes_hand_doom", (struct locale_args){.name = Players[0 - who]->name}, format("%^s invokes the Hand of Doom!", Players[0 - who]->name));
 
-		if (rand_int(100) < p_ptr->skill_sav) msg_print(Ind, "You resist the effects!");
+		if (rand_int(100) < p_ptr->skill_sav) msg_localized(Ind, "effect.resist", "You resist the effects!");
 		else {
 			int dummy = (((s32b) ((65 + randint(25)) * (p_ptr->chp))) / 100);
 
 			if (p_ptr->chp - dummy < 1) dummy = p_ptr->chp - 1;
-			msg_print(Ind, "You feel your life fade away!");
+			msg_localized(Ind, "life.fade", "You feel your life fade away!");
 			bypass_invuln = TRUE;
 			take_hit(Ind, dummy, Players[0 - who]->name, -who);
 			bypass_invuln = FALSE;
@@ -13470,12 +13574,13 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 			if (p_ptr->res_tele) chance >>= 1;
 			if (rand_int(100) < chance) {
-				if (fuzzy) msg_print(Ind, "Someone teleports you away!");
-				else msg_format(Ind, "%^s teleports you away!", killer);
+				if (fuzzy) msg_localized(Ind, "teleport.forced", "Someone teleports you away!");
+				else msg_composed(Ind, "msg.fx.hit.teleports_away", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+				    format("%^s teleports you away!", actor_en));
 				//teleport_player(Ind, 200, TRUE);
 				teleport_player(Ind, dam, TRUE);
 			}
-			else msg_print(Ind, "You resist the effect!");
+			else msg_localized(Ind, "effect.resisted", "You resist the effect!");
 		}
 
 		/* No "real" damage */
@@ -13517,12 +13622,13 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 			if (p_ptr->res_tele) chance >>= 1;
 			if (rand_int(100) < chance) {
-				if (fuzzy) msg_print(Ind, "Someone teleports you away!");
-				else msg_format(Ind, "%^s teleports you away!", killer);
+				if (fuzzy) msg_localized(Ind, "teleport.forced", "Someone teleports you away!");
+				else msg_composed(Ind, "msg.fx.hit.teleports_away", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+				    format("%^s teleports you away!", actor_en));
 				//teleport_player(Ind, 200, TRUE);
 				teleport_player(Ind, dam, TRUE);
 			}
-			else msg_print(Ind, "You resist the effect!");
+			else msg_localized(Ind, "effect.resisted", "You resist the effect!");
 		}
 		/* No "real" damage */
 		dam = 0;
@@ -13561,12 +13667,13 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 
 		if (p_ptr->res_tele) chance >>= 1;
 		if (rand_int(100) < chance) {
-			if (fuzzy) msg_print(Ind, "Someone teleports you away!");
-			else msg_format(Ind, "%^s teleports you away!", killer);
+			if (fuzzy) msg_localized(Ind, "teleport.forced", "Someone teleports you away!");
+			else msg_composed(Ind, "msg.fx.hit.teleports_away", (struct locale_args){.name = effect_source(m_ptr, m_name, actor_ru)},
+			    format("%^s teleports you away!", actor_en));
 			//teleport_player(Ind, 200, TRUE);
 			teleport_player(Ind, dam, TRUE);
 		}
-		else msg_print(Ind, "You resist the effect!");
+		else msg_localized(Ind, "effect.resisted", "You resist the effect!");
 
 		/* No "real" damage */
 		dam = 0;
@@ -13576,10 +13683,10 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_TURN_UNDEAD: /* currently unused */
 		/* Only affect undead */
 		if (p_ptr->ghost || p_ptr->suscep_life) {
-			if (p_ptr->resist_fear && !p_ptr->ghost) msg_print(Ind, "You are unaffected!");
+			if (p_ptr->resist_fear && !p_ptr->ghost) msg_localized(Ind, "effect.immune", "You are unaffected!");
 			/* Attempt a saving throw */
 			//else if (RES_OLD(p_ptr->lev, dam))
-			else if (rand_int(100) < p_ptr->skill_sav) msg_print(Ind, "You resist the effect!");
+			else if (rand_int(100) < p_ptr->skill_sav) msg_localized(Ind, "effect.resisted", "You resist the effect!");
 			else (void)set_afraid(Ind, p_ptr->afraid + damroll(3, (dam / 2)) + 1);
 		}
 
@@ -13591,10 +13698,10 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_TURN_EVIL: /* currently unused */
 		/* Only affect evil */
 		if (p_ptr->suscep_good) {
-			if (p_ptr->resist_fear) msg_print(Ind, "You are unaffected!");
+			if (p_ptr->resist_fear) msg_localized(Ind, "effect.immune", "You are unaffected!");
 			else if (rand_int(100) < p_ptr->skill_sav)
 			//else if (RES_OLD(p_ptr->lev, dam))
-				msg_print(Ind, "You resist the effect!");
+				msg_localized(Ind, "effect.resisted", "You resist the effect!");
 			else (void)set_afraid(Ind, p_ptr->afraid + damroll(3, (dam / 2)) + 1);
 		}
 		/* No "real" damage */
@@ -13606,10 +13713,10 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	case GF_TURN_ALL:
 		//if (p_ptr->body_monster) { --commented out to be consistent with GF_DISP_ALL
 		/* Attempt a saving throw */
-		if ((p_ptr->resist_fear) || ...?...) msg_print(Ind, "You are unaffected!");
+		if ((p_ptr->resist_fear) || ...?...) msg_localized(Ind, "effect.immune", "You are unaffected!");
 		else if (rand_int(100) < p_ptr->skill_sav)
 		//else if (RES_OLD(p_ptr->lev, dam))
-			msg_print(Ind, "You resist the effect!");
+			msg_localized(Ind, "effect.resisted", "You resist the effect!");
 		else (void)set_afraid(Ind, p_ptr->afraid + damroll(3, (dam / 2)) + 1);
 		//}
 		/* No "real" damage */
@@ -13622,12 +13729,12 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		/* Only affect undead */
 		if (p_ptr->ghost || p_ptr->suscep_life) {
 #if 0 /* monsters do not resist either */
-			if (rand_int(100) < p_ptr->skill_sav) msg_print(Ind, "You shudder, but you resist the effect!");
+			if (rand_int(100) < p_ptr->skill_sav) msg_localized(Ind, "effect.shiver", "You shudder, but you resist the effect!");
 			else
 #endif
 			{
 				/* Message */
-				msg_print(Ind, "You shudder!");
+				msg_localized(Ind, "body.shudder", "You shudder!");
 				dam /= 3; /* full dam is too harsh */
 				take_hit(Ind, dam, killer, -who);
 			}
@@ -13643,11 +13750,11 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		/* Only affect evil */
 		if (p_ptr->suscep_good) {
 #if 0 /* monsters do not resist either */
-			if (rand_int(100) < p_ptr->skill_sav) msg_print(Ind, "You shudder, but you resist the effect!");
+			if (rand_int(100) < p_ptr->skill_sav) msg_localized(Ind, "effect.shiver", "You shudder, but you resist the effect!");
 			else
 #endif
 			{
-				msg_print(Ind, "You shudder!");
+				msg_localized(Ind, "body.shudder", "You shudder!");
 				dam /= 3; /* full dam is too harsh */
 				take_hit(Ind, dam, killer, -who);
 			}
@@ -13662,12 +13769,12 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		/* Only affect demons */
 		if (p_ptr->body_monster && (r_ptr->flags3 & RF3_DEMON)) {
 #if 0 /* monsters do not resist either */
-			if (rand_int(100) < p_ptr->skill_sav) msg_print(Ind, "You shudder, but you resist the effect!");
+			if (rand_int(100) < p_ptr->skill_sav) msg_localized(Ind, "effect.shiver", "You shudder, but you resist the effect!");
 			else
 #endif
 			{
 				/* Message */
-				msg_print(Ind, "You shudder!");
+				msg_localized(Ind, "body.shudder", "You shudder!");
 				dam /= 3; /* full dam is too harsh */
 				take_hit(Ind, dam, killer, -who);
 			}
@@ -13682,12 +13789,12 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		/* Only affect demons */
 		if (p_ptr->body_monster && (r_ptr->flags3 & (RF3_DEMON | RF3_UNDEAD))) {
 #if 0 /* monsters do not resist either */
-			if (rand_int(100) < p_ptr->skill_sav) msg_print(Ind, "You shudder, but you resist the effect!");
+			if (rand_int(100) < p_ptr->skill_sav) msg_localized(Ind, "effect.shiver", "You shudder, but you resist the effect!");
 			else
 #endif
 			{
 				/* Message */
-				msg_print(Ind, "You shudder!");
+				msg_localized(Ind, "body.shudder", "You shudder!");
 				dam /= 3; /* full dam is too harsh */
 				take_hit(Ind, dam, killer, -who);
 			}
@@ -13703,22 +13810,22 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 #if 0 /* well, since Maiar use it, let's make it work on all players (for PvP/BB) */
 		if (p_ptr->body_monster) {
 			if (rand_int(100) < p_ptr->skill_sav)
-				msg_print(Ind, "You shudder, but you resist the effect!");
+				msg_localized(Ind, "effect.shiver", "You shudder, but you resist the effect!");
 			else {
 				/* Message */
-				msg_print(Ind, "You shudder!");
+				msg_localized(Ind, "body.shudder", "You shudder!");
 				dam /= 4; /* full dam is too harsh */
 				take_hit(Ind, dam, killer, -who);
 			}
 		}
 #else
  #if 0 /* monsters do not resist either */
-		if (rand_int(100) < p_ptr->skill_sav) msg_print(Ind, "You shudder, but you resist the effect!");
+		if (rand_int(100) < p_ptr->skill_sav) msg_localized(Ind, "effect.shiver", "You shudder, but you resist the effect!");
 		else
  #endif
 		{
 			/* Message */
-			msg_print(Ind, "You shudder!");
+			msg_localized(Ind, "body.shudder", "You shudder!");
 			take_hit(Ind, dam, killer, -who);
 		}
 #endif
@@ -13733,7 +13840,7 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 		if (chance > 95) chance = 95;
 
 		if (rand_int(100) < chance || p_ptr->no_cut) {
-			msg_print(Ind, "You resist the effect!");
+			msg_localized(Ind, "effect.resisted", "You resist the effect!");
 			break;
 		}
 		take_hit(Ind, dam, killer, -who);
@@ -13776,7 +13883,9 @@ static bool project_p(int Ind, int who, int r, struct worldpos *wpos, int y, int
 	//if (IS_PVP && dam > 0)
 	{
 		if (check_hostile(-who, Ind))
-			msg_format(-who, "%s is hit for \377y%d \377wdamage.", p_ptr->name, dam);
+			msg_composed(-who, "msg.pvp.spell.hit",
+			    (struct locale_args){.name = pvp_seen_by(Players[-who], Ind).ru, .number = dam},
+			    format("%s is hit for \377y%d \377wdamage.", pvp_seen_by(Players[-who], Ind).en, dam));
 	}
 
 	/* Player was hit - mikaelh */

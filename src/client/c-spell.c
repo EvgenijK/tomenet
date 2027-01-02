@@ -23,8 +23,8 @@ static void print_spells(object_type *o_ptr) {
 
 	/* Title the list */
 	prt("", 1, col);
-	put_str("Name", 1, col + 5);
-	put_str("Lv Mana Fail", 1, col + 35);
+	put_str(tr("ui.power.name", "Name"), 1, col + 5);
+	put_str(tr("ui.power.lv_mana_fail", "Lv Mana Fail"), 1, col + 35);
 
 	/* Dump the spells */
 	for (i = 0; i < 9; i++) {
@@ -57,21 +57,21 @@ static void print_mimic_spells(void) {
 
 	/* Title the list */
 	prt("", 1, col);
-	c_put_str(TERM_WHITE, "Name", 1, col + 4);
-	c_put_str(TERM_WHITE, " Cost", 1, col + 4 + 22 - 2);
-	c_put_str(TERM_WHITE, "Fail", 1, col + 4 + 22 + 6 - 2);
+	c_put_str(TERM_WHITE, tr("ui.power.name", "Name"), 1, col + 4);
+	c_put_str(TERM_WHITE, tr("ui.power.cost", " Cost"), 1, col + 4 + 22 - 2);
+	c_put_str(TERM_WHITE, tr("ui.power.fail", "Fail"), 1, col + 4 + 22 + 6 - 2);
 
 	prt("", j, col);
-	c_put_str(TERM_L_WHITE, " a) Polymorph Self into next known form", j++, col);
+	c_put_str(TERM_L_WHITE, format(" a) %s", tr("ui.power.polymorph_self_into_next_known_form", "Polymorph Self into next known form")), j++, col);
 
 	prt("", j, col);
-	c_put_str(TERM_L_WHITE, " b) Polymorph Self into next known form with fitting extremities", j++, col);
+	c_put_str(TERM_L_WHITE, format(" b) %s", tr("ui.power.polymorph_self_into_next_known_form_with", "Polymorph Self into next known form with fitting extremities")), j++, col);
 
 	prt("", j, col);
-	c_put_str(TERM_L_WHITE, " c) Polymorph Self into a specific form", j++, col);
+	c_put_str(TERM_L_WHITE, format(" c) %s", tr("ui.power.polymorph_self_into_a_specific_form", "Polymorph Self into a specific form")), j++, col);
 
 	prt("", j, col);
-	c_put_str(TERM_L_WHITE, " d) Set preferred immunity", j++, col);
+	c_put_str(TERM_L_WHITE, format(" d) %s", tr("ui.power.set_preferred_immunity", "Set preferred immunity")), j++, col);
 
 	/* Dump the spells */
 	for (i = 0; i < 32; i++) {
@@ -215,9 +215,9 @@ static void print_mimic_spells(void) {
 
 	/* Two columns? Extend the header accordingly */
 	if (k) {
-		c_put_str(TERM_WHITE, "Name", 1, col + 4 + k * 33);
-		c_put_str(TERM_WHITE, " Cost", 1, col + 4 + 22 - 2 + k * 33);
-		c_put_str(TERM_WHITE, "Fail", 1, col + 4 + 22 + 6 - 2 + k * 33);
+		c_put_str(TERM_WHITE, tr("ui.power.name", "Name"), 1, col + 4 + k * 33);
+		c_put_str(TERM_WHITE, tr("ui.power.cost", " Cost"), 1, col + 4 + 22 - 2 + k * 33);
+		c_put_str(TERM_WHITE, tr("ui.power.fail", "Fail"), 1, col + 4 + 22 + 6 - 2 + k * 33);
 	}
 
 	/* Clear the bottom line(s) */
@@ -397,7 +397,7 @@ void show_browse(object_type *o_ptr) {
 	clear_topline();
 
 	/* Prompt user */
-	put_str("[Press any key to continue]", 0, 23);
+	put_str(tr("ui.power.press_any_key_to_continue", "[Press any key to continue]"), 0, 23);
 
 	/* Wait for key */
 	(void)inkey();
@@ -469,8 +469,8 @@ static int get_mimic_spell(int *sn) {
 	redraw = FALSE;
 
 	/* Build a prompt (accept all spells) */
-	strnfmt(out_val, 78, "(Powers %c-%c, *=List, @=Name, ESC=exit) use which power? ",
-		I2A(0), I2A(num - 1));
+	locale_line(out_val, sizeof(out_val), 78, format("(%s %c-%c%s", tr("ui.power.powers", "Powers"),
+	    I2A(0), I2A(num - 1), tr("ui.power.list_name_esc_exit_use_which_power", ", *=List, @=Name, ESC=exit) use which power? ")));
 
 	if (c_cfg.always_show_lists) {
 		/* Show list */
@@ -520,7 +520,7 @@ static int get_mimic_spell(int *sn) {
 			int c;
 
 			strcpy(buf, "");
-			if (!get_string("Power? ", buf, 79)) {
+			if (!get_string(tr("ui.power.power", "Power? "), buf, 79)) {
 				if (redraw) {
 					Term_load();
 					Flush_queue();
@@ -605,7 +605,7 @@ static int get_mimic_spell(int *sn) {
 	if (!flag) return(FALSE);
 
 	if (c_cfg.other_query_flag && !i) {
-		sprintf(out_val, "Really change the form?");
+		locale_line(out_val, sizeof(out_val), 70, tr("ui.power.really_change_the_form", "Really change the form?"));
 		if (!get_check2(out_val, FALSE)) return(FALSE);
 	}
 
@@ -625,28 +625,28 @@ static void print_immunities(void) {
 	//put_str("Immunity", 1, col + 4);
 
 	prt("", j, col);
-	put_str(" a) Check (view current preference, don't set it)", j++, col);
+	put_str(format(" a) %s", tr("ui.power.check_view_current_preference_don_t_set", "Check (view current preference, don't set it)")), j++, col);
 
 	prt("", j, col);
-	put_str(" b) None (pick randomly each time)", j++, col);
+	put_str(format(" b) %s", tr("ui.power.none_pick_randomly_each_time", "None (pick randomly each time)")), j++, col);
 
 	prt("", j, col);
-	put_str(" c) Electricity", j++, col);
+	put_str(format(" c) %s", tr("ui.power.electricity", "Electricity")), j++, col);
 
 	prt("", j, col);
-	put_str(" d) Cold", j++, col);
+	put_str(format(" d) %s", tr("ui.power.cold", "Cold")), j++, col);
 
 	prt("", j, col);
-	put_str(" e) Fire", j++, col);
+	put_str(format(" e) %s", tr("ui.power.fire", "Fire")), j++, col);
 
 	prt("", j, col);
-	put_str(" f) Acid", j++, col);
+	put_str(format(" f) %s", tr("ui.power.acid", "Acid")), j++, col);
 
 	prt("", j, col);
-	put_str(" g) Poison", j++, col);
+	put_str(format(" g) %s", tr("ui.power.poison", "Poison")), j++, col);
 
 	prt("", j, col);
-	put_str(" h) Water", j++, col);
+	put_str(format(" h) %s", tr("ui.power.water", "Water")), j++, col);
 
 	prt("", j++, col);
 
@@ -674,7 +674,7 @@ void do_mimic(void) {
 		char *cptr;
 
 		out_val[0] = '\0';
-		get_string("Which form (name or number; 0 for player; -1 for previous) ? ", out_val, 40);
+		get_string(tr("ui.power.which_form_name_or_number_0_for", "Which form (name or number; 0 for player; -1 for previous) ? "), out_val, 40);
 		out_val[40] = '\0';
 
 		/* empty input? */
@@ -701,7 +701,7 @@ void do_mimic(void) {
 			}
 
 			if (monster_list_idx == 0) {
-				c_msg_print("Cannot specify monster by name: File lib/game/r_info.txt not found!");
+				c_msg_print(tr("ui.power.cannot_specify_monster_by_name_file_lib", "Cannot specify monster by name: File lib/game/r_info.txt not found!"));
 				return;
 			}
 
@@ -712,7 +712,7 @@ void do_mimic(void) {
 				}
 			}
 			if (j == monster_list_idx) {
-				c_msg_print("Form not found. Make sure the file lib/game/r_info.txt is up to date.");
+				c_msg_print(tr("ui.power.form_not_found_make_sure_the_file", "Form not found. Make sure the file lib/game/r_info.txt is up to date."));
 				return;
 			}
 		}
@@ -728,7 +728,7 @@ void do_mimic(void) {
 	/* Set preferred immunity */
 	else if (spell == 3) {
 		if (!is_newer_than(&server_version, 4, 4, 9, 1, 0, 0)) {
-			c_msg_print("Server version too old - this feature is not available.");
+			c_msg_print(tr("ui.power.server_version_too_old_this_feature_is", "Server version too old - this feature is not available."));
 			return;
 		}
 
@@ -744,7 +744,7 @@ void do_mimic(void) {
 		}
 
 		/* Get a spell from the user */
-		while (get_com("(Immunities a-h, *=List, @=Name, ESC=exit) Prefer which immunity? ", &choice)) {
+		while (get_com(format("(Immunities a-h, *=List, @=Name, ESC=exit) %s ", tr("ui.power.prefer_which_immunity", "Prefer which immunity?")), &choice)) {
 			/* Request redraw */
 			if ((choice == ' ') || (choice == '*') || (choice == '?')) {
 				/* Show the list */
@@ -777,7 +777,7 @@ void do_mimic(void) {
 				char buf[80];
 
 				strcpy(buf, "");
-				if (!get_string("Immunity? ", buf, 49)) {
+				if (!get_string(tr("ui.power.immunity", "Immunity? "), buf, 49)) {
 					if (redraw) {
 						Term_load();
 						Flush_queue();
@@ -888,7 +888,7 @@ bool get_item_hook_find_spell(int *item, int mode) {
 	(void) mode; /* suppress compiler warning */
 
 	strcpy(buf, "");
-	if (!get_string("Spell name? ", buf, 79))
+	if (!get_string(tr("ui.power.spell_name", "Spell name? "), buf, 79))
 		return(FALSE);
 	sprintf(buf2, "return find_spell(\"%s\")", buf);
 	spell = exec_lua(0, buf2);
@@ -933,7 +933,7 @@ bool get_item_hook_find_spell(int *item, int mode) {
 
 
 	strcpy(buf, "");
-	if (!get_string("Spell name? ", buf, 79)) return(FALSE);
+	if (!get_string(tr("ui.power.spell_name", "Spell name? "), buf, 79)) return(FALSE);
 
 	if (strlen(buf) >= 4) {
 		bufptr = buf + strlen(buf);
@@ -1067,7 +1067,10 @@ s32b get_school_spell(cptr do_what, int *item_book) {
 	bool flag, redraw;
 	char choice;
 	char out_val[160], out_val2[160];
-	char buf2[40];
+	char buf2[LOCALE_TEXT];
+	bool cast = !strcmp(do_what, "cast");
+	cptr denied = cast ? tr("ui.power.cannot_cast", "You may not cast that spell.") :
+	    tr("ui.power.cannot_choose", "You may not choose that spell.");
 	object_type *o_ptr;
 	//int tmp;
 	int sval, pval;
@@ -1080,9 +1083,10 @@ s32b get_school_spell(cptr do_what, int *item_book) {
 	if (*item_book < 0) {
 		get_item_extra_hook = get_item_hook_find_spell;
 		item_tester_tval = TV_BOOK;
-		sprintf(buf2, "You have no book to %s from.", do_what);
-		sprintf(out_val, "%s from which book?", do_what);
-		out_val[0] = toupper(out_val[0]);
+		locale_line(buf2, sizeof(buf2), 79, cast ? tr("ui.power.no_cast_book", "You have no book to cast from.") :
+		    tr("ui.power.no_choose_book", "You have no book to choose from."));
+		locale_line(out_val, sizeof(out_val), 79, cast ? tr("ui.power.cast_book", "Cast from which book?") :
+		    tr("ui.power.choose_book", "Choose from which book?"));
 		if (sflags1 & SFLG1_LIMIT_SPELLS) {
 			if (!c_get_item(&item, out_val, (USE_INVEN |
 			    USE_EQUIP | /* for WIELD_BOOKS */
@@ -1131,10 +1135,12 @@ s32b get_school_spell(cptr do_what, int *item_book) {
 
 		/* Build a prompt (accept all spells) */
 		if (num)
-			strnfmt(out_val2, 78, "(Spells %c-%c, Descs %c-%c, *=List, ESC=exit) %^s which spell? ",
-			    I2A(0), I2A(num - 1), I2A(0) - 'a' + 'A', I2A(num - 1) - 'a' + 'A',  do_what);
+			locale_line(out_val2, sizeof(out_val2), 78, format("(%s %c-%c, %s %c-%c, %s) %s ",
+			    tr("ui.power.spells", "Spells"), I2A(0), I2A(num - 1), tr("ui.power.descs", "Descs"),
+			    I2A(0) - 'a' + 'A', I2A(num - 1) - 'a' + 'A', tr("ui.power.list_exit", "*=List, ESC=exit"),
+			    cast ? tr("ui.power.which_cast", "Cast which spell?") : tr("ui.power.which_choose", "Choose which spell?")));
 		else
-			strnfmt(out_val2, 78, "No spells available - ESC=exit");
+			locale_line(out_val2, sizeof(out_val2), 78, tr("ui.power.no_spells_available_esc_exit", "No spells available - ESC=exit"));
 
 		if (c_cfg.always_show_lists) {
 			/* Show list */
@@ -1220,7 +1226,7 @@ s32b get_school_spell(cptr do_what, int *item_book) {
 				sprintf(out_val, "return is_ok_spell(0, %d)", spell);
 				if (!exec_lua(0, out_val)) {
 					bell();
-					c_msg_format("You may not %s that spell.", do_what);
+					c_msg_print(denied);
 					spell = -1;
 					continue;
 				}
@@ -1237,7 +1243,7 @@ s32b get_school_spell(cptr do_what, int *item_book) {
 			spell = hack_force_spell;
 		} else {
 			bell();
-			c_msg_format("You may not %s that spell.", do_what);
+			c_msg_print(denied);
 			spell = -1;
 		}
 	}
@@ -1272,9 +1278,11 @@ void browse_school_spell(int item, int book, int pval) {
 
 	/* Build a prompt (accept all spells) */
 	if (num)
-		strnfmt(out_val2, 78, "(Spells %c-%c, Paste to chat %c-%c, ESC=exit) which spell? ", I2A(0), I2A(num - 1), I2A(0) - 'a' + 'A', I2A(num - 1) - 'a' + 'A');
+		locale_line(out_val2, sizeof(out_val2), 78, format("(%s %c-%c, %s %c-%c, %s) %s ",
+		    tr("ui.power.spells", "Spells"), I2A(0), I2A(num - 1), tr("ui.power.paste", "Paste to chat"),
+		    I2A(0) - 'a' + 'A', I2A(num - 1) - 'a' + 'A', tr("ui.power.exit", "ESC=exit"), tr("ui.power.which", "which spell?")));
 	else
-		strnfmt(out_val2, 78, "No spells available - ESC=exit");
+		locale_line(out_val2, sizeof(out_val2), 78, tr("ui.power.no_spells_available_esc_exit", "No spells available - ESC=exit"));
 
 	/* Save the screen */
 	Term_save();
@@ -1342,16 +1350,16 @@ static void print_combatstances(void) {
 
 	/* Title the list */
 	prt("", 1, col);
-	put_str("Name", 1, col + 4);
+	put_str(tr("ui.power.name", "Name"), 1, col + 4);
 
 	prt("", j, col);
-	put_str(" a) Balanced stance (standard)", j++, col);
+	put_str(format(" a) %s", tr("ui.power.balanced_stance_standard", "Balanced stance (standard)")), j++, col);
 
 	prt("", j, col);
-	put_str(" b) Defensive stance", j++, col);
+	put_str(format(" b) %s", tr("ui.power.defensive_stance", "Defensive stance")), j++, col);
 
 	prt("", j, col);
-	put_str(" c) Offensive stance", j++, col);
+	put_str(format(" c) %s", tr("ui.power.offensive_stance", "Offensive stance")), j++, col);
 
 	/* Clear the bottom line */
 	prt("", j++, col);
@@ -1380,8 +1388,8 @@ static int get_combatstance(int *cs) {
 	redraw = FALSE;
 
 	/* Build a prompt (accept all stances) */
-	strnfmt(out_val, 78, "(Stances %c-%c or '-' for previous, *=List, ESC=exit) enter which stance? ",
-		I2A(0), I2A(num - 1));
+	locale_line(out_val, sizeof(out_val), 78, format("(%s %c-%c%s", tr("ui.power.stances", "Stances"),
+	    I2A(0), I2A(num - 1), tr("ui.power.or_for_previous_list_esc_exit_enter", " or '-' for previous, *=List, ESC=exit) enter which stance? ")));
 
 	if (c_cfg.always_show_lists) {
 		/* Show list */
@@ -1471,23 +1479,32 @@ void do_stance(void) {
 }
 
 
+/* Keep the English name available for @-selection and recorded macros. */
+static void print_technique(cptr group, int index, cptr english, int row, int col) {
+	char key[LOCALE_KEY];
+	snprintf(key, sizeof(key), "ui.power.%s.%d", group, index);
+	cptr name = tr(key, english);
+	if (strcmp(name, english) && utf8_cells(name) + utf8_cells(english) + 7 <= 80 - col)
+		prt(format(" %c) %s (%s)", I2A(row), name, english), 2 + row, col);
+	else
+		prt(format(" %c) %s", I2A(row), english), 2 + row, col);
+}
+
 static void print_melee_techniques(void) {
 	int i, col, j = 0;
-	char buf[90];
 
 	/* Print column */
 	col = 20;
 	/* Title the list */
 	prt("", 1, col);
-	put_str("Name", 1, col + 4);
+	put_str(tr("ui.power.name", "Name"), 1, col + 4);
 	/* Dump the techniques */
 	for (i = 0; i < 16; i++) {
 		/* Check for accessible technique */
 		if (!(p_ptr->melee_techniques & (1L << i)))
 		  continue;
 		/* Dump the info */
-		sprintf(buf, " %c) %s", I2A(j), melee_techniques[i]);
-		prt(buf, 2 + j++, col);
+		print_technique("melee", i, melee_techniques[i], j++, col);
 	}
 	/* Clear the bottom line */
 	prt("", 2 + j++, col);
@@ -1529,10 +1546,10 @@ static int get_melee_technique(int *sn) {
 
 	/* Build a prompt (accept all techniques) */
 	if (num)
-		strnfmt(out_val, 78, "(Techniques %c-%c, *=List, @=Name, ESC=exit) use which technique? ",
-		    I2A(0), I2A(num - 1));
+		locale_line(out_val, sizeof(out_val), 78, format("(%s %c-%c%s", tr("ui.power.techniques", "Techniques"),
+	    I2A(0), I2A(num - 1), tr("ui.power.list_name_esc_exit_use_which_technique", ", *=List, @=Name, ESC=exit) use which technique? ")));
 	else
-		strnfmt(out_val, 78, "No techniques available - ESC=exit");
+		locale_line(out_val, sizeof(out_val), 78, tr("ui.power.no_techniques_available_esc_exit", "No techniques available - ESC=exit"));
 
 	if (c_cfg.always_show_lists) {
 		/* Show list */
@@ -1579,7 +1596,7 @@ static int get_melee_technique(int *sn) {
 			char buf[80];
 
 			strcpy(buf, "Sprint");
-			if (!get_string("Technique? ", buf, 79)) {
+			if (!get_string(tr("ui.power.technique", "Technique? "), buf, 79)) {
 				if (redraw) {
 					Term_load();
 					Flush_queue();
@@ -1651,20 +1668,18 @@ void do_melee_technique(void) {
 
 static void print_ranged_techniques(void) {
 	int i, col, j = 0;
-	char buf[90];
 
 	/* Print column */
 	col = 20;
 	/* Title the list */
 	prt("", 1, col);
-	put_str("Name", 1, col + 4);
+	put_str(tr("ui.power.name", "Name"), 1, col + 4);
 	/* Dump the techniques */
 	for (i = 0; i < 16; i++) {
 		/* Check for accessible technique */
 		if (!(p_ptr->ranged_techniques & (1L << i))) continue;
 		/* Dump the info */
-		sprintf(buf, " %c) %s", I2A(j), ranged_techniques[i]);
-		prt(buf, 2 + j++, col);
+		print_technique("ranged", i, ranged_techniques[i], j++, col);
 	}
 	/* Clear the bottom line */
 	prt("", 2 + j++, col);
@@ -1706,10 +1721,10 @@ static int get_ranged_technique(int *sn) {
 
 	/* Build a prompt (accept all techniques) */
 	if (num)
-		strnfmt(out_val, 78, "(Techniques %c-%c, *=List, @=Name, ESC=exit) use which technique? ",
-		    I2A(0), I2A(num - 1));
+		locale_line(out_val, sizeof(out_val), 78, format("(%s %c-%c%s", tr("ui.power.techniques", "Techniques"),
+	    I2A(0), I2A(num - 1), tr("ui.power.list_name_esc_exit_use_which_technique", ", *=List, @=Name, ESC=exit) use which technique? ")));
 	else
-		strnfmt(out_val, 78, "No techniques available - ESC=exit");
+		locale_line(out_val, sizeof(out_val), 78, tr("ui.power.no_techniques_available_esc_exit", "No techniques available - ESC=exit"));
 
 	if (c_cfg.always_show_lists) {
 		/* Show list */
@@ -1757,7 +1772,7 @@ static int get_ranged_technique(int *sn) {
 			char buf[80];
 
 			strcpy(buf, "Flare Missile");
-			if (!get_string("Technique? ", buf, 79)) {
+			if (!get_string(tr("ui.power.technique", "Technique? "), buf, 79)) {
 				if (redraw) {
 					Term_load();
 					Flush_queue();
@@ -1863,7 +1878,7 @@ void do_runecraft(void) {
 	u32b u = 0, u_prev[4] = { 0 };
 	int dir = -1, i = 0, step = 0;
 	bool done, redraw;
-	char prompt[160], choice;
+	char prompt[LOCALE_TEXT], choice;
 
 	/* Ask for a runespell? */
 	while (!exec_lua(0, format("return rcraft_end(%d)", u))) {
@@ -1874,7 +1889,7 @@ void do_runecraft(void) {
 			exec_lua(0, format("return rcraft_prt(%d, %d)", u, 0));
 		}
 		done = FALSE;
-		strcpy(prompt, string_exec_lua(0, format("return rcraft_com(%d)", u)));
+		locale_line(prompt, sizeof(prompt), 79, string_exec_lua(0, format("return rcraft_com(%d)", u)));
 		while (!done) {
 			if (!(i = get_com_bk(prompt, &choice))) {
 				if (redraw) {
@@ -1895,7 +1910,7 @@ void do_runecraft(void) {
 					Term_restore();
 					exec_lua(0, format("return rcraft_prt(%d, %d)", u, 0));
 				}
-				strcpy(prompt, string_exec_lua(0, format("return rcraft_com(%d)", u)));
+				locale_line(prompt, sizeof(prompt), 79, string_exec_lua(0, format("return rcraft_com(%d)", u)));
 				continue;
 			}
 			if ((choice == ' ') || (choice == '*') || (choice == '?')) {
@@ -1939,47 +1954,47 @@ static void print_breaths(void) {
 
 	/* Title the list */
 	prt("", 1, col);
-	put_str("Breath's Element", 1, col + 4);
+	put_str(tr("ui.power.breath_s_element", "Breath's Element"), 1, col + 4);
 
 	prt("", j, col);
-	put_str(" a) Check (view current preference, don't set it)", j++, col);
+	put_str(format(" a) %s", tr("ui.power.check_view_current_preference_don_t_set", "Check (view current preference, don't set it)")), j++, col);
 
 	prt("", j, col);
-	put_str(" b) None (pick randomly each time)", j++, col);
+	put_str(format(" b) %s", tr("ui.power.none_pick_randomly_each_time", "None (pick randomly each time)")), j++, col);
 
 	prt("", j, col);
-	put_str(" c) Lightning", j++, col);
+	put_str(format(" c) %s", tr("ui.power.lightning", "Lightning")), j++, col);
 
 	prt("", j, col);
-	put_str(" d) Frost", j++, col);
+	put_str(format(" d) %s", tr("ui.power.frost", "Frost")), j++, col);
 
 	prt("", j, col);
-	put_str(" e) Fire", j++, col);
+	put_str(format(" e) %s", tr("ui.power.fire", "Fire")), j++, col);
 
 	prt("", j, col);
-	put_str(" f) Acid", j++, col);
+	put_str(format(" f) %s", tr("ui.power.acid", "Acid")), j++, col);
 
 	prt("", j, col);
-	put_str(" g) Poison", j++, col);
+	put_str(format(" g) %s", tr("ui.power.poison", "Poison")), j++, col);
 
 	if (p_ptr->ptrait == TRAIT_POWER) {
 		prt("", j, col);
-		put_str(" h) Confusion", j++, col);
+		put_str(format(" h) %s", tr("ui.power.confusion", "Confusion")), j++, col);
 
 		prt("", j, col);
-		put_str(" i) Inertia", j++, col);
+		put_str(format(" i) %s", tr("ui.power.inertia", "Inertia")), j++, col);
 
 		prt("", j, col);
-		put_str(" j) Sound", j++, col);
+		put_str(format(" j) %s", tr("ui.power.sound", "Sound")), j++, col);
 
 		prt("", j, col);
-		put_str(" k) Shards", j++, col);
+		put_str(format(" k) %s", tr("ui.power.shards", "Shards")), j++, col);
 
 		prt("", j, col);
-		put_str(" l) Chaos", j++, col);
+		put_str(format(" l) %s", tr("ui.power.chaos", "Chaos")), j++, col);
 
 		prt("", j, col);
-		put_str(" m) Disenchantment", j++, col);
+		put_str(format(" m) %s", tr("ui.power.disenchantment", "Disenchantment")), j++, col);
 	}
 
 	/* Clear the bottom line */
@@ -2007,8 +2022,8 @@ static int get_breath(int *br) {
 	redraw = FALSE;
 
 	/* Build a prompt (accept all stances) */
-	strnfmt(out_val, 78, "(Breath types %c-%c, *=List, @=Name, ESC=exit) switch to wich element? ",
-		I2A(0), I2A(num - 1));
+	locale_line(out_val, sizeof(out_val), 78, format("(%s %c-%c%s", tr("ui.power.breath_types", "Breath types"),
+	    I2A(0), I2A(num - 1), tr("ui.power.list_name_esc_exit_switch_to_wich", ", *=List, @=Name, ESC=exit) switch to wich element? ")));
 
 	if (c_cfg.always_show_lists) {
 		/* Show list */
@@ -2050,7 +2065,7 @@ static int get_breath(int *br) {
 
 			i = -1;
 			strcpy(buf, "");
-			if (!get_string("Element? ", buf, 49)) {
+			if (!get_string(tr("ui.power.element", "Element? "), buf, 49)) {
 				if (redraw) {
 					Term_load();
 					Flush_queue();

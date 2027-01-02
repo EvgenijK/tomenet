@@ -211,7 +211,9 @@ extern bool pern_dofile(int Ind, char *file);
 extern int exec_lua(int Ind, char *file);
 extern void cat_script(int Ind, char *name);
 
-extern void msg_print(int Ind, cptr msg);
+extern void lua_msg_print @ msg_print(int Ind, cptr msg);
+extern void spell_notice(int Ind, cptr key, cptr spellname, cptr fallback);
+extern void spell_effect_notice(int Ind, cptr key, cptr rune, int value, cptr fallback);
 extern void msg_broadcast(int Ind, cptr msg);
 extern void msg_print_near(int Ind, cptr msg);
 extern void msg_admins(int Ind, cptr msg);

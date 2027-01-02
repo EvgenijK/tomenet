@@ -985,6 +985,7 @@ extern errr check_time(void);
 extern errr check_load(void);
 extern void read_times(void);
 extern void show_news(void);
+extern errr read_display_line(FILE *fff, char *buf, huge n, bool item_details);
 extern errr show_file(int Ind, cptr name, cptr what, int line, int color, int divl, char *srcstr);
 extern void do_cmd_help(int Ind, int line);
 extern bool process_player_name(int Ind, bool sf);
@@ -1320,7 +1321,7 @@ extern int Send_bpr_wraith_prob(int Ind, byte bpr, byte attr, cptr bpr_str);
 extern int Send_cut(int Ind, int cut);
 extern int Send_stun(int Ind, int stun);
 extern int Send_direction(int Ind);
-extern int Send_message(int Ind, cptr msg);
+extern int Send_message(int Ind, cptr msg, int relay);
 #ifdef GRAPHICS_BG_MASK
 extern int Send_char(int Ind, int x, int y, byte a_fore, char32_t c_fore, byte a_back, char32_t c_back);
 extern int Send_char_direct(int Ind, int x, int y, byte a_fore, char32_t c_fore, byte a_back, char32_t c_back);
@@ -1341,8 +1342,8 @@ extern int Send_item_request(int Ind, signed char tester_hook); //paranoia @ 'si
 extern int Send_spell_request(int Ind, int item);
 extern int Send_state(int Ind, s16b paralyzed, bool searching, bool resting);
 extern int Send_flush(int Ind);
-extern int Send_store(int ind, char pos, byte attr, int wgt, int number, int price, cptr name, byte tval, byte sval, s32b pval, char *powers);
-extern int Send_store_wide(int ind, char pos, byte attr, int wgt, int number, int price, cptr name, byte tval, byte sval, s32b pval,
+extern int Send_store(int ind, char pos, byte attr, int wgt, int number, int price, cptr name, const object_type *obj, byte tval, byte sval, s32b pval, char *powers);
+extern int Send_store_wide(int ind, char pos, byte attr, int wgt, int number, int price, cptr name, const object_type *obj, byte tval, byte sval, s32b pval,
     s16b xtra1, s16b xtra2, s16b xtra3, s16b xtra4, s16b xtra5, s16b xtra6, s16b xtra7, s16b xtra8, s16b xtra9);
 extern int Send_store_special_str(int ind, char line, char col, byte attr, char *str);
 extern int Send_store_special_char(int ind, char line, char col, byte attr, char c);
@@ -1406,7 +1407,7 @@ extern int Send_idle(int Ind, bool idle);
 extern int Send_Guide(int Ind, byte search_type, int lineno, const char* search_string);
 extern int Send_indicators(int Ind, u32b indicators);
 extern int Send_weather_colouring(int Ind, byte col_raindrop, byte col_snowflake, byte col_sandgrain, char c_sandgrain);
-extern int Send_whats_under_you_feet(int Ind, char *o_name, bool crossmod_item, bool cant_see, bool on_pile);
+extern int Send_whats_under_you_feet(int Ind, const object_type *obj, char *o_name, bool crossmod_item, bool cant_see, bool on_pile);
 extern int Send_version(int ind);
 extern int Send_playerlist(int Ind, int i, int mode);
 extern int Send_sflags(int Ind);
@@ -1641,6 +1642,7 @@ extern void set_pkill(int Ind, int delay);
 extern int guild_lookup(cptr name);
 extern int party_lookup(cptr name);
 extern bool player_in_party(int party_id, int Ind);
+extern void group_notice(int id, bool guild, cptr key, struct locale_args args, cptr legacy);
 extern int party_create(int Ind, cptr name);
 extern int party_create_ironteam(int Ind, cptr name);
 extern int party_add(int adder, cptr name);
@@ -2082,7 +2084,7 @@ extern void view_highest_levels(int Ind);
 
 #ifdef AUCTION_SYSTEM
 extern void process_auctions(void);
-extern char *auction_format_time(time_t t);
+extern void auction_time_notice(int Ind, cptr key, time_t t, cptr legacy);
 extern bool auction_mode_check(int Ind, int auction_id);
 extern void auction_player_joined(int Ind);
 extern void auction_player_death(s32b id);
@@ -2132,6 +2134,33 @@ extern int autostow_or_carry(int Ind, object_type *o_ptr, bool quiet);
 
 /* util.c */
 extern bool suppress_message, suppress_boni;
+extern void msg_event(int Ind, const char *key, const char *fallback);
+extern void msg_event_int(int Ind, const char *key, int value, const char *fallback);
+extern int player_language(int Ind);
+extern void lua_msg_print(int Ind, cptr msg);
+extern void spell_notice(int Ind, cptr key, cptr spellname, cptr fallback);
+extern void spell_effect_notice(int Ind, cptr key, cptr rune, int value, cptr fallback);
+extern void msg_near_victory(int Ind, int m_idx, cptr real, cptr garbled, cptr kind, cptr note, int damage);
+extern const char *item_wire_name(char *out, size_t capacity, const object_type *obj, const char *visible);
+extern void display_item_ru(char *name, const object_type *obj, const char *visible);
+extern void msg_broadcast_composed(int skip, const char *key, struct locale_args args, const char *legacy);
+extern void msg_admin_composed(const char *key, struct locale_args args, const char *legacy);
+extern bool destroy_localized(int ind, const char *key, struct locale_args args, const char *reason);
+extern void ban_char(int Ind, int i, int time, const char *reason, char *kickmsg);
+extern void ban_ip(int Ind, char *ip, int time, const char *reason, char *kickmsg, bool msg);
+extern cptr event_title_ru(const global_event_type *event);
+extern void event_description(int Ind, const global_event_type *event, int number, int row);
+extern void msg_composed(int Ind, const char *key, struct locale_args args, const char *legacy);
+extern char *request_prompt(int Ind, cptr key, struct locale_args args, char *legacy);
+extern void msg_item(int Ind, const char *key, const object_type *obj, const char *visible, int amount, const char *legacy);
+extern void msg_inventory(int Ind, const char *action, const object_type *obj, const char *visible, char slot, char subslot);
+extern void msg_place(int Ind, const char *key, const char *place);
+extern void msg_direct(int Ind, const char *ru, const char *en);
+extern void msg_translated(int Ind, const char *plain_ru, const char *legacy_en);
+extern void msg_colored(int Ind, const char *key, const char *fallback);
+extern void msg_colored_int(int Ind, const char *key, int value, const char *fallback);
+extern void msg_localized(int Ind, const char *key, const char *fallback);
+extern void refresh_locales(void);
 /* The next buffers are for catching the chat */
 extern char last_chat_line[MSG_LEN]; /* What was said */
 extern char last_chat_owner[CNAME_LEN]; /* Who said it */
@@ -2218,6 +2247,7 @@ extern void msg_format_near(int Ind, cptr fmt, ...);
 extern void msg_format_verynear(int Ind, cptr fmt, ...);
 extern void msg_print_near_site(int y, int x, worldpos *wpos, int Ind, bool view, cptr msg);
 extern void msg_format_near_site(int y, int x, worldpos *wpos, int Ind, bool view, cptr fmt, ...) __attribute__ ((format (printf, 6, 7)));
+extern void monster_trap_nearby(int m_idx, int damage);
 extern void msg_print_near_monster(int m_idx, cptr msg);
 extern void msg_party_format(int Ind, cptr fmt, ...) __attribute__ ((format (printf, 2, 3)));
 extern void msg_guild_format(int Ind, cptr fmt, ...) __attribute__ ((format (printf, 2, 3)));

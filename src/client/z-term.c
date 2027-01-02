@@ -5,6 +5,7 @@
 
 #include "angband.h"
 #include "z-term.h"
+#include "chat-input.h"
 
 //#include "../common/z-virt.h"
 
@@ -134,7 +135,7 @@ static int arctan[12][34] = {	/* [y, x] -> arctan(y/x) in degrees, with y=0..11,
  * only way to place "char 0" codes in the "window" arrays.
  *
  * Edit 2020: The char from attr/char pair is now 32 bit to be able to
- * encode graphical characters. If character exceeds MAX_FONT_CHAR value
+ * encode graphical characters. If an untagged character exceeds MAX_FONT_CHAR
  * and "higher_pict" flag is used, then tile will be drawn using "pict_hook".
  * The game "Angband" defines, in addition to "attr 0", all of the
  * attr codes from 1 to 15, using definitions in "defines.h", and
@@ -271,6 +272,61 @@ term *Term = NULL;
 
 /*** Local routines ***/
 
+
+/* Unicode text and legacy tile IDs share the screen buffer. Tag only
+ * multibyte text, leaving map data and single-byte font glyphs unchanged. */
+#define TERM_UNICODE_BASE 0x200000U
+
+static bool term_unicode(char32_t c) {
+	return c >= TERM_UNICODE_BASE + 0x80 && c <= TERM_UNICODE_BASE + 0x10ffffU;
+}
+
+static bool term_tile(char32_t c) {
+	return c > MAX_FONT_CHAR && !term_unicode(c);
+}
+
+static int term_encode_utf8(char *out, unsigned c) {
+	int n = c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+	for (int i = n - 1; i > 0; --i) {
+		out[i] = 0x80 | (c & 63);
+		c >>= 6;
+	}
+	out[0] = (n == 2 ? 0xc0 : n == 3 ? 0xe0 : 0xf0) | c;
+	return n;
+}
+
+/* Keep the existing key queue and macro protocol byte-oriented. A chat
+ * character is enqueued completely before the editor can see its lead byte. */
+bool term_chat_input;
+
+void Term_chat_key(unsigned cp) {
+	if (!term_chat_input || !chat_printable(cp, TRUE)) return;
+	if (cp < 128) Term_keypress(cp);
+	else {
+		char bytes[4];
+		int n = term_encode_utf8(bytes, cp);
+		for (int i = 0; i < n; i++) Term_keypress((byte)bytes[i]);
+	}
+}
+
+/* Keep legacy font bytes (including wall glyphs) out of UTF-8 runs.
+ * Both hooks take cell counts, regardless of the number of bytes. */
+static void term_flush_text(int x, int y, int n, byte a, const char32_t *cells) {
+	char text[4 * n + 1];
+	for (int i = 0; i < n; ) {
+		int start = i, bytes = 0;
+		bool unicode = term_unicode(cells[i]);
+		do {
+			char32_t c = cells[i++];
+			if (!unicode) text[bytes++] = (char)c;
+			else if (Term->utf8_hook) bytes += term_encode_utf8(text + bytes, c - TERM_UNICODE_BASE);
+			else text[bytes++] = '?';
+		} while (i < n && term_unicode(cells[i]) == unicode);
+		text[bytes] = 0;
+		if (unicode && Term->utf8_hook) Term->utf8_hook(x + start, y, i - start, a, text);
+		else Term->text_hook(x + start, y, i - start, a, text);
+	}
+}
 
 /* Check if a TERM_ colour is NOT animated */
 static bool term_nanim(byte ta) {
@@ -506,7 +562,7 @@ static void QueueAttrChar_2mask(int x, int y, byte a, char32_t c, byte a_back, c
 		    /* Rare special case: Even if background contains graphics (because we are in 2mask-mode)
 		       we were fed ASCII in the foreground w/o overriding the graphical background.
 		       This should only ever happen if we're receiving visual info from an ASCII client while locally drawing 2mask-mode, ie weather particles: */
-		    || (Term->higher_pict && scr_cc[x] <= MAX_FONT_CHAR))
+		    || (Term->higher_pict && !term_tile(scr_cc[x])))
  #else /* freaking compiler warning */
 	    && TRUE)
  #endif
@@ -1711,7 +1767,7 @@ void flicker(void) {
 #endif
 
 				/* Hack -- use "Term_pict()" always */
-				if (Term->always_pict) {
+				if (Term->always_pict && !term_unicode(ch)) {
 #ifdef GRAPHICS_BG_MASK
 					if (use_graphics == UG_2MASK)
 						(void)((*Term->pict_hook_2mask)(x, y, attr, ch, attr_back, ch_back));
@@ -1719,7 +1775,7 @@ void flicker(void) {
 #endif
 					(void)((*Term->pict_hook)(x, y, attr, ch));
 				/* Hack -- use "Term_pict()" sometimes */
-				} else if (Term->higher_pict && ch > MAX_FONT_CHAR) {
+				} else if (Term->higher_pict && term_tile(ch)) {
 #ifdef GRAPHICS_BG_MASK
 					if (use_graphics == UG_2MASK)
 						(void)((*Term->pict_hook_2mask)(x, y, attr, ch, attr_back, ch_back));
@@ -1728,11 +1784,7 @@ void flicker(void) {
 					(void)((*Term->pict_hook)(x, y, attr, ch));
 				/* Hack -- restore the actual character */
 				} else if (attr || Term->always_text) {
-					char buf[2];
-
-					buf[0] = (char)ch;
-					buf[1] = '\0';
-					(void)((*Term->text_hook)(x, y, 1, attr, buf));
+					term_flush_text(x, y, 1, attr, &ch);
 				}
 				/* Hack -- erase the grid */
 				else (void)((*Term->wipe_hook)(x, y, 1));
@@ -1826,14 +1878,7 @@ static void Term_fresh_row_text_wipe(int y) {
 #ifndef DRAW_LARGER_CHUNKS
 	char32_t nc;
 #else
-	int i;
-#endif
-
-	/* Max width is number of columns marked as "modified", plus terminating character '\0' */
 	int mod_num = x2 - x1 + 1;
-	char text[mod_num + 1];
-
-#ifdef DRAW_LARGER_CHUNKS
 	memcpy(old_aa + x1, scr_aa + x1, mod_num);
 	memcpy(old_cc + x1, scr_cc + x1, mod_num * sizeof(scr_cc[0]));
 #endif
@@ -1853,11 +1898,8 @@ static void Term_fresh_row_text_wipe(int y) {
 		if (na == oa && nc == oc) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				if (fa) (void)((*Term->text_hook)(fx, y, n, fa, text));
+				if (fa) term_flush_text(fx, y, n, fa, scr_cc + fx);
 				/* Hack -- Erase "leading" spaces */
 				else (void)((*Term->wipe_hook)(fx, y, n));
 
@@ -1873,11 +1915,8 @@ static void Term_fresh_row_text_wipe(int y) {
 		if (fa != na) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				if (fa) (void)((*Term->text_hook)(fx, y, n, fa, text));
+				if (fa) term_flush_text(fx, y, n, fa, scr_cc + fx);
 				/* Hack -- Erase "leading" spaces */
 				else (void)((*Term->wipe_hook)(fx, y, n));
 
@@ -1893,7 +1932,7 @@ static void Term_fresh_row_text_wipe(int y) {
 		if (!n) fx = x;
 
 		/* Expand the current thread */
-		text[n++] = (char)nc;
+		n++;
 #else
 		/* Save and remember the new contents */
 		na = scr_aa[x];
@@ -1904,13 +1943,8 @@ static void Term_fresh_row_text_wipe(int y) {
 
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Copy the chars */
-				for (i = 0; i < n; i++) text[i] = (char)scr_cc[fx + i];
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				if (fa) (void)((*Term->text_hook)(fx, y, n, fa, text));
+				if (fa) term_flush_text(fx, y, n, fa, scr_cc + fx);
 				/* Hack -- Erase "leading" spaces */
 				else (void)((*Term->wipe_hook)(fx, y, n));
 			}
@@ -1929,16 +1963,8 @@ static void Term_fresh_row_text_wipe(int y) {
 
 	/* Flush the pending thread, if any */
 	if (n) {
-#ifdef DRAW_LARGER_CHUNKS
-		/* Copy the chars */
-		for (i = 0; i < n; i++) text[i] = (char)scr_cc[fx + i];
-#endif
-
-		/* Terminate the thread */
-		text[n] = '\0';
-
 		/* Draw the pending chars */
-		if (fa)(void)((*Term->text_hook)(fx, y, n, fa, text));
+		if (fa) term_flush_text(fx, y, n, fa, scr_cc + fx);
 		/* Hack -- Erase fully blank lines */
 		else (void)((*Term->wipe_hook)(fx, y, n));
 	}
@@ -1975,14 +2001,7 @@ static void Term_fresh_row_text_text(int y) {
 #ifndef DRAW_LARGER_CHUNKS
 	char32_t nc;
 #else
-	int i;
-#endif
-
-	/* Max width is number of columns marked as "modified", plus terminating character '\0' */
 	int mod_num = x2 - x1 + 1;
-	char text[mod_num + 1];
-
-#ifdef DRAW_LARGER_CHUNKS
 	memcpy(old_aa + x1, scr_aa + x1, mod_num);
 	memcpy(old_cc + x1, scr_cc + x1, mod_num * sizeof(scr_cc[0]));
 #endif
@@ -2002,11 +2021,8 @@ static void Term_fresh_row_text_text(int y) {
 		if ((na == oa) && (nc == oc)) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				(void)((*Term->text_hook)(fx, y, n, fa, text));
+				term_flush_text(fx, y, n, fa, scr_cc + fx);
 
 				/* Forget the pending thread */
 				n = 0;
@@ -2020,11 +2036,8 @@ static void Term_fresh_row_text_text(int y) {
 		if (fa != na) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				(void)((*Term->text_hook)(fx, y, n, fa, text));
+				term_flush_text(fx, y, n, fa, scr_cc + fx);
 
 				/* Forget the pending thread */
 				n = 0;
@@ -2038,7 +2051,7 @@ static void Term_fresh_row_text_text(int y) {
 		if (!n) fx = x;
 
 		/* Expand the current thread */
-		text[n++] = (char)nc;
+		n++;
 #else
 		/* Save and remember the new contents */
 		na = scr_aa[x];
@@ -2049,13 +2062,8 @@ static void Term_fresh_row_text_text(int y) {
 
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Copy the chars */
-				for (i = 0; i < n; i++) text[i] = (char)scr_cc[fx + i];
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				(void)((*Term->text_hook)(fx, y, n, fa, text));
+				term_flush_text(fx, y, n, fa, scr_cc + fx);
 			}
 
 			/* Save the new color */
@@ -2072,15 +2080,8 @@ static void Term_fresh_row_text_text(int y) {
 
 	/* Flush the pending thread, if any */
 	if (n) {
-#ifdef DRAW_LARGER_CHUNKS
-		/* Copy the chars */
-		for (i = 0; i < n; i++) text[i] = (char)scr_cc[fx + i];
-#endif
-		/* Terminate the thread */
-		text[n] = '\0';
-
 		/* Draw the pending chars */
-		(void)((*Term->text_hook)(fx, y, n, fa, text));
+		term_flush_text(fx, y, n, fa, scr_cc + fx);
 	}
 }
 
@@ -2126,10 +2127,6 @@ static void Term_fresh_row_both_wipe(int y) {
 	char32_t nc_back;
 #endif
 
-	/* Max width is number of columns marked as "modified", plus terminating character '\0' */
-	char text[x2 - x1 + 2];
-
-
 	/* Scan the columns marked as "modified" */
 	for (x = x1; x <= x2; x++) {
 		/* See what is currently here */
@@ -2157,11 +2154,8 @@ static void Term_fresh_row_both_wipe(int y) {
 		    ) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				if (fa) (void)((*Term->text_hook)(fx, y, n, fa, text));
+				if (fa) term_flush_text(fx, y, n, fa, scr_cc + fx);
 				/* Hack -- Erase "leading" spaces */
 				else (void)((*Term->wipe_hook)(fx, y, n));
 
@@ -2174,14 +2168,11 @@ static void Term_fresh_row_both_wipe(int y) {
 		}
 
 		/* Use "Term_pict" for "special" data */
-		if (nc > MAX_FONT_CHAR) {
+		if (term_tile(nc)) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				if (fa) (void)((*Term->text_hook)(fx, y, n, fa, text));
+				if (fa) term_flush_text(fx, y, n, fa, scr_cc + fx);
 				/* Hack -- Erase "leading" spaces */
 				else (void)((*Term->wipe_hook)(fx, y, n));
 
@@ -2205,11 +2196,8 @@ static void Term_fresh_row_both_wipe(int y) {
 		if (fa != na) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				if (fa) (void)((*Term->text_hook)(fx, y, n, fa, text));
+				if (fa) term_flush_text(fx, y, n, fa, scr_cc + fx);
 				/* Hack -- Erase "leading" spaces */
 				else (void)((*Term->wipe_hook)(fx, y, n));
 
@@ -2225,16 +2213,13 @@ static void Term_fresh_row_both_wipe(int y) {
 		if (!n) fx = x;
 
 		/* Expand the current thread */
-		text[n++] = (char)nc;
+		n++;
 	}
 
 	/* Flush the pending thread, if any */
 	if (n) {
-		/* Terminate the thread */
-		text[n] = '\0';
-
 		/* Draw the pending chars */
-		if (fa) (void)((*Term->text_hook)(fx, y, n, fa, text));
+		if (fa) term_flush_text(fx, y, n, fa, scr_cc + fx);
 		/* Hack -- Erase fully blank lines */
 		else (void)((*Term->wipe_hook)(fx, y, n));
 	}
@@ -2292,10 +2277,6 @@ static void Term_fresh_row_both_text(int y) {
 	char32_t nc_back;
 #endif
 
-	/* Max width is number of columns marked as "modified", plus terminating character '\0' */
-	char text[x2 - x1 + 2];
-
-
 	/* Scan the columns marked as "modified" */
 	for (x = x1; x <= x2; x++) {
 		/* See what is currently here */
@@ -2324,11 +2305,8 @@ static void Term_fresh_row_both_text(int y) {
 		    ) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				(void)((*Term->text_hook)(fx, y, n, fa, text));
+				term_flush_text(fx, y, n, fa, scr_cc + fx);
 
 				/* Forget the pending thread */
 				n = 0;
@@ -2339,14 +2317,11 @@ static void Term_fresh_row_both_text(int y) {
 		}
 
 		/* Use "Term_pict" for "special" data */
-		if (nc > MAX_FONT_CHAR) {
+		if (term_tile(nc)) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				(void)((*Term->text_hook)(fx, y, n, fa, text));
+				term_flush_text(fx, y, n, fa, scr_cc + fx);
 
 				/* Forget the pending thread */
 				n = 0;
@@ -2368,11 +2343,8 @@ static void Term_fresh_row_both_text(int y) {
 		if (fa != na) {
 			/* Flush as needed (see above) */
 			if (n) {
-				/* Terminate the thread */
-				text[n] = '\0';
-
 				/* Draw the pending chars */
-				(void)((*Term->text_hook)(fx, y, n, fa, text));
+				term_flush_text(fx, y, n, fa, scr_cc + fx);
 
 				/* Forget the pending thread */
 				n = 0;
@@ -2386,16 +2358,13 @@ static void Term_fresh_row_both_text(int y) {
 		if (!n) fx = x;
 
 		/* Expand the current thread */
-		text[n++] = (char) nc;
+		n++;
 	}
 
 	/* Flush the pending thread, if any */
 	if (n) {
-		/* Terminate the thread */
-		text[n] = '\0';
-
 		/* Draw the pending chars */
-		(void)((*Term->text_hook)(fx, y, n, fa, text));
+		term_flush_text(fx, y, n, fa, scr_cc + fx);
 	}
 }
 
@@ -2469,6 +2438,11 @@ static void Term_fresh_row_pict(int y) {
 		    && (use_graphics != UG_2MASK || (na_back == oa_back && nc_back == oc_back))
 #endif
 		    ) continue;
+
+		if (term_unicode(nc)) {
+			term_flush_text(x, y, 1, na, &nc);
+			continue;
+		}
 
 		/* Display this special character */
 #ifdef GRAPHICS_BG_MASK
@@ -2556,9 +2530,6 @@ void Term_repaint(int xstart, int ystart, int wid, int hgt) {
 	char32_t xc_back;
 #endif
 
-	/* Silyl hack for text handling */
-	char buf[2] = { 0 };
-
 #if 0
 	/* --- For text (vs pict) handling --- */
 
@@ -2637,7 +2608,7 @@ void Term_repaint(int xstart, int ystart, int wid, int hgt) {
 				continue;
 
 			/* Hack -- use "Term_pict()" always */
-			if (Term->always_pict) {
+			if (Term->always_pict && !term_unicode(xc)) {
 #ifdef GRAPHICS_BG_MASK
 				if (use_graphics == UG_2MASK)
 					(void)((*Term->pict_hook_2mask)(x, y, xa, xc, xa_back, xc_back));
@@ -2645,7 +2616,7 @@ void Term_repaint(int xstart, int ystart, int wid, int hgt) {
 #endif
 				(void)((*Term->pict_hook)(x, y, xa, xc));
 			/* Hack -- use "Term_pict()" sometimes */
-			} else if (Term->higher_pict && xc > MAX_FONT_CHAR) {
+			} else if (Term->higher_pict && term_tile(xc)) {
 #ifdef GRAPHICS_BG_MASK
 				if (use_graphics == UG_2MASK)
 					(void)((*Term->pict_hook_2mask)(x, y, xa, xc, xa_back, xc_back));
@@ -2654,8 +2625,7 @@ void Term_repaint(int xstart, int ystart, int wid, int hgt) {
 				(void)((*Term->pict_hook)(x, y, xa, xc));
 			/* Hack -- restore the actual character */
 			} else if (xa || Term->always_text) {
-				buf[0] = (char)xc;
-				(void)((*Term->text_hook)(x, y, 1, xa, buf));
+				term_flush_text(x, y, 1, xa, &xc);
 			}
 			/* Hack -- erase the grid */
 			//else (void)((*Term->wipe_hook)(x, y, 1)); // -- we're just repainting, if grid was already empty, even better -> we just ignore it
@@ -2775,7 +2745,7 @@ errr Term_fresh(void) {
 #endif
 
 			/* Hack -- use "Term_pict()" always */
-			if (Term->always_pict) {
+			if (Term->always_pict && !term_unicode(c)) {
 #ifdef GRAPHICS_BG_MASK
 				if (use_graphics == UG_2MASK)
 					(void)((*Term->pict_hook_2mask)(tx, ty, a, c, a_back, c_back));
@@ -2783,7 +2753,7 @@ errr Term_fresh(void) {
 #endif
 				(void)((*Term->pict_hook)(tx, ty, a, c));
 			/* Hack -- use "Term_pict()" sometimes */
-			} else if (Term->higher_pict && c > MAX_FONT_CHAR) {
+			} else if (Term->higher_pict && term_tile(c)) {
 #ifdef GRAPHICS_BG_MASK
 				if (use_graphics == UG_2MASK)
 					(void)((*Term->pict_hook_2mask)(tx, ty, a, c, a_back, c_back));
@@ -2792,11 +2762,7 @@ errr Term_fresh(void) {
 				(void)((*Term->pict_hook)(tx, ty, a, c));
 			/* Hack -- restore the actual character */
 			} else if (a || Term->always_text) {
-				char buf[2];
-
-				buf[0] = (char)c;
-				buf[1] = '\0';
-				(void)((*Term->text_hook)(tx, ty, 1, a, buf));
+				term_flush_text(tx, ty, 1, a, &c);
 			}
 			/* Hack -- erase the grid */
 			else (void)((*Term->wipe_hook)(tx, ty, 1));
@@ -3235,40 +3201,36 @@ errr Term_addch(byte a, char c) {
  * positive value, future calls to either function will
  * return negative ones.
  */
-errr Term_addstr(int n, byte a, cptr s) {
-	int k = n, len;
-	int w = Term->wid;
-	errr res = 0;
-
-	/* Handle "unusable" cursor */
+static errr term_add_run(int n, byte a, cptr *text, bool stop_at_colour) {
 	if (Term->scr->cu) return(-1);
 
-	/* Obtain maximal length */
-	k = (n < 0) ? (w + 1) : n;
+	int remaining = Term->wid - Term->scr->cx;
+	int limit = n < 0 ? remaining : MIN(remaining, n);
+	char32_t cells[limit + 1];
+	int count = 0;
+	cptr p = *text;
+	while (count < limit && *p && !(stop_at_colour && *p == '\377')) {
+		if ((unsigned char)*p < 0x80) {
+			cells[count++] = *p++;
+			continue;
+		}
+		cptr start = p;
+		unsigned cp = utf8_next(&p);
+		cells[count++] = p - start > 1 ? TERM_UNICODE_BASE + cp : cp;
+	}
+	*text = p;
 
-	/* Obtain the usable string length */
-	len = strlen(s);
-	n = MIN(k, len);
+	if (count) QueueAttrChars(Term->scr->cx, Term->scr->cy, count, a, cells);
+	Term->scr->cx += count;
+	if (count == remaining) {
+		Term->scr->cu = 1;
+		return count;
+	}
+	return 0;
+}
 
-	/* React to reaching the edge of the screen */
-	if (Term->scr->cx + n >= w) res = n = w - Term->scr->cx;
-
-	/* Copy string characters to array of char32_t. */
-	char32_t wcs[n + 1];
-	wcs[n] = 0;
-	for (int i = 0; i < n; i++) wcs[i] = (char32_t)((unsigned char)s[i]);
-
-	/* Queue the first "n" characters for display */
-	QueueAttrChars(Term->scr->cx, Term->scr->cy, n, a, wcs);
-
-	/* Advance the cursor */
-	Term->scr->cx += n;
-
-	/* Hack -- Notice "Useless" cursor */
-	if (res) Term->scr->cu = 1;
-
-	/* Success (usually) */
-	return(res);
+errr Term_addstr(int n, byte a, cptr s) {
+	return term_add_run(n, a, &s, FALSE);
 }
 
 
@@ -3293,12 +3255,10 @@ errr Term_putch(int x, int y, byte a, char c) {
  * Move to a location and, using an attr, add a string.
  * n characters will be printed on the screen, -1 for unlimited.
  */
-errr Term_putstr(int x, int y, int n, byte a, char *s) {
+errr Term_putstr(int x, int y, int n, byte a, cptr s) {
 	errr res;
-	char *ptr;
-	char *next_ptr;
+	cptr ptr = s;
 	int b;
-	int count = 0;
 	static bool semaphore = FALSE;
 	bool initial_a = TRUE;
 
@@ -3320,11 +3280,7 @@ errr Term_putstr(int x, int y, int n, byte a, char *s) {
 			Term_switch(0);
 		} else if (screen_column_icky != -1 && x <= screen_column_icky) {
 			b = n; /* abuse b for our calculation */
-			if (b == -1) {
-				if (x + strlen(s) >= screen_column_icky) b = screen_column_icky - x;
-			} else {
-				if (x + b >= screen_column_icky) b = screen_column_icky - x;
-			}
+			if (b < 0 || x + b >= screen_column_icky) b = screen_column_icky - x;
 			Term_switch(0);
 			Term_putstr(x, y, b, a, s);
 			Term_switch(0);
@@ -3332,27 +3288,20 @@ errr Term_putstr(int x, int y, int n, byte a, char *s) {
 		semaphore = FALSE;
 	}
 
-	/* Look for color codes */
-	ptr = strchr(s, '\377');
-	if (ptr != s) initial_a = FALSE;
-
-	if (!ptr) {
-		/* No color codes, just add the whole string */
-		if ((res = Term_addstr(n, a, s)) != 0) return(res);
-	} else {
-		if ((res = Term_addstr(ptr - s, a, s)) != 0) return(res);
-
-		/* Count the actual characters that have been printed on the screen */
-		count += ptr - s;
-	}
-
-	while (ptr) {
-		/* Skip the '\377' */
+	/* Count visible cells only. Colour markers do not occupy columns. */
+	while (*ptr && (n < 0 || Term->scr->cx - x < n)) {
+		if (*ptr != '\377') {
+			int left = n < 0 ? -1 : n - (Term->scr->cx - x);
+			if ((res = term_add_run(left, a, &ptr, TRUE)) != 0) return(res);
+			initial_a = FALSE;
+			continue;
+		}
 		ptr++;
-
+		if (!*ptr) break;
 		if (*ptr == '\377') {
 			/* Convert double '\377' into one '{' */
-			Term_addch(a, '{');
+			if ((res = Term_addch(a, '{')) != 0) return(res);
+			initial_a = FALSE;
 			ptr++;
 		} else {
 			/* enable {- for local client-side messages that don't pass through the server's {- feature filter already */
@@ -3390,30 +3339,6 @@ errr Term_putstr(int x, int y, int n, byte a, char *s) {
 				ptr++;
 			}
 		}
-
-		/* Find the next color code */
-		next_ptr = strchr(ptr, '\377');
-		/* Any actual text to print means we got the initial attr fixed now */
-		if (next_ptr - ptr) initial_a = FALSE;
-
-		if (next_ptr) {
-			/* Check whether next_ptr is past the maximum number of characters */
-			if (n >= 0 && next_ptr - ptr + count >= n) {
-				/* Add the rest of the string */
-				if ((res = Term_addstr(n - count, a, ptr)) != 0) return(res);
-				next_ptr = NULL;
-			} else {
-				if ((res = Term_addstr(next_ptr - ptr, a, ptr)) != 0) return(res);
-
-				/* Count the actual characters that have been printed on the screen */
-				count += next_ptr - ptr;
-			}
-		} else {
-			/* Add the rest of the string */
-			if ((res = Term_addstr(n - count, a, ptr)) != 0) return(res);
-		}
-
-		ptr = next_ptr;
 	}
 
 	/* Success */

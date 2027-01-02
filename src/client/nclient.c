@@ -22,6 +22,7 @@
 
 #define CLIENT
 #include "angband.h"
+#include "../common/quest-locale.h"
 #include "netclient.h"
 #ifdef AMIGA
 #include <devices/timer.h>
@@ -81,6 +82,20 @@ int	command_confirmed = -1;
 static void do_meta_pings(void);
 
 static sockbuf_t	rbuf, wbuf, qbuf;
+static int Receive_locale(void);
+static int Receive_local_message(void);
+static struct {
+	unsigned short id;
+	char digest[LOCALE_DIGEST];
+	size_t used;
+	char *bytes;
+} locale_download;
+
+static void reset_locale_download(void) {
+	free(locale_download.bytes);
+	memset(&locale_download, 0, sizeof(locale_download));
+}
+
 static int		(*receive_tbl[256])(void);
 static int		last_send_anything;
 static int		prev_type;
@@ -464,6 +479,8 @@ static void Receive_init(void) {
 	receive_tbl[PKT_SI_MOVE]	= Receive_subinven;
 #endif
 	receive_tbl[PKT_SPECIAL_LINE_POS]	= Receive_special_line_pos;
+	receive_tbl[PKT_LOCALE] = Receive_locale;
+	receive_tbl[PKT_LOCAL_MESSAGE] = Receive_local_message;
 	receive_tbl[PKT_VERSION]		= Receive_version;
 	receive_tbl[PKT_EQUIP_WIDE]	= Receive_equip_wide;
 	receive_tbl[PKT_SFLAGS]		= Receive_sflags;
@@ -473,12 +490,64 @@ static void Receive_init(void) {
 
 
 /* Head of file transfer system receive */
+/* The manifest identifies a single data stream. Do not mix it with Lua
+ * files, user-supplied paths or the Lua interpreter's reload lifecycle. */
+static int Receive_locale(void) {
+	char ch, version, lang, digest[MAX_CHARS];
+	unsigned short id;
+	int n = Packet_scanf(&rbuf, "%c%c%c%hd%s", &ch, &version, &lang, &id, digest);
+	if (n <= 0) return n;
+	if (!id) return 1; /* already current */
+	if (!(sflags1 & SFLG1_I18N) || version != LOCALE_PROTOCOL ||
+	    lang != i18n_is_ru() || strlen(digest) != LOCALE_DIGEST - 1 ||
+	    locale_download.id || !(locale_download.bytes = malloc(LOCALE_LIMIT))) {
+		Packet_printf(&wbuf, "%c%c%hd", PKT_FILE, PKT_FILE_ERR, id);
+		return 1;
+	}
+	locale_download.id = id;
+	strcpy(locale_download.digest, digest);
+	Packet_printf(&wbuf, "%c%c%hd", PKT_FILE, PKT_FILE_ACK, id);
+	return 1;
+}
+
+static int Receive_local_message(void) {
+	char ch, key[MAX_CHARS], text[MSG_LEN], line[LOCALE_TEXT];
+	int value, n = Packet_scanf(&rbuf, "%c%s%d%S", &ch, key, &value, text);
+	if (n <= 0) return n;
+	if (!*text) {
+		const char *pattern = locale_event(i18n_is_ru(), key);
+		if (!pattern) return 1;
+		locale_render(line, pattern, value);
+	} else {
+		if (strlen(text) > 160 || !locale_text_valid(text) || utf8_cells(text) > 79) return 1;
+		/* Only literal messages with no event key can carry style flags.
+		 * Recreate control bytes locally after validating the plain text. */
+		char *dst = line;
+		if (!*key && value) {
+			int colour = value & LOCALE_COLOR;
+			if ((value & ~(LOCALE_COLOR | LOCALE_CONTINUE | LOCALE_IMPORTANT | LOCALE_ALL | LOCALE_CHAT_ONLY)) || (colour && color_char_to_attr(colour) < 0)) return 1;
+			if (value & LOCALE_CONTINUE) { *dst++ = '\377'; *dst++ = '\377'; }
+			if ((value & LOCALE_CHAT_ONLY) && (value & LOCALE_ALL)) return 1;
+			if (value & LOCALE_CHAT_ONLY) *dst++ = '\375';
+			if (value & LOCALE_ALL) *dst++ = '\374';
+			if (value & LOCALE_IMPORTANT) *dst++ = '\376';
+			if (colour) { *dst++ = '\377'; *dst++ = colour; }
+		}
+		strcpy(dst, text);
+	}
+	if (!strcmp(key, "lamp.faint") && !c_cfg.no_lite_fainting) lamp_fainting = 30;
+	if (screen_icky && (!shopping || perusing)) Term_switch(0);
+	c_msg_print(line);
+	if (screen_icky && (!shopping || perusing)) Term_switch(0);
+	return 1;
+}
+
 /* DO NOT TOUCH - work in progress */
 int Receive_file(void) {
 	char command, ch;
 	char fname[MAX_CHARS];	/* possible filename */
 	int x;	/* return value/ack */
-	char outbuf[80];
+	char outbuf[MSG_LEN];
 	unsigned short fnum;	/* unique SENDER side file number */
 	unsigned short len;
 	u32b csum; /* old 32-bit checksum */
@@ -508,19 +577,19 @@ int Receive_file(void) {
 			return(n);
 		}
 		if (no_lua_updates) {
-			sprintf(outbuf, "\377yIgnoring update for file %s [%d]", fname, fnum);
+			snprintf(outbuf, sizeof(outbuf), "\377y%s %s [%d]", tr("ui.transfer.skip", "Ignoring update for file"), fname, fnum);
 			c_msg_print(outbuf);
 			x = FALSE;
 			break;
 		}
 		x = local_file_init(0, fnum, fname);
 		if (x) {
-			sprintf(outbuf, "\377oReceiving updated file %s [%d]", fname, fnum);
+			snprintf(outbuf, sizeof(outbuf), "\377o%s %s [%d]", tr("ui.transfer.receive", "Receiving updated file"), fname, fnum);
 			c_msg_print(outbuf);
 			if (strstr(fname, "audio.lua")) updated_audio = TRUE;
 			if (strstr(fname, "guide.lua")) updated_guide = TRUE;
 		} else {
-			if (errno == EACCES) c_msg_print("\377rNo access to update files");
+			if (errno == EACCES) c_msg_format("\377r%s", tr("ui.transfer.denied", "No access to update files"));
 		}
 		break;
 	case PKT_FILE_DATA:
@@ -530,6 +599,16 @@ int Receive_file(void) {
 			return(n);
 		}
 		bytes_read += 2;
+		if (locale_download.id == fnum) {
+			if (!len || len > 1024 || len > LOCALE_LIMIT - locale_download.used) return -1;
+			if (!Receive_file_data(0, len, locale_download.bytes + locale_download.used)) {
+				Sockbuf_rollback(&rbuf, bytes_read);
+				return 0;
+			}
+			locale_download.used += len;
+			x = TRUE;
+			break;
+		}
 		x = local_file_write(0, fnum, len);
 		if (x == -1) {
 			/* Not enough data available */
@@ -539,24 +618,36 @@ int Receive_file(void) {
 			return(0);
 		} else if (x == -2) {
 			/* Write failed */
-			sprintf(outbuf, "\377rWrite failed [%d]", fnum);
+			snprintf(outbuf, sizeof(outbuf), "\377r%s [%d]", tr("ui.transfer.write", "Write failed"), fnum);
 			c_msg_print(outbuf);
 			return(0);
 		}
 		break;
 	case PKT_FILE_END:
+		if (locale_download.id == fnum) {
+			x = locale_install(locale_download.bytes, locale_download.used, locale_download.digest);
+			reset_locale_download();
+			if (x) p_ptr->window |= PW_INVEN | PW_EQUIP
+#ifdef PW_SUBINVEN
+				| PW_SUBINVEN
+#endif
+				;
+			c_msg_print(x ? tr("ui.locale.updated", "Game messages updated.") :
+				tr("ui.locale.failed", "Unable to update game messages. Previous copy kept."));
+			break;
+		}
 		x = local_file_close(0, fnum);
 		if (x) {
-			sprintf(outbuf, "\377gReceived file %d", fnum);
+			snprintf(outbuf, sizeof(outbuf), "\377g%s %d", tr("ui.transfer.done", "Received file"), fnum);
 			c_msg_print(outbuf);
 		} else {
-			if (errno == EACCES) c_msg_print("\377rNo access to lib directory!");
-			else c_msg_print("\377rFile could not be written!");
+			if (errno == EACCES) c_msg_format("\377r%s", tr("ui.transfer.lib", "No access to lib directory!"));
+			else c_msg_format("\377r%s", tr("ui.transfer.failed", "File could not be written!"));
 		}
 
 		/* HACK - If this was the last file, reinitialize Lua on the fly - mikaelh */
 		if (!get_xfers_num()) {
-			c_msg_print("\377GReinitializing Lua");
+			c_msg_format("\377G%s", tr("ui.transfer.reload", "Reinitializing Lua"));
 			reopen_lua();
 
 			if (updated_audio) {
@@ -766,7 +857,7 @@ bool Receive_login(void) {
 	int i = 0, max_cpa, max_cpa_plus = 0;
 	short mode = 0;
 	char names[LOTSOFCHARS][MAX_CHARS], colour_sequence[MAX_CHARS]; //just init way too many names[] so we don't need to bother counting max_cpa + max dedicated slots..
-	char tmp[MAX_CHARS + 3];
+	char tmp[2 * LOCALE_TEXT + 2 * MAX_CHARS + 32];
 	int ded_pvp = 0, ded_iddc = 0, ded_pvp_shown, ded_iddc_shown;
 	char loc[MAX_CHARS];
 
@@ -885,14 +976,14 @@ bool Receive_login(void) {
 	Term_clear();
 
 	if (s_ARCADE) {
-		c_put_str(TERM_SLATE, "The server is running 'ARCADE_SERVER' settings.", 21, 10);
+		c_put_str(TERM_SLATE, tr("ui.chars.arcade", "The server is running 'ARCADE_SERVER' settings."), 21, 10);
 		if (is_older_than(&server_version, 4, 9, 0, 5, 0, 0)) {
 			/* Reset default values (2+1) back to zero */
 			max_ded_pvp_chars = max_ded_iddc_chars = max_cpa_plus = 0;
 		}
 	}
 	if (s_RPG) {
-		if (!s_ARCADE) c_put_str(TERM_SLATE, "The server is running 'IRONMAN_SERVER' settings.", 21, 10);
+		if (!s_ARCADE) c_put_str(TERM_SLATE, tr("ui.chars.ironman", "The server is running 'IRONMAN_SERVER' settings."), 21, 10);
 		if (is_older_than(&server_version, 4, 9, 0, 5, 0, 0)) {
 			if (!s_RPG_ADMIN) max_cpa = 1;
 			/* Reset default values (2+1) back to zero */
@@ -908,19 +999,19 @@ bool Receive_login(void) {
 		if (s_DED_PVP) max_cpa_plus++;
 	}
 
-	if (s_TEST) c_put_str(TERM_SLATE, "The server is running 'TEST_SERVER' settings.", 22, 25);
-	else if (s_FUN) c_put_str(TERM_SLATE, "The server is running 'FUN_SERVER' settings.", 22, 25);
-	if (s_PARTY) c_put_str(TERM_SLATE, "This server is running 'PARTY_SERVER' settings.", 23, 25);
+	if (s_TEST) c_put_str(TERM_SLATE, tr("ui.chars.test", "The server is running 'TEST_SERVER' settings."), 22, 25);
+	else if (s_FUN) c_put_str(TERM_SLATE, tr("ui.chars.fun", "The server is running 'FUN_SERVER' settings."), 22, 25);
+	if (s_PARTY) c_put_str(TERM_SLATE, tr("ui.chars.party", "This server is running 'PARTY_SERVER' settings."), 23, 25);
 
 	total_cpa = max_cpa + max_cpa_plus;
 
-	c_put_str(CHARSCREEN_COLOUR, "Character Overview", 0, 30);
+	c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.title", "Character Overview"), 0, 30);
 	if (max_cpa_plus)
-		c_put_str(CHARSCREEN_COLOUR, format("(You can create up to %d+%d different characters to play with)", max_cpa, max_cpa_plus), 1, 10);
+		c_put_str(CHARSCREEN_COLOUR, format("(%s %d+%d)", tr("ui.chars.limit", "Maximum number of characters:"), max_cpa, max_cpa_plus), 1, 10);
 	else if (max_cpa > 1)
-		c_put_str(CHARSCREEN_COLOUR, format("(You can create up to %d different characters to play with)", max_cpa), 1, 10);
+		c_put_str(CHARSCREEN_COLOUR, format("(%s %d)", tr("ui.chars.limit", "Maximum number of characters:"), max_cpa), 1, 10);
 	else
-		c_put_str(CHARSCREEN_COLOUR, "(You can create only ONE characters at a time to play with)", 1, 10);
+		c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.single", "(You can create only ONE characters at a time to play with)"), 1, 10);
 
 #ifdef ATMOSPHERIC_INTRO
  #ifdef USE_SOUND_2010
@@ -960,17 +1051,17 @@ bool Receive_login(void) {
 
 	if (total_cpa <= 12) {
 		if (is_older_than(&server_version, 4, 7, 3, 0, 0, 0))
-			c_put_str(CHARSCREEN_COLOUR, "Choose an existing character:", 3, 2);
+			c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.choose", "Choose an existing character:"), 3, 2);
 		else {
-			c_put_str(CHARSCREEN_COLOUR, "Choose an existing character: (S/I/A to reorder)", 3, 2);
+			c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.reorder", "Choose an existing character: (S/I/A to reorder)"), 3, 2);
 			allow_reordering = TRUE;
 		}
 		offset = 4;
 	} else if (total_cpa <= 15) {
 		if (is_older_than(&server_version, 4, 7, 3, 0, 0, 0))
-			c_put_str(CHARSCREEN_COLOUR, "Choose an existing character:", 2, 2);
+			c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.choose", "Choose an existing character:"), 2, 2);
 		else {
-			c_put_str(CHARSCREEN_COLOUR, "Choose an existing character: (S/I/A to reorder)", 2, 2);
+			c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.reorder", "Choose an existing character: (S/I/A to reorder)"), 2, 2);
 			allow_reordering = TRUE;
 		}
 		offset = 3;
@@ -1021,7 +1112,7 @@ bool Receive_login(void) {
 		c_put_str(TERM_WHITE, "                                                                         ", offset + i, COL_CHARS);
 
 		//sprintf(tmp, "%c) %s%s the level %d %s %s", 'a' + i, colour_sequence, c_name, level, race_info[c_race].title, class_info[c_class].title);
-		sprintf(tmp, "%c) %s%s (%d), %s %s", 'a' + i, colour_sequence, c_name, level, race_info[c_race].title, class_info[c_class].title);
+		snprintf(tmp, sizeof(tmp), "%c) %s%s (%d), %s %s", 'a' + i, colour_sequence, c_name, level, ui_title(race_info[c_race].title), ui_title(class_info[c_class].title));
 		c_put_str(TERM_WHITE, tmp, offset + i, COL_CHARS);
 
 		if (mode & MODE_DED_PVP) {
@@ -1051,13 +1142,13 @@ bool Receive_login(void) {
 		if (is_newer_than(&server_version, 4, 5, 8, 1, 0, 0)) {
 			if (max_cpa_plus) {
 				if (ded_pvp_shown < max_ded_pvp_chars) {
-					c_put_str(TERM_SLATE, "<free PvP-exclusive slot>", offset + i + n - 1, COL_CHARS);
+					c_put_str(TERM_SLATE, tr("ui.chars.pvp", "<free PvP-exclusive slot>"), offset + i + n - 1, COL_CHARS);
 					ded_pvp_shown++;
 					create_character_ok_pvp = TRUE;
 					continue;
 				}
 				if (ded_iddc_shown < max_ded_iddc_chars) {
-					c_put_str(TERM_SLATE, "<free IDDC-exclusive slot>", offset + i + n - 1, COL_CHARS);
+					c_put_str(TERM_SLATE, tr("ui.chars.iddc", "<free IDDC-exclusive slot>"), offset + i + n - 1, COL_CHARS);
 					ded_iddc_shown++;
 					create_character_ok_iddc = TRUE;
 					continue;
@@ -1066,18 +1157,18 @@ bool Receive_login(void) {
 		} else {
 			if (max_cpa_plus == 2) {//if it's anything > 0 actually (0 == s_RPG)
 				if (!ded_pvp_shown) {
-					c_put_str(TERM_SLATE, "<free PvP-exclusive slot>", offset + i + n - 1, COL_CHARS);
+					c_put_str(TERM_SLATE, tr("ui.chars.pvp", "<free PvP-exclusive slot>"), offset + i + n - 1, COL_CHARS);
 					ded_pvp_shown = max_ded_pvp_chars;//hack: 'TRUE'
 					continue;
 				}
 				if (!ded_iddc_shown) {
-					c_put_str(TERM_SLATE, "<free IDDC-exclusive slot>", offset + i + n - 1, COL_CHARS);
+					c_put_str(TERM_SLATE, tr("ui.chars.iddc", "<free IDDC-exclusive slot>"), offset + i + n - 1, COL_CHARS);
 					ded_iddc_shown = max_ded_iddc_chars;//hack: 'TRUE'
 					continue;
 				}
 			}
 		}
-		c_put_str(TERM_SLATE, "<free slot>", offset + i + n - 1, COL_CHARS);
+		c_put_str(TERM_SLATE, tr("ui.chars.free", "<free slot>"), offset + i + n - 1, COL_CHARS);
 		create_character_ok_pvp = create_character_ok_iddc = TRUE;
 	}
 
@@ -1092,7 +1183,7 @@ bool Receive_login(void) {
 
 	//plog_fmt("i %d, ded_pvp %d, ded_iddc %d, max_cpa %d, max_ded_pvp_chars %d, max_ded_iddc_chars %d, new_ok %d", i, ded_pvp, ded_iddc, max_cpa, max_ded_pvp_chars, max_ded_iddc_chars, new_ok);
 	if (i < max_cpa) {
-		if (new_ok) c_put_str(CHARSCREEN_COLOUR, "N) Create a new character", offset, 2);
+		if (new_ok) c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.create", "N) Create a new character"), offset, 2);
 		if (exclusive_ok) {
 			/* hack: no weird modi on first client startup!
 			   To find out whether it's 1st or not we check firstrun and # of existing characters.
@@ -1100,24 +1191,24 @@ bool Receive_login(void) {
 			if ((!firstrun || existing_characters)
 			    /* We have still exclusive slots left? */
 			    && (create_character_ok_pvp || create_character_ok_iddc))
-				c_put_str(CHARSCREEN_COLOUR, "E) Create a new slot-exclusive character (IDDC or PvP only)", offset + 1, 2);
+				c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.exclusive", "E) Create a new slot-exclusive character (IDDC or PvP only)"), offset + 1, 2);
 		}
 	} else {
-		c_put_str(CHARSCREEN_COLOUR, format("(Maximum of %d character reached.", max_cpa), offset, 2);
-		c_put_str(CHARSCREEN_COLOUR, " Get rid of one (suicide) before creating another.)", offset + 1, 2);
+		c_put_str(CHARSCREEN_COLOUR, format("(%s %d.", tr("ui.chars.full", "Character limit reached:"), max_cpa), offset, 2);
+		c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.remove", " Get rid of one (suicide) before creating another.)"), offset + 1, 2);
 	}
 
 	if (total_cpa <= 13) {
-		c_put_str(CHARSCREEN_COLOUR, "Q) Quit the game", offset + 6, 2);
+		c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.quit", "Q) Quit the game"), offset + 6, 2);
 		offset += 3;
 	} else if (total_cpa <= 14) {
-		c_put_str(CHARSCREEN_COLOUR, "Q) Quit the game", offset + 5, 2);
+		c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.quit", "Q) Quit the game"), offset + 5, 2);
 		offset += 2;
 	} else if (total_cpa <= 15) {
-		c_put_str(CHARSCREEN_COLOUR, "Q) Quit the game", offset + 4, 2);
+		c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.quit", "Q) Quit the game"), offset + 4, 2);
 		offset += 2;
 	} else {
-		c_put_str(CHARSCREEN_COLOUR, "Q) Quit the game", offset + 3, 2);
+		c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.quit", "Q) Quit the game"), offset + 3, 2);
 		offset += 2;
 	}
 
@@ -1151,7 +1242,7 @@ bool Receive_login(void) {
 			usleep(1000000);
 #endif
 			prt("", 0, 0); //clear line
-			c_put_str(CHARSCREEN_COLOUR, "Character Overview", 0, 30);
+			c_put_str(CHARSCREEN_COLOUR, tr("ui.chars.title", "Character Overview"), 0, 30);
 		}
 	}
 	if (ch == 'S' || ch == 'I' || ch == 'A') {
@@ -1184,13 +1275,13 @@ bool Receive_login(void) {
 		else strcpy(c_name, cname);
 
 		if (total_cpa <= 15)
-			c_put_str(TERM_SLATE, "Keep blank for random name, ESC to cancel. Allowed symbols: .,-'&_$%~#", offset + 1, COL_CHARS);
+			c_put_str(TERM_SLATE, tr("ui.chars.name_hint", "Keep blank for random name, ESC to cancel. Allowed symbols: .,-'&_$%~#"), offset + 1, COL_CHARS);
 		else
-			c_put_str(TERM_SLATE, "Keep blank for random name, ESC to cancel. Allowed symbols: .,-'&_$%~#", offset, 35);
+			c_put_str(TERM_SLATE, tr("ui.chars.name_short", "Keep blank for random name, ESC to cancel. Allowed symbols: .,-'&_$%~#"), offset, 35);
 
 		while (1) {
-			if (*prev_cname) c_put_str(TERM_YELLOW, "New name (prefix '+' to reincarnate previous char): ", offset, COL_CHARS);
-			else c_put_str(TERM_YELLOW, "New name: ", offset, COL_CHARS);
+			if (*prev_cname) c_put_str(TERM_YELLOW, format("%s ", tr("ui.chars.rebirth", "New name (prefix '+' to reincarnate previous char):")), offset, COL_CHARS);
+			else c_put_str(TERM_YELLOW, format("%s ", tr("ui.chars.name", "New name:")), offset, COL_CHARS);
 
 			if (!askfor_aux(c_name, CNAME_LEN - 1, ASKFOR_LIVETRIM | ASKFOR_PLUSPREFIX)) {
 				if (total_cpa <= 15) {
@@ -1539,6 +1630,7 @@ int Net_init(int fd) {
  * Also try to send the server a quit packet if possible.
  */
 void Net_cleanup(void) {
+	reset_locale_download();
 	int sock = wbuf.sock;
 	char ch;
 
@@ -1686,7 +1778,11 @@ int Net_start(int sex, int race, int class) {
 	char fname[1024] = { 0 }; //init for GCU-only mode: there is no font name available
 
 	Sockbuf_clear(&wbuf);
-	Packet_printf(&wbuf, "%c", PKT_PLAY);
+	/* Login notices precede the version reply and cache negotiation. */
+	bool login_ru = (sflags1 & SFLG1_LOCALE_LOGIN) && (sflags1 & SFLG1_I18N) && i18n_is_ru();
+	int play = PKT_PLAY;
+	if (login_ru) play = (sflags1 & SFLG1_LOCALE_FIELDS) ? PKT_PLAY_RU_FIELDS : PKT_PLAY_RU;
+	Packet_printf(&wbuf, "%c", play);
 
 #if defined(WINDOWS) || defined(USE_X11) || defined(USE_SDL3)
  #if defined(WINDOWS) && defined(USE_LOGFONT)
@@ -2025,7 +2121,7 @@ int Receive_quit(void) {
 		errno = 0;
 		plog("Can't read quit packet");
 	} else {
-		if (Packet_scanf(&rbuf, "%s", reason) <= 0) strcpy(reason, "unknown reason");
+		if (Packet_scanf(&rbuf, "%I", reason) <= 0) strcpy(reason, "unknown reason");
 		errno = 0;
 
 #ifdef RETRY_LOGIN
@@ -2325,25 +2421,47 @@ int Receive_apply_auto_insc(void) {
 	return(1);
 }
 
+/* Strip the legacy mode-4 inscription marker from the canonical name.
+ * A truncated annotation must not survive as stale auto-inscription data. */
+static void read_inscription(char *name, int *offset, int *length) {
+	char *p = strchr(name, '\373');
+	*offset = *length = 0;
+	if (!p) return;
+	if (!p[1]) { *p = 0; return; }
+	size_t bytes = strlen(p + 2);
+	*offset = p - name;
+	*length = MIN(bytes, (unsigned char)p[1] - 1U);
+	memmove(p, p + 2, bytes + 1);
+}
+
+static int decode_inventory_name(struct item_caption *slot, char *name) {
+	if (!item_decode(slot, name, ONAME_LEN)) return 0;
+#if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
+	/* Remove internal power markers only, leaving the canonical name
+	 * unchanged for macros and auto-inscription rules. */
+	char *marker;
+	while ((marker = strstr(name, "@&")) || (marker = strstr(name, "@^")))
+		memmove(marker, marker + 2, strlen(marker + 2) + 1);
+#endif
+	return 1;
+}
+
 int Receive_inven(void) {
 	int n;
 	char ch;
 	char pos, uses_dir = 0;
 	byte attr, tval, sval;
 	s16b wgt, amt, pval, name1 = 0;
-	char name[ONAME_LEN], *insc;
-#if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	char tmp[ONAME_LEN];
-#endif
+	char name[MSG_LEN];
 
 	if (is_newer_than(&server_version, 4, 5, 2, 0, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%c%I", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1, &uses_dir, name)) <= 0)
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%c%S", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1, &uses_dir, name)) <= 0)
 			return(n);
 	} else if (is_newer_than(&server_version, 4, 4, 5, 10, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%c%I", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &uses_dir, name)) <= 0)
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%c%S", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &uses_dir, name)) <= 0)
 			return(n);
 	} else if (is_newer_than(&server_version, 4, 4, 4, 2, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%I", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, name)) <= 0)
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%S", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, name)) <= 0)
 			return(n);
 	} else {
 		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%s", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, name)) <= 0)
@@ -2352,6 +2470,7 @@ int Receive_inven(void) {
 
 	/* Check that the inventory slot is valid - mikaelh */
 	if (pos < 'a' || pos > 'x') return(0);
+	if (!decode_inventory_name(&inventory_caption[pos - 'a'], name)) return 1;
 
 #ifdef MSTAFF_MDEV_COMBO
 	if (tval == TV_MSTAFF && wgt >= 30000) {
@@ -2380,29 +2499,8 @@ int Receive_inven(void) {
 	inventory[pos - 'a'].is_mushroom = FALSE;
 	if (tval == TV_FOOD && sval == 255 && strstr(name, "ushroom")) inventory[pos - 'a'].is_mushroom = TRUE;
 
-#if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	/* Strip "@&" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@&"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
-	/* Strip "@^" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@^"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
-#endif
 
-	/* check for special "fake-artifact" inscription using '#' char */
-	if ((insc = strchr(name, '\373'))) {
-		inventory_inscription[pos - 'a'] = insc - name;
-		inventory_inscription_len[pos - 'a'] = insc[1] - 1;
-		/* delete the special code garbage from the name to make it human-readable */
-		do {
-			*insc = *(insc + 2);
-			insc++;
-		} while (*(insc + 1));
-	} else inventory_inscription[pos - 'a'] = 0;
+	read_inscription(name, &inventory_inscription[pos - 'a'], &inventory_inscription_len[pos - 'a']);
 
 	strncpy(inventory_name[pos - 'a'], name, ONAME_LEN - 1);
 	inventory_name[pos - 'a'][ONAME_LEN - 1] = 0;
@@ -2425,18 +2523,16 @@ int Receive_subinven(void) {
 	char iposc, pos, uses_dir = 0;
 	byte tval, sval, attr;
 	s16b wgt, amt, pval, name1 = 0;
-	char name[ONAME_LEN], *insc;
- #if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	char tmp[ONAME_LEN];
- #endif
+	char name[MSG_LEN];
 
-	if ((n = Packet_scanf(&rbuf, "%c%c%c%c%hu%hd%c%c%hd%hd%c%I", &ch, &iposc, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1, &uses_dir, name)) <= 0)
+	if ((n = Packet_scanf(&rbuf, "%c%c%c%c%hu%hd%c%c%hd%hd%c%S", &ch, &iposc, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1, &uses_dir, name)) <= 0)
 		return(n);
 	ipos = (int)iposc;
 
 	/* Check that the inventory slot is valid - mikaelh */
 	if (ipos < 0 || ipos > INVEN_PACK) return(0);
 	if (pos < 'a' || pos > 'x') return(0);
+	if (!decode_inventory_name(&subinventory_caption[(int)ipos][pos - 'a'], name)) return 1;
 
 #ifdef MSTAFF_MDEV_COMBO
 	if (tval == TV_MSTAFF && wgt >= 30000) {
@@ -2465,29 +2561,8 @@ int Receive_subinven(void) {
 	subinventory[ipos][pos - 'a'].is_mushroom = FALSE;
 	if (tval == TV_FOOD && sval == 255 && strstr(name, "ushroom")) subinventory[ipos][pos - 'a'].is_mushroom = TRUE;
 
- #if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	/* Strip "@&" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@&"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
-	/* Strip "@^" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@^"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
- #endif
 
-	/* check for special "fake-artifact" inscription using '#' char */
-	if ((insc = strchr(name, '\373'))) {
-		subinventory_inscription[ipos][pos - 'a'] = insc - name;
-		subinventory_inscription_len[ipos][pos - 'a'] = insc[1] - 1;
-		/* delete the special code garbage from the name to make it human-readable */
-		do {
-			*insc = *(insc + 2);
-			insc++;
-		} while (*(insc + 1));
-	} else subinventory_inscription[ipos][pos - 'a'] = 0;
+	read_inscription(name, &subinventory_inscription[ipos][pos - 'a'], &subinventory_inscription_len[ipos][pos - 'a']);
 
 	strncpy(subinventory_name[ipos][pos - 'a'], name, ONAME_LEN - 1);
 	subinventory_name[ipos][pos - 'a'][ONAME_LEN - 1] = 0;
@@ -2510,34 +2585,31 @@ int Receive_subinven(void) {
 int Receive_inven_wide(void) {
 	int n;
 	char ch;
-	char pos, *insc, ident = 0;
+	char pos, ident = 0;
 	byte attr, tval, sval;
 	s16b xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9;
 	byte xtra1b, xtra2b, xtra3b, xtra4b, xtra5b, xtra6b, xtra7b, xtra8b, xtra9b;
 	s16b wgt, amt, pval, name1 = 0;
-	char name[ONAME_LEN];
-#if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	char tmp[ONAME_LEN];
-#endif
+	char name[MSG_LEN];
 
 	/* hack in 4.9.0.7, no protocol change needed :) Instead of uses_dir, we encode everything into ident this time, both are %c (for SV_CUSTOM_OBJECT and for iron_trade) */
 	if (is_newer_than(&server_version, 4, 7, 1, 1, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%I%c", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1,
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%S%c", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1,
 		    &xtra1, &xtra2, &xtra3, &xtra4, &xtra5, &xtra6, &xtra7, &xtra8, &xtra9, name, &ident)) <= 0)
 			return(n);
 	} else if (is_newer_than(&server_version, 4, 7, 0, 0, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%I", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1,
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%hd%S", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1,
 		    &xtra1, &xtra2, &xtra3, &xtra4, &xtra5, &xtra6, &xtra7, &xtra8, &xtra9, name)) <= 0)
 			return(n);
 	} else if (is_newer_than(&server_version, 4, 5, 2, 0, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%c%c%c%c%c%c%c%c%c%I", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1,
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%c%c%c%c%c%c%c%c%c%S", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1,
 		    &xtra1b, &xtra2b, &xtra3b, &xtra4b, &xtra5b, &xtra6b, &xtra7b, &xtra8b, &xtra9b, name)) <= 0)
 			return(n);
 		xtra1 = (s16b)xtra1b; xtra2 = (s16b)xtra2b; xtra3 = (s16b)xtra3b;
 		xtra4 = (s16b)xtra4b; xtra5 = (s16b)xtra5b; xtra6 = (s16b)xtra6b;
 		xtra7 = (s16b)xtra7b; xtra8 = (s16b)xtra8b; xtra9 = (s16b)xtra9b;
 	} else if (is_newer_than(&server_version, 4, 4, 4, 2, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%c%c%c%c%c%c%c%c%c%I", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval,
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%c%c%c%c%c%c%c%c%c%S", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval,
 		    &xtra1b, &xtra2b, &xtra3b, &xtra4b, &xtra5b, &xtra6b, &xtra7b, &xtra8b, &xtra9b, name)) <= 0)
 			return(n);
 		xtra1 = (s16b)xtra1b; xtra2 = (s16b)xtra2b; xtra3 = (s16b)xtra3b;
@@ -2554,6 +2626,7 @@ int Receive_inven_wide(void) {
 
 	/* Check that the inventory slot is valid - mikaelh */
 	if (pos < 'a' || pos > 'x') return(0);
+	if (!decode_inventory_name(&inventory_caption[pos - 'a'], name)) return 1;
 
 #ifdef MSTAFF_MDEV_COMBO
 	if (tval == TV_MSTAFF && wgt >= 30000) {
@@ -2592,29 +2665,8 @@ int Receive_inven_wide(void) {
 	inventory[pos - 'a'].is_mushroom = FALSE;
 	if (tval == TV_FOOD && sval == 255 && strstr(name, "ushroom")) inventory[pos - 'a'].is_mushroom = TRUE;
 
-#if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	/* Strip "@&" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@&"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
-	/* Strip "@^" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@^"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
-#endif
 
-	/* check for special "fake-artifact" inscription using '#' char */
-	if ((insc = strchr(name, '\373'))) {
-		inventory_inscription[pos - 'a'] = insc - name;
-		inventory_inscription_len[pos - 'a'] = insc[1] - 1;
-		/* delete the special code garbage from the name to make it human-readable */
-		do {
-			*insc = *(insc + 2);
-			insc++;
-		} while (*(insc + 1));
-	} else inventory_inscription[pos - 'a'] = 0;
+	read_inscription(name, &inventory_inscription[pos - 'a'], &inventory_inscription_len[pos - 'a']);
 
 	strncpy(inventory_name[pos - 'a'], name, ONAME_LEN - 1);
 	inventory_name[pos - 'a'][ONAME_LEN - 1] = 0;
@@ -2663,19 +2715,16 @@ int Receive_equip(void) {
 	char pos, uses_dir;
 	byte attr, tval, sval;
 	s16b wgt, amt, pval, name1 = 0;
-	char name[ONAME_LEN];
-#if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	char tmp[ONAME_LEN];
-#endif
+	char name[MSG_LEN];
 
 	if (is_newer_than(&server_version, 4, 5, 2, 0, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%c%I", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1, &uses_dir, name)) <= 0)
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%c%S", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1, &uses_dir, name)) <= 0)
 			return(n);
 	} else if (is_newer_than(&server_version, 4, 4, 5, 10, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%c%I", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &uses_dir, name)) <= 0)
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%c%S", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &uses_dir, name)) <= 0)
 			return(n);
 	} else if (is_newer_than(&server_version, 4, 4, 4, 2, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%I", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, name)) <= 0)
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%S", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, name)) <= 0)
 			return(n);
 	} else {
 		if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%s", &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, name)) <= 0)
@@ -2684,6 +2733,7 @@ int Receive_equip(void) {
 
 	/* Check that the equipment slot is valid - mikaelh */
 	if (pos < 'a' || pos > 'n') return(0);
+	if (!decode_inventory_name(&inventory_caption[pos - 'a' + INVEN_WIELD], name)) return 1;
 
 #ifdef MSTAFF_MDEV_COMBO
 	if (tval == TV_MSTAFF && wgt >= 30000) {
@@ -2705,18 +2755,6 @@ int Receive_equip(void) {
 	equip_set[pos - 'a'] = (uses_dir & 0xF0) >> 4;
 	inventory[pos - 'a' + INVEN_WIELD].iron_trade = uses_dir & 0x8;
 
-#if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	/* Strip "@&" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@&"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
-	/* Strip "@^" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@&"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
-#endif
 
 	if (!strcmp(name, "(nothing)"))
 		strcpy(inventory_name[pos - 'a' + INVEN_WIELD], equipment_slot_names[pos - 'a']);
@@ -2745,18 +2783,16 @@ int Receive_equip_wide(void) {
 	byte attr, tval, sval;
 	s16b xtra1, xtra2, xtra3, xtra4, xtra5, xtra6, xtra7, xtra8, xtra9;
 	s16b wgt, amt, pval, name1 = 0;
-	char name[ONAME_LEN];
-#if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	char tmp[ONAME_LEN];
-#endif
+	char name[MSG_LEN];
 
-	if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%c%I%hd%hd%hd%hd%hd%hd%hd%hd%hd",
+	if ((n = Packet_scanf(&rbuf, "%c%c%c%hu%hd%c%c%hd%hd%c%S%hd%hd%hd%hd%hd%hd%hd%hd%hd",
 	    &ch, &pos, &attr, &wgt, &amt, &tval, &sval, &pval, &name1, &uses_dir, name,
 	    &xtra1, &xtra2, &xtra3, &xtra4, &xtra5, &xtra6, &xtra7, &xtra8, &xtra9)) <= 0)
 		return(n);
 
 	/* Check that the equipment slot is valid - mikaelh */
 	if (pos < 'a' || pos > 'n') return(0);
+	if (!decode_inventory_name(&inventory_caption[pos - 'a' + INVEN_WIELD], name)) return 1;
 
 #ifdef MSTAFF_MDEV_COMBO
 	if (tval == TV_MSTAFF && wgt >= 30000) {
@@ -2788,18 +2824,6 @@ int Receive_equip_wide(void) {
 	inventory[pos - 'a' + INVEN_WIELD].xtra8 = xtra8;
 	inventory[pos - 'a' + INVEN_WIELD].xtra9 = xtra9;
 
-#if defined(POWINS_DYNAMIC) && defined(POWINS_DYNAMIC_CLIENTSIDE)
-	/* Strip "@&" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@&"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
-	/* Strip "@^" markers, as these are a purely server-side thing */
-	while ((insc = strstr(name, "@&"))) {
-		strcpy(tmp, insc + 2);
-		strcpy(insc, tmp);
-	}
-#endif
 
 	if (!strcmp(name, "(nothing)"))
 		strcpy(inventory_name[pos - 'a' + INVEN_WIELD], equipment_slot_names[pos - 'a']);
@@ -3433,13 +3457,8 @@ int Receive_message(void) {
 	/* Hack -- ' ' is numericall the lowest charcter we will probably be trying to
 	 * display.  This might screw up international character sets.
 	 */
-	for (c = 0; c < n; c++)
-		if (buf[c] < ' ' && /* exempt control codes */
-		    buf[c] != -1 && /* \377 colour code */
-		    buf[c] != -2 && /* \376 important-scrollback code */
-		    buf[c] != -3 && /* \375 chat-only code */
-		    buf[c] != -4) /* \374 chat+no-chat code */
-			return(1);
+	for (c = 0; buf[c]; c++)
+		if ((unsigned char)buf[c] < ' ') return 1;
 
 	if (screen_icky && (!shopping || perusing)) Term_switch(0);
 
@@ -4558,7 +4577,7 @@ int Receive_store_action(void) {
 
 int Receive_store(void) {
 	int n, price;
-	char ch, pos, name[ONAME_LEN], powers[MAX_CHARS_WIDE];
+	char ch, pos, name[MSG_LEN], powers[MAX_CHARS_WIDE];
 	byte attr, tval, sval;
 	s16b wgt, num, pval16b;
 	s32b pval;
@@ -4579,6 +4598,9 @@ int Receive_store(void) {
 			return(n);
 		pval = (s32b)pval16b;
 	}
+
+	if ((unsigned char)pos >= STORE_INVEN_MAX) return 1;
+	if (!item_decode(&store_caption[(int)pos], name, ONAME_LEN)) return 1;
 
 	/* If we had store_last_item active and the item we just received is in its position but apparently a different item, clear store_last_item.
 	   Ie happens if we buy/steal the last item of a stack in a store slot.
@@ -4605,7 +4627,7 @@ int Receive_store(void) {
 
 int Receive_store_wide(void) {
 	int n, price;
-	char ch, pos, name[ONAME_LEN];
+	char ch, pos, name[MSG_LEN];
 	byte attr, tval, sval;
 	s16b wgt, num, pval16b;
 	s32b pval;
@@ -4638,6 +4660,9 @@ int Receive_store_wide(void) {
 		xtra4 = (s16b)xtra4b; xtra5 = (s16b)xtra5b; xtra6 = (s16b)xtra6b;
 		xtra7 = (s16b)xtra7b; xtra8 = (s16b)xtra8b; xtra9 = (s16b)xtra9b;
 	}
+
+	if ((unsigned char)pos >= STORE_INVEN_MAX) return 1;
+	if (!item_decode(&store_caption[(int)pos], name, ONAME_LEN)) return 1;
 
 	/* If we had store_last_item active and the item we just received is in its position but apparently a different item, clear store_last_item.
 	   Ie happens if we buy/steal the last item of a stack in a store slot.
@@ -5809,9 +5834,42 @@ int Receive_boni_col(void) {
 	return(1);
 }
 
+/* Horizontal offsets count cells. Preserve the active colour when the
+ * leading part of a help page or item description is scrolled away. */
+static cptr special_line_start(cptr text, int cells, byte *attr) {
+	byte first = *attr, previous = first;
+	bool initial = TRUE;
+
+	while (*text && cells > 0) {
+		if (*text != '\377' || !text[1]) {
+			utf8_next(&text);
+			cells--;
+			initial = FALSE;
+			continue;
+		}
+		char code = text[1];
+		text += 2;
+		if (code == '\377') {
+			cells--;
+			initial = FALSE;
+		} else if (code == '-' || code == '.') {
+			byte saved = *attr;
+			*attr = code == '-' ? first : previous;
+			previous = saved;
+		} else if (code != '%') {
+			int next = color_char_to_attr(code);
+			if (next < 0) continue;
+			if (initial) first = next;
+			previous = *attr;
+			*attr = next;
+		}
+	}
+	return text;
+}
+
 int Receive_special_line(void) {
-	int n, p;
-	char ch, ab, ap;
+	int n;
+	char ch;
 	s32b max, line;
 	byte attr;
 	char buf[ONAME_LEN]; /* Allow colour codes! (was: MAX_CHARS, which is just 80) */
@@ -5829,9 +5887,6 @@ int Receive_special_line(void) {
 		max = old_max;
 		line = old_line;
 	}
-
-	ab = attr;
-	ap = TERM_WHITE;
 
 	/* For searching, when we allow empty lines at the end of the file, we have to clear previously displayed stuff. */
 	if (special_line_type && !line) clear_from(2);
@@ -5903,7 +5958,9 @@ int Receive_special_line(void) {
 			/* Never scroll the title bar */
 			phys_line = 0;
 			strcpy(special_line_title, buf);
-			c_put_str(attr, buf, phys_line, 0);
+			const char *title = special_line_type == SPECIAL_FILE_HELP && i18n_is_ru() ?
+				locale_event(LANG_RU, "help.title") : NULL;
+			c_put_str(attr, title ? title : buf, phys_line, 0);
 		} else { /* Normal line */
 			/* Hack: Catch first content line for item inspections -> guide invocation hack */
 			if (!cur_line && !line) strcpy(special_line_first, buf);
@@ -5918,22 +5975,15 @@ int Receive_special_line(void) {
 			/* Always clear the whole line first */
 			Term_erase(0, phys_line, 255);
 
-			/* Apply horizontal scroll */
-			/* For horizontal scrolling: Parse correct colour code that we might have skipped */
-			if (cur_col) {
-				for (p = 0; p < cur_col; p++) {
-					if (buf[p] != '\377') continue;
-					if (buf[p + 1] == '.') attr = ap;
-					else if (isalphanum(buf[p + 1])) {
-						ap = ab;
-						attr = ab = color_char_to_attr(buf[p + 1]);
-					}
-				}
-			}
-
-			/* Finally print the actual line */
-			if (strlen(buf) >= cur_col) /* catch too far horizontal scrolling */
-				c_put_str(attr, buf + cur_col, phys_line, 0);
+			/* Translate only the two command sheets. Retain the original first
+			 * line for the guide lookup, including user-entered inscriptions. */
+			char help[LOCALE_TEXT];
+			cptr text = buf;
+			if (special_line_type == SPECIAL_FILE_HELP && i18n_is_ru() &&
+			    quest_help_line(help, sizeof(help), buf))
+				text = help;
+			text = special_line_start(text, cur_col, &attr);
+			if (*text) c_put_str(attr, text, phys_line, 0);
 		}
 
 		/* restore cursor position */
@@ -6016,16 +6066,17 @@ int Receive_party(void) {
 		if (is_newer_than(&server_version, 4, 4, 7, 0, 0, 0)) {
 			Term_erase(0, 18, 70);
 			Term_erase(0, 21, 90);
-			Term_putstr(0, 18, -1, TERM_WHITE, "Command: ");
+			Term_putstr(0, 18, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 			if (strlen(pname)) Term_putstr(0, 21, -1, TERM_WHITE, format("%s (%s, %s)", pname, pmembers, powner));
-			else Term_putstr(0, 21, -1, TERM_SLATE, "(You are not in a party.)");
+			else Term_putstr(0, 21, -1, TERM_SLATE, tr("ui.social.you_are_not_in_a_party", "(You are not in a party.)"));
 
-			if (party_info_name[0]) Term_putstr(5, 4, -1, TERM_WHITE, "(\377G3\377w) Add a player to party");
-			else Term_putstr(5, 4, -1, TERM_WHITE, "(\377G3\377w) Add yourself to party");
+			Term_erase(5, 4, 35);
+			if (party_info_name[0]) Term_putstr(5, 4, -1, TERM_WHITE, format("(\377G3\377w) %s", tr("ui.social.add_a_player_to_party", "Add a player to party")));
+			else Term_putstr(5, 4, -1, TERM_WHITE, format("(\377G3\377w) %s", tr("ui.social.add_yourself_to_party", "Add yourself to party")));
 
 			if (is_newer_than(&server_version, 4, 7, 1, 1, 0, 0)) {
 				if ((party_info_mode & PA_IRONTEAM) && !(party_info_mode & PA_IRONTEAM_CLOSED))
-					Term_putstr(40, 6, -1, TERM_WHITE, "(\377G0\377w) Close your iron team");
+					Term_putstr(40, 6, -1, TERM_WHITE, format("(\377G0\377w) %s", tr("ui.social.close_your_iron_team", "Close your iron team")));
 				else
 					Term_putstr(40, 6, -1, TERM_WHITE, "                              ");
 			}
@@ -6034,7 +6085,7 @@ int Receive_party(void) {
 			Term_erase(0, 20, 90);
 			Term_erase(0, 21, 20);
 			Term_erase(0, 22, 50);
-			Term_putstr(0, 18, -1, TERM_WHITE, "Command: ");
+			Term_putstr(0, 18, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 			Term_putstr(0, 20, -1, TERM_WHITE, pname);
 			Term_putstr(0, 21, -1, TERM_WHITE, pmembers);
 			Term_putstr(0, 22, -1, TERM_WHITE, powner);
@@ -6061,12 +6112,13 @@ int Receive_guild(void) {
 	if (party_mode) {
 		Term_erase(0, 18, 70);
 		Term_erase(0, 22, 90);
-		Term_putstr(0, 18, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 18, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 		if (strlen(gname)) Term_putstr(0, 22, -1, TERM_WHITE, format("%s (%s, %s)", gname, gmembers, gowner));
-		else Term_putstr(0, 22, -1, TERM_SLATE, "(You are not in a guild.)");
+		else Term_putstr(0, 22, -1, TERM_SLATE, tr("ui.social.you_are_not_in_a_guild2", "(You are not in a guild.)"));
 
-		if (guild_info_name[0]) Term_putstr(5, 9, -1, TERM_WHITE, "(\377Ub\377w) Add a player to guild");
-		else Term_putstr(5, 9, -1, TERM_WHITE, "(\377Ub\377w) Add yourself to guild");
+		Term_erase(5, 9, 35);
+		if (guild_info_name[0]) Term_putstr(5, 9, -1, TERM_WHITE, format("(\377Ub\377w) %s", tr("ui.social.add_a_player_to_guild", "Add a player to guild")));
+		else Term_putstr(5, 9, -1, TERM_WHITE, format("(\377Ub\377w) %s", tr("ui.social.add_yourself_to_guild", "Add yourself to guild")));
 	}
 
 	return(1);
@@ -6082,18 +6134,7 @@ int Receive_guild_config(void) {
 
 	if ((n = Packet_scanf(&rbuf, "%c%d%d%d%d%d%d%d", &ch, &master, &guild.flags, &minlev_32b, &guild_adders, &guildhall_wx, &guildhall_wy, &ghp)) <= 0) return(n);
 	guild.minlev = minlev_32b;
-	switch (ghp) {
-	case 0: strcpy(guildhall_pos, "north-western"); break;
-	case 4: strcpy(guildhall_pos, "northern"); break;
-	case 8: strcpy(guildhall_pos, "north-eastern"); break;
-	case 1: strcpy(guildhall_pos, "western"); break;
-	case 5: strcpy(guildhall_pos, "central"); break;
-	case 9: strcpy(guildhall_pos, "eastern"); break;
-	case 2: strcpy(guildhall_pos, "south-western"); break;
-	case 6: strcpy(guildhall_pos, "southern"); break;
-	case 10: strcpy(guildhall_pos, "south-eastern"); break;
-	default: strcpy(guildhall_pos, "unknown");
-	}
+	guildhall_pos = ghp;
 	if (master) guild_master = TRUE;
 	else guild_master = FALSE;
 
@@ -6111,43 +6152,7 @@ int Receive_guild_config(void) {
 	}
 
 	/* Re-show guild config info -- in theory this can't happen if there is only 1 guild master, but w/e */
-	if (guildcfg_mode) {
-		int acnt = 0;
-		char buf[(NAME_LEN + 1) * 5 + 1];
-
-		if (guildhall_wx == -1) Term_putstr(5, 2, -1, TERM_SLATE, "The guild does not own a guild hall.");
-		else if (guildhall_wx >= 0) Term_putstr(5, 2, -1, TERM_L_UMBER, format("The guild hall is located in the %s area of (%d,%d).",
-		    guildhall_pos, guildhall_wx, guildhall_wy));
-		Term_putstr(5, 4, -1, TERM_WHITE,  format("adders     : %s", guild.flags & GFLG_ALLOW_ADDERS ? "\377GYES" : "\377rno "));
-		Term_putstr(5, 5, -1, TERM_L_WHITE,       "    Allows players designated via /guild_adder command to add others.");
-		Term_putstr(5, 6, -1, TERM_WHITE,  format("autoreadd  : %s", guild.flags & GFLG_AUTO_READD ? "\377GYES" : "\377rno "));
-		Term_putstr(5, 7, -1, TERM_L_WHITE,      "    If a guild mate ghost-dies then the next character he logs on with");
-		Term_putstr(5, 8, -1, TERM_L_WHITE,      "    - if it is newly created - is automatically added to the guild again.");
-		Term_putstr(5, 9, -1, TERM_WHITE, format("minlev     : \377%c%d   ", guild.minlev <= 1 ? 'w' : (guild.minlev <= 10 ? 'G' : (guild.minlev < 20 ? 'g' :
-		    (guild.minlev < 30 ? 'y' : (guild.minlev < 40 ? 'o' : (guild.minlev <= 50 ? 'r' : 'v'))))), guild.minlev));
-		Term_putstr(5, 10, -1, TERM_L_WHITE,      "    Minimum character level required to get added to the guild.");
-
-		Term_erase(5, 11, 69);
-		Term_erase(5, 12, 69);
-
-		buf[0] = 0;
-		for (i = 0; i < 5; i++) if (guild.adder[i][0] != '\0') {
-			sprintf(buf, "Adders are: ");
-			strcat(buf, guild.adder[i]);
-			acnt++;
-			for (i++; i < 5; i++) {
-				if (guild.adder[i][0] == '\0') continue;
-				if (acnt != 3) strcat(buf, ", ");
-				strcat(buf, guild.adder[i]);
-				acnt++;
-				if (acnt == 3) {
-					Term_putstr(5, 11, -1, TERM_SLATE, buf);
-					buf[0] = 0;
-				}
-			}
-		}
-		Term_putstr(5 + (acnt <= 3 ? 0 : 12), acnt <= 3 ? 11 : 12, -1, TERM_SLATE, buf);
-	}
+	if (guildcfg_mode) display_guild_config();
 
 	Term_gotoxy(x, y);
 	return(1);
@@ -6884,23 +6889,17 @@ bool apply_auto_inscriptions_aux(int slot, int insc_idx, bool force) {
 
 	/* Add "fake-artifact" inscriptions using '#' */
 	if (iinsc) {
-		if (ex == NULL) {
-			strcat(ex_buf, "{#"); /* create a 'real' inscription from this fake-name inscription */
-			/* hack 'ex' to make this special inscription known */
-			ex = ex_buf + strlen(ex_buf) - 2;
-			/* add the fake-name inscription */
-			i = strlen(ex_buf);
-			strncat(ex_buf, iname + iinsc, iilen);
-			ex_buf[i + iilen] = '\0'; /* terminate string after strncat() */
-			strcat(ex_buf, "}");
-		} else {
-			ex_buf[strlen(ex_buf) - 1] = '\0'; /* cut off final '}' */
-			strcat(ex_buf, "#"); /* add the fake-name inscription */
-			i = strlen(ex_buf);
-			strncat(ex_buf, iname + iinsc, iilen);
-			ex_buf[i + iilen] = '\0'; /* terminate string after strncat() */
-			strcat(ex_buf, "}"); /* restore final '}' */
-		}
+		size_t used = strlen(ex_buf);
+		if (iinsc < 0 || iilen < 0 || (size_t)(iinsc + iilen) > strlen(iname) ||
+		    used + iilen + (ex ? 2 : 4) > sizeof(ex_buf)) return FALSE;
+		if (!ex) {
+			ex = ex_buf + used;
+			ex_buf[used++] = '{';
+		} else used--; /* replace final '}' */
+		ex_buf[used++] = '#';
+		memcpy(ex_buf + used, iname + iinsc, iilen);
+		ex_buf[used + iilen] = '}';
+		ex_buf[used + iilen + 1] = 0;
 	}
 
 	/* no inscription? inscribe it then automatically */
@@ -7488,16 +7487,18 @@ int Receive_weather_colouring(void) {
 int Receive_whats_under_you_feet(void) {
 	int n;
 	char ch;
-	char o_name[ONAME_LEN];
+	char o_name[MSG_LEN];
+	struct item_caption caption;
 	bool crossmod_item, cant_see, on_pile;
 
 	if (is_atleast(&server_version, 4, 7, 4, 1, 0, 0)) {
-		if ((n = Packet_scanf(&rbuf, "%c%c%c%c%I", &ch, &crossmod_item, &cant_see, &on_pile, o_name)) <= 0) return(n);
+		if ((n = Packet_scanf(&rbuf, "%c%c%c%c%S", &ch, &crossmod_item, &cant_see, &on_pile, o_name)) <= 0) return(n);
 	} else {
 		if ((n = Packet_scanf(&rbuf, "%c%c%c%c%s", &ch, &crossmod_item, &cant_see, &on_pile, o_name)) <= 0) return(n);
 	}
 
-	prt_whats_under_your_feet(o_name, crossmod_item, cant_see, on_pile);
+	if (!item_decode(&caption, o_name, ONAME_LEN)) return 1;
+	prt_whats_under_your_feet(o_name, &caption, crossmod_item, cant_see, on_pile);
 	strcpy(whats_under_your_feet, o_name);
 
 	apply_auto_pickup(o_name);
@@ -7511,6 +7512,17 @@ int Receive_version(void) {
 
 	if ((n = Packet_scanf(&rbuf, "%c", &ch)) <= 0) return(n);
 	Send_version();
+	if (sflags1 & SFLG1_I18N) {
+#ifdef USE_SDL3
+		const char *dir = ANGBAND_USER_DIR_USER;
+#else
+		const char *dir = ANGBAND_DIR_USER;
+#endif
+		reset_locale_download();
+		locale_client_connect(dir, server_name, cfg_game_port);
+		Packet_printf(&wbuf, "%c%c%c%s", PKT_LOCALE, LOCALE_PROTOCOL | (chat_utf8_enabled() ? LOCALE_CHAT_FLAG : 0) |
+		    ((sflags1 & SFLG1_LOCALE_FIELDS) ? LOCALE_FIELDS_FLAG : 0), i18n_is_ru(), locale_digest(i18n_is_ru()));
+	}
 	return(1);
 }
 
@@ -7832,6 +7844,10 @@ int Send_look(int dir) {
 	}
 
 	return(1);
+}
+
+bool chat_utf8_enabled(void) {
+	return (sflags1 & SFLG1_CHAT_UTF8) && (sflags1 & SFLG1_I18N);
 }
 
 int Send_msg(cptr message) {

@@ -16,6 +16,7 @@
 #define SERVER
 
 #include "angband.h"
+#include "../common/quest-locale.h"
 
 #include "lua.h"
 #include "lualib.h"
@@ -310,6 +311,7 @@ void set_server_features(void) {
 
 
 	/* Set available-feature / client mode flags */
+	sflags1 |= SFLG1_I18N | SFLG1_CHAT_UTF8 | SFLG1_LOCALE_LOGIN | SFLG1_LOCALE_FIELDS;
 #ifdef BIG_MAP
 	sflags1 |= SFLG1_BIG_MAP;
 #endif
@@ -352,6 +354,40 @@ void set_server_features(void) {
 #endif
 }
 
+
+/* Lua notifications use exact known English sources. A dynamic spell
+ * name is passed separately and never used as a format or as Lua code. */
+void lua_msg_print(int Ind, cptr msg) {
+	const char *plain = msg;
+	if (plain && plain[0] == '\377' && plain[1]) plain += 2;
+	const char *key = locale_key_for("spell.notice.", plain);
+	if (key) msg_translated(Ind, locale_event(LANG_RU, key), msg);
+	else if (plain && !strncmp(plain, "\374\377U", 3) && Ind > 0 && Ind <= NumPlayers && Players[Ind]) {
+		char job[MAX_CHARS];
+		snprintf(job, sizeof(job), "%s", class_info[Players[Ind]->pclass].title);
+		for (char *p = job; *p; p++) *p = tolower((unsigned char)*p);
+		char ru[LOCALE_TEXT * 2];
+		cptr role = quest_lookup("quest.role.", job);
+		msg_translated(Ind, quest_expand(ru, sizeof(ru), quest_advice(plain + 3, job),
+			role ? role : job, NULL, NULL, NULL), msg);
+	} else msg_print(Ind, msg);
+}
+
+void spell_notice(int Ind, cptr key, cptr spellname, cptr fallback) {
+	char text[MSG_LEN];
+	const char *id = locale_key_for("spell.name.", spellname);
+	const char *name = id ? locale_event(LANG_RU, id) : NULL;
+	const char *pattern = locale_event(LANG_RU, key);
+	const char *slot = pattern ? strstr(pattern, "{spell}") : NULL;
+	if (name && slot) {
+		int n = snprintf(text, sizeof(text), "%.*s%s%s", (int)(slot - pattern), pattern, name, slot + 7);
+		if (n > 0 && (size_t)n < sizeof(text)) {
+			msg_translated(Ind, text, fallback);
+			return;
+		}
+	}
+	msg_print(Ind, fallback);
+}
 
 /* Initialize lua scripting */
 void init_lua(void) {

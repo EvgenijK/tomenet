@@ -26,6 +26,18 @@
 #endif
 
 
+/* The race and class glossary is shared with quest dialogue. Player
+ * names never pass through it. */
+static const char *character_role(const char *title) {
+	char lower[MAX_CHARS];
+	size_t n = strlen(title);
+	if (n >= sizeof(lower)) return title;
+	for (size_t i = 0; i <= n; i++) lower[i] = tolower((unsigned char)title[i]);
+	const char *key = locale_key_for("quest.role.", lower);
+	const char *ru = key ? locale_event(LANG_RU, key) : NULL;
+	return ru ? ru : title;
+}
+
 static void do_slash_brief_help(int Ind);
 char pet_creation(int Ind);
 //static int lInd = 0;
@@ -107,7 +119,7 @@ void do_slash_cmd(int Ind, char *message, char *message_uncensored) {
 				args = (char**)malloc(sizeof(char*) * (scmd[i].maxargs + 1));
 				if (args == (char**)NULL) {
 					/* unlikely - best to check */
-					msg_print(Ind, "\377uError. Please try later.");
+					msg_colored(Ind, "msg.slash.error", "\377uError. Please try later.");
 					return;
 				}
 
@@ -162,14 +174,14 @@ void sc_shutdown(int Ind, void *value) {
 
 	set_runlevel(val);
 
-	msg_format(Ind, "Runlevel set to %d", cfg.runlevel);
+	msg_composed(Ind, "msg.admin.runlevel", (struct locale_args){.number = cfg.runlevel}, format("Runlevel set to %d", cfg.runlevel));
 
 	/* Hack -- character edit mode */
 	if (val == 1024 || kick) {
 		int i;
 
-		if (val == 1024) msg_print(Ind, "\377rEntering edit mode!");
-		else msg_print(Ind, "\377rLeaving edit mode!");
+		if (val == 1024) msg_colored(Ind, "msg.admin.edit.on", "\377rEntering edit mode!");
+		else msg_colored(Ind, "msg.admin.edit.off", "\377rLeaving edit mode!");
 
 		for (i = NumPlayers; i > 0; i--) {
 			/* Check connection first */
@@ -178,7 +190,7 @@ void sc_shutdown(int Ind, void *value) {
 
 			/* Check for death */
 			if (!is_admin(Players[i]))
-				Destroy_connection(Players[i]->conn, "Server maintenance");
+				destroy_localized(Players[i]->conn, "msg.admin.service", (struct locale_args){0}, "Server maintenance");
 		}
 	}
 	time(&cfg.closetime);
@@ -235,7 +247,7 @@ void sc_report(int Ind, void *string) {
 	player_type *p_ptr = Players[Ind];
 
 	rfe_printf("[%s]%s\n", p_ptr->name, (char*)string);
-	msg_print(Ind, "\377GThank you for sending us a message!");
+	msg_colored(Ind, "msg.slash.thanks", "\377GThank you for sending us a message!");
 }
 
 #else /* NOTYET */
@@ -313,11 +325,72 @@ static int a2slot(int Ind, char slot, char slot2, bool inven, bool equip) {
 	if (equip && slot >= 'A' && slot <= 'N') return(slot - 'A' + INVEN_PACK);
 	/* invalid slot */
 	if (Ind) {
-		if (inven && equip) msg_print(Ind, "\377oValid inventory slots are a-w or A-N for equipment. Please try again.");
-		else if (inven) msg_print(Ind, "\377oValid inventory slots are a-w. Please try again.");
-		else /* assume equip */ msg_print(Ind, "\377oValid equipment slots are A-N. Please try again.");
+		if (inven && equip) msg_colored(Ind, "msg.slash.slot", "\377oValid inventory slots are a-w or A-N for equipment. Please try again.");
+		else if (inven) msg_colored(Ind, "msg.slash.inventory.slot", "\377oValid inventory slots are a-w. Please try again.");
+		else /* assume equip */ msg_colored(Ind, "msg.slash.equipment.slot", "\377oValid equipment slots are A-N. Please try again.");
 	}
 	return(-1);
+}
+
+/* Keep account, host and IP fields together as one literal value. The
+ * caller must report the entry before removing it from the pending list. */
+static void report_pending_account(int Ind, int k, bool validate_entry, bool highlight) {
+	char entry[MSG_LEN];
+	snprintf(entry, sizeof(entry), "%s %s@%s (%s)", list_invalid_date[k],
+	    list_invalid_name[k], list_invalid_host[k], list_invalid_addr[k]);
+	msg_composed(Ind, validate_entry ? "msg.admin.entry.validate" : "msg.admin.entry.delete",
+	    (struct locale_args){.number = k, .name = entry},
+	    format("%s%s entry #%d) %s", highlight ? "\377G" : "", validate_entry ? "Validating" : "Deleted", k, entry));
+}
+
+/* Tokenization of the command itself stops at eight words. Read a
+ * moderator's reason from the original argument string, without rebuilding
+ * it from tokens or changing spaces inside it. */
+static char *moderation_tail(char *args, int skip) {
+	args += strspn(args, " ");
+	while (skip-- > 0) {
+		args += strcspn(args, " ");
+		args += strspn(args, " ");
+	}
+	return *args ? args : NULL;
+}
+
+/* A ban is persisted in fixed-width fields. Fail before kicking anyone if
+ * a field would be truncated, including a reason in the middle of a word. */
+static bool ban_fields_fit(int Ind, const char *ip, const char *reason) {
+	if (ip && strlen(ip) >= sizeof(banlist->ip)) {
+		msg_colored(Ind, "msg.admin.ban.long.ip", "IP address too long.");
+		return FALSE;
+	}
+	if (reason && strlen(reason) >= sizeof(banlist->reason)) {
+		msg_colored_int(Ind, "msg.admin.ban.long.reason", sizeof(banlist->reason) - 1, "Ban reason exceeds {n} bytes.");
+		return FALSE;
+	}
+	return TRUE;
+}
+
+/* The duration sentinel is server syntax. It must not be shown to Russian
+ * administrators as a negative number of minutes. Reasons remain opaque. */
+static void report_ban(int Ind, const char *account, const char *ip, int minutes, const char *reason) {
+	char target[MSG_LEN];
+	const char *key;
+	if (!account) {
+		snprintf(target, sizeof(target), "%s", ip);
+		key = reason ? "msg.admin.ban.ip.reason" : "msg.admin.ban.ip";
+	} else if (ip) {
+		snprintf(target, sizeof(target), "'%s'/%s", account, ip);
+		key = reason ? "msg.admin.ban.combo.reason" : "msg.admin.ban.combo";
+	} else {
+		snprintf(target, sizeof(target), "'%s'", account);
+		key = reason ? "msg.admin.ban.reason" : "msg.admin.ban";
+	}
+	bool permanent = minutes == -1;
+	if (permanent) key = reason ? "msg.admin.ban.permanent.reason" : "msg.admin.ban.permanent";
+	msg_composed(Ind, key, (struct locale_args){
+	    .name = (!account || permanent || (ip && reason)) ? target : account,
+	    .number = minutes, .extra = reason ? reason : ip},
+	    format("Banning %s for %d minutes%s%s%s.", target, minutes,
+	    reason ? " (" : "", reason ? reason : "", reason ? ")" : ""));
 }
 
 /*
@@ -399,22 +472,22 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 	else if ((prefix(messagelc, "/rfe")) || prefix(messagelc, "/cookie")) {
 		if (colon) {
 			rfe_printf("RFE %s [%s]%s\n", compacttime(), p_ptr->accountname, colon_u); //'>_>
-			msg_print(Ind, "\377GThank you for sending us a message!");
-		} else msg_print(Ind, "\377oUsage: /rfe <message>");
+			msg_colored(Ind, "msg.slash.thanks", "\377GThank you for sending us a message!");
+		} else msg_colored(Ind, "msg.slash.rfe", "\377oUsage: /rfe <message>");
 		return;
 	}
 	else if (prefix(messagelc, "/bug")) {
 		if (colon) {
 			rfe_printf("BUG %s [%s]%s\n", compacttime(), p_ptr->accountname, colon_u);
-			msg_print(Ind, "\377GThank you for sending us a message!");
-		} else msg_print(Ind, "\377oUsage: /bug <message>");
+			msg_colored(Ind, "msg.slash.thanks", "\377GThank you for sending us a message!");
+		} else msg_colored(Ind, "msg.slash.bug", "\377oUsage: /bug <message>");
 		return;
 	}
 	/* Oops conflict; took 'never duplicate' principal */
 	else if (prefix(messagelc, "/cough")) {
 	    /// count || prefix(messagelc, "/cou"))
 		if (p_ptr->paralyzed || p_ptr->stun > 100 || p_ptr->suspended) {
-			msg_print(Ind, "\377yYou cannot cough while you cannot move.");
+			msg_colored(Ind, "msg.slash.cough", "\377yYou cannot cough while you cannot move.");
 			return;
 		}
 
@@ -426,7 +499,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 	}
 	else if (prefix(messagelc, "/shout") || (prefix(messagelc, "/sho") && !prefix(messagelc, "/show")) || prefix(messagelc, "/yell")) {
 		if (p_ptr->paralyzed || p_ptr->stun > 100 || p_ptr->suspended) {
-			msg_print(Ind, "\377yYou cannot shout while you cannot move.");
+			msg_colored(Ind, "msg.slash.shout", "\377yYou cannot shout while you cannot move.");
 			return;
 		}
 
@@ -454,7 +527,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 	}
 	else if (prefix(messagelc, "/scream") || (prefix(messagelc, "/scr") && !prefix(messagelc, "/screen"))) {
 		if (p_ptr->paralyzed || p_ptr->stun > 100 || p_ptr->suspended) {
-			msg_print(Ind, "\377yYou cannot scream while you cannot move.");
+			msg_colored(Ind, "msg.slash.scream", "\377yYou cannot scream while you cannot move.");
 			return;
 		}
 
@@ -475,7 +548,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 		if (!colon++) {
 			//msg_format_near(Ind, "\374\377%c%s clears %s throat.", COLOUR_CHAT, p_ptr->name, p_ptr->male ? "his" : "her");
 			//msg_format(Ind, "\374\377%cYou clear your throat.", COLOUR_CHAT);
-			msg_print(Ind, "What do you want to do?");
+			msg_colored(Ind, "msg.slash.action", "What do you want to do?");
 			return;
 		}
 		colon_u++;
@@ -508,7 +581,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			msg_print_verynear2(Ind, format("\374\377%c%^s whispers: %s", COLOUR_CHAT, p_ptr->name, colon), format("\374\377%c%^s whispers: %s", COLOUR_CHAT, p_ptr->name, colon_u));
 			msg_format(Ind, "\374\377%cYou whisper: %s", COLOUR_CHAT, censor ? colon : colon_u);
 		} else
-			msg_print(Ind, "What do you want to whisper?");
+			msg_colored(Ind, "msg.slash.whisper", "What do you want to whisper?");
 		return;
 // :)		break_cloaking(Ind, 3);
 	}
@@ -542,18 +615,18 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 			if (p_ptr->ignoring_chat == 2 && dnd) {
 				p_ptr->ignoring_chat = FALSE;
-				msg_print(Ind, "\377yYou're no longer ignoring any chat messages.");
+				msg_colored(Ind, "msg.slash.unmute", "\377yYou're no longer ignoring any chat messages.");
 			} else if (p_ptr->ignoring_chat && !prv) {
 				p_ptr->ignoring_chat = FALSE;
-				msg_print(Ind, "\377yYou're no longer ignoring any chat messages.");
+				msg_colored(Ind, "msg.slash.unmute", "\377yYou're no longer ignoring any chat messages.");
 			} else if (!prv) {
 				p_ptr->ignoring_chat = 1;
-				msg_print(Ind, "\377yYou're now ignoring global and guild chat messages.");
-				msg_print(Ind, "\377yYou will only receive private and party messages.");
+				msg_colored(Ind, "msg.slash.mute", "\377yYou're now ignoring global and guild chat messages.");
+				msg_colored(Ind, "msg.slash.private", "\377yYou will only receive private and party messages.");
 			} else {
 				p_ptr->ignoring_chat = 2;
-				msg_print(Ind, "\377yYou're now ignoring global, guild and non-partied private chat messages.");
-				msg_print(Ind, "\377yYou will only receive party messages and private chat from party members.");
+				msg_colored(Ind, "msg.slash.quiet", "\377yYou're now ignoring global, guild and non-partied private chat messages.");
+				msg_colored(Ind, "msg.slash.quiet.group", "\377yYou will only receive party messages and private chat from party members.");
 			}
 			return;
 		}
@@ -570,8 +643,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 //spam?			s_printf("(%s) SLASH_PAGE: %s:%s.\n", showtime(), p_ptr->name, message3);
 			if (!tk) {
-				msg_print(Ind, "\377oUsage: /page <playername>");
-				msg_print(Ind, "\377oAllows you to send a 'beep' sound to someone who is currently afk.");
+				msg_colored(Ind, "msg.slash.page", "\377oUsage: /page <playername>");
+				msg_colored(Ind, "msg.slash.page.help", "\377oAllows you to send a 'beep' sound to someone who is currently afk.");
 				return;
 			}
 			p = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -586,10 +659,10 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			if (check_ignore(p, Ind)) {
 #if 1 /* keep consistent with chat messages */
 				/* Tell the sender */
-				msg_print(Ind, "(That player is currently ignoring you.)");
+				msg_colored(Ind, "msg.slash.ignored", "(That player is currently ignoring you.)");
 #else
 				/* pretend to */
-				msg_format(Ind, "\376\377yPaged %s.", Players[p]->name);
+				msg_composed(Ind, "msg.slash.paged", (struct locale_args){.name = Players[p]->name}, format("\376\377yPaged %s.", Players[p]->name));
 #endif
 				return;
 			}
@@ -598,30 +671,30 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				return;
 			}
 
-			msg_format(Ind, "\376\377yPaged %s.", Players[p]->name);
+			msg_composed(Ind, "msg.slash.paged", (struct locale_args){.name = Players[p]->name}, format("\376\377yPaged %s.", Players[p]->name));
 			Players[p]->paging = 3; /* Play 3 beeps quickly */
-			msg_format(p, "\376\377y%s is paging you.", Players[Ind]->name);
+			msg_composed(p, "msg.slash.paging", (struct locale_args){.name = Players[Ind]->name}, format("\376\377y%s is paging you.", Players[Ind]->name));
 			return;
 		}
 
 		else if (prefix(messagelc, "/ppage")) {
 			if (!p_ptr->party) {
-				msg_print(Ind, "You must be in a party to use this command.");
+				msg_colored(Ind, "msg.slash.party", "You must be in a party to use this command.");
 				return;
 			}
 			p_ptr->temp_misc_1 ^= 0x02;
-			if (p_ptr->temp_misc_1 & 0x02) msg_print(Ind, "\377WYou will now be paged when a party member logs on while you are AFK!");
-			else msg_print(Ind, "\377WYou will no longer be paged when a party member logs on.");
+			if (p_ptr->temp_misc_1 & 0x02) msg_colored(Ind, "msg.slash.party.on", "\377WYou will now be paged when a party member logs on while you are AFK!");
+			else msg_colored(Ind, "msg.slash.party.off", "\377WYou will no longer be paged when a party member logs on.");
 			return;
 		}
 		else if (prefix(messagelc, "/gpage")) {
 			if (!p_ptr->guild) {
-				msg_print(Ind, "You must be in a guild to use this command.");
+				msg_colored(Ind, "msg.slash.guild", "You must be in a guild to use this command.");
 				return;
 			}
 			p_ptr->temp_misc_1 ^= 0x04;
-			if (p_ptr->temp_misc_1 & 0x04) msg_print(Ind, "\377WYou will now be paged when a guild member logs on while you are AFK!");
-			else msg_print(Ind, "\377WYou will no longer be paged when a guild member logs on.");
+			if (p_ptr->temp_misc_1 & 0x04) msg_colored(Ind, "msg.slash.guild.on", "\377WYou will now be paged when a guild member logs on while you are AFK!");
+			else msg_colored(Ind, "msg.slash.guild.off", "\377WYou will no longer be paged when a guild member logs on.");
 			return;
 		}
 
@@ -638,7 +711,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 #endif
 
 			if (p_ptr->paralyzed || p_ptr->stun > 100 || p_ptr->suspended) {
-				msg_print(Ind, "\377yYou cannot destroy items while you cannot move.");
+				msg_colored(Ind, "msg.slash.destroy", "\377yYou cannot destroy items while you cannot move.");
 				return;
 			}
 
@@ -664,8 +737,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				else if (*parm == 'b')
 					nontag = baseonly = TRUE;
 				else if (!floor || *parm) {
-					msg_print(Ind, "\377oUsage:    /dis [f|F][a|b]");
-					msg_print(Ind, "\377oExample:  /dis fb");
+					msg_colored(Ind, "msg.slash.dis", "\377oUsage:    /dis [f|F][a|b]");
+					msg_colored(Ind, "msg.slash.dis.example", "\377oExample:  /dis fb");
 					return;
 				}
 
@@ -681,7 +754,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					if (!(zcave = getcave(wpos))) return;
 					c_ptr = &zcave[p_ptr->py][p_ptr->px];
 					if (!c_ptr->o_idx) {
-						msg_print(Ind, "There is no item on the floor here.");
+						msg_colored(Ind, "msg.slash.floor", "There is no item on the floor here.");
 						return;
 					}
 
@@ -689,7 +762,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						o_ptr = &o_list[c_ptr->o_idx];
 						/* Allow only getting rid of completely unusable items */
 						if (o_ptr->level) {
-							msg_print(Ind, "You cannot destroy items that aren't level 0 inside an inn.");
+							msg_colored(Ind, "msg.slash.inn", "You cannot destroy items that aren't level 0 inside an inn.");
 							return;
 						}
 					}
@@ -3306,7 +3379,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 		else if (prefix(messagelc, "/pnote")) {
 			j = 0;
 			if (!p_ptr->party) {
-				msg_print(Ind, "\377oYou are not in a party.");
+				msg_colored(Ind, "msg.slash.party.none", "\377oYou are not in a party.");
 				return;
 			}
 #if 0 /* allow only a party owner to write the note */
@@ -3345,7 +3418,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						break;
 					}
 				}
-				if (!found_note) msg_print(Ind, "\377bNo party note stored.");
+				if (!found_note) msg_colored(Ind, "msg.slash.party.note", "\377bNo party note stored.");
 				return;
 			}
 			if (tk > 0) { /* Set new party note */
@@ -3375,7 +3448,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					/* change existing party note to new text */
 					strcpy(party_note[i], &message2[j]);
 					strcpy(party_note_u[i], &message2_u[j]);
-					//msg_print(Ind, "\377yNote has been stored.");
+					//msg_colored(Ind, "msg.admin.notes.stored", "\377yNote has been stored.");
 					msg_party_print(Ind,
 					    format("\377b%s changed party note to: \377%c%s", p_ptr->name, COLOUR_CHAT_PARTY, party_note[i]),
 					    format("\377b%s changed party note to: \377%c%s", p_ptr->name, COLOUR_CHAT_PARTY, party_note_u[i]));
@@ -3390,13 +3463,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					}
 				}
 				if (i == MAX_PARTYNOTES) {
-					msg_format(Ind, "\377oSorry, the server reached the maximum of %d party notes.", MAX_PARTYNOTES);
+					msg_colored_int(Ind, "msg.slash.party.limit", MAX_PARTYNOTES, "\377oSorry, the server reached the maximum of {n} party notes.");
 					return;
 				}
 				strcpy(party_note_target[i], parties[p_ptr->party].name);
 				strcpy(party_note[i], &message2[j]);
 				strcpy(party_note_u[i], &message2_u[j]);
-				//msg_print(Ind, "\377yNote has been stored.");
+				//msg_colored(Ind, "msg.admin.notes.stored", "\377yNote has been stored.");
 				msg_party_print(Ind,
 				    format("\377b%s set party note to: \377%c%s", p_ptr->name, COLOUR_CHAT_PARTY, party_note[i]),
 				    format("\377b%s set party note to: \377%c%s", p_ptr->name, COLOUR_CHAT_PARTY, party_note_u[i]));
@@ -3406,7 +3479,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 		else if (prefix(messagelc, "/gnote")) {
 			j = 0;
 			if (!p_ptr->guild) {
-				msg_print(Ind, "\377oYou are not in a guild.");
+				msg_colored(Ind, "msg.slash.guild.none", "\377oYou are not in a guild.");
 				return;
 			}
 #if 0 /* only allow the guild master to write the note? */
@@ -3445,7 +3518,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						break;
 					}
 				}
-				if (!found_note) msg_print(Ind, "\377bNo guild note stored.");
+				if (!found_note) msg_colored(Ind, "msg.slash.guild.note", "\377bNo guild note stored.");
 				return;
 			}
 			if (tk > 0) { /* Set new Guild note */
@@ -3471,7 +3544,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					message2[j + MSG_LEN - 1] = '\0'; /* Limit */
 					strcpy(guild_note[i], &message2[j]);
 					strcpy(guild_note_u[i], &message2_u[j]);
-					//msg_print(Ind, "\377yNote has been stored.");
+					//msg_colored(Ind, "msg.admin.notes.stored", "\377yNote has been stored.");
 					msg_guild_print(Ind,
 					    format("\377b%s changed the guild note to: \377%c%s", p_ptr->name, COLOUR_CHAT_GUILD, guild_note[i]),
 					    format("\377b%s changed the guild note to: \377%c%s", p_ptr->name, COLOUR_CHAT_GUILD, guild_note_u[i]));
@@ -3486,13 +3559,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					}
 				}
 				if (i == MAX_GUILDNOTES) {
-					msg_format(Ind, "\377oSorry, the server reached the maximum of %d guild notes.", MAX_GUILDNOTES);
+					msg_colored_int(Ind, "msg.slash.guild.limit", MAX_GUILDNOTES, "\377oSorry, the server reached the maximum of {n} guild notes.");
 					return;
 				}
 				strcpy(guild_note_target[i], guilds[p_ptr->guild].name);
 				strcpy(guild_note[i], &message2[j]);
 				strcpy(guild_note_u[i], &message2_u[j]);
-				//msg_print(Ind, "\377yNote has been stored.");
+				//msg_colored(Ind, "msg.admin.notes.stored", "\377yNote has been stored.");
 				msg_guild_print(Ind,
 				    format("\377b%s set the guild note to: \377%c%s", p_ptr->name, COLOUR_CHAT_GUILD, guild_note[i]),
 				    format("\377b%s set the guild note to: \377%c%s", p_ptr->name, COLOUR_CHAT_GUILD, guild_note_u[i]));
@@ -3573,7 +3646,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 				if (!notes) msg_format(Ind, "\377oYou don't have any pending notes.");
 				else {
-					msg_format(Ind, "\377oDeleted %d notes.", notes);
+					msg_composed(Ind, "msg.admin.notes.deleted", (struct locale_args){.number = notes}, format("\377oDeleted %d notes.", notes));
 #ifdef USE_SOUND_2010
 					//sound(Ind, "item_scroll", NULL, SFX_TYPE_COMMAND, FALSE);
 					sound(Ind, "store_paperwork", NULL, SFX_TYPE_COMMAND, FALSE);
@@ -3595,7 +3668,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!(tname = lookup_accountname(p_id))) {
 					/* NOTE: This _can_ happen for outdated/inconsistent player databases where a character
 					         of the name still exists but does not belong to the account of the same name! */
-					msg_print(Ind, "***ERROR: No account found.");
+					msg_colored(Ind, "msg.admin.account.error", "***ERROR: No account found.");
 					return;
 				} else strcpy(taname, tname);
 			} else if (GetAccount(&acc, message3, NULL, FALSE, NULL, NULL)) strcpy(taname, acc.name);
@@ -3721,7 +3794,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			object_type pseudo_forge;
 
 			if (tk < 2 || tk > 8) {
-				msg_print(Ind, "\377oUsage: /wish <tval> <sval> [<xNum>] [<bpval> <pval> <name1> <name2> <name2b>]");
+				msg_colored(Ind, "msg.admin.help.wish", "\377oUsage: /wish <tval> <sval> [<xNum>] [<bpval> <pval> <name1> <name2> <name2b>]");
 				return;
 			}
 
@@ -3816,7 +3889,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 #endif
 		else if (prefix(messagelc, "/evinfo")) { /* get info on a global event */
 			int n = 0;
-			char ppl[75];
+			char ppl[160] = "";
 			bool found = FALSE;
 
 			p_ptr->warning_AMC = 1;
@@ -3827,9 +3900,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				msg_print(Ind, "\377d ");
 				for (i = 0; i < MAX_GLOBAL_EVENTS; i++) if ((global_event[i].getype != GE_NONE) && (global_event[i].hidden == FALSE || admin)) {
 					n++;
-					if (n == 1) msg_print(Ind, "\377WCurrently ongoing events:");
+					if (n == 1) msg_colored(Ind, "msg.slash.event.list", "\377WCurrently ongoing events:");
 					if (global_event[i].signup_begins_announcement == 1) {
-						msg_format(Ind, "  \377U%d\377W) '%s' accepts challengers indefinitely.", i + 1, global_event[i].title);
+						msg_composed(Ind, "msg.slash.event.open", (struct locale_args){.number = i + 1, .name = event_title_ru(&global_event[i])}, format("  \377U%d\377W) '%s' accepts challengers indefinitely.", i + 1, global_event[i].title));
 						continue;
 					}
 					/* Event still in announcement phase? */
@@ -3844,28 +3917,31 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						}
 						/* ..yes, we are a participant */
 						if (j != MAX_GE_PARTICIPANTS)
-							msg_format(Ind, "\377c* \377U%d\377W) '%s' recruits for %ld more minute%s.", i+1, global_event[i].title, at / 60, at / 60 == 1 ? "" : "s");
+							msg_composed(Ind, "msg.event.signed", (struct locale_args){.name = event_title_ru(&global_event[i]), .number = i + 1, .amount = at / 60},
+						    format("\377c* \377U%d\377W) '%s' recruits for %d more minute%s.", i+1, global_event[i].title, at / 60, at / 60 == 1 ? "" : "s"));
 						/* ..no, we haven't signed up for this */
 						else
 							//msg_format(Ind, " %d) '%s' \377grecruits\377w for %d mins.", i+1, global_event[i].title, at / 60);
-							msg_format(Ind, "  \377U%d\377W) '%s' recruits for %ld more minute%s.", i+1, global_event[i].title, at / 60, at / 60 == 1 ? "" : "s");
+							msg_composed(Ind, "msg.event.open", (struct locale_args){.name = event_title_ru(&global_event[i]), .number = i + 1, .amount = at / 60},
+						    format("  \377U%d\377W) '%s' recruits for %d more minute%s.", i+1, global_event[i].title, at / 60, at / 60 == 1 ? "" : "s"));
 					/* or has already begun? */
-					} else	msg_format(Ind, "  \377U%d\377W) '%s' began %ld minute%s ago.", i+1, global_event[i].title, -at / 60, -at / 60 == 1 ? "" : "s");
+					} else	msg_composed(Ind, "msg.event.started", (struct locale_args){.name = event_title_ru(&global_event[i]), .number = i + 1, .amount = -at / 60},
+						    format("  \377U%d\377W) '%s' began %d minute%s ago.", i+1, global_event[i].title, -at / 60, -at / 60 == 1 ? "" : "s"));
 				}
-				if (!n) msg_print(Ind, "\377WNo events are currently running.");
+				if (!n) msg_colored(Ind, "msg.slash.event.none", "\377WNo events are currently running.");
 				else {
 					msg_print(Ind, "\377d ");
-					msg_print(Ind, " \377WType \377U/evinfo number\377W for information on the event of that number.");
-					msg_print(Ind, " \377WType \377U/evsign number\377W to participate in the event of that number.");
+					msg_colored(Ind, "msg.slash.event.info", " \377WType \377U/evinfo number\377W for information on the event of that number.");
+					msg_colored(Ind, "msg.slash.event.join", " \377WType \377U/evsign number\377W to participate in the event of that number.");
 				}
 				msg_print(Ind, "\377d ");
 			} else if ((k < 1) || (k > MAX_GLOBAL_EVENTS)) {
-				msg_format(Ind, "Usage: /evinfo    or    /evinfo 1..%d", MAX_GLOBAL_EVENTS);
+				msg_colored_int(Ind, "msg.slash.event.usage", MAX_GLOBAL_EVENTS, "Usage: /evinfo    or    /evinfo 1..{n}");
 			} else if ((global_event[k - 1].getype == GE_NONE) && (global_event[k - 1].hidden == FALSE || admin)) {
-				msg_print(Ind, "\377yThere is currently no running event of that number.");
+				msg_colored(Ind, "msg.slash.event.invalid", "\377yThere is currently no running event of that number.");
 			} else {
 				/* determine if we can still sign up, to display the appropriate signup-command too */
-				char signup[MAX_CHARS];
+				char signup[MAX_CHARS], signup_ru[LOCALE_TEXT] = "";
 				int k0 = k - 1;
 				int at = global_event[k0].announcement_time - (turn - global_event[k0].start_turn) / cfg.fps;
 				int as = global_event[k0].signup_time - (turn - global_event[k0].start_turn) / cfg.fps;
@@ -3882,31 +3958,37 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				     as <= 0))
 					strcpy(signup, format(" Type \377U/evsign %d\377W to sign up!", k));
 
-				msg_format(Ind, "\377sInfo on event #%d '\377s%s\377s':", k, global_event[k0].title);
+				if (*signup) locale_render(signup_ru, locale_server_text(LANG_RU, "msg.event.signup", " /evsign {n}"), k);
+
+				msg_composed(Ind, "msg.slash.event.title", (struct locale_args){.number = k, .name = event_title_ru(&global_event[k0])}, format("\377sInfo on event #%d '\377s%s\377s':", k, global_event[k0].title));
 #ifdef DM_MODULES
 				if (global_event[k0].getype == GE_ADVENTURE) {
-					msg_print(Ind, " BETA: This event is an \"Adventure Module\" - a dungeon filled with   ");
-					msg_print(Ind, "       challenges designed for characters in a specific level range!   ");
+					msg_colored(Ind, "msg.slash.event.adventure", " BETA: This event is an \"Adventure Module\" - a dungeon filled with   ");
+					msg_colored(Ind, "msg.slash.event.adventure.level", "       challenges designed for characters in a specific level range!   ");
 					msg_print(Ind, "                                                                       ");
 				}
 #endif
 				for (i = 0; i < 10; i++) if (strcmp(global_event[k0].description[i], ""))
-					msg_print(Ind, global_event[k0].description[i]);
-				if (global_event[k0].noghost) msg_print(Ind, "\377RIn this event death is permanent - if you die your character will be erased!");
+					event_description(Ind, &global_event[k0], k, i);
+				if (global_event[k0].noghost) msg_colored(Ind, "msg.slash.event.death", "\377RIn this event death is permanent - if you die your character will be erased!");
 
 //				msg_print(Ind, "\377d ");
 				if (global_event[k0].signup_begins_announcement == 1) return;
 				if (at >= 120) {
-					msg_format(Ind, "\377WThis event will start in %ld minute%s.%s", at / 60, at / 60 == 1 ? "" : "s", signup);
+					msg_composed(Ind, "msg.event.starts.min", (struct locale_args){.number = at / 60, .extra = signup_ru},
+					    format("\377WThis event will start in %d minute%s.%s", at / 60, at / 60 == 1 ? "" : "s", signup));
 				} else if (at > 0) {
-					msg_format(Ind, "\377WThis event will start in %ld second%s.%s", at, at == 1 ? "" : "s", signup);
+					msg_composed(Ind, "msg.event.starts.sec", (struct locale_args){.number = at, .extra = signup_ru},
+					    format("\377WThis event will start in %d second%s.%s", at, at == 1 ? "" : "s", signup));
 				} else if (at > -120) {
-					msg_format(Ind, "\377WThis event has been running for %ld second%s.%s", -at, -at  == 1 ? "" : "s", signup);
+					msg_composed(Ind, "msg.event.running.sec", (struct locale_args){.number = -at, .extra = signup_ru},
+					    format("\377WThis event has been running for %d second%s.%s", -at, -at  == 1 ? "" : "s", signup));
 				} else {
-					msg_format(Ind, "\377WThis event has been running for %ld minute%s.%s", -at / 60, -at / 60  == 1 ? "" : "s", signup);
+					msg_composed(Ind, "msg.event.running.min", (struct locale_args){.number = -at / 60, .extra = signup_ru},
+					    format("\377WThis event has been running for %d minute%s.%s", -at / 60, -at / 60  == 1 ? "" : "s", signup));
 				}
 
-				strcpy(ppl, "\377WSubscribers: ");
+				/* Print long subscriber lists in complete-name chunks. */
 				for (j = 0; j < MAX_GE_PARTICIPANTS; j++) {
 					if (!global_event[k0].participant[j]) continue;
 					for (i = 1; i <= NumPlayers; i++) {
@@ -3915,14 +3997,18 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						// Kurzel - debug - Elmoth false starts
 						s_printf("GE_SUBSCRIBER: Players[i]->name = %s, global_event[k0].participant[j] = %d, Players[i]->id = %d.\n", Players[i]->name, global_event[k0].participant[j], Players[i]->id);
 #endif
-						if (found) strcat(ppl, ", ");
+						if (strlen(ppl) + strlen(Players[i]->name) + 3 > sizeof(ppl)) {
+							msg_composed(Ind, "msg.event.subscribers", (struct locale_args){.name = ppl}, format("\377WSubscribers: %s", ppl));
+							ppl[0] = 0;
+						}
+						if (ppl[0]) strcat(ppl, ", ");
 						strcat(ppl, Players[i]->name);
 						found = TRUE;
 
 						break;
 					}
 				}
-				if (found) msg_format(Ind, "%s", ppl);
+				if (found) msg_composed(Ind, "msg.event.subscribers", (struct locale_args){.name = ppl}, format("\377WSubscribers: %s", ppl));
 				msg_print(Ind, "\377d ");
 			}
 			return;
@@ -3937,20 +4023,20 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (global_event[i].getype != GE_NONE) break;
 
 			if ((tk < 1) || (k < 1) || (k > MAX_GLOBAL_EVENTS)) {
-				msg_format(Ind, "Usage:    /evsign 1..%d [options..]    -- Also try: /evinfo", MAX_GLOBAL_EVENTS);
-				msg_format(Ind, "Example:  /evsign %d", i == MAX_GLOBAL_EVENTS ? randint(MAX_GLOBAL_EVENTS): i + 1);
+				msg_colored_int(Ind, "msg.slash.event.sign", MAX_GLOBAL_EVENTS, "Usage:    /evsign 1..{n} [options..]    -- Also try: /evinfo");
+				msg_colored_int(Ind, "msg.slash.event.example", i == MAX_GLOBAL_EVENTS ? randint(MAX_GLOBAL_EVENTS): i + 1, "Example:  /evsign {n}");
 			} else if ((global_event[k0].getype == GE_NONE) && (global_event[k0].hidden == FALSE || admin))
-				msg_print(Ind, "\377yThere is currently no running event of that number.");
+				msg_colored(Ind, "msg.slash.event.invalid", "\377yThere is currently no running event of that number.");
 			else if (global_event[k0].signup_time == -1)
-				msg_print(Ind, "\377yThat event doesn't offer to sign up.");
+				msg_colored(Ind, "msg.slash.event.no.signup", "\377yThat event doesn't offer to sign up.");
 			else if (!global_event[k0].signup_time &&
 			    global_event[k0].signup_begins_announcement != 1 &&
 			    (!global_event[k0].announcement_time ||
 			    (global_event[k0].announcement_time - (turn - global_event[k0].start_turn) / cfg.fps <= 0)))
-				msg_print(Ind, "\377yThat event has already started.");
+				msg_colored(Ind, "msg.slash.event.begun", "\377yThat event has already started.");
 			else if (global_event[k0].signup_time && global_event[k0].signup_time != -2 &&
 			    (global_event[k0].signup_time - (turn - global_event[k0].start_turn) / cfg.fps <= 0))
-				msg_print(Ind, "\377yThat event does not allow signing up anymore now.");
+				msg_colored(Ind, "msg.slash.event.closed", "\377yThat event does not allow signing up anymore now.");
 			else {
 				if (tk < 2) global_event_signup(Ind, k0, NULL);
 				else global_event_signup(Ind, k0, message3 + 1 + strlen(format("%d", k)));
@@ -3964,24 +4050,24 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			int k0 = k - 1;
 
 			if ((tk < 1) || (k < 1) || (k > MAX_GLOBAL_EVENTS))
-				msg_format(Ind, "Usage:    /evunsign 1..%d", MAX_GLOBAL_EVENTS);
+				msg_colored_int(Ind, "msg.event.unsign", MAX_GLOBAL_EVENTS, "Usage:    /evunsign 1..{n}");
 			else if ((global_event[k0].getype == GE_NONE) && (global_event[k0].hidden == FALSE || admin))
-				msg_print(Ind, "\377yThere is currently no event of that number.");
+				msg_colored(Ind, "msg.slash.event.missing", "\377yThere is currently no event of that number.");
 			else if (global_event[k0].signup_time == -1)
-				msg_print(Ind, "\377yThat event doesn't offer to sign up.");
+				msg_colored(Ind, "msg.slash.event.no.signup", "\377yThat event doesn't offer to sign up.");
 			else if (!global_event[k0].signup_time &&
 			    global_event[k0].signup_begins_announcement != 1 &&
 			    (!global_event[k0].announcement_time ||
 			    (global_event[k0].announcement_time - (turn - global_event[k0].start_turn) / cfg.fps <= 0)))
-				msg_print(Ind, "\377yThat event has already started.");
+				msg_colored(Ind, "msg.slash.event.begun", "\377yThat event has already started.");
 			else {
 				global_event_type *ge = &global_event[k0];
 
 				for (i = 0; i < MAX_GE_PARTICIPANTS; i++) {
 					if (ge->participant[i] != p_ptr->id) continue;
 
-					msg_format(Ind, "\374\377s>>You have signed off from %s!<<", ge->title);
-					msg_broadcast_format(Ind, "\374\377s%s signed off from %s.", p_ptr->name, ge->title);
+					msg_composed(Ind, "msg.event.left", (struct locale_args){.name = event_title_ru(ge)}, format("\374\377s>>You have signed off from %s!<<", ge->title));
+					msg_broadcast_composed(Ind, "msg.event.leave", (struct locale_args){.name = p_ptr->name, .extra = event_title_ru(ge)}, format("\374\377s%s signed off from %s.", p_ptr->name, ge->title));
 					ge->participant[i] = 0;
 					s_printf("%s EVENT_SIGNOFF: '%s' (%d) -> #%d '%s'(%d) [%d]\n", showtime(), p_ptr->name, Ind, k0, ge->title, ge->getype, i);
 					p_ptr->global_event_type[k0] = GE_NONE;
@@ -4012,7 +4098,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 					return;
 				}
-				msg_print(Ind, "You haven't signed up for that event.");
+				msg_colored(Ind, "msg.slash.event.not.signed", "You haven't signed up for that event.");
 			}
 			return;
 		}
@@ -4040,7 +4126,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 
 			if (p_ptr->inval) {
-				msg_print(Ind, "\377oYou must be validated to write to the in-game bbs.");
+				msg_colored(Ind, "msg.admin.bbs", "\377oYou must be validated to write to the in-game bbs.");
 				return;
 			}
 
@@ -4073,43 +4159,43 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			bool fresh_arena = FALSE;
 
 			if (pvp_disabled) {
-				msg_print(Ind, "\377ySorry, the Player vs Player arena is currently closed for maintenance.");
+				msg_colored(Ind, "msg.pvp.arena.closed", "\377ySorry, the Player vs Player arena is currently closed for maintenance.");
 				return;
 			}
 
 			/* can't get in if not PvP mode */
 			if (!(p_ptr->mode & MODE_PVP)) {
-				msg_print(Ind, "\377yYour character is not PvP mode.");
+				msg_colored(Ind, "msg.pvp.arena.mode", "\377yYour character is not PvP mode.");
 				if (!is_admin(p_ptr)) return;
 			}
 
 			/* transport out of arena? */
 			if (in_pvparena(&p_ptr->wpos)) {
 				if (p_ptr->pvp_prevent_tele) {
-					msg_print(Ind, "\377oThere is no easy way out of this fight!");
+					msg_colored(Ind, "msg.pvp.arena.stay", "\377oThere is no easy way out of this fight!");
 					if (!is_admin(p_ptr)) return;
 				}
 				p_ptr->recall_pos = BREE_WPOS;
 				p_ptr->new_level_method = LEVEL_OUTSIDE_RAND;
 				recall_player(Ind, "");
-				msg_format(Ind, "\377%cYou leave the arena again.", COLOUR_DUNGEON);
-				if (!admin_p(Ind)) msg_broadcast(Ind, "\377cSomeone left the gladiators' arena.");
+				msg_colored(Ind, "msg.pvp.arena.exit", format("\377%cYou leave the arena again.", COLOUR_DUNGEON));
+				if (!admin_p(Ind)) msg_broadcast_composed(Ind, "msg.pvp.arena.left", (struct locale_args){0}, "\377cSomeone left the gladiators' arena.");
 				return;
 			}
 
 			/* prevent exploit */
 			if (!istown(&p_ptr->wpos)) {
 				if (isdungeontown(&p_ptr->wpos)) {
-					msg_print(Ind, "\377yYou cannot enter the arena from within a dungeon!");
+					msg_colored(Ind, "msg.pvp.arena.depth", "\377yYou cannot enter the arena from within a dungeon!");
 					if (!is_admin(p_ptr)) return;
 				}
-				msg_print(Ind, "\377yYou need to be in town to enter the arena!");
+				msg_colored(Ind, "msg.pvp.arena.town", "\377yYou need to be in town to enter the arena!");
 				if (!is_admin(p_ptr)) return;
 			}
 
-			msg_print(Ind, "\377fYou enter the arena to fight as Gladiator!");
+			msg_colored(Ind, "msg.pvp.arena.enter", "\377fYou enter the arena to fight as Gladiator!");
 			if (!admin_p(Ind)) {
-				msg_broadcast(Ind, "\377cSomeone entered the gladiators' arena!");
+				msg_broadcast_composed(Ind, "msg.pvp.arena.joined", (struct locale_args){0}, "\377cSomeone entered the gladiators' arena!");
 				/* prevent instant-leavers if they see roaming monsters or whatever */
 				if (p_ptr->pvp_prevent_tele < PVP_COOLDOWN_TELEPORT) p_ptr->pvp_prevent_tele = PVP_COOLDOWN_TELEPORT;
 			}
@@ -4155,99 +4241,95 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 #ifdef AUCTION_SYSTEM
 		else if (prefix(messagelc, "/auc") || prefix(messagelc, "/auction")) {
 			if (p_ptr->inval) {
-				msg_print(Ind, "\377oYou must be validated to use the auction system.");
+				msg_colored(Ind, "msg.admin.auction", "\377oYou must be validated to use the auction system.");
 				return;
 			}
 
 			if (p_ptr->wpos.wz && !is_admin(p_ptr)) {
-				if (p_ptr->wpos.wz < 0) msg_print(Ind, "\377B[@] \377rYou can't use the auction system while in a dungeon!");
-				else msg_print(Ind, "\377B[@] \377rYou can't use the auction system while in a tower!");
+				if (p_ptr->wpos.wz < 0) msg_colored(Ind, "msg.slash.auction.dungeon", "\377B[@] \377rYou can't use the auction system while in a dungeon!");
+				else msg_colored(Ind, "msg.slash.auction.tower", "\377B[@] \377rYou can't use the auction system while in a tower!");
 				return;
 			}
 
 			if ((tk < 1) || ((tk < 2) && (!strcmp("help", token[1])))) {
-				msg_print(Ind, "\377B[@] \377wTomeNET Auction system");
-				msg_print(Ind, "\377B[@] \377oUsage: /auction <subcommand> ...");
-				msg_print(Ind, "\377B[@] \377GAvailable subcommands:");
+				msg_colored(Ind, "msg.slash.auction.title", "\377B[@] \377wTomeNET Auction system");
+				msg_colored(Ind, "msg.slash.auction.usage", "\377B[@] \377oUsage: /auction <subcommand> ...");
+				msg_colored(Ind, "msg.slash.auction.commands", "\377B[@] \377GAvailable subcommands:");
 				msg_print(Ind, "\377B[@] \377w  bid  buyout  cancel  examine  list");
 				msg_print(Ind, "\377B[@] \377w  retrieve  search  show  set  start");
-				msg_print(Ind, "\377B[@] \377GFor help about a specific subcommand:");
-				msg_print(Ind, "\377B[@] \377o  /auction help <subcommand>");
+				msg_colored(Ind, "msg.slash.auction.more", "\377B[@] \377GFor help about a specific subcommand:");
+				msg_colored(Ind, "msg.slash.auction.sub", "\377B[@] \377o  /auction help <subcommand>");
 			}
 			else if (!strcmp("help", token[1])) {
 				if (!strcmp("bid", token[2])) {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction bid <auction id> <bid>");
-					msg_print(Ind, "\377B[@] \377wPlaces a bid on an item.");
-					msg_print(Ind, "\377B[@] \377wYou must be able to pay your bid in order to win.");
-					msg_print(Ind, "\377B[@] \377wYou also have to satisfy the level requirement when placing your bid.");
+					msg_colored(Ind, "msg.slash.auction.bid", "\377B[@] \377oUsage: /auction bid <auction id> <bid>");
+					msg_colored(Ind, "msg.slash.auction.bid.info", "\377B[@] \377wPlaces a bid on an item.");
+					msg_colored(Ind, "msg.slash.auction.bid.gold", "\377B[@] \377wYou must be able to pay your bid in order to win.");
+					msg_colored(Ind, "msg.slash.auction.bid.level", "\377B[@] \377wYou also have to satisfy the level requirement when placing your bid.");
 				}
 				else if (!strcmp("buyout", token[2])) {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction buyout <auction id>");
-					msg_print(Ind, "\377B[@] \377wInstantly buys an item.");
-					msg_print(Ind, "\377B[@] \377wUse the \377Gretrieve \377wcommand to get the item.");
+					msg_colored(Ind, "msg.slash.auction.buyout", "\377B[@] \377oUsage: /auction buyout <auction id>");
+					msg_colored(Ind, "msg.slash.auction.buyout.info", "\377B[@] \377wInstantly buys an item.");
+					msg_colored(Ind, "msg.slash.auction.get", "\377B[@] \377wUse the \377Gretrieve \377wcommand to get the item.");
 				}
 				else if (!strcmp("cancel", token[2])) {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction cancel [auction id]");
-					msg_print(Ind, "\377B[@] \377wCancels your bid on an item or aborts the auction on your item.");
+					msg_colored(Ind, "msg.slash.auction.cancel", "\377B[@] \377oUsage: /auction cancel [auction id]");
+					msg_colored(Ind, "msg.slash.auction.cancel.info", "\377B[@] \377wCancels your bid on an item or aborts the auction on your item.");
 				}
 				else if (!strcmp("examine", token[2])) {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction examine <auction id>");
-					msg_print(Ind, "\377B[@] \377wTells you everything about an item.");
+					msg_colored(Ind, "msg.slash.auction.examine", "\377B[@] \377oUsage: /auction examine <auction id>");
+					msg_colored(Ind, "msg.slash.auction.examine.info", "\377B[@] \377wTells you everything about an item.");
 				}
 				else if (!strcmp("list", token[2])) {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction list");
-					msg_print(Ind, "\377B[@] \377wShows a list of all items available.");
+					msg_colored(Ind, "msg.slash.auction.list", "\377B[@] \377oUsage: /auction list");
+					msg_colored(Ind, "msg.slash.auction.list.info", "\377B[@] \377wShows a list of all items available.");
 				}
 				else if (!strcmp("retrieve", token[2])) {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction retrieve");
-					msg_print(Ind, "\377B[@] \377wRetrieve won and cancelled items.");
+					msg_colored(Ind, "msg.slash.auction.retrieve", "\377B[@] \377oUsage: /auction retrieve");
+					msg_colored(Ind, "msg.slash.auction.retrieve.info", "\377B[@] \377wRetrieve won and cancelled items.");
 				}
 				else if (!strcmp("search", token[2])) {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction search <description>");
-					msg_print(Ind, "\377B[@] \377wSearches for items with matching descriptions.");
+					msg_colored(Ind, "msg.slash.auction.search", "\377B[@] \377oUsage: /auction search <description>");
+					msg_colored(Ind, "msg.slash.auction.search.info", "\377B[@] \377wSearches for items with matching descriptions.");
 				}
 				else if (!strcmp("show", token[2])) {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction show <auction id>");
-					msg_print(Ind, "\377B[@] \377wShows auction-related information about an item.");
+					msg_colored(Ind, "msg.slash.auction.show", "\377B[@] \377oUsage: /auction show <auction id>");
+					msg_colored(Ind, "msg.slash.auction.show.info", "\377B[@] \377wShows auction-related information about an item.");
 				}
 				else if (!strcmp("set", token[2])) {
-					char *time_string;
 
-					msg_print(Ind, "\377B[@] \377oUsage: /auction set <inventory slot> <starting price> <buyout price> <duration>");
-					msg_print(Ind, "\377B[@] \377wSets up an auction.");
-					msg_print(Ind, "\377B[@] \377wInventory slot is the item's letter in your inventory.");
+
+					msg_colored(Ind, "msg.slash.auction.set", "\377B[@] \377oUsage: /auction set <inventory slot> <starting price> <buyout price> <duration>");
+					msg_colored(Ind, "msg.slash.auction.set.info", "\377B[@] \377wSets up an auction.");
+					msg_colored(Ind, "msg.slash.auction.set.letter", "\377B[@] \377wInventory slot is the item's letter in your inventory.");
  #ifdef AUCTION_MINIMUM_STARTING_PRICE
-					msg_format(Ind, "\377B[@] \377wMinimum starting price is %d%% of the item's real value.", AUCTION_MINIMUM_STARTING_PRICE);
+					msg_composed(Ind, "msg.slash.auction.start.min", (struct locale_args){.number = AUCTION_MINIMUM_STARTING_PRICE}, format("\377B[@] \377wMinimum starting price is %d%% of the item's real value.", AUCTION_MINIMUM_STARTING_PRICE));
  #endif
  #ifdef AUCTION_MAXIMUM_STARTING_PRICE
-					msg_format(Ind, "\377B[@] \377wMaximum starting price is %d%% of the item's real value.", AUCTION_MAXIMUM_STARTING_PRICE);
+					msg_composed(Ind, "msg.slash.auction.start.max", (struct locale_args){.number = AUCTION_MAXIMUM_STARTING_PRICE}, format("\377B[@] \377wMaximum starting price is %d%% of the item's real value.", AUCTION_MAXIMUM_STARTING_PRICE));
  #endif
  #ifdef AUCTION_MINIMUM_BUYOUT_PRICE
-					msg_format(Ind, "\377B[@] \377wMinimum buyout price is %d%% of the item's real value.", AUCTION_MINIMUM_BUYOUT_PRICE);
+					msg_composed(Ind, "msg.slash.auction.buyout.min", (struct locale_args){.number = AUCTION_MINIMUM_BUYOUT_PRICE}, format("\377B[@] \377wMinimum buyout price is %d%% of the item's real value.", AUCTION_MINIMUM_BUYOUT_PRICE));
  #endif
  #ifdef AUCTION_MAXIMUM_BUYOUT_PRICE
-					msg_format(Ind, "\377B[@] \377wMaximum buyout price is %d%% of the item's real value.", AUCTION_MAXIMUM_BUYOUT_PRICE);
+					msg_composed(Ind, "msg.slash.auction.buyout.max", (struct locale_args){.number = AUCTION_MAXIMUM_BUYOUT_PRICE}, format("\377B[@] \377wMaximum buyout price is %d%% of the item's real value.", AUCTION_MAXIMUM_BUYOUT_PRICE));
  #endif
  #ifdef AUCTION_MINIMUM_DURATION
-					time_string = auction_format_time(AUCTION_MINIMUM_DURATION);
-					msg_format(Ind, "\377B[@] \377wShortest duration allowed is %s.", time_string);
-					C_KILL(time_string, strlen(time_string), char);
+					auction_time_notice(Ind, "msg.slash.auction.duration.min", AUCTION_MINIMUM_DURATION, "\377B[@] \377wShortest duration allowed is ");
  #endif
  #ifdef AUCTION_MAXIMUM_DURATION
-					time_string = auction_format_time(AUCTION_MAXIMUM_DURATION);
-					msg_format(Ind, "\377B[@] \377wLongest duration allowed is %s.", time_string);
-					C_KILL(time_string, strlen(time_string), char);
+					auction_time_notice(Ind, "msg.slash.auction.duration.max", AUCTION_MAXIMUM_DURATION, "\377B[@] \377wLongest duration allowed is ");
  #endif
 				} else if (!strcmp("start", token[2])) {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction start");
-					msg_print(Ind, "\377B[@] \377wConfirms that you want to start start an auction.");
+					msg_colored(Ind, "msg.slash.auction.start", "\377B[@] \377oUsage: /auction start");
+					msg_colored(Ind, "msg.slash.auction.start.info", "\377B[@] \377wConfirms that you want to start start an auction.");
 				} else {
-					msg_print(Ind, "\377B[@] \377oUsage: /auction help <subcommand>");
-					msg_print(Ind, "\377B[@] \377ySee \"\377G/auction help\377y\" for list of valid subcommands.");
+					msg_colored(Ind, "msg.slash.auction.help", "\377B[@] \377oUsage: /auction help <subcommand>");
+					msg_colored(Ind, "msg.slash.auction.help.info", "\377B[@] \377ySee \"\377G/auction help\377y\" for list of valid subcommands.");
 				}
 			}
 			else if (!strncmp("bid", token[1], 3)) {
-				if (tk < 3) msg_print(Ind, "\377B[@] \377oUsage: /auction bid <auction id> <bid>");
+				if (tk < 3) msg_colored(Ind, "msg.slash.auction.bid", "\377B[@] \377oUsage: /auction bid <auction id> <bid>");
 				else {
 					k = atoi(token[2]);
 					n = auction_place_bid(Ind, k, token[3]);
@@ -4255,7 +4337,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 			}
 			else if (!strncmp("buyout", token[1], 3)) {
-				if (tk < 2) msg_print(Ind, "\377B[@] \377oUsage: /auction buyout <auction id>");
+				if (tk < 2) msg_colored(Ind, "msg.slash.auction.buyout", "\377B[@] \377oUsage: /auction buyout <auction id>");
 				else {
 					k = atoi(token[2]);
 					n = auction_buyout(Ind, k);
@@ -4267,7 +4349,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					if (p_ptr->current_auction) auction_cancel(Ind, p_ptr->current_auction);
 					else {
 						msg_print(Ind, "\377B[@] \377rNo item to cancel!");
-						msg_print(Ind, "\377B[@] \377oUsage: /auction cancel [auction id]");
+						msg_colored(Ind, "msg.slash.auction.cancel", "\377B[@] \377oUsage: /auction cancel [auction id]");
 					}
 				} else {
 					k = atoi(token[2]);
@@ -4276,7 +4358,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 			}
 			else if (!strncmp("examine", token[1], 3)) {
-				if (tk < 2) msg_print(Ind, "\377B[@] \377oUsage: /auction examine <auction id>");
+				if (tk < 2) msg_colored(Ind, "msg.slash.auction.examine", "\377B[@] \377oUsage: /auction examine <auction id>");
 				else {
 					k = atoi(token[2]);
 					n = auction_examine(Ind, k);
@@ -4294,11 +4376,11 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				else msg_format(Ind, "\377B[@] \377wRetrieved %d items, you didn't have room for %d more item(s).", retrieved, unretrieved);
 			}
 			else if (!strncmp("search", token[1], 3)) {
-				if (tk < 2) msg_print(Ind, "\377B[@] \377oUsage: /auction search <name>");
+				if (tk < 2) msg_colored(Ind, "msg.slash.auction.search.name", "\377B[@] \377oUsage: /auction search <name>");
 				else auction_search(Ind, message3 + 7);
 			}
 			else if (!strncmp("show", token[1], 3)) {
-				if (tk < 2) msg_print(Ind, "\377B[@] \377oUsage: /auction show <auction id>");
+				if (tk < 2) msg_colored(Ind, "msg.slash.auction.show", "\377B[@] \377oUsage: /auction show <auction id>");
 				else {
 					k = atoi(token[2]);
 					n = auction_show(Ind, k);
@@ -4306,7 +4388,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 			}
 			else if (!strncmp("set", token[1], 3)) {
-				if (tk < 5) msg_print(Ind, "\377B[@] \377oUsage: /auction set <inventory slot> <starting price> <buyout price> <duration>");
+				if (tk < 5) msg_colored(Ind, "msg.slash.auction.set", "\377B[@] \377oUsage: /auction set <inventory slot> <starting price> <buyout price> <duration>");
 				else {
 					int slot;
 
@@ -4324,7 +4406,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 			} else {
 				msg_print(Ind, "\377B[@] \377rUnknown subcommand!");
-				msg_print(Ind, "\377B[@] \377ySee \"/auction help\" for list of valid subcommands.");
+				msg_colored(Ind, "msg.slash.auction.help.list", "\377B[@] \377ySee \"/auction help\" for list of valid subcommands.");
 			}
 			return;
 		}
@@ -4449,7 +4531,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			bool bbs_empty = TRUE;
 
 			if (!p_ptr->party) {
-				msg_print(Ind, "You have to be in a party to interact with a party BBS.");
+				msg_colored(Ind, "msg.slash.party.board", "You have to be in a party to interact with a party BBS.");
 				return;
 			}
 
@@ -4468,7 +4550,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					msg_format(Ind, "\377%c %s", COLOUR_CHAT_PARTY, censor ? pbbs_line[p_ptr->party][n] : pbbs_line_u[p_ptr->party][n]);
 					bbs_empty = FALSE;
 				}
-			if (bbs_empty) msg_format(Ind, "\377%c <nothing has been written on the party board so far>", COLOUR_CHAT_PARTY);
+			if (bbs_empty) msg_composed(Ind, "msg.slash.party.board.empty", (struct locale_args){0}, format("\377%c <nothing has been written on the party board so far>", COLOUR_CHAT_PARTY));
 			return;
 		}
 		else if (prefix(messagelc, "/gbbs")) {
@@ -4476,7 +4558,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			bool bbs_empty = TRUE;
 
 			if (!p_ptr->guild) {
-				msg_print(Ind, "You have to be in a guild to interact with a guild BBS.");
+				msg_colored(Ind, "msg.slash.guild.board", "You have to be in a guild to interact with a guild BBS.");
 				return;
 			}
 
@@ -4495,7 +4577,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					msg_format(Ind, "\377%c %s", COLOUR_CHAT_GUILD, censor ? gbbs_line[p_ptr->guild][n] : gbbs_line_u[p_ptr->guild][n]);
 					bbs_empty = FALSE;
 				}
-			if (bbs_empty) msg_format(Ind, "\377%c <nothing has been written on the guild board so far>", COLOUR_CHAT_GUILD);
+			if (bbs_empty) msg_composed(Ind, "msg.slash.guild.board.empty", (struct locale_args){0}, format("\377%c <nothing has been written on the guild board so far>", COLOUR_CHAT_GUILD));
 			return;
 		}
 		else if (prefix(messagelc, "/ftkon")) {
@@ -5046,23 +5128,23 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			player_type *q_ptr;
 
 			if (!tk) {
-				msg_print(Ind, "Usage: /guild_adder name");
-				msg_print(Ind, "Will add/remove that player to/from the list of 'adders', ie players");
-				msg_print(Ind, "allowed to add others to the guild in the guild master's stead.");
+				msg_colored(Ind, "msg.slash.guild.adder", "Usage: /guild_adder name");
+				msg_colored(Ind, "msg.slash.guild.adder.info", "Will add/remove that player to/from the list of 'adders', ie players");
+				msg_colored(Ind, "msg.slash.guild.adder.help", "allowed to add others to the guild in the guild master's stead.");
 			}
 
 			if (!p_ptr->guild) {
-				msg_print(Ind, "You are not in a guild.");
+				msg_colored(Ind, "msg.slash.guild.required", "You are not in a guild.");
 				return;
 			}
 			guild = &guilds[p_ptr->guild];
 			if (guild->master != p_ptr->id) {
-				msg_print(Ind, "You are not the guild master.");
+				msg_colored(Ind, "msg.slash.guild.master", "You are not the guild master.");
 				return;
 			}
 			flags = &guild->flags;
 			if (!tk) {
-				msg_print(Ind, "Usage: /guild_adder <player name>");
+				msg_colored(Ind, "msg.slash.guild.adder.name", "Usage: /guild_adder <player name>");
 				return;
 			}
 			i = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -5072,28 +5154,28 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				message3[0] = toupper(message[3]); /* be helpful */
 				for (j = 0; j < 5; j++) if (streq(guild->adder[j], message3)) break;
 				if (j == 5) {
-					msg_print(Ind, "Player must be online to become an adder.");
+					msg_colored(Ind, "msg.slash.guild.online", "Player must be online to become an adder.");
 					return;
 				}
 				if (streq(p_ptr->name, message3)) {
-					msg_print(Ind, "As guild master you can always add others.");
+					msg_colored(Ind, "msg.slash.guild.always", "As guild master you can always add others.");
 					return;
 				}
 				guild->adder[j][0] = '\0';
-				msg_format(Ind, "Player \377r%s\377w is no longer authorized to add others.", message3);
+				msg_composed(Ind, "msg.slash.guild.revoke", (struct locale_args){.name = message3}, format("Player \377r%s\377w is no longer authorized to add others.", message3));
 				return;
 #else
-				msg_print(Ind, "Player not online.");
+				msg_colored(Ind, "msg.admin.offline", "Player not online.");
 				return;
 #endif
 			}
 			if (i == Ind) {
-				msg_print(Ind, "As guild master you can always add others.");
+				msg_colored(Ind, "msg.slash.guild.always", "As guild master you can always add others.");
 				return;
 			}
 			q_ptr = Players[i];
 			if (q_ptr->guild != p_ptr->guild) {
-				msg_print(Ind, "That player is not in your guild.");
+				msg_colored(Ind, "msg.slash.guild.other", "That player is not in your guild.");
 				return;
 			}
 
@@ -5106,25 +5188,25 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 #endif
 
 				q_ptr->guild_flags &= ~PGF_ADDER;
-				msg_format(Ind, "Player \377r%s\377w is no longer authorized to add others.", q_ptr->name);
-				msg_format(i, "\374\377%cGuild master %s \377rretracted\377%c your authorization to add others.", COLOUR_CHAT_GUILD, p_ptr->name, COLOUR_CHAT_GUILD);
+				msg_composed(Ind, "msg.slash.guild.revoke", (struct locale_args){.name = q_ptr->name}, format("Player \377r%s\377w is no longer authorized to add others.", q_ptr->name));
+				msg_composed(i, "msg.slash.guild.revoked", (struct locale_args){.name = p_ptr->name}, format("\374\377%cGuild master %s \377rretracted\377%c your authorization to add others.", COLOUR_CHAT_GUILD, p_ptr->name, COLOUR_CHAT_GUILD));
 			} else {
 #ifdef GUILD_ADDERS_LIST
 				/* look if we have less than 5 adders still */
 				for (j = 0; j < 5; j++) if (guild->adder[j][0] == '\0') break; /* found a vacant slot? */
 				if (j == 5) {
-					msg_print(Ind, "You cannot designate more than 5 adders.");
+					msg_colored(Ind, "msg.slash.guild.max", "You cannot designate more than 5 adders.");
 					return;
 				}
 				strcpy(guild->adder[j], q_ptr->name);
 #endif
 
 				q_ptr->guild_flags |= PGF_ADDER;
-				msg_format(Ind, "Player \377G%s\377w is now authorized to add other players.", q_ptr->name);
-				msg_format(i, "\374\377%cGuild master %s \377Gauthorized\377%c you to add other players.", COLOUR_CHAT_GUILD, p_ptr->name, COLOUR_CHAT_GUILD);
+				msg_composed(Ind, "msg.slash.guild.grant", (struct locale_args){.name = q_ptr->name}, format("Player \377G%s\377w is now authorized to add other players.", q_ptr->name));
+				msg_composed(i, "msg.slash.guild.granted", (struct locale_args){.name = p_ptr->name}, format("\374\377%cGuild master %s \377Gauthorized\377%c you to add other players.", COLOUR_CHAT_GUILD, p_ptr->name, COLOUR_CHAT_GUILD));
 				if (!(*flags & GFLG_ALLOW_ADDERS)) {
-					msg_print(Ind, "However, note that currently the guild configuration still prevent this!");
-					msg_print(Ind, "To toggle the corresponding flag, use '/guild_cfg adders' command.");
+					msg_colored(Ind, "msg.slash.guild.disabled", "However, note that currently the guild configuration still prevent this!");
+					msg_colored(Ind, "msg.slash.guild.toggle", "To toggle the corresponding flag, use '/guild_cfg adders' command.");
 				}
 			}
 			return;
@@ -5136,30 +5218,30 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			char buf[(NAME_LEN + 1) * 5 + 1];
 
 			if (!p_ptr->guild) {
-				msg_print(Ind, "You are not in a guild.");
+				msg_colored(Ind, "msg.slash.guild.required", "You are not in a guild.");
 				return;
 			}
 			guild = &guilds[p_ptr->guild];
 			master = (guild->master == p_ptr->id);
 			if (tk && !master) {
-				msg_print(Ind, "You are not the guild master.");
+				msg_colored(Ind, "msg.slash.guild.master", "You are not the guild master.");
 				return;
 			}
 			flags = &guild->flags;
 
 			if (!tk) {
 				if (master)
-					msg_format(Ind,  "\377%cCurrent guild configuration (use /guild_cfg <flag name> command to change):", COLOUR_CHAT_GUILD);
+					msg_composed(Ind, "msg.slash.guild.config", (struct locale_args){0}, format("\377%cCurrent guild configuration (use /guild_cfg <flag name> command to change):", COLOUR_CHAT_GUILD));
 				else
-					msg_format(Ind,  "\377%cCurrent guild configuration:", COLOUR_CHAT_GUILD);
+					msg_composed(Ind, "msg.slash.guild.config.header", (struct locale_args){0}, format("\377%cCurrent guild configuration:", COLOUR_CHAT_GUILD));
 				msg_format(Ind, "\377w    adders     : %s", (*flags & GFLG_ALLOW_ADDERS) ? "\377GYES" : "\377rno");
-				msg_print(Ind,  "\377W        Allows players designated via /guild_adder command to add others.");
+				msg_colored(Ind, "msg.slash.guild.adders", "\377W        Allows players designated via /guild_adder command to add others.");
 				msg_format(Ind, "\377w    autoreadd  : %s", (*flags & GFLG_AUTO_READD) ? "\377GYES" : "\377rno");
-				msg_print(Ind,  "\377W        If a guild mate ghost-dies then the next character he logs on with");
-				msg_print(Ind,  "\377W        - if it is newly created - is automatically added to the guild again.");
+				msg_colored(Ind, "msg.slash.guild.rejoin", "\377W        If a guild mate ghost-dies then the next character he logs on with");
+				msg_colored(Ind, "msg.slash.guild.rejoin.next", "\377W        - if it is newly created - is automatically added to the guild again.");
 				msg_format(Ind, "\377w    minlev     : \377%c%d", guild->minlev <= 1 ? 'w' : (guild->minlev <= 10 ? 'G' : (guild->minlev < 20 ? 'g' :
 				    (guild->minlev < 30 ? 'y' : (guild->minlev < 40 ? 'o' : (guild->minlev <= 50 ? 'r' : 'v'))))), guild->minlev);
-				msg_print(Ind,  "\377W        Minimum character level required to get added to the guild.");
+				msg_colored(Ind, "msg.slash.guild.minlev", "\377W        Minimum character level required to get added to the guild.");
 
 #ifdef GUILD_ADDERS_LIST
 				for (i = 0; i < 5; i++) if (guild->adder[i][0] != '\0') {
@@ -5212,7 +5294,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			char buf[(NAME_LEN + 1) * 5 + 1];
 
 			if (!p_ptr->guild) {
-				msg_print(Ind, "You are not in a guild.");
+				msg_colored(Ind, "msg.slash.guild.required", "You are not in a guild.");
 				return;
 			}
 			guild = &guilds[p_ptr->guild];
@@ -5421,18 +5503,18 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					byte w;
 
 					p_ptr->mode |= MODE_DED_PVP;
-					msg_print(Ind, "\377yYour character has been converted to a slot-exclusive PvP-character!");
+					msg_colored(Ind, "msg.pvp.slot", "\377yYour character has been converted to a slot-exclusive PvP-character!");
 					w = (p_ptr->total_winner ? 1 : 0) + (p_ptr->once_winner ? 2 : 0) + (p_ptr->iron_winner ? 4 : 0) + (p_ptr->iron_winner_ded ? 8 : 0);
 					verify_player(p_ptr->name, p_ptr->id, p_ptr->account, p_ptr->prace, p_ptr->pclass, p_ptr->mode, p_ptr->lev, 0, 0, 0, 0, 0, 0, p_ptr->wpos, p_ptr->houses_owned, w, 100);//assume NO ADMIN!
 					//Destroy_connection(Players[Ind]->conn, "Success -- You need to login again to complete the process!");
 					return;
 				}
-				msg_print(Ind, "\377yYou already have a slot-exclusive PvP-mode character.");
+				msg_colored(Ind, "msg.pvp.slot.used", "\377yYou already have a slot-exclusive PvP-mode character.");
 #else /* allow unlimitid pvp-dedicated chars */
 				byte w;
 
 				p_ptr->mode |= MODE_DED_PVP;
-				msg_print(Ind, "\377yYour character has been converted to a slot-exclusive PvP-character!");
+				msg_colored(Ind, "msg.pvp.slot", "\377yYour character has been converted to a slot-exclusive PvP-character!");
 				w = (p_ptr->total_winner ? 1 : 0) + (p_ptr->once_winner ? 2 : 0) + (p_ptr->iron_winner ? 4 : 0) + (p_ptr->iron_winner_ded ? 8 : 0);
 				verify_player(p_ptr->name, p_ptr->id, p_ptr->account, p_ptr->prace, p_ptr->pclass, p_ptr->mode, p_ptr->lev, 0, 0, 0, 0, 0, 0, p_ptr->wpos, p_ptr->houses_owned, w, 100);//assume NO ADMIN!
 				//Destroy_connection(Players[Ind]->conn, "Success -- You need to login again to complete the process!");
@@ -5524,7 +5606,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			return;
 		} else if (prefix(messagelc, "/gquit") || prefix(messagelc, "/gleave")) {
 			if (!p_ptr->guild) {
-				msg_print(Ind, "You are not in a guild.");
+				msg_colored(Ind, "msg.slash.guild.required", "You are not in a guild.");
 				return;
 			}
 			guild_leave(Ind, TRUE);
@@ -5592,7 +5674,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			case RACE_MAIA:
 				if (!tk) {
 					msg_print(Ind, "\377U------------------------------------------------");
-					msg_format(Ind, "\377RThis commmand can only be used at original character level %d!", MIN_PVP_LEVEL);
+					msg_composed(Ind, "msg.pvp.level",
+					    (struct locale_args){.number = MIN_PVP_LEVEL},
+					    format("\377RThis commmand can only be used at original character level %d!", MIN_PVP_LEVEL));
 					msg_print(Ind, "\377UUse this command like this:");
 					msg_print(Ind, "\377o  /trait <initiation>");
 					msg_print(Ind, "\377UWhere <initiation> is one of these two:");
@@ -5605,7 +5689,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 
 				if (p_ptr->max_plv > MIN_PVP_LEVEL) {
-					msg_format(Ind, "\377RThis commmand can only be used at original character level %d!", MIN_PVP_LEVEL);
+					msg_composed(Ind, "msg.pvp.level",
+					    (struct locale_args){.number = MIN_PVP_LEVEL},
+					    format("\377RThis commmand can only be used at original character level %d!", MIN_PVP_LEVEL));
 					return;
 				}
 
@@ -5894,7 +5980,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			hash_entry *ptr;
 
 			if (!g) {
-				msg_print(Ind, "You are not in a guild.");
+				msg_colored(Ind, "msg.slash.guild.required", "You are not in a guild.");
 				return;
 			}
 
@@ -6081,7 +6167,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 #endif
 
 #if 0 /* don't check for account name */
-				msg_print(Ind, "That character name does not exist.");
+				msg_colored(Ind, "msg.admin.character.missing", "That character name does not exist.");
 #else /* check for account name */
 				if (!GetcaseAccount(&acc, message3, message3, FALSE))
 					msg_print(Ind, "That character or account name does not exist.");
@@ -6102,7 +6188,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			if (!acc) {
 				/* NOTE: This _can_ happen for outdated/inconsistent player databases where a character
 				         of the name still exists but does not belong to the account of the same name! */
-				msg_print(Ind, "***ERROR: No account found.");
+				msg_colored(Ind, "msg.admin.account.error", "***ERROR: No account found.");
 				return;
 			}
 			for (i = 1; i <= NumPlayers; i++)
@@ -6446,8 +6532,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			if (!Admin_GetAccount(&acc, p_ptr->accountname)) return; //paranoia
 
 			n = player_id_list(&id_list, acc.id);
-			msg_format(Ind, "You have %d of a maximum of %d (%d + %d IDDC-only + %d PVP-only) character%s:", n, MAX_CHARS_PER_ACCOUNT + MAX_DED_IDDC_CHARS + MAX_DED_PVP_CHARS,
-			    MAX_CHARS_PER_ACCOUNT, MAX_DED_IDDC_CHARS, MAX_DED_PVP_CHARS, n == 1 ? "" : "s");
+			int limit = MAX_CHARS_PER_ACCOUNT + MAX_DED_IDDC_CHARS + MAX_DED_PVP_CHARS;
+			char total[16], slots[80];
+			snprintf(total, sizeof(total), "%d", limit);
+			snprintf(slots, sizeof(slots), "%d + %d IDDC + %d PvP", MAX_CHARS_PER_ACCOUNT, MAX_DED_IDDC_CHARS, MAX_DED_PVP_CHARS);
+			msg_composed(Ind, "msg.session.characters", (struct locale_args){.number = n, .name = total, .extra = slots},
+			    format("You have %d of a maximum of %d (%d + %d IDDC-only + %d PVP-only) character%s:", n, limit,
+			    MAX_CHARS_PER_ACCOUNT, MAX_DED_IDDC_CHARS, MAX_DED_PVP_CHARS, n == 1 ? "" : "s"));
 			/* Display all account characters here */
 			for (i = 0; i < n; i++) {
 				tmpm = lookup_player_mode(id_list[i]);
@@ -6461,12 +6552,20 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				else if (tmpm & MODE_HARD) strcpy(colour_sequence, "\377s");//deprecated
 				else strcpy(colour_sequence, "\377W");
 
-				sprintf(tmps, "  %s%2d: %s%s, the level %d %s %s", (lookup_player_winner(id_list[i]) & 0x01) ? "\377v" : "\377w", i + 1, colour_sequence, lookup_player_name(id_list[i]),
-				    lookup_player_level(id_list[i]),
-				    special_prace_lookup[ptype & 0xff], class_info[ptype >> 8].title);
-
-				msg_format(Ind, "%-62s %-4s (%d,%d) %5dft", tmps, (tmpm & MODE_DED_IDDC) ? "IDDC" : ((tmpm & MODE_DED_PVP) ? "PVP" : ""),
-				    wpos.wx, wpos.wy, wpos.wz * 50);
+				const char *name = lookup_player_name(id_list[i]);
+				int level = lookup_player_level(id_list[i]);
+				const char *mode = (tmpm & MODE_DED_IDDC) ? "IDDC" : ((tmpm & MODE_DED_PVP) ? "PVP" : "");
+				const char *race = race_info[ptype & 0xff].title;
+				const char *job = class_info[ptype >> 8].title;
+				char label[MAX_CHARS], detail[MSG_LEN];
+				snprintf(label, sizeof(label), "%2d. %s", i + 1, name);
+				snprintf(detail, sizeof(detail), "%s, %s %s (%d,%d) %d ft",
+				    character_role(race), character_role(job), mode, wpos.wx, wpos.wy, wpos.wz * 50);
+				snprintf(tmps, sizeof(tmps), "  %s%2d: %s%s, the level %d %s %s",
+				    (lookup_player_winner(id_list[i]) & 0x01) ? "\377v" : "\377w", i + 1, colour_sequence, name,
+				    level, special_prace_lookup[ptype & 0xff], job);
+				msg_composed(Ind, "msg.session.character", (struct locale_args){.name = label, .number = level, .extra = detail},
+				    format("%-62s %-4s (%d,%d) %5dft", tmps, mode, wpos.wx, wpos.wy, wpos.wz * 50));
 			}
 			msg_print(Ind, NULL); //clear topline
 			if (n) C_KILL(id_list, n, int);
@@ -6538,12 +6637,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 		} else if (!strcmp(messagelc, "/ta")) { /* non-lua equivalent to ta() that toggles admin state irreversibly (as non-admins cannot invoke lua) */
 			if (p_ptr->admin_dm) {
 				p_ptr->privileged = 4;
-				msg_print(Ind, "Relinquished admin (DM) status till next login or /ta usage.");
+				msg_colored(Ind, "msg.admin.dm.off", "Relinquished admin (DM) status till next login or /ta usage.");
 				p_ptr->admin_dm = p_ptr->admin_wiz = 0;
 				return;
 			} else if (p_ptr->admin_wiz) {
 				p_ptr->privileged = 3;
-				msg_print(Ind, "Relinquished admin (Wizard) status till next login or /ta usage.");
+				msg_colored(Ind, "msg.admin.wizard.off", "Relinquished admin (Wizard) status till next login or /ta usage.");
 				p_ptr->admin_wiz = 0;
 				return;
 			}
@@ -6554,14 +6653,14 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				return;
 			} else {
 				if (p_ptr->privileged == 4) {
-					msg_print(Ind, "Regained relinquished admin (DM) state.");
+					msg_colored(Ind, "msg.admin.dm.on", "Regained relinquished admin (DM) state.");
 					p_ptr->admin_dm = 1;
 					p_ptr->privileged = 0;
 				} else if (p_ptr->privileged == 3) {
-					msg_print(Ind, "Regained relinquished admin (Wizard) state.");
+					msg_colored(Ind, "msg.admin.wizard.on", "Regained relinquished admin (Wizard) state.");
 					p_ptr->admin_wiz = 1;
 					p_ptr->privileged = 0;
-				} else msg_print(Ind, "No valid admin state remembered.");
+				} else msg_colored(Ind, "msg.admin.status.missing", "No valid admin state remembered.");
 			}
 			return;
 		} else if (prefix(messagelc, "/uptime")) { /* same as LUA uptime (It/Moltor) */
@@ -7214,45 +7313,45 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				bool res;
 
 				if (!tk) {
-					msg_print(Ind, "Usage: /val <player name>");
+					msg_colored(Ind, "msg.admin.help.val", "Usage: /val <player name>");
 					return;
 				}
 
 				if (!GetcaseAccount(&acc, message3, message3, FALSE)) {
-					msg_print(Ind, "Error: Account name not found.");
+					msg_colored(Ind, "msg.admin.name.missing", "Error: Account name not found.");
 					return;
 				}
 				res = (acc.flags & ACC_QUIET) && (acc.flags & ACC_VQUIET);
 				if (res) {
-					msg_print(Ind, "(System: Currently not possible.)");
+					msg_colored(Ind, "msg.admin.unavailable", "(System: Currently not possible.)");
 					s_printf("VALIDATE_SKIP: %s '%s'\n", showtime(), message3);
 					return;
 				}
 
 				/* added checking for account existence - mikaelh */
 				switch (validate(message3)) {
-				case -1: msg_format(Ind, "\377GValidating %s", message3);
+				case -1: msg_composed(Ind, "msg.admin.validate", (struct locale_args){.name = message3}, format("\377GValidating %s", message3));
 					break;
-				case 0: msg_format(Ind, "\377rAccount %s not found", message3);
+				case 0: msg_composed(Ind, "msg.admin.missing", (struct locale_args){.name = message3}, format("\377rAccount %s not found", message3));
 					break;
-				case 1: msg_format(Ind, "\377oAccount %s already completely valid", message3);
+				case 1: msg_composed(Ind, "msg.admin.validated", (struct locale_args){.name = message3}, format("\377oAccount %s already completely valid", message3));
 				}
 				return;
 			}
 			else if (prefix(messagelc, "/inval")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /inval <player name>");
+					msg_colored(Ind, "msg.admin.help.inval", "Usage: /inval <player name>");
 					return;
 				}
 				/* added checking for account existence - mikaelh */
 				switch (invalidate(message3, FALSE)) {
-				case -1: msg_format(Ind, "\377GInvalidating %s", message3);
+				case -1: msg_composed(Ind, "msg.admin.invalidate", (struct locale_args){.name = message3}, format("\377GInvalidating %s", message3));
 					break;
-				case 0: msg_format(Ind, "\377rAccount %s not found", message3);
+				case 0: msg_composed(Ind, "msg.admin.missing", (struct locale_args){.name = message3}, format("\377rAccount %s not found", message3));
 					break;
-				case 1: msg_format(Ind, "\377oAccount %s already completely invalid", message3);
+				case 1: msg_composed(Ind, "msg.admin.invalid", (struct locale_args){.name = message3}, format("\377oAccount %s already completely invalid", message3));
 					break;
-				case 2: msg_print(Ind, "\377rYou may not invalidate admin accounts");
+				case 2: msg_colored(Ind, "msg.admin.invalidate.denied", "\377rYou may not invalidate admin accounts");
 					s_printf("ATTEMPT_INVAL_ADMIN: %s -> %s\n", p_ptr->name, message3);
 					break;
 				}
@@ -7261,9 +7360,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			else if (prefix(messagelc, "/linv")) { /* List new invalid account names that tried to log in meanwhile */
 				for (i = 0; i < MAX_LIST_INVALID; i++) {
 					if (!list_invalid_name[i][0]) break;
-					msg_format(Ind, "  #%d) %s %s@%s (%s)", i, list_invalid_date[i], list_invalid_name[i], list_invalid_host[i], list_invalid_addr[i]);
+					msg_direct(Ind, NULL, format("  #%d) %s %s@%s (%s)", i, list_invalid_date[i], list_invalid_name[i], list_invalid_host[i], list_invalid_addr[i]));
 				}
-				if (!i) msg_print(Ind, "No invalid accounts recorded.");
+				if (!i) msg_colored(Ind, "msg.admin.invalid.empty", "No invalid accounts recorded.");
 				return;
 			}
 		}
@@ -7347,12 +7446,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				set_runlevel(tk ? k :
 						((cfg.runlevel < 6 || kick) ? 6 : 5));
-				msg_format(Ind, "Runlevel set to %d", cfg.runlevel);
+				msg_composed(Ind, "msg.admin.runlevel", (struct locale_args){.number = cfg.runlevel}, format("Runlevel set to %d", cfg.runlevel));
 
 				/* Hack -- character edit mode */
 				if (k == 1024 || kick) {
-					if (k == 1024) msg_print(Ind, "\377rEntering edit mode!");
-					else msg_print(Ind, "\377rLeaving edit mode!");
+					if (k == 1024) msg_colored(Ind, "msg.admin.edit.on", "\377rEntering edit mode!");
+					else msg_colored(Ind, "msg.admin.edit.off", "\377rLeaving edit mode!");
 
 					for (i = NumPlayers; i > 0; i--) {
 						/* Check connection first */
@@ -7361,7 +7460,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 						/* Check for death */
 						if (!is_admin(Players[i]))
-							Destroy_connection(Players[i]->conn, "Server maintenance");
+							destroy_localized(Players[i]->conn, "msg.admin.service", (struct locale_args){0}, "Server maintenance");
 					}
 				}
 				time(&cfg.closetime);
@@ -7369,49 +7468,49 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			/* Specialty: /shutempty als checks for logged in accounts, without character logged in yet. */
 			else if (prefix(messagelc, "/shutempty")) {
-				msg_admins(0, "\377y* Shutting down when dungeons are empty and no accounts being logged in *");
+				msg_admin_composed("msg.admin.stop.empty", (struct locale_args){0}, "\377y* Shutting down when dungeons are empty and no accounts being logged in *");
 				cfg.runlevel = 2048;
 				return;
 			}
 			else if (prefix(messagelc, "/shutlow")) {
-				msg_admins(0, "\377y* Shutting down when dungeons are empty and few (5) players are on *");
+				msg_admin_composed("msg.admin.stop.5", (struct locale_args){0}, "\377y* Shutting down when dungeons are empty and few (5) players are on *");
 				cfg.runlevel = 2047;
 				return;
 			}
 			else if (prefix(messagelc, "/shutvlow")) {
-				msg_admins(0, "\377y* Shutting down when dungeons are empty and very few (4) players are on *");
+				msg_admin_composed("msg.admin.stop.4", (struct locale_args){0}, "\377y* Shutting down when dungeons are empty and very few (4) players are on *");
 				cfg.runlevel = 2046;
 				return;
 			}
 			else if (prefix(messagelc, "/shutnone")) {
-				msg_admins(0, "\377y* Shutting down when no players are on anymore *");
+				msg_admin_composed("msg.admin.stop.none", (struct locale_args){0}, "\377y* Shutting down when no players are on anymore *");
 				cfg.runlevel = 2045;
 				return;
 			}
 			else if (prefix(messagelc, "/shutactivevlow")) {
-				msg_admins(0, "\377y* Shutting down when dungeons are empty and very few (4) players are active *");
+				msg_admin_composed("msg.admin.stop.active", (struct locale_args){0}, "\377y* Shutting down when dungeons are empty and very few (4) players are active *");
 				cfg.runlevel = 2044;
 				return;
 			}
 #if 0	/* not implemented yet - /shutempty is currently working this way */
 			else if (prefix(messagelc, "/shutsurface")) {
-				msg_admins(0, "\377y* Shutting down when noone is inside a dungeon/tower *");
+				msg_admin_composed("msg.admin.stop.surface", (struct locale_args){0}, "\377y* Shutting down when noone is inside a dungeon/tower *");
 				cfg.runlevel = 2050;
 				return;
 			}
 #endif
 			else if (prefix(messagelc, "/shutxlow")) {
-				msg_admins(0, "\377y* Shutting down when dungeons are empty and extremely few (3) players are on *");
+				msg_admin_composed("msg.admin.stop.3", (struct locale_args){0}, "\377y* Shutting down when dungeons are empty and extremely few (3) players are on *");
 				cfg.runlevel = 2051;
 				return;
 			}
 			else if (prefix(messagelc, "/shutxxlow")) {
-				msg_admins(0, "\377y* Shutting down when dungeons are empty and *extremely* few (2) players are on *");
+				msg_admin_composed("msg.admin.stop.2", (struct locale_args){0}, "\377y* Shutting down when dungeons are empty and *extremely* few (2) players are on *");
 				cfg.runlevel = 2053;
 				return;
 			}
 			else if (prefix(messagelc, "/shutulow")) {
-				msg_admins(0, "\377y* Shutting down when dungeons are empty and ultra-few (1) players are on *");
+				msg_admin_composed("msg.admin.stop.1", (struct locale_args){0}, "\377y* Shutting down when dungeons are empty and ultra-few (1) players are on *");
 				cfg.runlevel = 2041;
 				return;
 			}
@@ -7422,41 +7521,41 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				return;
 			}
 			else if (prefix(messagelc, "/shutcancel")) {
-				msg_admins(0, "\377w* Shut down cancelled *");
+				msg_admin_composed("msg.admin.stop.cancel", (struct locale_args){0}, "\377w* Shut down cancelled *");
 				if (cfg.runlevel == 2043 || cfg.runlevel == 2042)
-					msg_broadcast_format(0, "\377I*** \377yServer-shutdown cancelled. \377I***");
+					msg_broadcast_composed(0, "msg.admin.stop.broadcast", (struct locale_args){0}, "\377I*** \377yServer-shutdown cancelled. \377I***");
 				cfg.runlevel = 6;
 				return;
 			}
 			else if (prefix(messagelc, "/val")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /val <player name>");
+					msg_colored(Ind, "msg.admin.help.val", "Usage: /val <player name>");
 					return;
 				}
 				/* added checking for account existence - mikaelh */
 				switch (validate(message3)) {
-				case -1: msg_format(Ind, "\377GValidating %s", message3);
+				case -1: msg_composed(Ind, "msg.admin.validate", (struct locale_args){.name = message3}, format("\377GValidating %s", message3));
 					break;
-				case 0: msg_format(Ind, "\377rAccount %s not found", message3);
+				case 0: msg_composed(Ind, "msg.admin.missing", (struct locale_args){.name = message3}, format("\377rAccount %s not found", message3));
 					break;
-				case 1: msg_format(Ind, "\377oAccount %s already completely valid", message3);
+				case 1: msg_composed(Ind, "msg.admin.validated", (struct locale_args){.name = message3}, format("\377oAccount %s already completely valid", message3));
 				}
 				return;
 			}
 			else if (prefix(messagelc, "/inval")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /inval <player name>");
+					msg_colored(Ind, "msg.admin.help.inval", "Usage: /inval <player name>");
 					return;
 				}
 				/* added checking for account existence - mikaelh */
 				switch (invalidate(message3, TRUE)) {
-				case -1: msg_format(Ind, "\377GInvalidating %s", message3);
+				case -1: msg_composed(Ind, "msg.admin.invalidate", (struct locale_args){.name = message3}, format("\377GInvalidating %s", message3));
 					break;
-				case 0: msg_format(Ind, "\377rAccount %s not found", message3);
+				case 0: msg_composed(Ind, "msg.admin.missing", (struct locale_args){.name = message3}, format("\377rAccount %s not found", message3));
 					break;
-				case 1: msg_format(Ind, "\377oAccount %s already completely invalid", message3);
+				case 1: msg_composed(Ind, "msg.admin.invalid", (struct locale_args){.name = message3}, format("\377oAccount %s already completely invalid", message3));
 					break;
-				case 2: msg_print(Ind, "\377rAdmin accounts must be validated via accedit.");
+				case 2: msg_colored(Ind, "msg.admin.accedit", "\377rAdmin accounts must be validated via accedit.");
 					s_printf("CANNOT_INVAL_ADMIN: %s -> %s\n", p_ptr->name, message3);
 					break;
 				}
@@ -7466,11 +7565,11 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!tk) return;
 				/* added checking for account existence - mikaelh */
 				switch (privilege(message3, 1)) {
-				case -1: msg_format(Ind, "\377GPrivileging %s", message3);
+				case -1: msg_composed(Ind, "msg.admin.grant", (struct locale_args){.name = message3}, format("\377GPrivileging %s", message3));
 					break;
-				case 0: msg_format(Ind, "\377rAccount %s not found", message3);
+				case 0: msg_composed(Ind, "msg.admin.missing", (struct locale_args){.name = message3}, format("\377rAccount %s not found", message3));
 					break;
-				case 1: msg_format(Ind, "\377oAccount %s already privileged", message3);
+				case 1: msg_composed(Ind, "msg.admin.privileged", (struct locale_args){.name = message3}, format("\377oAccount %s already privileged", message3));
 				}
 				return;
 			}
@@ -7478,11 +7577,11 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!tk) return;
 				/* added checking for account existence - mikaelh */
 				switch (privilege(message3, 2)) {
-				case -1: msg_format(Ind, "\377GVery-privileging %s", message3);
+				case -1: msg_composed(Ind, "msg.admin.grant.high", (struct locale_args){.name = message3}, format("\377GVery-privileging %s", message3));
 					break;
-				case 0: msg_format(Ind, "\377rAccount %s not found", message3);
+				case 0: msg_composed(Ind, "msg.admin.missing", (struct locale_args){.name = message3}, format("\377rAccount %s not found", message3));
 					break;
-				case 1: msg_format(Ind, "\377oAccount %s already very privileged", message3);
+				case 1: msg_composed(Ind, "msg.admin.privileged.high", (struct locale_args){.name = message3}, format("\377oAccount %s already very privileged", message3));
 				}
 				return;
 			}
@@ -7490,11 +7589,11 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!tk) return;
 				/* added checking for account existence - mikaelh */
 				switch (privilege(message3, 0)) {
-				case -1: msg_format(Ind, "\377GUnprivileging %s", message3);
+				case -1: msg_composed(Ind, "msg.admin.revoke", (struct locale_args){.name = message3}, format("\377GUnprivileging %s", message3));
 					break;
-				case 0: msg_format(Ind, "\377rAccount %s not found", message3);
+				case 0: msg_composed(Ind, "msg.admin.missing", (struct locale_args){.name = message3}, format("\377rAccount %s not found", message3));
 					break;
-				case 1: msg_format(Ind, "\377oAccount %s already unprivileged", message3);
+				case 1: msg_composed(Ind, "msg.admin.unprivileged", (struct locale_args){.name = message3}, format("\377oAccount %s already unprivileged", message3));
 				}
 				return;
 			}
@@ -7502,9 +7601,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!tk) return;
 				/* added checking for account existence - mikaelh */
 				if (makeadmin(message3)) {
-					msg_format(Ind, "\377GMaking %s an admin", message3);
+					msg_composed(Ind, "msg.admin.promote", (struct locale_args){.name = message3}, format("\377GMaking %s an admin", message3));
 				} else {
-					msg_format(Ind, "\377rAccount %s not found", message3);
+					msg_composed(Ind, "msg.admin.missing", (struct locale_args){.name = message3}, format("\377rAccount %s not found", message3));
 				}
 				return;
 			}
@@ -7514,28 +7613,29 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char kickmsg[MAX_SLASH_LINE_LEN];
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /banip <IP address> [time [reason]]");
-					msg_print(Ind, "\377o       Time in minutes, -1 for permanently.");
+					msg_colored(Ind, "msg.admin.help.banip", "\377oUsage: /banip <IP address> [time [reason]]");
+					msg_colored(Ind, "msg.admin.duration", "\377o       Time in minutes, -1 for permanently.");
 					return;
 				}
 
-				if (tk == 3) reason = message3 + strlen(token[1]) + strlen(token[2]) + 2;
+				reason = moderation_tail(message3, 2);
+				if (!ban_fields_fit(Ind, token[1], reason)) return;
 				if (reason) snprintf(kickmsg, MAX_SLASH_LINE_LEN, "You have been banned for %d minutes: %s", time, reason);
 				else snprintf(kickmsg, MAX_SLASH_LINE_LEN, "You have been banned for %d minutes", time);
 
 				if (reason) {
-					msg_format(Ind, "Banning %s for %d minutes (%s).", token[1], time, reason);
+					report_ban(Ind, NULL, token[1], time, reason);
 					s_printf("Banning %s for %d minutes (%s).\n", token[1], time, reason);
 				} else {
-					msg_format(Ind, "Banning %s for %d minutes.", token[1], time);
+					report_ban(Ind, NULL, token[1], time, NULL);
 					s_printf("Banning %s for %d minutes.\n", token[1], time);
 				}
 				j = add_banlist(NULL, token[1], NULL, time, reason);
 				switch (j) {
-				case 1: msg_print(Ind, "Ban failed: Time must not be 0."); break;
-				case 2: msg_print(Ind, "Ban failed: Account name and IP given must not both be 0."); break;
+				case 1: msg_colored(Ind, "msg.admin.ban.zero", "Ban failed: Time must not be 0."); break;
+				case 2: msg_colored(Ind, "msg.admin.ban.target", "Ban failed: Account name and IP given must not both be 0."); break;
 				}
-				kick_ip(Ind, token[1], kickmsg, TRUE);
+				ban_ip(Ind, token[1], time, reason, kickmsg, TRUE);
 				return;
 			}
 			else if (prefix(messagelc, "/ban") || prefix(messagelc, "/bancombo")) { /* note: ban and bancombo enter a hostname too */
@@ -7544,27 +7644,36 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				   account name, who must be currently online. if the account is offline, bancombo reverts to normal /ban. */
 
 				bool combo = prefix(messagelc, "/bancombo"), found = FALSE, derived_ip = FALSE;
-				char *reason = NULL, reasonstr[MAX_CHARS];
+				char *reason = NULL;
 				char *hostname = NULL, hostnamestr[MAX_CHARS];
 				int time = 5; /* 5 minutes by default */
 				char ip_addr[MAX_CHARS] = { 0 };
 				char kickmsg[MAX_SLASH_LINE_LEN];
-				char tmp_buf[MSG_LEN], *tmp_buf_ptr = tmp_buf;
+				char tmp_buf[MSG_LEN];
 				struct account acc;
 
 				if (!tk) {
-					if (combo) msg_print(Ind, "\377oUsage: /bancombo <account name>:<IP address> [time [reason]]");
-					else msg_print(Ind, "\377oUsage: /ban <account name>[:time [reason]]");
-					msg_print(Ind, "\377o       Time in minutes, -1 for permanently.");
+					if (combo) msg_colored(Ind, "msg.admin.help.bancombo", "\377oUsage: /bancombo <account name>:<IP address> [time [reason]]");
+					else msg_colored(Ind, "msg.admin.help.ban", "\377oUsage: /ban <account name>[:time [reason]]");
+					msg_colored(Ind, "msg.admin.duration", "\377o       Time in minutes, -1 for permanently.");
 					return;
 				}
 
-				/* remove trailing spaces and colon to be safe */
-				while (message3[strlen(message3) - 1] == ' ' || message3[strlen(message3) - 1] == ':') message3[strlen(message3) - 1] = 0;
+				/* Trim the account field only. A free-form reason may end in
+				 * spaces or a colon and must survive the command unchanged. */
+				char *sep = strchr(message3, ':');
+				if (!sep || !sep[1]) {
+					size_t len = strlen(message3);
+					while (len && (message3[len - 1] == ' ' || message3[len - 1] == ':')) message3[--len] = 0;
+				}
+				if (!message3[0] || message3[0] == ':') {
+					msg_colored(Ind, "msg.admin.account.missing", "Account not found.");
+					return;
+				}
 
 				if (!strchr(message3, ':')) {
 					if (!Admin_GetAccount(&acc, message3)) {
-						msg_print(Ind, "Account not found.");
+						msg_colored(Ind, "msg.admin.account.missing", "Account not found.");
 						return;
 					}
 					WIPE(&acc, struct account);
@@ -7581,13 +7690,14 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 							}
 						}
 						if (!found) {
-							msg_print(Ind, "Account not online, reverting to normal account ban without IP ban!");
+							msg_colored(Ind, "msg.admin.ban.offline", "Account not online, reverting to normal account ban without IP ban!");
 							combo = FALSE; /* superfluous here */
 						}
 					}
 
+					if (!ban_fields_fit(Ind, ip_addr, NULL)) return;
 					snprintf(kickmsg, MAX_SLASH_LINE_LEN, "You have been banned for %d minutes", time);
-					msg_format(Ind, "Banning '%s' for %d minutes.", message3, time);
+					report_ban(Ind, message3, NULL, time, NULL);
 					s_printf("<%s> Banning '%s' for %d minutes.\n", p_ptr->name, message3, time);
 					/* kick.. */
 					for (i = 1; i <= NumPlayers; i++) {
@@ -7598,7 +7708,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 								strcpy(hostnamestr, Players[i]->hostname);
 								hostname = hostnamestr;
 							}
-							kick_char(Ind, i, kickmsg);
+							ban_char(Ind, i, time, reason, kickmsg);
 							Ind = p_ptr->Ind;
 							i--;
 						}
@@ -7606,8 +7716,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					/* ban! ^^ */
 					j = add_banlist(message3, ip_addr[0] ? ip_addr : NULL, hostname, time, NULL);
 					switch (j) {
-					case 1: msg_print(Ind, "Ban failed: Time must not be 0."); break;
-					case 2: msg_print(Ind, "Ban failed: Account name and IP given must not both be 0."); break;
+					case 1: msg_colored(Ind, "msg.admin.ban.zero", "Ban failed: Time must not be 0."); break;
+					case 2: msg_colored(Ind, "msg.admin.ban.target", "Ban failed: Account name and IP given must not both be 0."); break;
 					}
 					return;
 				}
@@ -7616,7 +7726,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				/* hack: terminate player name */
 				*(strchr(message3, ':')) = 0;
 				if (!Admin_GetAccount(&acc, message3)) {
-					msg_print(Ind, "Account not found.");
+					msg_colored(Ind, "msg.admin.account.missing", "Account not found.");
 					return;
 				}
 				WIPE(&acc, struct account);
@@ -7625,6 +7735,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				   if account isn't online, fallback to normal /ban. */
 				if (combo) {
 					char *ptr = tmp_buf;
+					if (*ptr == '-') ptr++;
 					bool no_ip = FALSE;
 
 					/* "it's not an IP, if there are only numbers until the next space or end of line" */
@@ -7645,60 +7756,47 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 							}
 						}
 						if (!derived_ip) {
-							msg_print(Ind, "Account not online, reverting to normal account ban without IP ban!");
+							msg_colored(Ind, "msg.admin.ban.offline", "Account not online, reverting to normal account ban without IP ban!");
 							combo = FALSE;
 						}
 					}
 				}
 
-				if (!combo) { /* read time/reason */
+				if (combo && !derived_ip) {
+					size_t len = strcspn(tmp_buf, " ");
+					char *duration = moderation_tail(tmp_buf, 1);
+					if (len >= sizeof(banlist->ip)) {
+						msg_colored(Ind, "msg.admin.ban.long.ip", "IP address too long.");
+						return;
+					}
+					memcpy(ip_addr, tmp_buf, len);
+					ip_addr[len] = 0;
+					if (duration) time = atoi(duration);
+					reason = moderation_tail(tmp_buf, 2);
+				} else {
 					time = atoi(tmp_buf);
-					tmp_buf_ptr = strchr(tmp_buf, ' ');
-					if (tmp_buf_ptr) {
-						strcpy(reasonstr, tmp_buf_ptr + 1);
-						reason = reasonstr;
-					}
-				} else if (!derived_ip) { /* read IP address and possibly time/reason */
-					strncpy(ip_addr, tmp_buf, MAX_CHARS);
-					ip_addr[MAX_CHARS - 1] = 0;
-					/* if a time has been specified, terminate IP at next space accordingly */
-					if ((tmp_buf_ptr = strchr(tmp_buf, ' '))) {
-						*(strchr(ip_addr, ' ')) = 0;
-
-						time = atoi(tmp_buf_ptr + 1);
-						tmp_buf_ptr = strchr(tmp_buf_ptr + 1, ' ');
-						if (tmp_buf_ptr) {
-							strcpy(reasonstr, tmp_buf_ptr + 1);
-							reason = reasonstr;
-						}
-					}
-				} else { /* IP was not specified but derived from account, we only need to check for time/reason now */
-					time = atoi(tmp_buf_ptr);
-					tmp_buf_ptr = strchr(tmp_buf_ptr, ' ');
-					if (tmp_buf_ptr) {
-						strcpy(reasonstr, tmp_buf_ptr + 1);
-						reason = reasonstr;
-					}
+					reason = moderation_tail(tmp_buf, 1);
 				}
+				if (!ban_fields_fit(Ind, ip_addr, reason)) return;
 
 				if (combo) {
 					if (reason) {
 						snprintf(kickmsg, MAX_SLASH_LINE_LEN, "You have been banned for %d minutes: %s", time, reason);
-						msg_format(Ind, "Banning '%s'/%s for %d minutes (%s).", message3, ip_addr, time, reason);
+						report_ban(Ind, message3, ip_addr, time, reason);
 						s_printf("<%s> Banning '%s'/%s for %d minutes (%s).\n", p_ptr->name, message3, ip_addr, time, reason);
 					} else {
 						snprintf(kickmsg, MAX_SLASH_LINE_LEN, "You have been banned for %d minutes", time);
-						msg_format(Ind, "Banning '%s'/%s for %d minutes.", message3, ip_addr, time);
+						report_ban(Ind, message3, ip_addr, time, NULL);
 						s_printf("<%s> Banning '%s'/%s for %d minutes.\n", p_ptr->name, message3, ip_addr, time);
 					}
 				} else {
 					if (reason) {
 						snprintf(kickmsg, MAX_SLASH_LINE_LEN, "You have been banned for %d minutes: %s", time, reason);
-						msg_format(Ind, "Banning '%s' for %d minutes (%s).", message3, time, reason);
+						report_ban(Ind, message3, NULL, time, reason);
 						s_printf("<%s> Banning '%s' for %d minutes (%s).\n", p_ptr->name, message3, time, reason);
 					} else {
 						snprintf(kickmsg, MAX_SLASH_LINE_LEN, "You have been banned for %d minutes", time);
-						msg_format(Ind, "Banning '%s' for %d minutes.", message3, time);
+						report_ban(Ind, message3, NULL, time, NULL);
 						s_printf("<%s> Banning '%s' for %d minutes.\n", p_ptr->name, message3, time);
 					}
 				}
@@ -7713,17 +7811,17 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 							strcpy(hostnamestr, Players[i]->hostname);
 							hostname = hostnamestr;
 						}
-						kick_char(Ind, i, kickmsg);
+						ban_char(Ind, i, time, reason, kickmsg);
 						Ind = p_ptr->Ind;
 						i--;
 					}
 				}
-				if (combo) kick_ip(Ind, ip_addr, kickmsg, !found);
+				if (combo) ban_ip(Ind, ip_addr, time, reason, kickmsg, !found);
 				/* ban! ^^ */
 				j = add_banlist(message3, combo ? ip_addr : NULL, hostname, time, reason);
 				switch (j) {
-				case 1: msg_print(Ind, "Ban failed: Time must not be 0."); break;
-				case 2: msg_print(Ind, "Ban failed: Account name and IP given must not both be 0."); break;
+				case 1: msg_colored(Ind, "msg.admin.ban.zero", "Ban failed: Time must not be 0."); break;
+				case 2: msg_colored(Ind, "msg.admin.ban.target", "Ban failed: Account name and IP given must not both be 0."); break;
 				}
 				return;
 			}
@@ -7731,12 +7829,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char *reason = NULL;
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /kickip <IP address> [reason]");
+					msg_colored(Ind, "msg.admin.help.kickip", "\377oUsage: /kickip <IP address> [reason]");
 					return;
 				}
 
-				if (tk == 2) {
-					reason = message3 + strlen(token[1]) + 1;
+				reason = moderation_tail(message3, 1);
+				if (reason) {
 					s_printf("<%s> Kicking IP %s (%s).\n", p_ptr->name, token[1], reason);
 				} else s_printf("<%s> Kicking IP %s.\n", p_ptr->name, token[1]);
 				kick_ip(Ind, token[1], reason, TRUE);
@@ -7744,15 +7842,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/kick")) {
 				char *reason = NULL;
-				char reasonstr[MAX_CHARS];
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /kick <character name>[:reason]");
+					msg_colored(Ind, "msg.admin.help.kick", "\377oUsage: /kick <character name>[:reason]");
 					return;
 				}
 				if (strchr(message3, ':')) {
-					strcpy(reasonstr, strchr(message3, ':') + 1);
-					reason = reasonstr;
+					reason = strchr(message3, ':') + 1;
 
 					/* hack: terminate message3 after char name */
 					*(strchr(message3, ':')) = 0;
@@ -7771,23 +7867,24 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				struct combo_ban *ptr;
 				char buf[MAX_CHARS];
 
-				msg_print(Ind, "\377yACCOUNT@HOST         \377w|       \377yIP        \377w|  \377yTIME  \377w| \377yREASON");
+				msg_colored(Ind, "msg.admin.ban.header", "\377yACCOUNT@HOST         \377w|       \377yIP        \377w|  \377yTIME  \377w| \377yREASON");
 				for (ptr = banlist; ptr != (struct combo_ban*)NULL; ptr = ptr->next) {
-					if (ptr->acc[0]) {
-						/* start with account name, add '@' separator and.. */
-						strcpy(buf, ptr->acc);
-						if (ptr->hostname[0]) {
-							strcat(buf, "@");
-							/* .. append as much of the hostname as fits in */
-							strncat(buf, ptr->hostname, MAX_CHARS - strlen(ptr->acc) - 1);
-							buf[MAX_CHARS - 1] = 0;
-						}
-					} else strcpy(buf, "---");
-					msg_format(Ind, "\377s%-20s \377w| \377s%-15s \377w| \377s%6d \377w| \377s%s",
-					    buf, ptr->ip[0] ? ptr->ip : "---.---.---.---", ptr->time, ptr->reason[0] ? ptr->reason : "<no reason>");
+					const char *ip = ptr->ip[0] ? ptr->ip : "---.---.---.---";
+					snprintf(buf, sizeof(buf), "%s%s%s", ptr->acc[0] ? ptr->acc : "---",
+					    ptr->acc[0] && ptr->hostname[0] ? "@" : "", ptr->acc[0] ? ptr->hostname : "");
+					if (ptr->reason[0]) {
+						/* Literal moderator reason, never an item or a key. */
+						msg_direct(Ind, NULL, format("\377s%-20s \377w| \377s%-15s \377w| \377s%6d \377w| \377s%s",
+						    buf, ip, ptr->time, ptr->reason));
+					} else {
+						char row[MSG_LEN];
+						snprintf(row, sizeof(row), "%-20s | %-15s | %6d |", buf, ip, ptr->time);
+						msg_composed(Ind, "msg.admin.ban.no_reason", (struct locale_args){.name = row},
+						    format("\377s%-20s \377w| \377s%-15s \377w| \377s%6d \377w| \377s<no reason>", buf, ip, ptr->time));
+					}
 					found = TRUE;
 				}
-				if (!found) msg_print(Ind, " \377s<empty>");
+				if (!found) msg_colored(Ind, "msg.admin.empty", " \377s<empty>");
 				return;
 			}
 			else if (prefix(messagelc, "/unban")) {
@@ -7814,7 +7911,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						free(ptr);
 						ptr = new;
 					}
-					msg_print(Ind, "Ban list has been reset.");
+					msg_colored(Ind, "msg.admin.ban.reset", "Ban list has been reset.");
 					return;
 				}
 
@@ -7823,7 +7920,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				if (prefix(messagelc, "/unbancombo")) {
 					if (!tk || !strchr(message3, ' ')) {
-						msg_print(Ind, "Usage: /unbancombo <ip address> <account name>");
+						msg_colored(Ind, "msg.admin.help.unbancombo", "Usage: /unbancombo <ip address> <account name>");
 						return;
 					}
 					unban_ip = TRUE;
@@ -7833,14 +7930,14 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					strcpy(account, strchr(message3, ' ') + 1);
 				} else if (prefix(messagelc, "/unbanip")) {
 					if (!tk) {
-						msg_print(Ind, "Usage: /unbanip <ip address>");
+						msg_colored(Ind, "msg.admin.help.unbanip", "Usage: /unbanip <ip address>");
 						return;
 					}
 					unban_ip = TRUE;
 					strcpy(ip, message3);
 				} else {
 					if (!tk) {
-						msg_print(Ind, "Usage: /unban <account name>");
+						msg_colored(Ind, "msg.admin.help.unban", "Usage: /unban <account name>");
 						return;
 					}
 					unban_acc = TRUE;
@@ -7853,10 +7950,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					    (unban_ip && ptr->ip[0] && !strcmp(ptr->ip, ip))) {
 						found = TRUE;
 						if (ptr->reason[0]) {
-							msg_format(Ind, "Unbanning '%s'/%s (ban reason was '%s').", ptr->acc, ptr->ip[0] ? ptr->ip : "-", ptr->reason);
+							char target[MSG_LEN];
+							snprintf(target, sizeof(target), "'%s'/%s", ptr->acc, ptr->ip[0] ? ptr->ip : "-");
+							msg_composed(Ind, "msg.admin.unban.reason", (struct locale_args){.name = target, .extra = ptr->reason}, format("Unbanning '%s'/%s (ban reason was '%s').", ptr->acc, ptr->ip[0] ? ptr->ip : "-", ptr->reason));
 							s_printf("<%s> Unbanning '%s'/%s (ban reason was '%s').\n", p_ptr->name, ptr->acc, ptr->ip[0] ? ptr->ip : "-", ptr->reason);
 						} else {
-							msg_format(Ind, "Unbanning '%s'/%s.", ptr->acc, ptr->ip[0] ? ptr->ip : "-");
+							msg_composed(Ind, "msg.admin.unban", (struct locale_args){.name = ptr->acc, .extra = ptr->ip[0] ? ptr->ip : "-"}, format("Unbanning '%s'/%s.", ptr->acc, ptr->ip[0] ? ptr->ip : "-"));
 							s_printf("<%s> Unbanning '%s'/%s.\n", p_ptr->name, ptr->acc, ptr->ip[0] ? ptr->ip : "-");
 						}
 
@@ -7873,7 +7972,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					}
 					ptr = ptr->next;
 				}
-				if (!found) msg_print(Ind, "No matching ban found.");
+				if (!found) msg_colored(Ind, "msg.admin.ban.missing", "No matching ban found.");
 				return;
 			}
 			/* The idea is to reduce the age of the target player because s/he was being
@@ -7886,18 +7985,18 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						player_type *p2_ptr = Players[j];
 
 						if (p2_ptr->mutedchat)
-							msg_format(Ind, "Player '%s' already muted (%d).", p2_ptr->name, p2_ptr->mutedchat);
+							msg_composed(Ind, "msg.admin.muted", (struct locale_args){.name = p2_ptr->name, .number = p2_ptr->mutedchat}, format("Player '%s' already muted (%d).", p2_ptr->name, p2_ptr->mutedchat));
 						else {
-							msg_format(Ind, "Player '%s' now muted (1).", p2_ptr->name);
+							msg_composed(Ind, "msg.admin.mute", (struct locale_args){.name = p2_ptr->name}, format("Player '%s' now muted (1).", p2_ptr->name));
 							s_printf("<%s> muted '%s'.\n", p_ptr->name, p2_ptr->name);
 							p2_ptr->mutedchat = 1;
 							acc_set_flags(p2_ptr->accountname, ACC_QUIET, TRUE);
-							msg_print(j, "\377fYou have been muted.");
+							msg_colored(j, "msg.admin.mute.self", "\377fYou have been muted.");
 						}
 					}
 					return;
 				}
-				msg_print(Ind, "\377oUsage: /mute <character name>");
+				msg_colored(Ind, "msg.admin.help.mute", "\377oUsage: /mute <character name>");
 				return;
 			}
 			else if (prefix(messagelc, "/xmute")) {
@@ -7907,9 +8006,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						player_type *p2_ptr = Players[j];
 
 						if (p2_ptr->mutedchat == 3)
-							msg_format(Ind, "Player '%s' already muted (%d).", p2_ptr->name, p2_ptr->mutedchat);
+							msg_composed(Ind, "msg.admin.muted", (struct locale_args){.name = p2_ptr->name, .number = p2_ptr->mutedchat}, format("Player '%s' already muted (%d).", p2_ptr->name, p2_ptr->mutedchat));
 						else {
-							msg_format(Ind, "Player '%s' now muted (3).", p2_ptr->name);
+							msg_composed(Ind, "msg.admin.mute.extended", (struct locale_args){.name = p2_ptr->name}, format("Player '%s' now muted (3).", p2_ptr->name));
 							s_printf("<%s> xmuted '%s' (%d).\n", p_ptr->name, p2_ptr->name, p2_ptr->mutedchat);
 							p2_ptr->mutedchat = 3;
 							acc_set_flags(p2_ptr->accountname, ACC_QUIET | ACC_VQUIET, TRUE);
@@ -7917,7 +8016,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					}
 					return;
 				}
-				msg_print(Ind, "\377oUsage: /xmute <character name>");
+				msg_colored(Ind, "msg.admin.help.xmute", "\377oUsage: /xmute <character name>");
 				return;
 			}
 			else if (prefix(messagelc, "/unmute")) {   //oh no!
@@ -7927,21 +8026,21 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						player_type *p2_ptr = Players[j];
 
 						if (!p2_ptr->mutedchat && !p2_ptr->mutedtemp)
-							msg_format(Ind, "Player '%s' already unmuted.", p2_ptr->name);
+							msg_composed(Ind, "msg.admin.unmuted", (struct locale_args){.name = p2_ptr->name}, format("Player '%s' already unmuted.", p2_ptr->name));
 						else {
-							msg_format(Ind, "Player '%s' now unmuted (%d).", p2_ptr->name, p2_ptr->mutedchat);
+							msg_composed(Ind, "msg.admin.unmute", (struct locale_args){.name = p2_ptr->name, .number = p2_ptr->mutedchat}, format("Player '%s' now unmuted (%d).", p2_ptr->name, p2_ptr->mutedchat));
 							s_printf("<%s> unmuted '%s' (%d).\n", p_ptr->name, p2_ptr->name, p2_ptr->mutedchat);
 							if (p2_ptr->mutedchat) {
 								p2_ptr->mutedchat = FALSE;
 								acc_set_flags(p2_ptr->accountname, ACC_QUIET | ACC_VQUIET, FALSE);
 							}
 							p2_ptr->mutedtemp = FALSE;
-							msg_print(j, "\377fYou have been unmuted.");
+							msg_colored(j, "msg.admin.unmute.self", "\377fYou have been unmuted.");
 						}
 					}
 					return;
 				}
-				msg_print(Ind, "\377oUsage: /unmute <character name>");
+				msg_colored(Ind, "msg.admin.help.unmute", "\377oUsage: /unmute <character name>");
 				return;
 			}
 			else if (prefix(messagelc, "/xunmute")) {   //oh no!
@@ -7951,9 +8050,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						player_type *p2_ptr = Players[j];
 
 						if (!p2_ptr->mutedchat && !p2_ptr->mutedtemp)
-							msg_format(Ind, "Player '%s' already unmuted.", p2_ptr->name);
+							msg_composed(Ind, "msg.admin.unmuted", (struct locale_args){.name = p2_ptr->name}, format("Player '%s' already unmuted.", p2_ptr->name));
 						else {
-							msg_format(Ind, "Player '%s' now unmuted (%d).", p2_ptr->name, p2_ptr->mutedchat);
+							msg_composed(Ind, "msg.admin.unmute", (struct locale_args){.name = p2_ptr->name, .number = p2_ptr->mutedchat}, format("Player '%s' now unmuted (%d).", p2_ptr->name, p2_ptr->mutedchat));
 							s_printf("<%s> xunmuted '%s' (%d).\n", p_ptr->name, p2_ptr->name, p2_ptr->mutedchat);
 							if (p2_ptr->mutedchat) {
 								p2_ptr->mutedchat = FALSE;
@@ -7964,7 +8063,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					}
 					return;
 				}
-				msg_print(Ind, "\377oUsage: /xunmute <character name>");
+				msg_colored(Ind, "msg.admin.help.xunmute", "\377oUsage: /xunmute <character name>");
 				return;
 			}
 			/* erase items and monsters */
@@ -8101,8 +8200,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!found) {
 					m_idx = summon_specific_race(&p_ptr->wpos, p_ptr->py, p_ptr->px, RI_PANDA, 0, 1);
 					if (m_idx) msg_print_near_monster(m_idx, "\377WA wild panda appeared!");
-					else msg_print(Ind, "\377ySummoning panda failed.");
-				} else msg_print(Ind, "\377yPanda already there.");
+					else msg_colored(Ind, "msg.admin.panda.failed", "\377ySummoning panda failed.");
+				} else msg_colored(Ind, "msg.admin.panda.exists", "\377yPanda already there.");
 				return;
 			}
 			else if (prefix(messagelc, "/pandabye")) { /* removes the panda from current floor */
@@ -8147,7 +8246,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/game")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /game stop   or   /game rugby");
+					msg_colored(Ind, "msg.admin.help.game", "Usage: /game stop   or   /game rugby");
 					return;
 				} else if (!strcmp(token[1], "rugby")) {
 					object_type	forge;
@@ -8273,13 +8372,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						a_info[i].known = TRUE;
 					}
 					msg_print(Ind, "All the artifacts are \377runfindable\377w!");
-				} else msg_print(Ind, "Usage: /sartifact (No. | (show | fix | reset! | ban!)");
+				} else msg_colored(Ind, "msg.admin.help.sartifact", "Usage: /sartifact (No. | (show | fix | reset! | ban!)");
 				return;
 			}
 			else if (prefix(messagelc, "/auniques")) {
 				monster_race *r_ptr;
 				if (!tk) {
-					msg_print(Ind, "Usage: /auniques <seen|unseen|kill|nonkill>");
+					msg_colored(Ind, "msg.admin.help.auniques", "Usage: /auniques <seen|unseen|kill|nonkill>");
 					return;
 				}
 				if (prefix(token[tk], "unseen")) {
@@ -8347,16 +8446,16 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				monster_race *r_ptr;
 
 				if (tk < 2) {
-					msg_print(Ind, "Usage: /aunique <index> <seen|unseen|kill|nonkill>");
+					msg_colored(Ind, "msg.admin.help.aunique", "Usage: /aunique <index> <seen|unseen|kill|nonkill>");
 					return;
 				}
 				if (k < 1 || k > MAX_R_IDX) {
-					msg_print(Ind, "Error: Invalid monster index.");
+					msg_colored(Ind, "msg.admin.monster.index", "Error: Invalid monster index.");
 					return;
 				}
 				r_ptr = &r_info[k];
 				if (!(r_ptr->flags1 & RF1_UNIQUE)) {
-					msg_print(Ind, "Error: That monster is not a unique.");
+					msg_colored(Ind, "msg.admin.monster.ordinary", "Error: That monster is not a unique.");
 					return;
 				}
 
@@ -8386,7 +8485,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						msg_format(Ind, "(%d) %s is now \377Gfindable\377w.", k, r_name + r_info[k].name);
 					}
 				} else {
-					msg_print(Ind, "Usage: /aunidisable <monster_index>");
+					msg_colored(Ind, "msg.admin.help.aunidisable", "Usage: /aunidisable <monster_index>");
 				}
 				return;
 			}
@@ -8397,19 +8496,19 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						return;
 					}
 					if (!r_info[k].r_tkills) {
-						msg_print(Ind, "That unique is already at zero kill count.");
+						msg_colored(Ind, "msg.admin.monster.zero", "That unique is already at zero kill count.");
 						return;
 					}
 					r_info[k].r_tkills = 0;
 					msg_format(Ind, "(%d) %s kill count reset to \377G0\377w.", k, r_name + r_info[k].name);
 				} else {
-					msg_print(Ind, "Usage: /auniunkill <monster_index>");
+					msg_colored(Ind, "msg.admin.help.auniunkill", "Usage: /auniunkill <monster_index>");
 				}
 				return;
 			}
 			else if (prefix(messagelc, "/aunicheck")) {
 				if (!k || !(r_info[k].flags1 & RF1_UNIQUE)) {
-					msg_print(Ind, "Usage: /aunicheck <unique_monster_index>");
+					msg_colored(Ind, "msg.admin.help.aunicheck", "Usage: /aunicheck <unique_monster_index>");
 					return;
 				}
 				msg_format(Ind, "(%d) %s has cur_num/max_num of %d/%d.",
@@ -8418,7 +8517,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/aunifix")) {
 				if (!k || !(r_info[k].flags1 & RF1_UNIQUE)) {
-					msg_print(Ind, "Usage: /aunifix <unique_monster_index>");
+					msg_colored(Ind, "msg.admin.help.aunifix", "Usage: /aunifix <unique_monster_index>");
 					return;
 				}
 				if (!r_info[k].max_num) {
@@ -8426,7 +8525,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					msg_print(Ind, "Max num was 0 and is now set to 1.");
 					if (!r_info[k].cur_num) return;
 				} else if (!r_info[k].cur_num) {
-					msg_print(Ind, "That monster is already at zero cur_num count.");
+					msg_colored(Ind, "msg.admin.monster.count", "That monster is already at zero cur_num count.");
 					return;
 				}
 				for (i = 1; i < m_max; i++)
@@ -8454,7 +8553,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						    i, r_name + r_info[i].name, r_info[i].cur_num, j);
 				}
 
-				msg_print(Ind, "done.");
+				msg_colored(Ind, "msg.admin.finished", "done.");
 				return;
 			}
 			else if (prefix(messagelc, "/curnumfix")) {
@@ -8482,7 +8581,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				monster_type *m_ptr;
 
 				if (tk != 1) {
-					msg_print(Ind, "Usage: /finduni <r_idx of unique monster>");
+					msg_colored(Ind, "msg.admin.help.finduni", "Usage: /finduni <r_idx of unique monster>");
 					return;
 				}
 				if (k < 1 || k >= max_r_idx) {
@@ -8502,6 +8601,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 				return;
 			}
+			else if (!strcmp(messagelc, "/reload_locales")) {
+				if (i18n_server_reload(ANGBAND_DIR)) {
+					refresh_locales();
+					msg_colored(Ind, "msg.admin.reload", "Locale catalogs reloaded.");
+				} else msg_colored(Ind, "msg.admin.reload.error", "Invalid locale catalogs. Previous version kept.");
+				return;
+			}
 			else if (prefix(messagelc, "/reload-config") || prefix(messagelc, "/cfg")) {
 				if (tk) {
 					if (TOMENET_CFG != NULL) string_free(TOMENET_CFG);
@@ -8509,7 +8615,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 
 				//				msg_print(Ind, "Reloading server option(tomenet.cfg).");
-				msg_format(Ind, "Reloading server option(%s).", TOMENET_CFG);
+				msg_composed(Ind, "msg.admin.config", (struct locale_args){.name = TOMENET_CFG}, format("Reloading server option(%s).", TOMENET_CFG));
 
 				/* Reload the server preferences */
 				load_server_cfg();
@@ -8520,7 +8626,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int tval, sval, bpval = 0, pval = 0, name1 = 0, name2 = 0, name2b = 0, number = 1;
 
 				if (tk < 2 || tk > 8) {
-					msg_print(Ind, "\377oUsage: /wish <tval> <sval> [<xNum>] [<bpval> <pval> <name1> <name2> <name2b>]");
+					msg_colored(Ind, "msg.admin.help.wish", "\377oUsage: /wish <tval> <sval> [<xNum>] [<bpval> <pval> <name1> <name2> <name2b>]");
 					return;
 				}
 
@@ -8565,7 +8671,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				if (!tk) {
 					//todo: allow specifying bpval/pval
-					msg_print(Ind, "\377oUsage:    /nwish [<object symbol>][<#skip>:][#amount ][\\<prefix-ego>\\]<item name>[\\<postfix-ego>] [+<bpval>][^<pval>]");
+					msg_colored(Ind, "msg.admin.help.nwish", "\377oUsage:    /nwish [<object symbol>][<#skip>:][#amount ][\\<prefix-ego>\\]<item name>[\\<postfix-ego>] [+<bpval>][^<pval>]");
 					msg_print(Ind, "\377oExample:  /nwish 1:3 probing");
 					msg_print(Ind, "\377oExample:  /nwish -3 probing");
 					msg_print(Ind, "\377oExample:  /nwish 2 elven\\hard lea\\resis");
@@ -8635,7 +8741,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 							}
 						}
 						if (i == MAX_E_IDX) {
-							msg_print(Ind, "Prefix-ego power not found.");
+							msg_colored(Ind, "msg.admin.prefix.missing", "Prefix-ego power not found.");
 							return;
 						}
 						/* check for postfix ego power next */
@@ -8658,7 +8764,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 							}
 						}
 						if (i == MAX_E_IDX) {
-							msg_print(Ind, "Postfix-ego power not found.");
+							msg_colored(Ind, "msg.admin.suffix.missing", "Postfix-ego power not found.");
 							return;
 						}
 					}
@@ -8708,7 +8814,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					}
 				}
 				if (exact == -1 && prefix == -1 && closest == -1) {
-					msg_print(Ind, "\377yItem not found.");
+					msg_colored(Ind, "msg.admin.item.missing", "\377yItem not found.");
 					return;
 				}
 				/* Best match type priority, has no effect if true_order */
@@ -8750,7 +8856,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 					o_ptr = &p_ptr->inventory[k];
 					object_desc(Ind, o_name, o_ptr, TRUE, 3);
-					msg_format(Ind, "You have %s (%c).", o_name, index_to_label(k));
+					msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(k), 0);
 				}
 				return;
 			}
@@ -8764,7 +8870,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				WIPE(o_ptr, object_type);
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage:    /awish [<object symbol>][<#skip>:]<artifact name>");
+					msg_colored(Ind, "msg.admin.help.awish", "\377oUsage:    /awish [<object symbol>][<#skip>:]<artifact name>");
 					msg_print(Ind, "\377oExample:  /awish 1:Dungeon Master");
 					msg_print(Ind, "\377oExample:  /awish ]Dungeon Master");
 					return;
@@ -8804,7 +8910,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					break;
 				}
 				if (i == max_a_idx) {
-					msg_print(Ind, "\377yArtifact not found.");
+					msg_colored(Ind, "msg.admin.artifact.missing", "\377yArtifact not found.");
 					return;
 				}
 
@@ -8847,7 +8953,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 					o_ptr = &p_ptr->inventory[k];
 					object_desc(Ind, o_name, o_ptr, TRUE, 3);
-					msg_format(Ind, "You have %s (%c).", o_name, index_to_label(k));
+					msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(k), 0);
 				}
 				return;
 			}
@@ -8865,7 +8971,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				WIPE(o_ptr, object_type);
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage:    /swish [<#skip>:][#amount ]<spell name>");
+					msg_colored(Ind, "msg.admin.help.swish", "\377oUsage:    /swish [<#skip>:][#amount ]<spell name>");
 					msg_print(Ind, "\377oExample:  /swish 1:3 manathrust");
 					return;
 				}
@@ -8968,7 +9074,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					}
 				}
 				if (i == max_spells && extra == -1) {
-					msg_print(Ind, "Spell or prayer not found.");
+					msg_colored(Ind, "msg.admin.spell.missing", "Spell or prayer not found.");
 					return;
 				}
 				/* success */
@@ -9034,7 +9140,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 					o_ptr = &p_ptr->inventory[k];
 					object_desc(Ind, o_name, o_ptr, TRUE, 3);
-					msg_format(Ind, "You have %s (%c).", o_name, index_to_label(k));
+					msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(k), 0);
 				}
 				return;
 			}
@@ -9106,7 +9212,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (tk) admin_outfit(Ind, k);
 				//else admin_outfit(Ind, -1);
 				else {
-					msg_print(Ind, "usage: /eq (realm no.)");
+					msg_colored(Ind, "msg.admin.help.eq", "usage: /eq (realm no.)");
 					msg_print(Ind, "    Mage(0) Pray(1) sorc(2) fight(3) shad(4) hunt(5) psi(6) None(else)");
 				}
 				p_ptr->au = 50000000;
@@ -9216,20 +9322,20 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			else if (prefix(messagelc, "/linv")) { /* List new invalid account names that tried to log in meanwhile */
 				for (i = 0; i < MAX_LIST_INVALID; i++) {
 					if (!list_invalid_name[i][0]) break;
-					msg_format(Ind, "  #%d) %s %s@%s (%s)", i, list_invalid_date[i], list_invalid_name[i], list_invalid_host[i], list_invalid_addr[i]);
+					msg_direct(Ind, NULL, format("  #%d) %s %s@%s (%s)", i, list_invalid_date[i], list_invalid_name[i], list_invalid_host[i], list_invalid_addr[i]));
 				}
-				if (!i) msg_print(Ind, "No invalid accounts recorded.");
+				if (!i) msg_colored(Ind, "msg.admin.invalid.empty", "No invalid accounts recorded.");
 				return;
 			}
 			else if (prefix(messagelc, "/clinv")) { /* Clear list of new invalid account names that tried to log in meanwhile */
 				for (i = 0; i < MAX_LIST_INVALID; i++)
 					list_invalid_name[i][0] = 0;
-				msg_print(Ind, "List of invalid accounts has been cleared.");
+				msg_colored(Ind, "msg.admin.invalid.clear", "List of invalid accounts has been cleared.");
 				return;
 			}
 			else if (prefix(messagelc, "/dinv")) { /* Delete one entry from list of new invalid account names that tried to log in meanwhile */
 				if (!tk || k < 0 || k >= MAX_LIST_INVALID) {
-					msg_format(Ind, "Usage: /dinv <list entry # [0..%d] | '*'>", MAX_LIST_INVALID - 1);
+					msg_composed(Ind, "msg.admin.help.dinv", (struct locale_args){.number = MAX_LIST_INVALID - 1}, format("Usage: /dinv <list entry # [0..%d] | '*'>", MAX_LIST_INVALID - 1));
 					return;
 				}
 				if (message3[0] == '*') {
@@ -9238,17 +9344,17 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						if (!list_invalid_name[i][0]) break;
 					if (i) {
 						for (k = i - 1; k >= 0; k--) {
-							msg_format(Ind, "\377GDeleted entry #%d) %s %s@%s (%s)", k, list_invalid_date[k], list_invalid_name[k], list_invalid_host[k], list_invalid_addr[k]);
+							report_pending_account(Ind, k, FALSE, TRUE);
 							list_invalid_name[k][0] = 0;
 						}
-						msg_format(Ind, "Discarded %d new accounts.", i);
-					} else msg_print(Ind, "\377yThe new-invalid-list is empty.");
+						msg_composed(Ind, "msg.admin.invalid.discarded", (struct locale_args){.number = i}, format("Discarded %d new accounts.", i));
+					} else msg_colored(Ind, "msg.admin.invalid.none", "\377yThe new-invalid-list is empty.");
 				} else {
 					if (!list_invalid_name[k][0]) {
-						msg_format(Ind, "Entry %d doesn't exist.", k);
+						msg_composed(Ind, "msg.admin.entry.missing", (struct locale_args){.number = k}, format("Entry %d doesn't exist.", k));
 						return;
 					}
-					msg_format(Ind, "Deleted entry #%d) %s %s@%s (%s)", k, list_invalid_date[k], list_invalid_name[k], list_invalid_host[k], list_invalid_addr[k]);
+					report_pending_account(Ind, k, FALSE, FALSE);
 					/* Remove and slide everyone else down by once, to maintain the sorted-by-date state */
 					while (k < MAX_LIST_INVALID - 1) {
 						if (!list_invalid_name[k][0]) break;
@@ -9264,7 +9370,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/vinv")) { /* Validate one entry from list of new invalid account names that tried to log in meanwhile, or '*' for all */
 				if (!tk || k < 0 || k >= MAX_LIST_INVALID) {
-					msg_format(Ind, "Usage: /vinv <list entry # [0..%d] | '*'>", MAX_LIST_INVALID - 1);
+					msg_composed(Ind, "msg.admin.help.vinv", (struct locale_args){.number = MAX_LIST_INVALID - 1}, format("Usage: /vinv <list entry # [0..%d] | '*'>", MAX_LIST_INVALID - 1));
 					return;
 				}
 				if (message3[0] == '*') {
@@ -9273,29 +9379,29 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						if (!list_invalid_name[i][0]) break;
 					if (i) {
 						for (k = i - 1; k >= 0; k--) { /* Could just remain on index 0 instead of iterating, but maybe an account-not-found error happens and we want to continue despite of it */
-							msg_format(Ind, "\377GValidating entry #%d) %s %s@%s (%s)", k, list_invalid_date[k], list_invalid_name[k], list_invalid_host[k], list_invalid_addr[k]);
+							report_pending_account(Ind, k, TRUE, TRUE);
 							switch (validate(list_invalid_name[k])) {
 							case -1: break; //success (validate() clears the entry, so message needed to be displayed first)
-							case 0: msg_print(Ind, "\377rAccount not found!");
+							case 0: msg_colored(Ind, "msg.admin.account.unknown", "\377rAccount not found!");
 								break;
-							case 1: msg_print(Ind, "\377oAccount already completely valid.");
+							case 1: msg_colored(Ind, "msg.admin.account.valid", "\377oAccount already completely valid.");
 								break;
 							}
 						}
-						msg_format(Ind, "Processed %d new accounts.", i);
-					} else msg_print(Ind, "\377yThe new-invalid-list is empty.");
+						msg_composed(Ind, "msg.admin.account.processed", (struct locale_args){.number = i}, format("Processed %d new accounts.", i));
+					} else msg_colored(Ind, "msg.admin.invalid.none", "\377yThe new-invalid-list is empty.");
 				} else {
 					if (!list_invalid_name[k][0]) {
-						msg_format(Ind, "\377yEntry %d doesn't exist.", k);
+						msg_composed(Ind, "msg.admin.invalid.missing", (struct locale_args){.number = k}, format("\377yEntry %d doesn't exist.", k));
 						return;
 					}
-					msg_format(Ind, "\377GValidating entry #%d) %s %s@%s (%s)", k, list_invalid_date[k], list_invalid_name[k], list_invalid_host[k], list_invalid_addr[k]);
+					report_pending_account(Ind, k, TRUE, TRUE);
 					switch (validate(list_invalid_name[k])) {
 					case -1: break; //success (validate() clears the entry, so message needed to be displayed first)
 						break;
-					case 0: msg_print(Ind, "\377rAccount not found!");
+					case 0: msg_colored(Ind, "msg.admin.account.unknown", "\377rAccount not found!");
 						break;
-					case 1: msg_print(Ind, "\377oAccount already completely valid.");
+					case 1: msg_colored(Ind, "msg.admin.account.valid", "\377oAccount already completely valid.");
 						break;
 					}
 				}
@@ -9365,7 +9471,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				dungeon_type *d_ptr;
 
 				if (tk < 2) {
-					msg_print(Ind, "Usage: /swap-towns <town1> <town2>");
+					msg_colored(Ind, "msg.admin.help.swap_towns", "Usage: /swap-towns <town1> <town2>");
 					msg_format(Ind, "Where town1 and town2 are [0...%d], 0 is Bree.", numtowns - 1);
 					return;
 				}
@@ -9515,7 +9621,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				if (!(zcave = getcave(tpos))) return;
 				if (!tk) {
-					msg_print(Ind, "Usage: /move-stair dun|tow");
+					msg_colored(Ind, "msg.admin.help.move_stair", "Usage: /move-stair dun|tow");
 					return;
 				}
 
@@ -9862,7 +9968,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 
 				if (!tk) {
-					msg_print(Ind, "Usage: /swap-dun <index>");
+					msg_colored(Ind, "msg.admin.help.swap_dun", "Usage: /swap-dun <index>");
 					return;
 				}
 				if (!k) {
@@ -9967,7 +10073,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				}
 				if (done) break;
 				}
-				msg_print(Ind, "Done.");
+				msg_colored(Ind, "msg.admin.done", "Done.");
 #ifdef DUNGEON_VISIT_BONUS
 				reindex_dungeons();
 #endif
@@ -9975,7 +10081,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/remdun")) { /* forcefully removes a dungeon or tower, even if someone is inside (gets recalled), even if there is no staircase. */
 				if (!tk) {
-					msg_print(Ind, "Usage: /remdun (d/t)");
+					msg_colored(Ind, "msg.admin.help.remdun", "Usage: /remdun (d/t)");
 					return;
 				}
 				msg_format(Ind, "Dungeon removal %s.", rem_dungeon(&p_ptr->wpos, token[1][0] != 'd') ? "succeeded" : "failed");
@@ -10011,7 +10117,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/forgettown")) {
 				if (tk < 1 || k < 0 || k >= numtowns) {
-					msg_print(Ind, "Usage: /forgettown <basic town index [0..4]>");
+					msg_colored(Ind, "msg.admin.help.forgettown", "Usage: /forgettown <basic town index [0..4]>");
 					return;
 				}
 				town[k].flags &= ~TF_KNOWN;
@@ -10045,7 +10151,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/knowtown")) {
 				if (tk < 1 || k < 0 || k >= numtowns) {
-					msg_print(Ind, "Usage: /knowtown <basic town index [0..4]>");
+					msg_colored(Ind, "msg.admin.help.knowtown", "Usage: /knowtown <basic town index [0..4]>");
 					return;
 				}
 				town[k].flags |= TF_KNOWN;
@@ -10065,7 +10171,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				//wilderness_type *wild;
 
 				if (!tk) {
-					msg_print(Ind, "Usage: /wlocfeat <feat index>");
+					msg_colored(Ind, "msg.admin.help.wlocfeat", "Usage: /wlocfeat <feat index>");
 					return;
 				}
 				if (k < 1 || k > max_f_idx) {
@@ -10107,7 +10213,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					}
 				}
 				if (!found) msg_format(Ind, "Feat %d not found.", k);
-				else msg_print(Ind, "Done.");
+				else msg_colored(Ind, "msg.admin.done", "Done.");
 				return;
 			}
 			else if (prefix(messagelc, "/reloadmotd")) {
@@ -10125,8 +10231,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						notes++;
 					}
 				}
-				if (notes > 0) msg_format(Ind, "\377oAdmins wrote %d currently pending notes:", notes);
-				else msg_print(Ind, "\377oNo admin wrote any pending note.");
+				if (notes > 0) msg_composed(Ind, "msg.admin.notes", (struct locale_args){.number = notes}, format("\377oAdmins wrote %d currently pending notes:", notes));
+				else msg_colored(Ind, "msg.admin.notes.empty", "\377oNo admin wrote any pending note.");
 				for (i = 0; i < MAX_ADMINNOTES; i++) {
 					/* search for pending admin notes */
 					if (strcmp(admin_note[i], "")) {
@@ -10140,8 +10246,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int notes = 0;
 
 				if ((tk < 1) || (strlen(message2) < 8)) { /* Explain command usage */
-					msg_print(Ind, "\377oUse /danote <message index> to delete a message.");
-					msg_print(Ind, "\377oTo clear all pending notes of yours, type: /danote *");
+					msg_colored(Ind, "msg.admin.notes.delete", "\377oUse /danote <message index> to delete a message.");
+					msg_colored(Ind, "msg.admin.notes.all", "\377oTo clear all pending notes of yours, type: /danote *");
 					return;
 				}
 				if (message2[8] == '*') {
@@ -10150,12 +10256,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 							notes++;
 							strcpy(admin_note[i], "");
 						}
-					msg_format(Ind, "\377oDeleted %d notes.", notes);
+					msg_composed(Ind, "msg.admin.notes.deleted", (struct locale_args){.number = notes}, format("\377oDeleted %d notes.", notes));
 				} else {
 					notes = atoi(message2 + 8);
 					if ((notes > 0) && (notes < MAX_ADMINNOTES)) {
 						strcpy(admin_note[notes], "");
-						msg_format(Ind, "\377oDeleted note %d.", notes);
+						msg_composed(Ind, "msg.admin.notes.removed", (struct locale_args){.number = notes}, format("\377oDeleted note %d.", notes));
 					}
 				}
 				return;
@@ -10163,9 +10269,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			else if (prefix(messagelc, "/anote")) { /* Send a global admin note to everyone */
 				j = 0;
 				if (tk < 1) { /* Explain command usage */
-					msg_print(Ind, "\377oUsage: /anote <text>");
-					msg_print(Ind, "\377oUse /danote <message index> to delete a message.");
-					msg_print(Ind, "\377oTo clear all pending notes of yours, type: /danote *");
+					msg_colored(Ind, "msg.admin.help.anote", "\377oUsage: /anote <text>");
+					msg_colored(Ind, "msg.admin.notes.delete", "\377oUse /danote <message index> to delete a message.");
+					msg_colored(Ind, "msg.admin.notes.all", "\377oTo clear all pending notes of yours, type: /danote *");
 					return;
 				}
 				/* Search for begin of parms ( == text of the note) */
@@ -10188,8 +10294,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (i < MAX_ADMINNOTES) {
 					/* Add admin note */
 					strcpy(admin_note[i], &message2[j]);
-					msg_print(Ind, "\377yNote has been stored.");
-				} else msg_format(Ind, "\377oSorry, the server reached the maximum of %d pending admin notes.", MAX_ADMINNOTES);
+					msg_colored(Ind, "msg.admin.notes.stored", "\377yNote has been stored.");
+				} else msg_composed(Ind, "msg.admin.notes.limit", (struct locale_args){.number = MAX_ADMINNOTES}, format("\377oSorry, the server reached the maximum of %d pending admin notes.", MAX_ADMINNOTES));
 				return;
 			}
 			else if (prefix(messagelc, "/manote")) { /* Modify a global admin note */
@@ -10197,17 +10303,17 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				j = 0;
 				if (tk < 2) { /* Explain command usage */
-					msg_format(Ind, "\377oUsage: /manote <note index 0..%d> <text>", MAX_ADMINNOTES - 1);
+					msg_composed(Ind, "msg.admin.notes.help", (struct locale_args){.number = MAX_ADMINNOTES - 1}, format("\377oUsage: /manote <note index 0..%d> <text>", MAX_ADMINNOTES - 1));
 					return;
 				}
 				if (k < 0 || k >= MAX_ADMINNOTES) {
-					msg_format(Ind, "\377oNote index must range from 0 to %d.", MAX_ADMINNOTES - 1);
+					msg_composed(Ind, "msg.admin.notes.range", (struct locale_args){.number = MAX_ADMINNOTES - 1}, format("\377oNote index must range from 0 to %d.", MAX_ADMINNOTES - 1));
 					return;
 				}
 				c = message3;
 				while (*c == ' ') c++;
 				strcpy(admin_note[k], strchr(c, ' ') + 1);
-				msg_print(Ind, "\377yNote has been stored.");
+				msg_colored(Ind, "msg.admin.notes.stored", "\377yNote has been stored.");
 				return;
 			}
 			else if (prefix(messagelc, "/broadcast-motd")) { /* Display all admin notes aka motd, plus any shutrec-warning, to all players. */
@@ -10219,7 +10325,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				if (tk < 1) {
 					strcpy(server_warning, "");
-					msg_print(Ind, "Server warning has been cleared.");
+					msg_colored(Ind, "msg.admin.warning.clear", "Server warning has been cleared.");
 					return;
 				}
 				/* Search for begin of parms ( == text of the note) */
@@ -10233,7 +10339,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 							}
 
 				strcpy(server_warning, &message2[j]);
-				if (server_warning[0]) msg_broadcast_format(0, "\374\377R*** Note: %s ***", server_warning);
+				if (server_warning[0]) msg_broadcast_composed(0, "msg.admin.warning", (struct locale_args){.name = server_warning}, format("\374\377R*** Note: %s ***", server_warning));
 				return;
 			}
 			else if (prefix(messagelc, "/reart")) { /* re-roll a random artifact */
@@ -10244,7 +10350,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int th ,td ,ta; //for retaining jewelry properties in case they get inverted by cursing
 
 				if (tk < 1 || tk > 6) {
-					msg_print(Ind, "\377oUsage: /reart <slot> [+<min pval>] [<min artifact power>] [D<dam>] [A] [R|G] [C|H]");
+					msg_colored(Ind, "msg.admin.help.reart", "\377oUsage: /reart <slot> [+<min pval>] [<min artifact power>] [D<dam>] [A] [R|G] [C|H]");
 					msg_print(Ind, "A: No-AM, R: No Aggr, G: Must aggravate, C: No curse, H: must be heavily curse.");
 					return;
 				}
@@ -10324,7 +10430,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						/* If not, wipe seed. No randart today */
 						o_ptr->name1 = 0;
 						o_ptr->name3 = 0L;
-						msg_print(Ind, "Randart creation failed..");
+						msg_colored(Ind, "msg.admin.randart.failed", "Randart creation failed..");
 						return;
 					}
 					o_ptr->timeout = 0;
@@ -10392,7 +10498,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						/* If not, wipe seed. No randart today */
 						o_ptr->name1 = 0;
 						o_ptr->name3 = 0L;
-						msg_print(Ind, "Randart creation failed..");
+						msg_colored(Ind, "msg.admin.randart.failed", "Randart creation failed..");
 						return;
 					}
 					o_ptr->timeout = 0;
@@ -10418,7 +10524,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				object_type *o_ptr;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /reego <inventory-slot>");
+					msg_colored(Ind, "msg.admin.help.reego", "\377oUsage: /reego <inventory-slot>");
 					return;
 				}
 
@@ -10450,7 +10556,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			else if (prefix(messagelc, "/threaten") || prefix(messagelc, "/thr")) { /* Nearly kill someone, as threat >:) */
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
 				if (!tk) {
-					msg_print(Ind, "Usage: /threaten <player name>");
+					msg_colored(Ind, "msg.admin.help.threaten", "Usage: /threaten <player name>");
 					return;
 				}
 				if (!j) return;
@@ -10465,7 +10571,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/aslap")) { /* Slap someone around, as threat :-o */
 				if (!tk) {
-					msg_print(Ind, "Usage: /aslap <player name>");
+					msg_colored(Ind, "msg.admin.help.aslap", "Usage: /aslap <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10491,7 +10597,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/apat")) { /* Counterpart to /slap :-p */
 				if (!tk) {
-					msg_print(Ind, "Usage: /apat <player name>");
+					msg_colored(Ind, "msg.admin.help.apat", "Usage: /apat <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10503,7 +10609,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/ahug")) { /* Counterpart to /slap :-p */
 				if (!tk) {
-					msg_print(Ind, "Usage: /ahug <player name>");
+					msg_colored(Ind, "msg.admin.help.ahug", "Usage: /ahug <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10515,7 +10621,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/apoke")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /apoke <player name>");
+					msg_colored(Ind, "msg.admin.help.apoke", "Usage: /apoke <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10527,7 +10633,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/strangle")) {/* oO */
 				if (!tk) {
-					msg_print(Ind, "Usage: /strangle <player name>");
+					msg_colored(Ind, "msg.admin.help.strangle", "Usage: /strangle <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10543,7 +10649,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/acheer")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /acheer <player name>");
+					msg_colored(Ind, "msg.admin.help.acheer", "Usage: /acheer <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10556,7 +10662,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/aapplaud")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /applaud <player name>");
+					msg_colored(Ind, "msg.admin.help.applaud", "Usage: /applaud <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10572,7 +10678,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/presence")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /presence <player name>");
+					msg_colored(Ind, "msg.admin.help.presence", "Usage: /presence <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10583,7 +10689,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/snicker")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /snicker <player name>");
+					msg_colored(Ind, "msg.admin.help.snicker", "Usage: /snicker <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10602,7 +10708,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				/* However, if a character owns a 'ghost house' that isn't generated in the game world, use /unownhouse to remove it from his list first, then run this.
 				   Use /ahl to fix account-house miscount. */
 				if (!tk) {
-					msg_print(Ind, "Usage: /chouse <character name>");
+					msg_colored(Ind, "msg.admin.help.chouse", "Usage: /chouse <character name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
@@ -10619,7 +10725,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int x, y, i;
 
 				if (tk < 2) {
-					msg_print(Ind, "\377oUsage: /mblowdice <dice> <sides>");
+					msg_colored(Ind, "msg.admin.help.mblowdice", "\377oUsage: /mblowdice <dice> <sides>");
 					return;
 				}
 				y = p_ptr->py + ddy[p_ptr->last_dir];
@@ -10648,16 +10754,16 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p; - after 'return': p = name_lookup_loose(Ind, token[2], FALSE, FALSE, FALSE);
 
 				if (tk < 2) {
-					msg_print(Ind, "\377oUsage: /citychown <party|guild> <player>");
+					msg_colored(Ind, "msg.admin.help.citychown", "\377oUsage: /citychown <party|guild> <player>");
 					msg_print(Ind, "\377oExample: /citychown Housekeepers Janitor");
 #else /* improved version */
 				if (tk < 3) {
-					msg_print(Ind, "\377oUsage: /citychown p|g <party-id|guild-id> <player-Index>");
+					msg_colored(Ind, "msg.admin.help.citychown.2", "\377oUsage: /citychown p|g <party-id|guild-id> <player-Index>");
 					msg_print(Ind, "\377oExample: /citychown g 127 5");
 #endif
 					return;
 				}
-				msg_format(Ind, "Changing house owner of all %s to %s...", token[1], token[2]);
+				msg_composed(Ind, "msg.admin.houses.transfer", (struct locale_args){.name = token[1], .extra = token[2]}, format("Changing house owner of all %s to %s...", token[1], token[2]));
 				for (i = 0; i < num_houses; i++) {
 					struct dna_type *dna = houses[i].dna;
 
@@ -10684,7 +10790,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					}
 #endif
 				}
-				msg_format(Ind, "%d houses have been changed.", c);
+				msg_composed(Ind, "msg.admin.houses.changed", (struct locale_args){.number = c}, format("%d houses have been changed.", c));
 				lua_count_houses(atoi(token[3]));
 				return;
 			}
@@ -10694,12 +10800,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /fixchown <player>");
+					msg_colored(Ind, "msg.admin.help.fixchown", "\377oUsage: /fixchown <player>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
 				p = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
-				msg_format(Ind, "Fixing house owner %s...", token[1]);
+				msg_composed(Ind, "msg.admin.houses.fix", (struct locale_args){.name = token[1]}, format("Fixing house owner %s...", token[1]));
 				for (i = 0; i < num_houses; i++) {
 					struct dna_type *dna = houses[i].dna;
 
@@ -10709,7 +10815,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						c++; /* :) */
 					}
 				}
-				msg_format(Ind, "%d houses have been changed.", c);
+				msg_composed(Ind, "msg.admin.houses.changed", (struct locale_args){.number = c}, format("%d houses have been changed.", c));
 				lua_count_houses(p);
 				return;
 			}
@@ -10718,7 +10824,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int cp = 0, cy = 0, cg = 0;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /listhouses <owner-name>");
+					msg_colored(Ind, "msg.admin.help.listhouses", "\377oUsage: /listhouses <owner-name>");
 					return;
 				}
 				for (i = 0; i < num_houses; i++) {
@@ -10746,7 +10852,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					if (houses[i].flags & HF_RECT) continue;
 					msg_format(Ind, "Poly-house %d at %d,%d,%d.", i, houses[i].wpos.wx, houses[i].wpos.wy, houses[i].wpos.wz);
 				}
-				msg_print(Ind, "Done.");
+				msg_colored(Ind, "msg.admin.done", "Done.");
 				return;
 			}
 			/* display a player's hit dice dna */
@@ -10755,7 +10861,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /pyhpdbg <player name>");
+					msg_colored(Ind, "msg.admin.help.pyhpdbg", "\377oUsage: /pyhpdbg <player name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -10776,7 +10882,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /rollchar <player name>");
+					msg_colored(Ind, "msg.admin.help.rollchar", "\377oUsage: /rollchar <player name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -10792,7 +10898,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				long avg = 0;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /roll!char <player name>");
+					msg_colored(Ind, "msg.admin.help.roll_force_char", "\377oUsage: /roll!char <player name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -10814,7 +10920,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /rollhistory <player name>");
+					msg_colored(Ind, "msg.admin.help.rollhistory", "\377oUsage: /rollhistory <player name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -10829,7 +10935,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /checkhistory <player name>");
+					msg_colored(Ind, "msg.admin.help.checkhistory", "\377oUsage: /checkhistory <player name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -10843,7 +10949,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /vxp <player name>");
+					msg_colored(Ind, "msg.admin.help.vxp", "\377oUsage: /vxp <player name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -10861,7 +10967,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /blink <player name>");
+					msg_colored(Ind, "msg.admin.help.blink", "\377oUsage: /blink <player name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -10869,7 +10975,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!p) return;
 
 				teleport_player_force(p, 10);
-				msg_print(Ind, "Phased that player.");
+				msg_colored(Ind, "msg.admin.phase", "Phased that player.");
 				return;
 			}
 			/* Teleport a player */
@@ -10877,7 +10983,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /tport <player name>");
+					msg_colored(Ind, "msg.admin.help.tport", "\377oUsage: /tport <player name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -10885,7 +10991,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!p) return;
 
 				teleport_player_force(p, 100);
-				msg_print(Ind, "Teleported that player.");
+				msg_colored(Ind, "msg.admin.teleport", "Teleported that player.");
 				return;
 			}
 			/* Teleport a player to a target */
@@ -10895,7 +11001,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				cave_type **zcave;
 
 				if (tk < 3) {
-					msg_print(Ind, "\377oUsage: /tptar <x> <y> <player name>");
+					msg_colored(Ind, "msg.admin.help.tptar", "\377oUsage: /tptar <x> <y> <player name>");
 					return;
 				}
 
@@ -10907,11 +11013,11 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				q_ptr = Players[p];
 				if (!in_bounds_floor(getfloor(&q_ptr->wpos), y, x)) {
-					msg_print(Ind, "Error: Location not in_bounds.");
+					msg_colored(Ind, "msg.admin.location.bounds", "Error: Location not in_bounds.");
 					return;
 				}
 				if (!(zcave = getcave(&q_ptr->wpos))) {
-					msg_print(Ind, "Error: Cannot getcave().");
+					msg_colored(Ind, "msg.admin.cave.error", "Error: Cannot getcave().");
 					return;
 				}
 
@@ -10950,7 +11056,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				handle_stuff(p);
 
-				msg_print(Ind, "Teleported that player.");
+				msg_colored(Ind, "msg.admin.teleport", "Teleported that player.");
 				return;
 			}
 			/* Teleport a player to us - even if in different world sector */
@@ -10964,8 +11070,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char *mp = message3;
 
 				if (tk < 1) {
-					if (is_tpto) msg_print(Ind, "\377oUsage: /tpto [dir]<exact player name>");
-					else msg_print(Ind, "\377oUsage: /tpat <player/account name>");
+					if (is_tpto) msg_colored(Ind, "msg.admin.help.tpto", "\377oUsage: /tpto [dir]<exact player name>");
+					else msg_colored(Ind, "msg.admin.help.tpat", "\377oUsage: /tpat <player/account name>");
 					return;
 				}
 
@@ -10982,7 +11088,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				q_ptr = Players[p];
 				if (!(zcave = getcave(&q_ptr->wpos))) {
-					msg_print(Ind, "Error: Cannot getcave().");
+					msg_colored(Ind, "msg.admin.cave.error", "Error: Cannot getcave().");
 					return;
 				}
 
@@ -11005,7 +11111,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 					if (!dir) teleport_player_to(p, p_ptr->py, p_ptr->px, TRUE);
 
-					msg_print(Ind, "Teleported that player.");
+					msg_colored(Ind, "msg.admin.teleport", "Teleported that player.");
 				} else {
 					if (!inarea(&q_ptr->wpos, &p_ptr->wpos)) {
 						p_ptr->recall_pos.wx = q_ptr->wpos.wx;
@@ -11019,7 +11125,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 					teleport_player_to(Ind, q_ptr->py, q_ptr->px, TRUE);
 
-					msg_print(Ind, "Teleported to that player.");
+					msg_colored(Ind, "msg.admin.teleport.to", "Teleported to that player.");
 				}
 				return;
 			}
@@ -11030,7 +11136,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				cave_type **zcave;
 
 				if (tk < 2) {
-					msg_print(Ind, "\377oUsage: /locate <x> <y>");
+					msg_colored(Ind, "msg.admin.help.locate", "\377oUsage: /locate <x> <y>");
 					return;
 				}
 
@@ -11038,11 +11144,11 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				y = atoi(token[2]);
 
 				if (!in_bounds_floor(getfloor(&p_ptr->wpos), y, x)) {
-					msg_print(Ind, "Error: Location not in_bounds.");
+					msg_colored(Ind, "msg.admin.location.bounds", "Error: Location not in_bounds.");
 					return;
 				}
 				if (!(zcave = getcave(&p_ptr->wpos))) {
-					msg_print(Ind, "Error: Cannot getcave().");
+					msg_colored(Ind, "msg.admin.cave.error", "Error: Cannot getcave().");
 					return;
 				}
 
@@ -11084,13 +11190,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			/* STRIP ALL TRUE ARTIFACTS FROM ALL PLAYERS (!) */
 			else if (prefix(messagelc, "/strathash")) {
-				msg_print(Ind, "Stripping all players.");
+				msg_colored(Ind, "msg.admin.strip.players", "Stripping all players.");
 				lua_strip_true_arts_from_absent_players();
 				return;
 			}
 			/* STRIP ALL TRUE ARTIFACTS FROM ALL FLOORS */
 			else if (prefix(messagelc, "/stratmap")) {
-				msg_print(Ind, "Stripping all floors.");
+				msg_colored(Ind, "msg.admin.strip.floors", "Stripping all floors.");
 				lua_strip_true_arts_from_floors();
 				return;
 			}
@@ -11100,7 +11206,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				if (!p) return;
 				lua_strip_true_arts_from_present_player(Ind, 0);
-				msg_format(Ind, "Stripped arts from player %s.", Players[Ind]->name);
+				msg_composed(Ind, "msg.admin.strip.player", (struct locale_args){.name = Players[Ind]->name}, format("Stripped arts from player %s.", Players[Ind]->name));
 				return;
 			}
 			/* wipe wilderness map of tournament players - mikaelh */
@@ -11108,19 +11214,19 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /wipewild <player name>");
+					msg_colored(Ind, "msg.admin.help.wipewild", "\377oUsage: /wipewild <player name>");
 					return;
 				}
 				p = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
 				if (!p) return;
 				for (i = 0; i < MAX_WILD_8; i++)
 					Players[p]->wild_map[i] = 0;
-				msg_format(Ind, "Wiped wilderness map of player %s.", Players[p]->name);
+				msg_composed(Ind, "msg.admin.map.reset", (struct locale_args){.name = Players[p]->name}, format("Wiped wilderness map of player %s.", Players[p]->name));
 				return;
 			}
 			/* Find all true arts in o_list an tell where they are - mikaelh */
 			else if (prefix(messagelc, "/findarts")) {
-				msg_print(Ind, "finding arts..");
+				msg_colored(Ind, "msg.admin.art.search", "finding arts..");
 				object_type *o_ptr;
 				char o_name[ONAME_LEN];
 
@@ -11133,7 +11239,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						}
 					}
 				}
-				msg_print(Ind, "done.");
+				msg_colored(Ind, "msg.admin.finished", "done.");
 				return;
 			}
 			/* Locate or ERASE an artifact ANYWHERE in the game really */
@@ -11141,14 +11247,14 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				bool erase = prefix(messagelc, "/eraseart");
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /locateart <a_idx>");
-					msg_print(Ind, " -or-: /eraseart <a_idx>");
+					msg_colored(Ind, "msg.admin.help.locateart", "Usage: /locateart <a_idx>");
+					msg_colored(Ind, "msg.admin.eraseart", " -or-: /eraseart <a_idx>");
 					return;
 				}
 
 				i = atoi(token[1]);
 				if (erase_or_locate_artifact(i, erase)) msg_format(Ind, "Artifact has been successfully %s.", erase ? "erased" : "located");
-				else msg_print(Ind, "That artifact is nowhere to be found!");
+				else msg_colored(Ind, "msg.admin.art.lost", "That artifact is nowhere to be found!");
 				return;
 			}
 			else if (prefix(messagelc, "/debug-store")) {
@@ -11157,7 +11263,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				store_info_type *sti_ptr;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /debug-store <store#>");
+					msg_colored(Ind, "msg.admin.help.debug_store", "Usage: /debug-store <store#>");
 					return;
 				}
 				i = atoi(token[1]);
@@ -11176,7 +11282,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				struct worldpos wpos;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /acclist <account name>");
+					msg_colored(Ind, "msg.admin.help.acclist", "Usage: /acclist <account name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -11184,7 +11290,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					n = player_id_list(&id_list, acc.id);
 					msg_format(Ind, "Account '%s' has %d/%d (%d+%d+%d) character%s%c", message3, n, MAX_CHARS_PER_ACCOUNT + MAX_DED_IDDC_CHARS + MAX_DED_PVP_CHARS,
 					    MAX_CHARS_PER_ACCOUNT, MAX_DED_IDDC_CHARS, MAX_DED_PVP_CHARS, n == 1 ? "" : "s", n ? ':' : '.');
-					msg_format(Ind, " (Normalised name is <%s>, privileges: %d)", acc.name_normalised, (acc.flags & ACC_VPRIVILEGED) ? 2 : (acc.flags & ACC_PRIVILEGED) ? 1 : 0);
+					msg_composed(Ind, "msg.admin.account.norm", (struct locale_args){.name = acc.name_normalised, .number = (acc.flags & ACC_VPRIVILEGED) ? 2 : (acc.flags & ACC_PRIVILEGED) ? 1 : 0}, format(" (Normalised name is <%s>, privileges: %d)", acc.name_normalised, (acc.flags & ACC_VPRIVILEGED) ? 2 : (acc.flags & ACC_PRIVILEGED) ? 1 : 0));
 					/* Display all account characters here */
 					for (i = 0; i < n; i++) {
 						tmpm = lookup_player_mode(id_list[i]);
@@ -11207,7 +11313,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					if (n) C_KILL(id_list, n, int);
 					WIPE(&acc, struct account);
 				} else {
-					msg_format(Ind, "Account '%s' not found.", message3);
+					msg_composed(Ind, "msg.admin.account.named", (struct locale_args){.name = message3}, format("Account '%s' not found.", message3));
 				}
 				return;
 			}
@@ -11217,22 +11323,22 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				struct account acc;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /characc <character name>");
+					msg_colored(Ind, "msg.admin.help.characc", "Usage: /characc <character name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
 				if (!(p_id = lookup_player_id(message3))) {
-					msg_print(Ind, "That character name does not exist.");
+					msg_colored(Ind, "msg.admin.character.missing", "That character name does not exist.");
 					return;
 				}
 				accname = lookup_accountname(p_id);
 				if (!accname) {
-					msg_print(Ind, "***ERROR: No account found.");
+					msg_colored(Ind, "msg.admin.account.error", "***ERROR: No account found.");
 					return;
 				}
-				msg_format(Ind, "Account name: \377s'%s'", accname);
+				msg_composed(Ind, "msg.admin.account.name", (struct locale_args){.name = accname}, format("Account name: \377s'%s'", accname));
 				if (!Admin_GetAccount(&acc, accname)) {
-					msg_print(Ind, "***ERROR: Account does not exist.");
+					msg_colored(Ind, "msg.admin.account.absent", "***ERROR: Account does not exist.");
 					return;
 				}
 				/* maybe do /acclist here? */
@@ -11267,7 +11373,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char *colon;
 
 				if (!(colon = strchr(message3, ':'))) {
-					msg_print(Ind, "Usage: /changeacc <character name:new account name>");
+					msg_colored(Ind, "msg.admin.help.changeacc", "Usage: /changeacc <character name:new account name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -11285,12 +11391,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				return;
 			} else if (prefix(messagelc, "/addnewdun")) {
 				if (tk != 2) {
-					msg_print(Ind, "Usage: /addnewdon <1|0 use Ind?> <1|0 lowdun_near_Bree?>");
+					msg_colored(Ind, "msg.admin.help.addnewdon", "Usage: /addnewdon <1|0 use Ind?> <1|0 lowdun_near_Bree?>");
 					return;
 				}
 				msg_print(Ind, "Trying to add new dungeons..");
 				wild_add_new_dungeons(k ? Ind : 0, atoi(token[2]) ? TRUE : FALSE);
-				msg_print(Ind, "done.");
+				msg_colored(Ind, "msg.admin.finished", "done.");
 				return;
 			}
 			/* for now only loads Valinor */
@@ -11299,7 +11405,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				cave_type **zcave = getcave(&p_ptr->wpos);
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /loadmap t_<mapname>.txt");
+					msg_colored(Ind, "msg.admin.help.loadmap", "Usage: /loadmap t_<mapname>.txt");
 					return;
 				}
 				msg_print(Ind, "Trying to load map..");
@@ -11326,7 +11432,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int xstart = p_ptr->px, ystart = p_ptr->py;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /lloadmap t_<mapname>.txt");
+					msg_colored(Ind, "msg.admin.help.lloadmap", "Usage: /lloadmap t_<mapname>.txt");
 					return;
 				}
 				msg_print(Ind, "Trying to load map locally..");
@@ -11340,14 +11446,14 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int xstart = p_ptr->px, ystart = p_ptr->py;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /lqm tq_<mapname>.txt");
+					msg_colored(Ind, "msg.admin.help.lqm", "Usage: /lqm tq_<mapname>.txt");
 					return;
 				}
 				msg_print(Ind, "Trying to load map..");
 				//process_dungeon_file(format("tq_%s.txt", message3), &p_ptr->wpos, &ystart, &xstart, 20+1, 32+34, TRUE);
 				process_dungeon_file(format("tq_%s.txt", message3), &p_ptr->wpos, &ystart, &xstart, MAX_HGT, MAX_WID, TRUE);
 				wpos_apply_season_daytime(&p_ptr->wpos, getcave(&p_ptr->wpos));
-				msg_print(Ind, "done.");
+				msg_colored(Ind, "msg.admin.finished", "done.");
 				return;
 			}
 			/* check monster inventories for (nothing)s - mikaelh */
@@ -11418,7 +11524,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			/* erase a certain player character file */
 			else if (prefix(messagelc, "/erasechar")) {
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /erasechar <character name>");
+					msg_colored(Ind, "msg.admin.help.erasechar", "Usage: /erasechar <character name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -11429,7 +11535,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			/* rename a certain player character file */
 			else if (prefix(messagelc, "/renamechar")) {
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /renamechar <character name>:<new name>");
+					msg_colored(Ind, "msg.admin.help.renamechar", "Usage: /renamechar <character name>:<new name>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); //qol
@@ -11442,7 +11548,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int days;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /checkexpiry <number of days>");
+					msg_colored(Ind, "msg.admin.help.checkexpiry", "Usage: /checkexpiry <number of days>");
 					return;
 				}
 				days = atoi(token[1]);
@@ -11455,7 +11561,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int err, msgpos = 0;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /gestart <predefined type> [parameters...]");
+					msg_colored(Ind, "msg.admin.help.gestart", "Usage: /gestart <predefined type> [parameters...]");
 					return;
 				}
 				while (message3[msgpos] && message3[msgpos] != 32) msgpos++;
@@ -11466,7 +11572,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!(atoi(token[1]) > 0)) { // if not a number
 					// Catch typos in the title by checking whether it was indexed?
 					if (!exec_lua(0, format("return adventure_extra(\"%s\", 1)", message3))) {
-						msg_print(Ind, "Error: adventure not found!");
+						msg_colored(Ind, "msg.admin.adventure.missing", "Error: adventure not found!");
 						return;
 					}
 					// Forbid running duplicate adventures for now, due to identical LOCALE_00 placement!
@@ -11476,7 +11582,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						if (!(strcmp(message3,global_event[i].title) == 0)) continue; // strcmp() returns 0 if equal
 						// s_printf("global_event: i %d global_event[i].getype %d global_event[i].title %s global_event[i].state[0] %d\n",i,global_event[i].getype,global_event[i].title, global_event[i].state[0]);
 						if (global_event[i].state[0] || global_event[i].signup_begins_announcement) {
-							msg_print(Ind, "Error: adventure already running!");
+							msg_colored(Ind, "msg.admin.adventure.running", "Error: adventure already running!");
 							return;
 						}
 					}
@@ -11485,16 +11591,16 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				} else
 #endif
 				err = start_global_event(Ind, atoi(token[1]), message4);
-				if (err) msg_print(Ind, "Error: no more global events.");
+				if (err) msg_colored(Ind, "msg.admin.events.full", "Error: no more global events.");
 				return;
 			}
 			else if (prefix(messagelc, "/gestop")) {
 				if (tk < 1 || k < 1 || k > MAX_GLOBAL_EVENTS) {
-					msg_format(Ind, "Usage: /gestop 1..%d", MAX_GLOBAL_EVENTS);
+					msg_composed(Ind, "msg.admin.help.gestop", (struct locale_args){.number = MAX_GLOBAL_EVENTS}, format("Usage: /gestop 1..%d", MAX_GLOBAL_EVENTS));
 					return;
 				}
 				if (global_event[k - 1].getype == GE_NONE) {
-					msg_print(Ind, "No such event.");
+					msg_colored(Ind, "msg.admin.event.missing", "No such event.");
 					return;
 				}
 				stop_global_event(Ind, k - 1);
@@ -11504,11 +11610,11 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int k0 = k - 1;
 
 				if (tk < 1 || k < 1 || k > MAX_GLOBAL_EVENTS) {
-					msg_format(Ind, "Usage: /gepause 1..%d", MAX_GLOBAL_EVENTS);
+					msg_composed(Ind, "msg.admin.help.gepause", (struct locale_args){.number = MAX_GLOBAL_EVENTS}, format("Usage: /gepause 1..%d", MAX_GLOBAL_EVENTS));
 					return;
 				}
 				if (global_event[k0].getype == GE_NONE) {
-					msg_print(Ind, "No such event.");
+					msg_colored(Ind, "msg.admin.event.missing", "No such event.");
 					return;
 				}
 				if (global_event[k0].paused == FALSE) {
@@ -11525,11 +11631,11 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int t = 10, k0 = k - 1;
 
 				if (tk < 1 || k < 1 || k > MAX_GLOBAL_EVENTS) {
-					msg_format(Ind, "Usage: /geretime 1..%d [<new T-x>]", MAX_GLOBAL_EVENTS);
+					msg_composed(Ind, "msg.admin.help.geretime", (struct locale_args){.number = MAX_GLOBAL_EVENTS}, format("Usage: /geretime 1..%d [<new T-x>]", MAX_GLOBAL_EVENTS));
 					return;
 				}
 				if (global_event[k0].getype == GE_NONE) {
-					msg_print(Ind, "No such event.");
+					msg_colored(Ind, "msg.admin.event.missing", "No such event.");
 					return;
 				}
 				if (tk == 2) t = atoi(token[2]);
@@ -11545,11 +11651,11 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int t = 60, k0 = k - 1;
 
 				if (tk < 1 || k < 1 || k > MAX_GLOBAL_EVENTS) {
-					msg_format(Ind, "Usage: /gefforward 1..%d [<new T-x>]", MAX_GLOBAL_EVENTS);
+					msg_composed(Ind, "msg.admin.help.gefforward", (struct locale_args){.number = MAX_GLOBAL_EVENTS}, format("Usage: /gefforward 1..%d [<new T-x>]", MAX_GLOBAL_EVENTS));
 					return;
 				}
 				if (global_event[k0].getype == GE_NONE) {
-					msg_print(Ind, "No such event.");
+					msg_colored(Ind, "msg.admin.event.missing", "No such event.");
 					return;
 				}
 				if (tk == 2) t = atoi(token[2]);
@@ -11583,7 +11689,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					break;
 				}
 				if (i == MAX_GLOBAL_EVENTS) {
-					msg_print(Ind, "no eligible events running");
+					msg_colored(Ind, "msg.admin.event.none", "no eligible events running");
 					return;
 				}
 
@@ -11594,7 +11700,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					s32b elapsed_time = turn - ge->start_turn - ge->paused_turns;
 					s32b diff = ge->announcement_time * cfg.fps - elapsed_time - 1;
 
-					msg_format(Ind, "forwarding %d turns", diff);
+					msg_composed(Ind, "msg.admin.skip", (struct locale_args){.number = diff}, format("forwarding %d turns", diff));
 					global_event[i].start_turn -= diff;
 					if (ge->end_turn) global_event[i].end_turn -= diff;
 				}
@@ -11611,7 +11717,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				fp = fopen("tomenet_parties.txt", "wb");
 				if (!fp) {
-					msg_print(Ind, "\377rError! Couldn't open tomenet_parties.txt");
+					msg_colored(Ind, "msg.admin.parties.write", "\377rError! Couldn't open tomenet_parties.txt");
 					return;
 				}
 				for (i = 1; i < MAX_PARTIES; i++) {
@@ -11619,7 +11725,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					fprintf(fp, "Party %d: %s, Owner: %s, Members: %d, Created: %d\n", i, parties[i].name, parties[i].owner, (int)parties[i].members, (int)parties[i].created);
 				}
 				fclose(fp);
-				msg_print(Ind, "Party data dumped to tomenet_parties.txt");
+				msg_colored(Ind, "msg.admin.parties.saved", "Party data dumped to tomenet_parties.txt");
 				return;
 			}
 			else if (prefix(messagelc, "/guilddebug")) {
@@ -11627,7 +11733,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				fp = fopen("tomenet_guilds.txt", "wb");
 				if (!fp) {
-					msg_print(Ind, "\377rError! Couldn't open tomenet_guilds.txt");
+					msg_colored(Ind, "msg.admin.guilds.write", "\377rError! Couldn't open tomenet_guilds.txt");
 					return;
 				}
 				for (i = 1; i < MAX_GUILDS; i++) {
@@ -11635,13 +11741,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					fprintf(fp, "Guild %d: %s Master: %s, Members: %d, Timeout: %d\n", i, guilds[i].name, lookup_player_name(guilds[i].master), (int)guilds[i].members, (int)guilds[i].timeout);
 				}
 				fclose(fp);
-				msg_print(Ind, "Guild data dumped to tomenet_guilds.txt");
+				msg_colored(Ind, "msg.admin.guilds.saved", "Guild data dumped to tomenet_guilds.txt");
 				return;
 			}
 			else if (prefix(messagelc, "/partyclean")) { /* reset the creation times of empty parties - THIS MUST BE RUN WHEN THE TURN COUNTER IS RESET - mikaelh */
 				for (i = 1; i < MAX_PARTIES; i++)
 					if (parties[i].members == 0) parties[i].created = 0;
-				msg_print(Ind, "Creation times of empty parties reseted!");
+				msg_colored(Ind, "msg.admin.parties.reset", "Creation times of empty parties reseted!");
 				return;
 			}
 			else if (prefix(messagelc, "/partymodefix")) {
@@ -11693,12 +11799,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/partydelete")) { //remove all online members of the party and erase the party completely
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /partydelete <party-id>");
+					msg_colored(Ind, "msg.admin.help.partydelete", "Usage: /partydelete <party-id>");
 					return;
 				}
 
 				s_printf("PARTYDELETE: %d\n", k);
-				msg_format(Ind, "Deleting party %d ('%s')!", k, parties[k].name);
+				msg_composed(Ind, "msg.admin.party.delete", (struct locale_args){.number = k, .name = parties[k].name}, format("Deleting party %d ('%s')!", k, parties[k].name));
 				del_party(k);
 				return;
 			}
@@ -11755,7 +11861,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char old_name[MAX_CHARS], new_name[MAX_CHARS];
 
 				if (tk < 1 || !strchr(message3, ':')) {
-					msg_print(Ind, "Usage: /guildrename <old name>:<new name>");
+					msg_colored(Ind, "msg.admin.help.guildrename", "Usage: /guildrename <old name>:<new name>");
 					return;
 				}
 
@@ -11764,7 +11870,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				strcpy(new_name, strchr(message3, ':') + 1);
 
 				if ((g = guild_lookup(old_name)) == -1) {
-					msg_format(Ind, "\377yGuild '%s' does not exist.", old_name);
+					msg_composed(Ind, "msg.admin.guild.missing", (struct locale_args){.name = old_name}, format("\377yGuild '%s' does not exist.", old_name));
 					return;
 				}
 
@@ -11779,22 +11885,22 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						strcpy(guild_note_target[i], new_name);
 
 				strcpy(guilds[g].name, new_name);
-				msg_broadcast_format(0, "\377U(Server-Administration) Guild '%s' has been renamed to '%s'.", old_name, new_name);
+				msg_broadcast_composed(0, "msg.admin.rename.guild", (struct locale_args){.name = old_name, .extra = new_name}, format("\377U(Server-Administration) Guild '%s' has been renamed to '%s'.", old_name, new_name));
 #endif
 				return;
 			}
 			else if (prefix(messagelc, "/meta")) {
 				if (!strcmp(message3, "update")) {
-					msg_print(Ind, "Sending updated info to the metaserver");
+					msg_colored(Ind, "msg.admin.meta.update", "Sending updated info to the metaserver");
 					Report_to_meta(META_UPDATE);
 				} else if (!strcmp(message3, "die")) {
-					msg_print(Ind, "Reporting to the metaserver that we are dead");
+					msg_colored(Ind, "msg.admin.meta.stop", "Reporting to the metaserver that we are dead");
 					Report_to_meta(META_DIE);
 				} else if (!strcmp(message3, "start")) {
-					msg_print(Ind, "Starting to report to the metaserver");
+					msg_colored(Ind, "msg.admin.meta.start", "Starting to report to the metaserver");
 					Report_to_meta(META_START);
 				} else {
-					msg_print(Ind, "Usage: /meta <update|die|start>");
+					msg_colored(Ind, "msg.admin.help.meta", "Usage: /meta <update|die|start>");
 				}
 				return;
 			}
@@ -11809,7 +11915,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			*/
 			else if (prefix(messagelc, "/highscorerm")) {
 				if (tk < 1 || k < 1 || k > MAX_HISCORES) {
-					msg_format(Ind, "Usage: /hiscorerm 1..%d", MAX_HISCORES);
+					msg_composed(Ind, "msg.admin.help.hiscorerm", (struct locale_args){.number = MAX_HISCORES}, format("Usage: /hiscorerm 1..%d", MAX_HISCORES));
 					return;
 				}
 				(void)highscore_remove(Ind, k - 1);
@@ -11932,18 +12038,18 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int id;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /erasehashtableid <player id>");
+					msg_colored(Ind, "msg.admin.help.erasehashtableid", "Usage: /erasehashtableid <player id>");
 					return;
 				}
 				id = atoi(message3);
 #if 0 /* Actually if tomenet.acc/server consistency is bugged maybe, we had a case where a character ID was 0 */
 				if (!id) {
-					msg_print(Ind, "Invalid ID");
+					msg_colored(Ind, "msg.admin.id.error", "Invalid ID");
 					return;
 				}
 #else
 				if (id < 0) {
-					msg_print(Ind, "Invalid ID");
+					msg_colored(Ind, "msg.admin.id.error", "Invalid ID");
 					return;
 				}
 #endif
@@ -11954,7 +12060,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			/* check o_list for invalid items - mikaelh */
 			else if (prefix(messagelc, "/olistcheck")) {
 				object_type *o_ptr;
-				msg_print(Ind, "Check o_list for invalid items...");
+				msg_colored(Ind, "msg.admin.check.list", "Check o_list for invalid items...");
 				for (i = 0; i < o_max; i++) {
 					o_ptr = &o_list[i];
 
@@ -12097,7 +12203,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			/* delete a line from bbs */
 			else if (prefix(messagelc, "/dbbs")) {
 				if (tk != 1) {
-					msg_print(Ind, "Usage: /dbbs <line number>");
+					msg_colored(Ind, "msg.admin.help.dbbs", "Usage: /dbbs <line number>");
 					return;
 				}
 				bbs_del_line(k);
@@ -12110,7 +12216,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/reward")) { /* for testing purpose - C. Blue */
 				if (!tk) {
-					msg_print(Ind, "Usage: /reward <player name>");
+					msg_colored(Ind, "msg.admin.help.reward", "Usage: /reward <player name>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -12169,7 +12275,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			else if (prefix(messagelc, "/season")) { /* switch through 4 seasons */
 				if (tk >= 1) {
 					if (k < 0 || k > 3) {
-						msg_print(Ind, "Usage: /season [0..3]");
+						msg_colored(Ind, "msg.admin.help.season", "Usage: /season [0..3]");
 						return;
 					}
 					season_change(k, FALSE);
@@ -12217,7 +12323,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				   revoke_clouds is TRUE here, so it'll be all-sector. */
 				if ((c = strchr(message3, ':'))) {
 					if (!(p = name_lookup_loose(Ind, c + 1, FALSE, TRUE, FALSE))) {
-						msg_print(Ind, "Player not online.");
+						msg_colored(Ind, "msg.admin.offline", "Player not online.");
 						return;
 					}
 				}
@@ -12286,35 +12392,47 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					ptr = Players[i]->hostile;
 
 					while (ptr) {
-						if (player_list_find(Players[i]->blood_bond, ptr->id))
-							msg_format(Ind, "%s is hostile towards %s. (blood bond)", p_ptr->name, lookup_player_name(ptr->id));
+						const char *target = ptr->id < 0 && ptr->id > -MAX_PARTIES ? parties[-ptr->id].name : lookup_player_name(ptr->id);
+						if (!target) {
+							ptr = ptr->next;
+							continue;
+						}
+						if (ptr->id < 0)
+							msg_composed(Ind, "msg.pvp.list.party",
+							    (struct locale_args){.name = Players[i]->name, .extra = target},
+							    format("%s is hostile towards party '%s'.", Players[i]->name, target));
+						else if (player_list_find(Players[i]->blood_bond, ptr->id))
+							msg_composed(Ind, "msg.pvp.list.duel",
+							    (struct locale_args){.name = Players[i]->name, .extra = target},
+							    format("%s is hostile towards %s. (blood bond)", Players[i]->name, target));
 						else
-							msg_format(Ind, "%s is hostile towards %s.", p_ptr->name, lookup_player_name(ptr->id));
+							msg_composed(Ind, "msg.pvp.list",
+							    (struct locale_args){.name = Players[i]->name, .extra = target},
+							    format("%s is hostile towards %s.", Players[i]->name, target));
 						ptr = ptr->next;
 					}
 				}
 
-				msg_print(Ind, "\377sEnd of hostility list.");
+				msg_colored(Ind, "msg.pvp.list.end", "\377sEnd of hostility list.");
 				return;
 			}
 			else if (prefix(messagelc, "/mkhostile")) {
 				char *pn1 = message3, *pn2 = strchr(message3, ':');
 
-				if (!pn1[0] || !pn2 || !pn2[1]) {
-					msg_print(Ind, "Usage: /mkhostile <character name 1>:<character name 2>");
+				if (!pn2 || pn2 == pn1 || !pn2[1]) {
+					msg_colored(Ind, "msg.pvp.force.war", "Usage: /mkhostile <character name 1>:<character name 2>");
 					return;
 				}
-				*pn2 = 0;
-				pn2++;
+				*pn2++ = 0;
 
 				j = name_lookup(Ind, pn1, FALSE, FALSE, TRUE);
 				if (!j) {
-					msg_format(Ind, "Character 1, <%s> not online.", pn1);
+					msg_composed(Ind, "msg.pvp.offline.first", (struct locale_args){.name = pn1}, format("Character 1, <%s> not online.", pn1));
 					return;
 				}
 				k = name_lookup(Ind, pn2, FALSE, FALSE, TRUE);
 				if (!k) {
-					msg_format(Ind, "Character 2, <%s> not online.", pn2);
+					msg_composed(Ind, "msg.pvp.offline.second", (struct locale_args){.name = pn2}, format("Character 2, <%s> not online.", pn2));
 					return;
 				}
 
@@ -12324,19 +12442,20 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			else if (prefix(messagelc, "/mkpeace")) {
 				char *pn1 = message3, *pn2 = strchr(message3, ':');
 
-				if (!pn1[0] || !pn2[0]) {
-					msg_print(Ind, "Usage: /mkhostile <character name 1>:<character name 2>");
+				if (!pn2 || pn2 == pn1 || !pn2[1]) {
+					msg_colored(Ind, "msg.pvp.force.peace", "Usage: /mkpeace <character name 1>:<character name 2>");
 					return;
 				}
+				*pn2++ = 0;
 
 				j = name_lookup(Ind, pn1, FALSE, FALSE, TRUE);
 				if (!j) {
-					msg_format(Ind, "Character 1, <%s> not online.", pn1);
+					msg_composed(Ind, "msg.pvp.offline.first", (struct locale_args){.name = pn1}, format("Character 1, <%s> not online.", pn1));
 					return;
 				}
 				k = name_lookup(Ind, pn2, FALSE, FALSE, TRUE);
 				if (!k) {
-					msg_format(Ind, "Character 2, <%s> not online.", pn2);
+					msg_composed(Ind, "msg.pvp.offline.second", (struct locale_args){.name = pn2}, format("Character 2, <%s> not online.", pn2));
 					return;
 				}
 
@@ -12364,19 +12483,20 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/kstore")) { /* kick a player out of the store he is in (if any) */
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /kstore <character name>]");
+					msg_colored(Ind, "msg.admin.help.kstore", "\377oUsage: /kstore <character name>]");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
 				if (!j) {
-					msg_print(Ind, "Player not online.");
+					msg_colored(Ind, "msg.admin.offline", "Player not online.");
 					return;
 				}
 				if (Players[j]->store_num == -1) {
-					msg_print(Ind, "Player not in a store.");
+					msg_colored(Ind, "msg.admin.store.absent", "Player not in a store.");
 					return;
 				}
-				msg_format(Ind, "Kicking '%s' out of the store (%d).\n", Players[j], Players[j]->store_num);
+				msg_composed(Ind, "msg.admin.store.kick", (struct locale_args){.name = Players[j]->name, .number = Players[j]->store_num},
+				    format("Kicking '%s' out of the store (%d).\n", Players[j]->name, Players[j]->store_num));
 				store_kick(j, FALSE);
 				return;
 			}
@@ -12385,7 +12505,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char o_name[ONAME_LEN];
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /costs <inventory-slot>");
+					msg_colored(Ind, "msg.admin.help.costs", "\377oUsage: /costs <inventory-slot>");
 					return;
 				}
 
@@ -12414,7 +12534,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			   when seals had 0 value and therefore obtained ID_BROKEN automatically on loading */
 			else if (prefix(messagelc, "/unbreak")) {
 				if (!tk) {
-					msg_print(Ind, "Usage: /unbreak <name>");
+					msg_colored(Ind, "msg.admin.help.unbreak", "Usage: /unbreak <name>");
 					return;
 				}
 
@@ -12428,7 +12548,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					msg_print(Ind, "<fixed>");
 				}
 
-				msg_print(Ind, "Done.");
+				msg_colored(Ind, "msg.admin.done", "Done.");
 				return;
 			}
 #endif
@@ -12444,7 +12564,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			else if (prefix(messagelc, "/ocopy")) {
 				object_type forge, *o_ptr = &forge;
 				if (tk < 2) {
-					msg_print(Ind, "Usage: /ocopy <1..38> <name>");
+					msg_colored(Ind, "msg.admin.help.ocopy", "Usage: /ocopy <1..38> <name>");
 					return;
 				}
 
@@ -12462,7 +12582,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					handle_art_inum(o_ptr->name1);
 				}
 				inven_carry(Ind, o_ptr);
-				msg_print(Ind, "Done.");
+				msg_colored(Ind, "msg.admin.done", "Done.");
 				return;
 			}
 			/* re-initialize the skill chart */
@@ -12596,7 +12716,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/bench")) {
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /bench <something>");
+					msg_colored(Ind, "msg.admin.help.bench", "Usage: /bench <something>");
 					msg_print(Ind, "Use on an empty server!");
 					return;
 				}
@@ -12608,7 +12728,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				player_type *q_ptr;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /pings <player>");
+					msg_colored(Ind, "msg.admin.help.pings", "Usage: /pings <player>");
 					return;
 				}
 
@@ -12636,9 +12756,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					return;
 				}
 				if (p_ptr->admin_dm_chat)
-					msg_print(Ind, "You can no longer receive direct private chat from players.");
+					msg_colored(Ind, "msg.admin.private.off", "You can no longer receive direct private chat from players.");
 				else
-					msg_print(Ind, "You can now receive direct private chat from players.");
+					msg_colored(Ind, "msg.admin.private.on", "You can now receive direct private chat from players.");
 				p_ptr->admin_dm_chat = !p_ptr->admin_dm_chat;
 				return;
 			}
@@ -12887,7 +13007,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				u32b f;
 
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /hmus <player>");
+					msg_colored(Ind, "msg.admin.help.hmus", "Usage: /hmus <player>");
 					return;
 				}
 				j = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -12908,7 +13028,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					return;
 				}
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /psfx <sound name> [vol]");
+					msg_colored(Ind, "msg.admin.help.psfx", "Usage: /psfx <sound name> [vol]");
 					return;
 				}
 				if (tk == 2) {
@@ -12950,7 +13070,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					return;
 				}
 				if (tk < 1 || k < 0 || k >= __audio_mus_max) {
-					msg_format(Ind, "Usage: /pmus <music number 0..%d>", __audio_mus_max - 1);
+					msg_composed(Ind, "msg.admin.help.pmus", (struct locale_args){.number = __audio_mus_max - 1}, format("Usage: /pmus <music number 0..%d>", __audio_mus_max - 1));
 					return;
 				}
 				msg_format(Ind, "Playing <%d>.", k);
@@ -12963,7 +13083,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					return;
 				}
 				if (tk < 2 || k < 0 || k >= __audio_mus_max) {
-					msg_format(Ind, "Usage: /pvmus <music number 0..%d> <volume%% 0..100>", __audio_mus_max - 1);
+					msg_composed(Ind, "msg.admin.help.pvmus", (struct locale_args){.number = __audio_mus_max - 1}, format("Usage: /pvmus <music number 0..%d> <volume%% 0..100>", __audio_mus_max - 1));
 					return;
 				}
 				msg_format(Ind, "Playing <%d> at volume <%d%%>.", k, atoi(token[2]));
@@ -12977,7 +13097,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					return;
 				}
 				if (tk < 2 || k < 0 || k >= __audio_mus_max) {
-					msg_format(Ind, "Usage: /ppmus <music number 0..%d> <name>", __audio_mus_max - 1);
+					msg_composed(Ind, "msg.admin.help.ppmus", (struct locale_args){.number = __audio_mus_max - 1}, format("Usage: /ppmus <music number 0..%d> <name>", __audio_mus_max - 1));
 					return;
 				}
 				j = name_lookup_loose(Ind, strchr(message3, ' ') + 1, FALSE, FALSE, FALSE);
@@ -13055,7 +13175,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int tries = 0; //keep track xD
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /madart <slot>");
+					msg_colored(Ind, "msg.admin.help.madart", "\377oUsage: /madart <slot>");
 					return;
 				}
 
@@ -13086,7 +13206,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						/* If not, wipe seed. No randart today */
 						o_ptr->name1 = 0;
 						o_ptr->name3 = 0L;
-						msg_print(Ind, "Randart creation failed.");
+						msg_colored(Ind, "msg.admin.randart.error", "Randart creation failed.");
 						return;
 					}
 					o_ptr->timeout = 0;
@@ -13158,7 +13278,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int m1 = 0, m2 = 0, m3 = 0, m4 = 0, mtoa = 0;
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /measureart <slot>");
+					msg_colored(Ind, "msg.admin.help.measureart", "\377oUsage: /measureart <slot>");
 					return;
 				}
 
@@ -13188,7 +13308,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						/* If not, wipe seed. No randart today */
 						o_ptr->name1 = 0;
 						o_ptr->name3 = 0L;
-						msg_print(Ind, "Randart creation failed.");
+						msg_colored(Ind, "msg.admin.randart.error", "Randart creation failed.");
 						return;
 					}
 					o_ptr->timeout = 0;
@@ -13487,17 +13607,17 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				/* delete or complete an entry (to fix duplicate entries, account+class wise) */
 				if (!tk || (tk > 1 && !strchr(message2, ':'))) {//almost -_-
-					msg_print(Ind, "usage: /deepdivefix <#entry to delete>");
-					msg_print(Ind, "usage: /deepdivefix <#entry to modify> <class> <account>:<char>");
-					msg_print(Ind, "usage: /deepdivefix +<#entry to insert> <class> <account>:<char>");
-					msg_print(Ind, "usage: /deepdivefix =<#entry to insert> <level>:<name>");
+					msg_colored(Ind, "msg.admin.help.deepdivefix", "usage: /deepdivefix <#entry to delete>");
+					msg_colored(Ind, "msg.admin.help.deepdivefix.2", "usage: /deepdivefix <#entry to modify> <class> <account>:<char>");
+					msg_colored(Ind, "msg.admin.help.deepdivefix.3", "usage: /deepdivefix +<#entry to insert> <class> <account>:<char>");
+					msg_colored(Ind, "msg.admin.help.deepdivefix.4", "usage: /deepdivefix =<#entry to insert> <level>:<name>");
 					return;
 				}
 				//k++;
 
 				/* delete mode? */
 				if (tk == 1) {
-					msg_print(Ind, "Delete.");
+					msg_colored(Ind, "msg.admin.delete", "Delete.");
 					/* pull up all succeeding entries by 1  */
 					for (i = k; i < IDDC_HIGHSCORE_SIZE - 1; i++) {
 						deep_dive_level[i] = deep_dive_level[i + 1];
@@ -13525,7 +13645,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					strcpy(buf, message3 + strlen(token[1]) + strlen(token[2]) + 2);
 					b = strchr(buf, ':');
 					if (!b) {
-						msg_print(Ind, "failed!");
+						msg_colored(Ind, "msg.admin.failure", "failed!");
 						return;
 					}
 					*b = 0;
@@ -13545,7 +13665,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					strcpy(buf, message3 + strlen(token[1]) + 1);
 					b = strchr(message3, ':');
 					if (!b) {
-						msg_print(Ind, "failed!");
+						msg_colored(Ind, "msg.admin.failure", "failed!");
 						return;
 					}
 
@@ -13564,7 +13684,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				strcpy(buf, message3 + strlen(token[1]) + strlen(token[2]) + 2);
 				b = strchr(buf, ':');
 				if (!b) {
-					msg_print(Ind, "failed!");
+					msg_colored(Ind, "msg.admin.failure", "failed!");
 					return;
 				}
 				*b = 0;
@@ -13666,12 +13786,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						}
 					}
 				}
-				msg_print(Ind, "done.");
+				msg_colored(Ind, "msg.admin.finished", "done.");
 				return;
 			}
 			else if (prefix(messagelc, "/fixguild")) { /* Set a guild to GFLG_EVERLASTING */
 				if (!tk) {
-					msg_print(Ind, "Usage: /fixguild <guild_id>");
+					msg_colored(Ind, "msg.admin.help.fixguild", "Usage: /fixguild <guild_id>");
 					return;
 				}
 				guilds[k].flags |= GFLG_EVERLASTING;
@@ -13732,7 +13852,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /debugmd <player name>");
+					msg_colored(Ind, "msg.admin.help.debugmd", "\377oUsage: /debugmd <player name>");
 					return;
 				}
 				p = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -13751,7 +13871,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /fixmd <player name>");
+					msg_colored(Ind, "msg.admin.help.fixmd", "\377oUsage: /fixmd <player name>");
 					return;
 				}
 				p = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -13766,7 +13886,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /wipemd <player name>");
+					msg_colored(Ind, "msg.admin.help.wipemd", "\377oUsage: /wipemd <player name>");
 					return;
 				}
 				p = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -13788,7 +13908,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /fix!md <player name>");
+					msg_colored(Ind, "msg.admin.help.fix_force_md", "\377oUsage: /fix!md <player name>");
 					return;
 				}
 				p = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -13803,7 +13923,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (tk < 1) {
-					msg_print(Ind, "\377oUsage: /fixcondmd <player name>");
+					msg_colored(Ind, "msg.admin.help.fixcondmd", "\377oUsage: /fixcondmd <player name>");
 					return;
 				}
 				p = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -13821,7 +13941,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!d_ptr) return;
 
 				apply_jail_flags(&d_ptr->flags1, &d_ptr->flags2, &d_ptr->flags3);
-				msg_print(Ind, "Jail-specific flags set.");
+				msg_colored(Ind, "msg.admin.jail.set", "Jail-specific flags set.");
 				return;
 			}
 			else if (prefix(messagelc, "/fixiddc")) {//adds DF3_NO_DUNGEON_BONUS to ironman deep dive challenge dungeon
@@ -13831,7 +13951,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!d_ptr) return;
 
 				if (p_ptr->wpos.wx != WPOS_IRONDEEPDIVE_X || p_ptr->wpos.wy != WPOS_IRONDEEPDIVE_Y) {
-					msg_print(Ind, "Error: No IRONDEEPDIVE wpos here.");
+					msg_colored(Ind, "msg.admin.deep.missing", "Error: No IRONDEEPDIVE wpos here.");
 					return;
 				}
 
@@ -13907,7 +14027,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				msg_print(Ind, "Backing up all real estate...");
 				//specify any parameter for allowing partial backup
 				if (!backup_estate(tk, FALSE)) {
-					msg_print(Ind, "...failed.");
+					msg_colored(Ind, "msg.admin.failed", "...failed.");
 					return;
 				}
 				msg_print(Ind, "...done.");
@@ -13923,7 +14043,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				msg_print(Ind, "Backing up all guild-owned real estate...");
 				//specify any parameter for allowing partial backup
 				if (!backup_estate(tk, TRUE)) {
-					msg_print(Ind, "...failed.");
+					msg_colored(Ind, "msg.admin.failed", "...failed.");
 					return;
 				}
 				msg_print(Ind, "...done.");
@@ -13939,17 +14059,17 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				s32b pid;
 
 				if (!tk) {
-					msg_print(Ind, "Usage: /backup_one_estate <target name>");
+					msg_colored(Ind, "msg.admin.help.backup_one_estate", "Usage: /backup_one_estate <target name>");
 					return;
 				}
 				msg_print(Ind, "Backing up one real estate...");
 				message3[0] = toupper(message3[0]); /* char names always start on upper-case */
 				if (!(pid = lookup_player_id(message3))) {
-					msg_print(Ind, "Warning: That character name doesn't exist.");
+					msg_colored(Ind, "msg.admin.character.warning", "Warning: That character name doesn't exist.");
 					//return; -- allow specifying ANY target name though, for example for guilds!
 				}
 				if (!backup_one_estate(&p_ptr->wpos, p_ptr->px, p_ptr->py, -1, message3)) {
-					msg_print(Ind, "...failed.");
+					msg_colored(Ind, "msg.admin.failed", "...failed.");
 					return;
 				}
 				msg_print(Ind, "...done.");
@@ -13962,7 +14082,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char *pid_name;
 
 				if (!tk || !strchr(message3, ':')) {
-					msg_print(Ind, "Usage: /backup_char_estate <character name src>:<character name dest>");
+					msg_colored(Ind, "msg.admin.help.backup_char_estate", "Usage: /backup_char_estate <character name src>:<character name dest>");
 					return;
 				}
 				message3[0] = toupper(message3[0]); /* char names always start on upper-case */
@@ -13981,7 +14101,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				msg_format(Ind, "Backing up all estate of character '%s' (%d)", message3, hid);
 				msg_format(Ind, " and give it to character '%s' (%d)...", pid_name, pid);
 				if (!backup_char_estate(Ind, hid, pid_name)) {
-					msg_print(Ind, "At least one failed.");
+					msg_colored(Ind, "msg.admin.failed.one", "At least one failed.");
 					return;
 				}
 				msg_print(Ind, "All succeeded.");
@@ -13993,13 +14113,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			   -> To be used with /backup_estate mechanism. - C. Blue */
 			else if (prefix(messagelc, "/backup_acclists")) {
 				backup_acclists();
-				msg_print(Ind, "Backed up all account<-character relations.");
+				msg_colored(Ind, "msg.admin.backup", "Backed up all account<-character relations.");
 				return;
 			}
 			/* restore all account<-character relations saved by /backup_acclists */
 			else if (prefix(messagelc, "/restore_acclists")) {
 				restore_acclists();
-				msg_print(Ind, "Restored all account<-character relations.");
+				msg_colored(Ind, "msg.admin.restore", "Restored all account<-character relations.");
 				return;
 			}
 			else if (prefix(messagelc, "/compensateallaccounts")) {
@@ -14015,13 +14135,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			/* weather: generate a cloud at current worldmap sector */
 			else if (prefix(messagelc, "/mkcloud")) {
 				if (clouds == MAX_CLOUDS) {
-					msg_print(Ind, "Error: Cloud number already at maximum.");
+					msg_colored(Ind, "msg.admin.clouds.max", "Error: Cloud number already at maximum.");
 					return;
 				}
 				for (i = 0; i < MAX_CLOUDS; i++)
 					if (!cloud_dur[i]) break;
 				if (i == MAX_CLOUDS) {
-					msg_print(Ind, "Error: Cloud array already full.");
+					msg_colored(Ind, "msg.admin.clouds.full", "Error: Cloud array already full.");
 					return;
 				}
 
@@ -14043,7 +14163,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					break;
 				}
 				if (i == 10) {
-					msg_print(Ind, "Error: No cloud found here.");
+					msg_colored(Ind, "msg.admin.cloud.missing", "Error: No cloud found here.");
 					return;
 				}
 
@@ -14066,7 +14186,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					if (w_ptr->cloud_idx[i] == -1) continue;
 					msg_format(Ind, "  cloud_idx[%02d] = %d", i, w_ptr->cloud_idx[i]);
 				}
-				msg_print(Ind, "Done.");
+				msg_colored(Ind, "msg.admin.done", "Done.");
 				return;
 			}
  #endif
@@ -14136,30 +14256,30 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 					/* Don't recall ghosts, potentially deleting their death loot.. */
 					if (p_ptr->ghost) {
-						msg_print(i, "\377OServer is restarting...");
-						Destroy_connection(p_ptr->conn, "Server is restarting");
+						msg_colored(i, "msg.admin.restarting", "\377OServer is restarting...");
+						destroy_localized(p_ptr->conn, "msg.admin.restarting", (struct locale_args){0}, "Server is restarting");
 						i--;
 						continue;
 					}
 					if (in_irondeepdive(&pwpos)) {
-						msg_print(i, "\377OServer is restarting...");
-						Destroy_connection(p_ptr->conn, "Server is restarting");
+						msg_colored(i, "msg.admin.restarting", "\377OServer is restarting...");
+						destroy_localized(p_ptr->conn, "msg.admin.restarting", (struct locale_args){0}, "Server is restarting");
 						i--;
 						continue;
 					}
 					if (pwpos.wz > 0) {
 						if ((wild_info[pwpos.wy][pwpos.wx].tower->flags2 & DF2_IRON) ||
 						    (wild_info[pwpos.wy][pwpos.wx].tower->flags1 & DF1_FORCE_DOWN)) {
-							msg_print(i, "\377OServer is restarting...");
-							Destroy_connection(p_ptr->conn, "Server is restarting");
+							msg_colored(i, "msg.admin.restarting", "\377OServer is restarting...");
+							destroy_localized(p_ptr->conn, "msg.admin.restarting", (struct locale_args){0}, "Server is restarting");
 							i--;
 							continue;
 						}
 					} else {
 						if ((wild_info[pwpos.wy][pwpos.wx].dungeon->flags2 & DF2_IRON) ||
 						    (wild_info[pwpos.wy][pwpos.wx].dungeon->flags1 & DF1_FORCE_DOWN)) {
-							msg_print(i, "\377OServer is restarting...");
-							Destroy_connection(p_ptr->conn, "Server is restarting");
+							msg_colored(i, "msg.admin.restarting", "\377OServer is restarting...");
+							destroy_localized(p_ptr->conn, "msg.admin.restarting", (struct locale_args){0}, "Server is restarting");
 							i--;
 							continue;
 						}
@@ -14227,7 +14347,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (!tk) {
-					msg_print(Ind, "No player specified.");
+					msg_colored(Ind, "msg.admin.player.missing", "No player specified.");
 					return;
 				}
 				p = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -14248,7 +14368,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int p;
 
 				if (!tk) {
-					msg_print(Ind, "No player specified.");
+					msg_colored(Ind, "msg.admin.player.missing", "No player specified.");
 					return;
 				}
 				p = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -14262,7 +14382,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				s32b p_id;
 
 				if (!tk) {
-					msg_print(Ind, "No player specified.");
+					msg_colored(Ind, "msg.admin.player.missing", "No player specified.");
 					return;
 				}
 				if (!(p_id = lookup_player_id(message3))) {
@@ -14289,7 +14409,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int tries = 100000, found = 0;
 
 				if (tk != 1) {
-					msg_print(Ind, "\377oUsage: /testrandart <inventory-slot>");
+					msg_colored(Ind, "msg.admin.help.testrandart", "\377oUsage: /testrandart <inventory-slot>");
 					return;
 				}
 
@@ -14318,7 +14438,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						/* If not, wipe seed. No randart today */
 						o_ptr->name1 = 0;
 						o_ptr->name3 = 0L;
-						msg_print(Ind, "Randart creation failed.");
+						msg_colored(Ind, "msg.admin.randart.error", "Randart creation failed.");
 						return;
 					}
 					apply_magic(&p_ptr->wpos, o_ptr, p_ptr->lev, FALSE, FALSE, FALSE, FALSE, RESF_FORCERANDART | RESF_NOTRUEART);
@@ -14498,7 +14618,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int q = -1, p, k0 = k - 1;
 
 				if (!tk) {
-					msg_print(Ind, "Usage: /qaquest [<quest>] <character name>");
+					msg_colored(Ind, "msg.admin.help.qaquest", "Usage: /qaquest [<quest>] <character name>");
 					return;
 				}
 
@@ -14558,7 +14678,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/qccd")) { /* clear a quest's cooldown */
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /qccd <q_idx|*> [Ind]");
+					msg_colored(Ind, "msg.admin.help.qccd", "Usage: /qccd <q_idx|*> [Ind]");
 					return;
 				}
 				if (tk > 1) i = atoi(token[2]);
@@ -14582,7 +14702,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/qpriv")) { /* change a quest's privilege level */
 				if (tk < 1) {
-					msg_print(Ind, "Usage: /qpriv <q_idx|*> [0..3]");
+					msg_colored(Ind, "msg.admin.help.qpriv", "Usage: /qpriv <q_idx|*> [0..3]");
 					return;
 				}
 				if (token[1][0] == '*') {
@@ -14602,7 +14722,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/qdis")) { /* disable a quest */
 				if (tk != 1) {
-					msg_print(Ind, "Usage: /qdis <q_idx|*>");
+					msg_colored(Ind, "msg.admin.help.qdis", "Usage: /qdis <q_idx|*>");
 					return;
 				}
 				if (token[1][0] == '*') {
@@ -14626,7 +14746,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/qena")) { /* enable a quest */
 				if (tk != 1) {
-					msg_print(Ind, "Usage: /qena <q_idx|*>");
+					msg_colored(Ind, "msg.admin.help.qena", "Usage: /qena <q_idx|*>");
 					return;
 				}
 				if (token[1][0] == '*') {
@@ -14648,7 +14768,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/qstart")) { /* activate a quest */
 				if (tk != 1) {
-					msg_print(Ind, "Usage: /qstart <q_idx|*>");
+					msg_colored(Ind, "msg.admin.help.qstart", "Usage: /qstart <q_idx|*>");
 					return;
 				}
 				if (token[1][0] == '*') {
@@ -14671,7 +14791,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/qstop")) { /* cancel a quest */
 				if (tk != 1) {
-					msg_print(Ind, "Usage: /qstop <q_idx|*>");
+					msg_colored(Ind, "msg.admin.help.qstop", "Usage: /qstop <q_idx|*>");
 					return;
 				}
 				if (token[1][0] == '*') {
@@ -14693,7 +14813,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/qrestart")) { /* stop and then activate a quest again */
 				if (tk != 1) {
-					msg_print(Ind, "Usage: /qrestart <q_idx|*>");
+					msg_colored(Ind, "msg.admin.help.qrestart", "Usage: /qrestart <q_idx|*>");
 					return;
 				}
 
@@ -14730,7 +14850,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/qstage")) { /* change a quest's stage */
 				if (tk != 2) {
-					msg_print(Ind, "Usage: /qstage <q_idx> <stage>");
+					msg_colored(Ind, "msg.admin.help.qstage", "Usage: /qstage <q_idx> <stage>");
 					return;
 				}
 				msg_format(Ind, "\377BChanging quest %d (%s) to stage %d.", k, q_info[k].codename, atoi(token[2]));
@@ -14844,7 +14964,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				ca = strchr(message3, ':');
 				if (!ca) {
-					msg_print(Ind, "Usage: /addreservedname account:name");
+					msg_colored(Ind, "msg.admin.help.addreservedname", "Usage: /addreservedname account:name");
 					return;
 				}
 				*ca = 0;
@@ -14871,7 +14991,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				ca = strchr(message3, ':');
 				if (!ca) {
-					msg_print(Ind, "Usage: /delreservedname account:name");
+					msg_colored(Ind, "msg.admin.help.delreservedname", "Usage: /delreservedname account:name");
 					return;
 				}
 				*ca = 0;
@@ -14886,23 +15006,23 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					reserved_name_character[i][0] = 0;
 					break;
 				}
-				if (i == MAX_RESERVED_NAMES) msg_print(Ind, "Entry not found.");
+				if (i == MAX_RESERVED_NAMES) msg_colored(Ind, "msg.admin.missing.entry", "Entry not found.");
 				return;
 			}
 			else if (prefix(messagelc, "/purgeaccountfile")) {
 				purge_acc_file();
-				msg_print(Ind, "done.");
+				msg_colored(Ind, "msg.admin.finished", "done.");
 				return;
 			}
 			else if (prefix(messagelc, "/ap") && !prefix(messagelc, "/apat") && !prefix(messagelc, "/app")) { /* set optional parameter (too hacky..) */
 				if (!tk) {
-					msg_print(Ind, "Admin parm cleared.");
+					msg_colored(Ind, "msg.admin.param.clear", "Admin parm cleared.");
 					p_ptr->admin_parm[0] = 0;
 					return;
 				}
 				strncpy(p_ptr->admin_parm, message3, MAX_CHARS);
 				p_ptr->admin_parm[MAX_CHARS - 1] = 0;
-				msg_print(Ind, "Admin parm set.");
+				msg_colored(Ind, "msg.admin.param.set", "Admin parm set.");
 				return;
 			}
 			else if (prefix(messagelc, "/app") && !prefix(messagelc, "/appla")) { /* set optional parameter (too hacky..) */
@@ -14910,17 +15030,17 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char *tpname;
 
 				if (!tk) {
-					msg_print(Ind, "Usage: /app <character name>[:<admin parm]");
+					msg_colored(Ind, "msg.admin.help.app", "Usage: /app <character name>[:<admin parm]");
 					return;
 				}
 				if (!(tpname = strchr(message3, ':'))) {
 					for (i = 1; i <= NumPlayers; i++)
 						if (!strcmp(message3, Players[i]->name)) break;
 					if (i > NumPlayers) {
-						msg_print(Ind, "Character name not found.");
+						msg_colored(Ind, "msg.admin.character.unknown", "Character name not found.");
 						return;
 					}
-					msg_format(Ind, "Admin parm cleared for Ind %d.", i);
+					msg_composed(Ind, "msg.admin.param.clear.player", (struct locale_args){.number = i}, format("Admin parm cleared for Ind %d.", i));
 					Players[i]->admin_parm[0] = 0;
 					return;
 				}
@@ -14928,12 +15048,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				for (i = 1; i <= NumPlayers; i++)
 					if (!strcmp(message3, Players[i]->name)) break;
 				if (i > NumPlayers) {
-					msg_print(Ind, "Character name not found.");
+					msg_colored(Ind, "msg.admin.character.unknown", "Character name not found.");
 					return;
 				}
 				strncpy(Players[i]->admin_parm, tpname + 1, MAX_CHARS);
 				Players[i]->admin_parm[MAX_CHARS - 1] = 0;
-				msg_format(Ind, "Admin parm set to '%s' for Ind %d.", Players[i]->admin_parm, i);
+				msg_composed(Ind, "msg.admin.param.set.player", (struct locale_args){.name = Players[i]->admin_parm, .number = i}, format("Admin parm set to '%s' for Ind %d.", Players[i]->admin_parm, i));
 				return;
 			}
 			else if (prefix(messagelc, "/ahl")) { /* ACC_HOUSE_LIMIT - just in case anything goes wrong.. */
@@ -14943,12 +15063,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				hash_entry *ptr;
 
 				if (!tk) {
-					msg_print(Ind, "Usage: /ahl <account name>");
+					msg_colored(Ind, "msg.admin.help.ahl", "Usage: /ahl <account name>");
 					return;
 				}
 
 				if (!GetAccount(&acc, message3, NULL, FALSE, NULL, NULL)) {
-					msg_print(Ind, "Couldn't find that account.");
+					msg_colored(Ind, "msg.admin.account.lookup", "Couldn't find that account.");
 					return;
 				}
 
@@ -15017,7 +15137,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char owner[MAX_CHARS], owner_type[20];
 
 				if (tk < 2) {
-					msg_print(Ind, "Usage: /destroyhouse <x> <y>   (door coordinates in your current sector)");
+					msg_colored(Ind, "msg.admin.help.destroyhouse", "Usage: /destroyhouse <x> <y>   (door coordinates in your current sector)");
 					return;
 				}
 				x = atoi(token[1]);
@@ -15059,7 +15179,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					h_ptr->flags |= HF_DELETED;
 					//break;
 				}
-				msg_format(Ind, "Done (checked %d houses).", num_houses);
+				msg_composed(Ind, "msg.admin.houses.checked", (struct locale_args){.number = num_houses}, format("Done (checked %d houses).", num_houses));
 				return;
 			}
 			else if (prefix(messagelc, "/unownhouse")) { /* Usage: /unownhouse <x> <y>   (door coordinates from ~9 or /hou) */
@@ -15071,8 +15191,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				worldpos hwpos;
 
 				if (tk < 1 || tk > 2) {
-					msg_print(Ind, "Usage: /unownhouse <x> <y>   (door coordinates in your current sector)");
-					msg_print(Ind, "Usage: /unownhouse <h-idx>   (global house index)");
+					msg_colored(Ind, "msg.admin.help.unownhouse", "Usage: /unownhouse <x> <y>   (door coordinates in your current sector)");
+					msg_colored(Ind, "msg.admin.help.unownhouse.2", "Usage: /unownhouse <h-idx>   (global house index)");
 					return;
 				}
 				if (tk == 2) {
@@ -15082,7 +15202,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				} else {
 					start = atoi(token[1]);
 					if (start < 0 || start >= num_houses) {
-						msg_format(Ind, "House index must range from 0 to %d.", num_houses);
+						msg_composed(Ind, "msg.admin.house.index", (struct locale_args){.number = num_houses}, format("House index must range from 0 to %d.", num_houses));
 						return;
 					}
 					stop = start + 1;
@@ -15132,7 +15252,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 					//break;
 				}
-				msg_format(Ind, "Done (checked %d houses).", num_houses);
+				msg_composed(Ind, "msg.admin.houses.checked", (struct locale_args){.number = num_houses}, format("Done (checked %d houses).", num_houses));
 				return;
 			}
 			/* request back real estate of a specific character that was previously backed up via /backup_estate */
@@ -15140,7 +15260,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				int i;
 
 				if (!tk) {
-					msg_print(Ind, "Usage: /rest1 <character name>");
+					msg_colored(Ind, "msg.admin.help.rest1", "Usage: /rest1 <character name>");
 					return;
 				}
 				i = name_lookup_loose(Ind, message3, FALSE, FALSE, FALSE);
@@ -15213,7 +15333,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				unsigned char uc;
 
 				if (tk < 1) { /* Explain command usage */
-					msg_print(Ind, "Usage:    /fontmapr <character or account name>[:<symbol/ascii>]");
+					msg_colored(Ind, "msg.admin.help.fontmapr", "Usage:    /fontmapr <character or account name>[:<symbol/ascii>]");
 					msg_print(Ind, "Example:  /fontmapr Mithrandir:@");
 					msg_print(Ind, "Prints all custom font mappings that have the same target symbol as the one");
 					msg_print(Ind, "source symbol specified has for its target symbol.");
@@ -15260,7 +15380,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				unsigned char uc;
 
 				if (tk < 1) { /* Explain command usage */
-					msg_print(Ind, "Usage:    /fontmapf <character or account name>[:<symbol/ascii>]");
+					msg_colored(Ind, "msg.admin.help.fontmapf", "Usage:    /fontmapf <character or account name>[:<symbol/ascii>]");
 					msg_print(Ind, "Example:  /fontmapf Mithrandir:@");
 					msg_print(Ind, "Prints all custom font mappings that have the same target symbol as the one");
 					msg_print(Ind, "source symbol specified has for its target symbol.");
@@ -15353,7 +15473,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					else if (mail_forge[i].name1) msg_format(Ind, "      \377st%d,s%d,\377U%d\377s,lv%d,m%d,o%d <%s>", mail_forge[i].tval, mail_forge[i].sval, mail_forge[i].name1, mail_forge[i].level, mail_forge[i].mode, mail_forge[i].owner, o_name_short);
 					else msg_format(Ind, "      \377st%d,s%d,lv%d,m%d,o%d <%s>", mail_forge[i].tval, mail_forge[i].sval, mail_forge[i].level, mail_forge[i].mode, mail_forge[i].owner, o_name_short);
 				}
-				msg_print(Ind, "End of merchants guild mail list.");
+				msg_colored(Ind, "msg.admin.mail.end", "End of merchants guild mail list.");
 				return;
 			}
 			else if (prefix(messagelc, "/rmgmail")) { //redirect merchants guild mail
@@ -15363,7 +15483,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				char o_name_short[ONAME_LEN];
 
 				if (!tk || message3[0] < '0' || message3[0] > '9' || !(cname = strchr(message3, ':')) || *(cname + 1) == 0) {
-					msg_print(Ind, "Usage: /rmgmail <index#>:<character>");
+					msg_colored(Ind, "msg.admin.help.rmgmail", "Usage: /rmgmail <index#>:<character>");
 					return;
 				}
 
@@ -15372,12 +15492,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				cname++;
 				p_id = lookup_player_id(cname);
 				if (!p_id) {
-					msg_print(Ind, "\377yPlayer not found.");
+					msg_colored(Ind, "msg.admin.player.unknown", "\377yPlayer not found.");
 					return;
 				}
 				aname = lookup_accountname(p_id);
 				if (!aname) {
-					msg_print(Ind, "\377y***Player's account name not found.***");
+					msg_colored(Ind, "msg.admin.player.account", "\377y***Player's account name not found.***");
 					return;
 				}
 
@@ -15421,7 +15541,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				h = (message3[0] - 48) * 10 + message3[1] - 48;
 				m = (message3[2] - 48) * 10 + message3[3] - 48;
 				if (h < 0 || h > 23 || m < 0 || m > 60) {
-					msg_print(Ind, "Usage: /settime HHMM");
+					msg_colored(Ind, "msg.admin.help.settime", "Usage: /settime HHMM");
 					return;
 				}
 
@@ -15491,7 +15611,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				struct account acc;
 
 				if (!GetAccount(&acc, message3, NULL, FALSE, NULL, NULL)) {
-					msg_print(Ind, "\377oNo account of that name exists.");
+					msg_colored(Ind, "msg.admin.account.none", "\377oNo account of that name exists.");
 					return;
 				}
 				init_account_order(Ind, acc.id);
@@ -15505,7 +15625,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				struct account acc;
 
 				if (!GetAccount(&acc, message3, NULL, FALSE, NULL, NULL)) {
-					msg_print(Ind, "\377oNo account of that name exists.");
+					msg_colored(Ind, "msg.admin.account.none", "\377oNo account of that name exists.");
 					return;
 				}
 				show_account_order(Ind, acc.id);
@@ -15519,7 +15639,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				for (i = 1; i <= NumPlayers; i++)
 					if (!strcmp(message3, Players[i]->name)) break;
 				if (i > NumPlayers) {
-					msg_print(Ind, "No such character is online.");
+					msg_colored(Ind, "msg.admin.offline.none", "No such character is online.");
 					return;
 				}
 				msg_format(Ind, "Player '%s' score = %u", total_points(i));
@@ -15612,9 +15732,9 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				is_idx = (atoi(mp) || *mp == '0') && !strchr(mp, '.'); /* specified an index? */
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /geo <character name>");
-					msg_print(Ind, "\377oUsage: /geo <ip address>");
-					msg_print(Ind, "\377oUsage: /geo <invalid-list entry index>");
+					msg_colored(Ind, "msg.admin.help.geo", "\377oUsage: /geo <character name>");
+					msg_colored(Ind, "msg.admin.help.geo.2", "\377oUsage: /geo <ip address>");
+					msg_colored(Ind, "msg.admin.help.geo.3", "\377oUsage: /geo <invalid-list entry index>");
 					return;
 				}
 
@@ -15631,7 +15751,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					for (i = 0; i < MAX_LIST_INVALID; i++)
 						if (!list_invalid_name[i][0]) break;
 					if (k >= i) {
-						msg_print(Ind, "No such invalid-accounts list index.");
+						msg_colored(Ind, "msg.admin.invalid.index", "No such invalid-accounts list index.");
 						return;
 					}
 					msg_format(Ind, "Looking up IP %s (#%d '%s@%s') ...", list_invalid_addr[k], k, list_invalid_name[k], list_invalid_host[k]);
@@ -15647,7 +15767,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				} else { /* character name specified */
 					j = name_lookup_loose(Ind, mp, FALSE, TRUE, FALSE);
 					if (!j) {
-						msg_print(Ind, "\377yCharacter not online.");
+						msg_colored(Ind, "msg.admin.character.offline", "\377yCharacter not online.");
 						return;
 					}
 					/* Note: Could also use LUA's execute() hehee */
@@ -15664,8 +15784,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				bool ip = atoi(message3); /* specified an IP? */
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /ping <character name>");
-					msg_print(Ind, "\377oUsage: /ping <ip address>");
+					msg_colored(Ind, "msg.admin.help.ping", "\377oUsage: /ping <character name>");
+					msg_colored(Ind, "msg.admin.help.ping.2", "\377oUsage: /ping <ip address>");
 					return;
 				}
 
@@ -15680,7 +15800,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				if (!ip) {
 					j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
 					if (!j) {
-						msg_print(Ind, "\377yCharacter not online.");
+						msg_colored(Ind, "msg.admin.character.offline", "\377yCharacter not online.");
 						return;
 					}
 					/* Note: Could also use LUA's execute() hehee */
@@ -15703,13 +15823,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/clver")) { /* Request version details (long version) from a client */
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /clver <character name>");
+					msg_colored(Ind, "msg.admin.help.clver", "\377oUsage: /clver <character name>");
 					return;
 				}
 
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
 				if (!j) {
-					msg_print(Ind, "\377yCharacter not online.");
+					msg_colored(Ind, "msg.admin.character.offline", "\377yCharacter not online.");
 					return;
 				}
 
@@ -15728,13 +15848,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				player_type *p_ptr;
 
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /chkset <character name>");
+					msg_colored(Ind, "msg.admin.help.chkset", "\377oUsage: /chkset <character name>");
 					return;
 				}
 
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
 				if (!j) {
-					msg_print(Ind, "\377yCharacter not online.");
+					msg_colored(Ind, "msg.admin.character.offline", "\377yCharacter not online.");
 					return;
 				}
 
@@ -15756,7 +15876,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				while (export_turns) export_player_store_offers(&export_turns);
 #endif
-				msg_print(Ind, "Player stores exported.");
+				msg_colored(Ind, "msg.admin.stores.export", "Player stores exported.");
 				return;
 			}
 			/* retrieve items from a (possibly lost due to changed rng) list house */
@@ -15768,12 +15888,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				h_idx = k;
 				if (!tk || h_idx < 0 || h_idx >= num_houses) {
-					msg_format(Ind, "Usage: /gettradhouseitems <0..%d> [<player name to save estate to>]", num_houses);
+					msg_composed(Ind, "msg.admin.help.gettradhouseitems", (struct locale_args){.number = num_houses}, format("Usage: /gettradhouseitems <0..%d> [<player name to save estate to>]", num_houses));
 					return;
 				}
 				h_ptr = &houses[h_idx];
 				if (!(h_ptr->flags & HF_TRAD)) {
-					msg_format(Ind, "The house %d is not a trad-house.", h_idx);
+					msg_composed(Ind, "msg.admin.house.type", (struct locale_args){.number = h_idx}, format("The house %d is not a trad-house.", h_idx));
 					return;
 				}
 
@@ -15793,7 +15913,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				msg_format(Ind, "house #%d, mode %d, owner-mode %d, colour %d -> %s", h_idx, h_ptr->dna->mode, mode, h_ptr->colour, tname);
 
 				if (!backup_one_estate(NULL, 0, 0, h_idx, tname)) {
-					msg_print(Ind, "...failed.");
+					msg_colored(Ind, "msg.admin.failed", "...failed.");
 					return;
 				}
 				msg_print(Ind, "...done.");
@@ -15806,7 +15926,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				h_idx = k;
 				if (!tk || h_idx < 0 || h_idx >= num_houses) {
-					msg_format(Ind, "Usage: /tohou <0..%d>", num_houses);
+					msg_composed(Ind, "msg.admin.help.tohou", (struct locale_args){.number = num_houses}, format("Usage: /tohou <0..%d>", num_houses));
 					return;
 				}
 				h_ptr = &houses[h_idx];
@@ -15878,13 +15998,13 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			/* Check player's food consumption rate */
 			else if (prefix(messagelc, "/food")) {
 				if (!tk) {
-					msg_print(Ind, "\377oUsage: /food <character name>");
+					msg_colored(Ind, "msg.admin.help.food", "\377oUsage: /food <character name>");
 					return;
 				}
 
 				j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
 				if (!j) {
-					msg_print(Ind, "\377yCharacter not online.");
+					msg_colored(Ind, "msg.admin.character.offline", "\377yCharacter not online.");
 					return;
 				}
 
@@ -15899,7 +16019,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				/* Paranoia */
 				if (!l_ptr) {
-					msg_print(Ind, "\377oError: Your wpos has no l_ptr.");
+					msg_colored(Ind, "msg.admin.wpos.error", "\377oError: Your wpos has no l_ptr.");
 					return;
 				}
 
@@ -15933,7 +16053,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				/* Paranoia */
 				if (!l_ptr) {
-					msg_print(Ind, "\377oError: Your wpos has no l_ptr.");
+					msg_colored(Ind, "msg.admin.wpos.error", "\377oError: Your wpos has no l_ptr.");
 					return;
 				}
 
@@ -15966,7 +16086,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				/* Paranoia */
 				if (!l_ptr) {
-					msg_print(Ind, "\377oError: Your wpos has no l_ptr.");
+					msg_colored(Ind, "msg.admin.wpos.error", "\377oError: Your wpos has no l_ptr.");
 					return;
 				}
 
@@ -15997,7 +16117,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				else {
 					j = name_lookup_loose(Ind, message3, FALSE, TRUE, FALSE);
 					if (!j) {
-						msg_print(Ind, "\377yCharacter not online.");
+						msg_colored(Ind, "msg.admin.character.offline", "\377yCharacter not online.");
 						return;
 					}
 					Players[j]->redraw |= PR_MAP;
@@ -16008,7 +16128,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				u32b f;
 
 				if (messagelc[7] && (messagelc[7] < '0' || messagelc[7] > '3')) {
-					msg_print(Ind, "\377oUsage: /sflags[0-4][ <new value>]");
+					msg_colored(Ind, "msg.admin.help.sflags", "\377oUsage: /sflags[0-4][ <new value>]");
 					return;
 				}
 				if (!messagelc[7]) {
@@ -16030,7 +16150,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						msg_format(Ind, "sflags3=%d", sflags3);
 						break;
 					default:
-						msg_print(Ind, "\377yInvalid flag queried.");
+						msg_colored(Ind, "msg.admin.flag.bad", "\377yInvalid flag queried.");
 					}
 					return;
 				}
@@ -16049,7 +16169,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					sflags3 = f;
 					break;
 				default:
-					msg_print(Ind, "\377yInvalid flag set.");
+					msg_colored(Ind, "msg.admin.flag.error", "\377yInvalid flag set.");
 					return;
 				}
 				msg_print(Ind, "Flag set.");
@@ -16058,8 +16178,8 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 			}
 			else if (prefix(messagelc, "/mego")) { /* Modify level, rarity, mrarity of an item ego power in memory temporarily (not saved to e_info, so resets on restart) */
 				if (tk != 1 && tk != 4) {
-					msg_print(Ind, "Usage 1 (get): /mego <ego N-index>");
-					msg_print(Ind, "Usage 2 (set): /mego <ego N-index> <new level> <new rarity> <new mrarity>");
+					msg_colored(Ind, "msg.admin.help.mego", "Usage 1 (get): /mego <ego N-index>");
+					msg_colored(Ind, "msg.admin.help.mego.2", "Usage 2 (set): /mego <ego N-index> <new level> <new rarity> <new mrarity>");
 					return;
 				}
 				if (tk == 1) {
@@ -16076,7 +16196,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				object_type *o_ptr;
 
 				if (tk != 1) {
-					msg_print(Ind, "\377oUsage: /icursed <inventory-slot>");
+					msg_colored(Ind, "msg.admin.help.icursed", "\377oUsage: /icursed <inventory-slot>");
 					return;
 				}
 
@@ -16093,7 +16213,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 				object_type *o_ptr;
 
 				if (tk != 1) {
-					msg_print(Ind, "\377oUsage: /icursed <inventory-slot>");
+					msg_colored(Ind, "msg.admin.help.icursed", "\377oUsage: /icursed <inventory-slot>");
 					return;
 				}
 
@@ -16128,17 +16248,17 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 #ifdef SERVER_PORTALS
 			else if (prefix(messagelc, "/relog")) { /* debugging/testing: Send PKT_RELOGIN request to our client */
 				if (tk != 1) {
-					msg_print(Ind, "Usage: /relog <servername>");
+					msg_colored(Ind, "msg.admin.help.relog", "Usage: /relog <servername>");
 					return;
 				}
 				if (!server_portals) {
-					msg_print(Ind, "Error: No server portals registered.");
+					msg_colored(Ind, "msg.admin.portals.none", "Error: No server portals registered.");
 					return;
 				}
 				for (n = 0; n < server_portals; n++)
 					if (!strcasecmp(message3, server_portal[n].name)) break;
 				if (n == server_portals) {
-					msg_print(Ind, "Error: Specified server name not found.");
+					msg_colored(Ind, "msg.admin.server.missing", "Error: Specified server name not found.");
 					return;
 				}
 				msg_format(Ind, "Recognized server '%s': <%s:%d>", server_portal[n].name, server_portal[n].host, server_portal[n].port);
@@ -16188,7 +16308,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					} else c = 0; // mark as 'error'
 				}
 				if (!c) {
-					msg_print(Ind, "\377oUsage: /relocchar <exact character name>:<worldX,worldY,worldZ>");
+					msg_colored(Ind, "msg.admin.help.relocchar", "\377oUsage: /relocchar <exact character name>:<worldX,worldY,worldZ>");
 					return;
 				}
 
@@ -16201,12 +16321,12 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 					q_ptr = Players[p];
 
 					if (!(zcave = getcave(&q_ptr->wpos))) {
-						msg_print(Ind, "Error: Cannot getcave().");
+						msg_colored(Ind, "msg.admin.cave.error", "Error: Cannot getcave().");
 						return;
 					}
 
 					if (inarea(&q_ptr->wpos, &tpos)) {
-						msg_print(Ind, "That player is already at the specified world coordinates.");
+						msg_colored(Ind, "msg.admin.location.same", "That player is already at the specified world coordinates.");
 						return;
 					}
 
@@ -16226,7 +16346,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 
 				/* Player not online, check existance in the database */
 				if (!(p_id = lookup_case_player_id(message3))) {
-						msg_print(Ind, "That character does not exist.");
+						msg_colored(Ind, "msg.admin.character.absent", "That character does not exist.");
 						return;
 				}
 
@@ -16265,7 +16385,7 @@ void do_slash_cmd(int Ind, char *message, char *message_u) {
 						}
 						/* Check whether we need to modify */
 						if (inarea(&q_ptr->wpos, &tpos)) {
-							msg_print(Ind, "That player is already at the specified world coordinates.");
+							msg_colored(Ind, "msg.admin.location.same", "That player is already at the specified world coordinates.");
 						} else {
 							/* Modify worldpos */
 							msg_format(Ind, "Relocating player '%s' (%s) from %d,%d,%d to %d,%d,%d",

@@ -1,0 +1,810 @@
+spell.name.accelerate_nerves	Accelerate Nerves
+spell.name.acid_bolt_i	Acid Bolt I
+spell.name.acid_bolt_ii	Acid Bolt II
+spell.name.acid_bolt_iii	Acid Bolt III
+spell.name.ancient_lore	Ancient Lore
+spell.name.apathy_i	Apathy I
+spell.name.apathy_ii	Apathy II
+spell.name.aspect_of_peril	Aspect of Peril
+spell.name.autokinesis_i	Autokinesis I
+spell.name.autokinesis_ii	Autokinesis II
+spell.name.autokinesis_iii	Autokinesis III
+spell.name.blessing_i	Blessing I
+spell.name.blessing_ii	Blessing II
+spell.name.blessing_iii	Blessing III
+spell.name.blindness	Blindness
+spell.name.blood_sacrifice	Blood Sacrifice
+spell.name.boundless_rage_i	Boundless Rage I
+spell.name.boundless_rage_ii	Boundless Rage II
+spell.name.break_curses_i	Break Curses I
+spell.name.break_curses_ii	Break Curses II
+spell.name.call_light_i	Call Light I
+spell.name.call_light_ii	Call Light II
+spell.name.call_of_the_forest	Call of the Forest
+spell.name.cause_fear_i	Cause Fear I
+spell.name.cause_fear_ii	Cause Fear II
+spell.name.cause_wounds_i	Cause Wounds I
+spell.name.cause_wounds_ii	Cause Wounds II
+spell.name.cause_wounds_iii	Cause Wounds III
+spell.name.chaos_bolt	Chaos Bolt
+spell.name.charm	Charm
+spell.name.charm_i	Charm I
+spell.name.charm_ii	Charm II
+spell.name.charm_iii	Charm III
+spell.name.cleansing_light_i	Cleansing Light I
+spell.name.cleansing_light_ii	Cleansing Light II
+spell.name.cleansing_light_iii	Cleansing Light III
+spell.name.clear_mind	Clear Mind
+spell.name.confuse_i	Confuse I
+spell.name.confuse_ii	Confuse II
+spell.name.confusion_i	Confusion I
+spell.name.confusion_ii	Confusion II
+spell.name.cryokinesis_i	Cryokinesis I
+spell.name.cryokinesis_ii	Cryokinesis II
+spell.name.cure_wounds_i	Cure Wounds I
+spell.name.cure_wounds_ii	Cure Wounds II
+spell.name.curing_i	Curing I
+spell.name.curing_ii	Curing II
+spell.name.curing_iii	Curing III
+spell.name.curse_i	Curse I
+spell.name.curse_ii	Curse II
+spell.name.curse_iii	Curse III
+spell.name.darkness	Darkness
+spell.name.darkness_rift_i	Darkness Rift I
+spell.name.darkness_rift_ii	Darkness Rift II
+spell.name.darkness_storm	Darkness Storm
+spell.name.death_s_embrace	Death's Embrace
+spell.name.demonic_strength	Demonic Strength
+spell.name.detect_evil	Detect Evil
+spell.name.detect_invisible	Detect Invisible
+spell.name.detect_lifeforce	Detect Lifeforce
+spell.name.detect_monsters	Detect Monsters
+spell.name.dig	Dig
+spell.name.disarm	Disarm
+spell.name.disenchantment_ray	Disenchantment Ray
+spell.name.dispel_magic	Dispel Magic
+spell.name.disperse_magic	Disperse Magic
+spell.name.dispersion	Dispersion
+spell.name.disruption_shield	Disruption Shield
+spell.name.doomed_grounds	Doomed Grounds
+spell.name.drain	Drain
+spell.name.drain_life	Drain Life
+spell.name.earthquake	Earthquake
+spell.name.elemental_shield_i	Elemental Shield I
+spell.name.elemental_shield_ii	Elemental Shield II
+spell.name.empowerment	Empowerment
+spell.name.ent_s_potion	Ent's Potion
+spell.name.essence_of_speed	Essence of Speed
+spell.name.ethereal_eye	Ethereal Eye
+spell.name.exorcism_i	Exorcism I
+spell.name.exorcism_ii	Exorcism II
+spell.name.extra_growth_i	Extra Growth I
+spell.name.extra_growth_ii	Extra Growth II
+spell.name.faithful_focus	Faithful Focus
+spell.name.fatigue_i	Fatigue I
+spell.name.fatigue_ii	Fatigue II
+spell.name.feedback	Feedback
+spell.name.fiery_shield_i	Fiery Shield I
+spell.name.fiery_shield_ii	Fiery Shield II
+spell.name.fire_ball_i	Fire Ball I
+spell.name.fire_ball_ii	Fire Ball II
+spell.name.fire_bolt_i	Fire Bolt I
+spell.name.fire_bolt_ii	Fire Bolt II
+spell.name.fire_bolt_iii	Fire Bolt III
+spell.name.fireflash_i	Fireflash I
+spell.name.fireflash_ii	Fireflash II
+spell.name.firewall_i	Firewall I
+spell.name.firewall_ii	Firewall II
+spell.name.flame_wave_i	Flame Wave I
+spell.name.flame_wave_ii	Flame Wave II
+spell.name.focus_i	Focus I
+spell.name.focus_ii	Focus II
+spell.name.forest_s_embrace_i	Forest's Embrace I
+spell.name.forest_s_embrace_ii	Forest's Embrace II
+spell.name.forest_s_embrace_iii	Forest's Embrace III
+spell.name.frost_ball_i	Frost Ball I
+spell.name.frost_ball_ii	Frost Ball II
+spell.name.frost_barrier_i	Frost Barrier I
+spell.name.frost_barrier_ii	Frost Barrier II
+spell.name.frost_bolt_i	Frost Bolt I
+spell.name.frost_bolt_ii	Frost Bolt II
+spell.name.frost_bolt_iii	Frost Bolt III
+spell.name.garden_of_the_gods	Garden of the Gods
+spell.name.gateway	Gateway
+spell.name.genocide	Genocide
+spell.name.globe_of_light_i	Globe of Light I
+spell.name.globe_of_light_ii	Globe of Light II
+spell.name.glyph_of_warding	Glyph of Warding
+spell.name.grasping_vines_i	Grasping Vines I
+spell.name.grasping_vines_ii	Grasping Vines II
+spell.name.greater_identify	Greater Identify
+spell.name.grow_trees	Grow Trees
+spell.name.guardian_spirit_i	Guardian Spirit I
+spell.name.guardian_spirit_ii	Guardian Spirit II
+spell.name.hailstorm	Hailstorm
+spell.name.heal_i	Heal I
+spell.name.heal_ii	Heal II
+spell.name.heal_iii	Heal III
+spell.name.healing_i	Healing I
+spell.name.healing_ii	Healing II
+spell.name.healing_iii	Healing III
+spell.name.hellfire_i	Hellfire I
+spell.name.hellfire_ii	Hellfire II
+spell.name.hellfire_iii	Hellfire III
+spell.name.herbal_tea	Herbal Tea
+spell.name.holy_resistance_i	Holy Resistance I
+spell.name.holy_resistance_ii	Holy Resistance II
+spell.name.holy_resistance_iii	Holy Resistance III
+spell.name.hypnosis_i	Hypnosis I
+spell.name.hypnosis_ii	Hypnosis II
+spell.name.identify_i	Identify I
+spell.name.identify_ii	Identify II
+spell.name.identify_iii	Identify III
+spell.name.ignore_fear	Ignore Fear
+spell.name.impaling_spikes	Impaling Spikes
+spell.name.invisibility	Invisibility
+spell.name.kinetic_shield	Kinetic Shield
+spell.name.levitation	Levitation
+spell.name.lift_curses_i	Lift Curses I
+spell.name.lift_curses_ii	Lift Curses II
+spell.name.lightning_bolt_i	Lightning Bolt I
+spell.name.lightning_bolt_ii	Lightning Bolt II
+spell.name.lightning_bolt_iii	Lightning Bolt III
+spell.name.lightning_i	Lightning I
+spell.name.lightning_ii	Lightning II
+spell.name.lightning_iii	Lightning III
+spell.name.magelock_i	Magelock I
+spell.name.magelock_ii	Magelock II
+spell.name.manathrust_i	Manathrust I
+spell.name.manathrust_ii	Manathrust II
+spell.name.manathrust_iii	Manathrust III
+spell.name.martyrdom	Martyrdom
+spell.name.mass_stasis	Mass Stasis
+spell.name.meditation	Meditation
+spell.name.mirage_mirror	Mirage Mirror
+spell.name.mists_of_decay_i	Mists of Decay I
+spell.name.mists_of_decay_ii	Mists of Decay II
+spell.name.nature_s_call	Nature's Call
+spell.name.nether_bolt	Nether Bolt
+spell.name.nether_sap	Nether Sap
+spell.name.noxious_cloud_i	Noxious Cloud I
+spell.name.noxious_cloud_ii	Noxious Cloud II
+spell.name.noxious_cloud_iii	Noxious Cloud III
+spell.name.obliteration	Obliteration
+spell.name.orb_of_draining_i	Orb of Draining I
+spell.name.orb_of_draining_ii	Orb of Draining II
+spell.name.paralyze	Paralyze
+spell.name.permeation	Permeation
+spell.name.phase_door	Phase Door
+spell.name.poison_blood	Poison Blood
+spell.name.possess_i	Possess I
+spell.name.possess_ii	Possess II
+spell.name.possess_iii	Possess III
+spell.name.power_blast_i	Power Blast I
+spell.name.power_blast_ii	Power Blast II
+spell.name.power_blast_iii	Power Blast III
+spell.name.power_bolt_i	Power Bolt I
+spell.name.power_bolt_ii	Power Bolt II
+spell.name.power_bolt_iii	Power Bolt III
+spell.name.power_ray_i	Power Ray I
+spell.name.power_ray_ii	Power Ray II
+spell.name.power_ray_iii	Power Ray III
+spell.name.probability_travel	Probability Travel
+spell.name.project_spells	Project Spells
+spell.name.protection_from_evil	Protection from Evil
+spell.name.psi_storm_i	Psi Storm I
+spell.name.psi_storm_ii	Psi Storm II
+spell.name.psionic_blast_i	Psionic Blast I
+spell.name.psionic_blast_ii	Psionic Blast II
+spell.name.psionic_blast_iii	Psionic Blast III
+spell.name.psychic_hammer	Psychic Hammer
+spell.name.psychic_suppression	Psychic Suppression
+spell.name.psychic_warp	Psychic Warp
+spell.name.psychokinesis	Psychokinesis
+spell.name.purification_rites_i	Purification Rites I
+spell.name.purification_rites_ii	Purification Rites II
+spell.name.pyrokinesis_i	Pyrokinesis I
+spell.name.pyrokinesis_ii	Pyrokinesis II
+spell.name.quickfeet	Quickfeet
+spell.name.ray_of_light	Ray of Light
+spell.name.recall	Recall
+spell.name.recharge_i	Recharge I
+spell.name.recharge_ii	Recharge II
+spell.name.recharge_iii	Recharge III
+spell.name.recognition	Recognition
+spell.name.recovery_i	Recovery I
+spell.name.recovery_ii	Recovery II
+spell.name.redemption_i	Redemption I
+spell.name.redemption_ii	Redemption II
+spell.name.redemption_iii	Redemption III
+spell.name.regeneration	Regeneration
+spell.name.relocation	Relocation
+spell.name.remote_vision	Remote Vision
+spell.name.remove_curses_i	Remove Curses I
+spell.name.remove_curses_ii	Remove Curses II
+spell.name.remove_fear	Remove Fear
+spell.name.restoration	Restoration
+spell.name.resurrection	Resurrection
+spell.name.retreat	Retreat
+spell.name.reveal_ways	Reveal Ways
+spell.name.rift	Rift
+spell.name.robes_of_havoc	Robes of Havoc
+spell.name.sanctuary_i	Sanctuary I
+spell.name.sanctuary_ii	Sanctuary II
+spell.name.satisfy_hunger	Satisfy Hunger
+spell.name.scare_i	Scare I
+spell.name.scare_ii	Scare II
+spell.name.self_reflection	Self-Reflection
+spell.name.sense_hidden_i	Sense Hidden I
+spell.name.sense_hidden_ii	Sense Hidden II
+spell.name.sense_minds	Sense Minds
+spell.name.sense_monsters	Sense Monsters
+spell.name.sense_surroundings_i	Sense Surroundings I
+spell.name.sense_surroundings_ii	Sense Surroundings II
+spell.name.shadow_bolt_i	Shadow Bolt I
+spell.name.shadow_bolt_ii	Shadow Bolt II
+spell.name.shadow_bolt_iii	Shadow Bolt III
+spell.name.shadow_gate	Shadow Gate
+spell.name.shadow_shroud	Shadow Shroud
+spell.name.shadow_stream	Shadow Stream
+spell.name.shake	Shake
+spell.name.siphon_life	Siphon Life
+spell.name.slow_monster_i	Slow Monster I
+spell.name.slow_monster_ii	Slow Monster II
+spell.name.soul_curing	Soul Curing
+spell.name.spear_of_light_i	Spear of Light I
+spell.name.spear_of_light_ii	Spear of Light II
+spell.name.spear_of_light_iii	Spear of Light III
+spell.name.sphere_of_destruction	Sphere of Destruction
+spell.name.stabilize_thoughts	Stabilize Thoughts
+spell.name.starlight_i	Starlight I
+spell.name.starlight_ii	Starlight II
+spell.name.stone_prison	Stone Prison
+spell.name.stone_skin	Stone Skin
+spell.name.stop_charm	Stop Charm
+spell.name.stop_dispersion	Stop Dispersion
+spell.name.stop_possess	Stop Possess
+spell.name.stop_wraithform	Stop Wraithform
+spell.name.strike_i	Strike I
+spell.name.strike_ii	Strike II
+spell.name.stun_i	Stun I
+spell.name.stun_ii	Stun II
+spell.name.subjugation	Subjugation
+spell.name.tainted_grounds	Tainted Grounds
+spell.name.tame_fear	Tame Fear
+spell.name.telekinesis_i	Telekinesis I
+spell.name.telekinesis_ii	Telekinesis II
+spell.name.telepathy	Telepathy
+spell.name.teleport_away_i	Teleport Away I
+spell.name.teleport_away_ii	Teleport Away II
+spell.name.teleportation	Teleportation
+spell.name.terror_i	Terror I
+spell.name.terror_ii	Terror II
+spell.name.the_silent_force	The Silent Force
+spell.name.thunderstorm	Thunderstorm
+spell.name.tidal_wave_i	Tidal Wave I
+spell.name.tidal_wave_ii	Tidal Wave II
+spell.name.touch_of_hunger	Touch of Hunger
+spell.name.toxic_moisture_i	Toxic Moisture I
+spell.name.toxic_moisture_ii	Toxic Moisture II
+spell.name.toxic_moisture_iii	Toxic Moisture III
+spell.name.trance	Trance
+spell.name.vapor_i	Vapor I
+spell.name.vapor_ii	Vapor II
+spell.name.vapor_iii	Vapor III
+spell.name.veil_of_night_i	Veil of Night I
+spell.name.veil_of_night_ii	Veil of Night II
+spell.name.vengeance	Vengeance
+spell.name.vermin_control	Vermin Control
+spell.name.vision_i	Vision I
+spell.name.vision_ii	Vision II
+spell.name.water_bolt_i	Water Bolt I
+spell.name.water_bolt_ii	Water Bolt II
+spell.name.water_bolt_iii	Water Bolt III
+spell.name.wicked_oath	Wicked Oath
+spell.name.willpower	Willpower
+spell.name.wings_of_winds	Wings of Winds
+spell.name.wraithform	Wraithform
+spell.name.wraithstep	Wraithstep
+spell.name.wrathflame	Wrathflame
+spell.name.zeal_i	Zeal I
+spell.name.zeal_ii	Zeal II
+spell.name.zeal_iii	Zeal III
+spell.school.conveyance	Conveyance
+spell.school.mana	Mana
+spell.school.fire	Fire
+spell.school.air	Air
+spell.school.water	Water
+spell.school.earth	Earth
+spell.school.temporal	Temporal
+spell.school.nature	Nature
+spell.school.meta	Meta
+spell.school.mind	Mind
+spell.school.divination	Divination
+spell.school.udun	Udun
+spell.school.holy_offense	Holy Offense
+spell.school.holy_defense	Holy Defense
+spell.school.holy_curing	Holy Curing
+spell.school.holy_support	Holy Support
+spell.school.arcane_lore	Arcane Lore
+spell.school.physical_lore	Physical Lore
+spell.school.astral_knowledge	Astral Knowledge
+spell.school.psycho_power	Psycho-power
+spell.school.attunement	Attunement
+spell.school.mental_intrusion	Mental intrusion
+spell.school.shadow	Shadow
+spell.school.spirit	Spirit
+spell.school.necromancy	Necromancy
+spell.school.hereticism	Hereticism
+spell.school.unlife	Unlife
+spell.header	   Name                  School         Level Cost Fail Info
+spell.piety	It uses piety to cast.
+spell.blind	It is castable even while blinded.
+spell.confused	It is castable even while confused.
+spell.mana	You do not have enough mana to cast {spell}.
+spell.success	You successfully cast the spell {spell}.
+spell.fail	You failed to get the spell {spell} off!
+spell.notice.cast	You cannot cast this spell!
+spell.notice.blind	You cannot see!
+spell.notice.confused	You are too confused!
+spell.notice.skill	Your skill is not high enough!
+spell.notice.direction	Spell needs a direction.
+spell.notice.light	You are surrounded by a globe of light.
+spell.notice.white	You are surrounded by a white light.
+spell.notice.dark	You are surrounded by darkness.
+spell.notice.curse	The curse is broken!
+spell.notice.mind	You are in full command of your mental faculties.
+spell.notice.warmth	You feel a calming warmth touching your soul.
+spell.notice.breath	The hold of the Black Breath on you is broken!
+spell.notice.taste	That tasted bitter sweet.
+spell.notice.martyr	The heavens are not yet willing to accept your martyrdom.
+spell.notice.telekinesis	Telekinesis has been cancelled.
+spell.notice.ent	The Ent's Potion fills your stomach.
+spell.notice.nether	You shudder, as nether streams envelope you and quickly dissipate again..
+spell.notice.ghost	You shudder, as ghastly powers pass by your body..
+spell.notice.shadow	The underworld's shadow is not drawing close yet.
+spell.notice.death	You savour the looming embrace of death, ecstatic feeling imbuing you..
+spell.notice.chaos	The maelstrom of chaos doesn't favour your blood sacrifice yet.
+spell.notice.possess	You feel the warped powers of chaos possess your body and mind..
+spell.notice.reject	The maelstrom of chaos will not provide to the likes of you.
+spell.notice.project	Your utility spells will now only affect yourself.
+spell.desc.s_fire.1	Creates a globe of magical light.
+spell.desc.s_fire.2	At level 10 it damages monsters that are susceptible to light.
+spell.desc.s_fire.3	Creates a globe of magical light, powerful enough to hurt monsters.
+spell.desc.s_fire.4	Conjures up fire into a powerful bolt.
+spell.desc.s_fire.5	Conjures a ball of fire to burn your foes to ashes.
+spell.desc.s_fire.6	Conjures a ball of holy fire to burn your foes to ashes.
+spell.desc.s_fire.7	Evil creatures are hit hard by holy fire,
+spell.desc.s_fire.8	while good creatures suffer no damage.
+spell.desc.s_fire.9	Creates a shield of fierce flames around you.
+spell.desc.s_fire.10	At level 8 it turns into a greater kind of flame that can not be resisted
+spell.desc.s_fire.11	Creates a fiery wall to incinerate monsters stupid enough to move through it.
+spell.desc.s_mana.12	Conjures up mana into a nearly irresistible bolt.
+spell.desc.s_mana.13	Taps on the ambient mana to recharge a wand or staff.
+spell.desc.s_mana.14	Taps on the ambient mana to recharge a magic device.
+spell.desc.s_mana.15	Dispels a lot of magic that can affect you, be it good or bad.
+spell.desc.s_mana.16	Level 1: blindness and confusion.
+spell.desc.s_mana.17	Level 10: hallucination.
+spell.desc.s_mana.18	Level 15: speed (both bad or good) and stun.
+spell.desc.s_mana.19	Redirects damage taken to your mana pool instead of reducing your hit points.
+spell.desc.s_air.20	Creates a cloud of poison,
+spell.desc.s_air.21	the cloud will persist for some turns, damaging all monsters passing by.
+spell.desc.s_air.22	Creates a cloud of thick gas, not just poisoning but also preventing
+spell.desc.s_air.23	living beings from breathing. The cloud will persist for some turns.
+spell.desc.s_air.24	Conjures up a powerful lightning bolt.
+spell.desc.s_air.25	Grants the power of feather falling.
+spell.desc.s_air.26	At level 15 it grants the power of levitation.
+spell.desc.s_air.27	Grants invisibility.
+spell.desc.s_air.28	Grants poison resistance and adds poison brand to your melee attacks.
+spell.desc.s_air.29	Charges up the air around you with electricity,
+spell.desc.s_air.30	throwing thunderbolts at random monsters in sight.
+spell.desc.s_air.31	(Thunderbolts deal compound damage of electricity, sound and light.)
+spell.desc.s_air.32	Creates a solid mirage from moisture in the air around you
+spell.desc.s_air.33	that acts as a magical mirror and reflects projectiles.
+spell.desc.s_air.34	Creates a devastating hailstorm of ice shards.
+spell.desc.s_earth.35	Creates a shield of earth around you to protect you
+spell.desc.s_earth.36	At level 25 it starts dealing damage to attackers
+spell.desc.s_earth.37	Digs a hole in a wall much faster than any shovel.
+spell.desc.s_earth.38	Conjures up corroding acid into a powerful bolt.
+spell.desc.s_earth.39	Creates a prison of walls around you.
+spell.desc.s_earth.40	Creates a force bolt that may stun enemies.
+spell.desc.s_earth.41	Creates a small force ball that may stun enemies.
+spell.desc.s_earth.42	Creates a localized earthquake.
+spell.desc.s_earth.43	Causes stone spikes to erupt from the earth, impaling your enemies.
+spell.desc.s_earth.44	Causes the ground to give way, potentially trapping enemies.
+spell.desc.s_water.45	Conjures up icy moisture into a powerful frost bolt.
+spell.desc.s_water.46	Conjures up water into a powerful bolt.
+spell.desc.s_water.47	Summons a monstruous tidal wave that will expand and crush the
+spell.desc.s_water.48	monsters under it's mighty waves.
+spell.desc.s_water.49	Engulfs you in a whirl of roaring cold that strikes all foes at close range.
+spell.desc.s_water.50	Engulfs you in a whirl of sparkling ice that strikes all foes at close range.
+spell.desc.s_water.51	Fills up your stomach.
+spell.desc.s_water.52	At level 5 it boldens your heart.
+spell.desc.s_water.53	At level 12 it make you heroic.
+spell.desc.s_water.54	***Automatically projecting***
+spell.desc.s_water.55	Fills the nearby air with toxic moisture to eradicate annoying critters.
+spell.desc.s_water.56	Conjures a ball of frost to shatter your foes to pieces.
+spell.desc.s_convey.57	Teleports you on a small scale range.
+spell.desc.s_convey.58	Destroys traps and reveals and unlocks doors.
+spell.desc.s_convey.59	Teleports you around the level.
+spell.desc.s_convey.60	Teleports a line of monsters away.
+spell.desc.s_convey.61	Some creatures may resist depending on their level.
+spell.desc.s_convey.62	Creatures that are unique or resist teleportation effects are unaffected.
+spell.desc.s_convey.63	Cast on yourself it will recall you to the surface/dungeon.
+spell.desc.s_convey.64	Renders you instable, when you hit a wall you travel throught it and instantly
+spell.desc.s_convey.65	appear on the other side of it. You can also float up and down at will.
+spell.desc.s_convey.66	Inscribe your book with @Pplayername, cast it, select an item and the item
+spell.desc.s_convey.67	will be teleported to that player whereever he/she might be in the Universe.
+spell.desc.s_divin.68	Fully identifies an object, providing the complete list of its powers.
+spell.desc.s_divin.69	Cast at yourself it will reveal your powers.
+spell.desc.s_divin.70	Asks for an object and identifies it.
+spell.desc.s_divin.71	Identifies all objects in your inventory.
+spell.desc.s_divin.72	Identifies all objects in your inventory and in a radius on the floor,
+spell.desc.s_divin.73	as well as probing monsters in that radius.
+spell.desc.s_divin.74	Detects the layout of the surrounding area.
+spell.desc.s_divin.75	Gives clairvoyance, mapping and lighting up the whole dungeon.
+spell.desc.s_divin.76	Detects the traps in a certain radius around you.
+spell.desc.s_divin.77	Detects the traps in a certain radius around you
+spell.desc.s_divin.78	and allows you to see invisible for a while.
+spell.desc.s_divin.79	Detects the doors/stairs/ways in a certain radius around you.
+spell.desc.s_divin.80	Detects all nearby non-invisible creatures.
+spell.desc.s_divin.81	Sense all monsters' minds for a while.
+spell.desc.s_tempo.82	Magically locks a door.
+spell.desc.s_tempo.83	Creates a glyph of warding.
+spell.desc.s_tempo.84	Magically slows down the passing of time around a monster.
+spell.desc.s_tempo.85	Magically slows down the passing of time in a small zone.
+spell.desc.s_tempo.86	Magically increases the passing of time around you.
+spell.desc.s_tempo.87	Under Spell-Power influence the speed gain increases up to +14.
+spell.desc.s_tempo.88	Attempts to lock all monsters in your area in a time bubble.
+spell.desc.s_nature.89	Makes trees grow extremely quickly around you.
+spell.desc.s_nature.90	Heals a percentage of your max hitpoints up to a spell level-dependent cap.
+spell.desc.s_nature.91	Projecting heals nearby players for 3/4 of the amount.
+spell.desc.s_nature.92	Final cap is 400. Projecting heals nearby players for 3/4 of the amount.
+spell.desc.s_nature.93	Neutralizes poison, heals cuts, cures confusion, blindness and stun.
+spell.desc.s_nature.94	Neutralizes poison, cures diseases, heals cuts, cures confusion,
+spell.desc.s_nature.95	blindness and stun. Restores drained stats and lost experience.
+spell.desc.s_nature.96	Increases your body's regeneration rate,
+spell.desc.s_nature.97	regenerating hit points and closing wounds faster.
+spell.desc.s_nature.98	Prevents any vermin from breeding.
+spell.desc.s_nature.99	Provide resistances to heat and cold.
+spell.desc.s_nature.100	Provide resistances to the four basic elements,
+spell.desc.s_nature.101	heat, cold, electricity and acid.
+spell.desc.s_nature.102	Attempts to remove curses from your items.
+spell.desc.s_nature.103	Removes all normal and heavy curses from your items.
+spell.desc.s_nature.104	Vines grasp an opponent, slowing it down.
+spell.desc.s_nature.105	Vines grasp all opponents in sight, slowing them down.
+spell.desc.p_curing.106	Heals a certain amount of hitpoints of a friendly target.
+spell.desc.p_curing.107	Caps at 9d8 (same as potion of cure critical wounds).
+spell.desc.p_curing.108	Caps at 14d8 (same as potion of cure critical wounds).
+spell.desc.p_curing.109	Removes all curses and heavy curses from your items.
+spell.desc.p_curing.110	Continuously heals you and those around you.
+spell.desc.p_curing.111	Damages undead creatures.
+spell.desc.p_curing.112	Treats stomach ache, slows down the effect of poison and heals cuts.
+spell.desc.p_curing.113	Treats stomach ache, neutralizes poison, heals cuts
+spell.desc.p_curing.114	and cures blindness and confusion.
+spell.desc.p_curing.115	If poison is cured: For a short while new poison effects will be auto-slowed.
+spell.desc.p_curing.116	Treats stomach ache, neutralizes poison, cures diseases, heals
+spell.desc.p_curing.117	cuts and cures blindness, confusion, stun and hallucinations.
+spell.desc.p_curing.118	Restores drained stats and lost experience.
+spell.desc.p_curing.119	Frees your mind from fear, confusion, hallucinations
+spell.desc.p_curing.120	and also cures some insanity.
+spell.desc.p_curing.121	Resurrects another player's ghost back to life.
+spell.desc.p_curing.122	The ghost must be standing directly next to you.
+spell.desc.p_curing.123	The higher the skill, the less experience he will lose.
+spell.desc.p_curing.124	Cures the Black Breath.
+spell.desc.p_offense.125	Randomly causes confusion damage, slowness or blindness.
+spell.desc.p_offense.126	Randomly causes confusion damage, slowness or blindness
+spell.desc.p_offense.127	in a line, passing through monsters.
+spell.desc.p_offense.128	on all monsters within your field of view.
+spell.desc.p_offense.129	Creates a globe of pure light.
+spell.desc.p_offense.130	At level 3 it hurts monsters that are susceptible to light.
+spell.desc.p_offense.131	Creates a powerful globe of pure light that hurts all foes.
+spell.school.attunement.mintrusion	Attunement/M.int
+spell.school.attunement.ppower	Attunement/P.pow
+spell.school.oshadow.conveyance	Shadow/Conveyanc
+spell.school.oshadow.hoffense	Shadow/H.Offense
+spell.school.oshadow.necromancy	Shadow/Necromanc
+spell.school.ounlife.necromancy	Unlife/Necromanc
+spell.school.ounlife.oshadow	Unlife/Shadow
+spell.school.hoffense.hsupport	H.Offense/H.Supp
+spell.school.hoffense.oshadow	H.Offense/Shadow
+spell.school.air.nature	Air/Nature
+spell.school.air.water	Air/Water
+spell.school.mind.conveyance	Mind/Conveyance
+spell.school.fire.water	Fire/Water
+spell.school.fire.water.air.earth	Fire/Water/Air/E
+spell.school.temporal.conveyance	Temporal/Conveya
+spell.desc.d_astral.132	Enlightened: conjures up a powerful bolt of mana.
+spell.desc.d_astral.133	Corrupted: conjures up a powerful dispelling bolt.
+spell.desc.d_astral.134	Neutral: conjures up a bolt of lightning.
+spell.desc.d_astral.135	Enlightened: conjures up a powerful beam of light.
+spell.desc.d_astral.136	Corrupted: conjures up a powerful darkness beam.
+spell.desc.d_astral.137	Neutral: conjures up a beam of lightning.
+spell.desc.d_astral.138	Enlightened: conjures up a powerful ball of mana.
+spell.desc.d_astral.139	Corrupted: conjures up a powerful dispelling ball.
+spell.desc.d_astral.140	Neutral: conjures up a ball of lightning.
+spell.desc.d_astral.141	Recalls into the dungeon, back to the surface or across the world.
+spell.desc.d_astral.142	Enlightened: summons party members on your floor to you and teleports monsters
+spell.desc.d_astral.143	in sight to you, plus summons an additional monster per player you summoned.
+spell.desc.d_astral.144	Corrupted: dispels all monsters in sight.
+spell.desc.d_astral.145	Enlightened: incite self fury.
+spell.desc.d_astral.146	Corrupted: increases your hit points.
+spell.desc.d_astral.147	Enlightened: slows down monsters in sight and grants temporary mana resistance.
+spell.desc.d_astral.148	Corrupted: increases your critical chance.
+spell.desc.d_astral.149	Enlightened: conjures up a storm of mana.
+spell.desc.d_astral.150	Corrupted: conjures up a raging inferno.
+spell.desc.d_astral.151	Requires level 50 Astral Knowledge and at least character level 62.
+spell.desc.d_astral.152	Enlightened: nigh-instantaneous WoR for every party member on the level.
+spell.desc.d_astral.153	Corrupted: creates void gate (cast it twice, at start and at destination).
+spell.desc.dr_arcane.154	Boosts the growth of the saplings around you,
+spell.desc.dr_arcane.155	surrounding you with green-goodness!
+spell.desc.dr_arcane.156	Creates a cloud of toxic moisture.
+spell.desc.dr_arcane.157	Creates a mixed cloud of toxic moisture and hot vapour.
+spell.desc.dr_arcane.158	Creates a mixed cloud of toxic moisture and ice shards.
+spell.desc.dr_arcane.159	Identifies your backpack.
+spell.desc.dr_arcane.160	Transforms walls into trees.
+spell.desc.dr_arcane.161	Banishes animals to where they belong!
+spell.desc.dr_physical.162	Quicken your steps and those around you. (Auto-projecting)
+spell.desc.dr_physical.163	It sustains you and those around you. (Auto-projecting)
+spell.desc.dr_physical.164	At level 8 the tea will also cure poisons circulating your body.
+spell.desc.dr_physical.165	At level 20 it brews a drink that restores your life level.
+spell.desc.dr_physical.166	At level 25 it brews tea that restores your body's attributes.
+spell.desc.dr_physical.167	At level 35 it brews the strongest tea to cure even the Black Breath.
+spell.desc.dr_physical.168	At level 1 increases your strength.
+spell.desc.dr_physical.169	At level 5 also increases your dexterity.
+spell.desc.dr_physical.170	Also grants hitpoint regeneration power.
+spell.desc.dr_physical.171	Increases strength, dexterity, constitution.
+spell.desc.dr_physical.172	At level 11 also increases your intelligence.
+spell.desc.dr_physical.173	Increases your accuracy, caps at +10. (Auto-projecting)
+spell.desc.dr_physical.174	Increases your accuracy, caps at +25. (Auto-projecting)
+spell.desc.m_attunement.175	Find out more about yourself.
+spell.desc.m_attunement.176	Boosts your willpower to unleash hidden potential,
+spell.desc.m_attunement.177	improving your performance and resilience to various effects.
+spell.desc.m_attunement.178	At level 25 it will also allow you to attack slightly faster.
+spell.desc.m_attunement.179	Accelerates your nerve functions and metabolism
+spell.desc.m_attunement.180	by direct mental infusion, speeding you up.
+spell.desc.m_attunement.181	Frees your mind from fear, confusion (level 5)
+spell.desc.m_attunement.182	and hallucinations (level 10).
+spell.desc.m_attunement.183	Cures some insanity and removes malicious effects.
+spell.desc.m_attunement.184	Lets you sense the presence creatures for a while.
+spell.desc.m_attunement.185	Recognizes magic, allowing you to identify an item.
+spell.desc.m_mintrusion.186	Tries to manipulate the mind of adjacent monsters to scare them.
+spell.desc.m_mintrusion.187	Tries to manipulate the minds of all monster in sight to scare them.
+spell.desc.m_mintrusion.188	Tries to manipulate the mind of a monster to confuse it.
+spell.desc.m_mintrusion.189	Tries to manipulate the minds of all monsters in sight to confuse them.
+spell.desc.m_mintrusion.190	Causes the target to fall asleep instantly.
+spell.desc.m_mintrusion.191	Causes all monsters in sight to fall asleep instantly.
+spell.desc.m_mintrusion.192	Makes an opponent falter, slowing it down.
+spell.desc.m_mintrusion.193	Makes all opponents in sight falter, slowing them down.
+spell.desc.m_mintrusion.194	Blasts the target's mind with psionic energy.
+spell.desc.m_mintrusion.195	A psionic storm that damages and disturbs all minds within an area.
+spell.desc.m_mintrusion.196	Drains the target's psychic energy, impacting its ability to cast spells.
+spell.desc.m_mintrusion.197	Forcefully uses the vision of sentient life forms around.
+spell.desc.m_mintrusion.198	The effect will additionally be transferred to allied open minds on the same
+spell.desc.m_mintrusion.199	floor if your Attunement skill is at least 20.
+spell.desc.m_mintrusion.200	Tries to manipulate the mind of a monster
+spell.desc.m_mintrusion.201	 to make them ignore you at the cost of your mana.
+spell.desc.m_mintrusion.202	Tries to manipulate the mind of your target and others around it
+spell.desc.m_mintrusion.203	Tries to manipulate the mind of all monsters in sight
+spell.desc.m_mintrusion.204	Cancel charming of any monsters.
+spell.desc.m_ppower.205	Telekinetic power focussed to bash your opponent.
+spell.desc.m_ppower.206	Teleports you to the nearest friendly opened mind.
+spell.desc.m_ppower.207	Attempts to teleport your opponent away.
+spell.desc.m_ppower.208	Destroys traps and locks by psychokinetic manipulation,
+spell.desc.m_ppower.209	also revealing secret doors in the process.
+spell.desc.m_ppower.210	Uses psycho-kinetic force for propulsion, making you fall gently like a feather.
+spell.desc.m_ppower.211	At level 15 it becomes sufficient for levitation.
+spell.desc.m_ppower.212	Causes a severe inflammation to burn your opponent.
+spell.desc.m_ppower.213	Causes a dramatic temperature drop on your opponent.
+spell.desc.m_ppower.214	Uses telekinetic power as a shield that repels up to about
+spell.desc.m_ppower.215	half of all incoming melee attacks and physical projectiles.
+spell.desc.mimicry.216	You emit a shrill noise.
+spell.desc.o_hereticism.217	Invades the mind of your target, confusing and scaring it.
+spell.desc.o_hereticism.218	Invades the minds of all adjacent enemies, confusing and scaring them.
+spell.desc.o_hereticism.219	Removes the ignorant weakness that is fear, for a while.
+spell.desc.o_hereticism.220	It temporarily brands your melee weapons with fire.
+spell.desc.o_hereticism.221	At level 7 it grants temporary fire resistance.
+spell.desc.o_hereticism.222	At level 21 the flame turns into hellfire instead.
+spell.desc.o_hereticism.223	Temporarily increases and sustains strength and constitution.
+spell.desc.o_hereticism.224	Channels the powers of chaos into a bolt.
+spell.desc.o_hereticism.225	Grants the power of levitation.
+spell.desc.o_hereticism.226	Envelops you in hellfire, burning your opponents to ashes.
+spell.desc.o_hereticism.227	Conjures a ball of hellfire to burn your foes to ashes.
+spell.desc.o_hereticism.228	Inflict a mortal wound on yourself, causing the warped powers of chaos
+spell.desc.o_hereticism.229	to temporarily change your form into a terrifying Bloodthirster.
+spell.desc.o_hereticism.230	It takes some time until another sacrifice is accepted (type '/sacrifice').
+spell.desc.o_hereticism.231	--- This spell is only usable by Corrupted Priests and Hell Knights. ---
+spell.desc.o_hereticism.232	Eradicates critters beneath your notice that dare trifle with you.
+spell.desc.o_hereticism.233	Granting you an extra melee attack per round for 9+d5 turns.
+spell.desc.o_hereticism.234	The duration of this spell can be prolonged by Traumaturgy.
+spell.desc.o_hereticism.235	Granting you two extra melee attacks per round for 9+d5 turns.
+spell.desc.o_shadow.236	Temporarily scares all adjacent creatures.
+spell.desc.o_shadow.237	Temporarily scares all creatures in sight.
+spell.desc.o_shadow.238	Temporarily blinds a target.
+spell.desc.o_shadow.239	Causes a burst of darkness around you, blinding nearby foes.
+spell.desc.o_shadow.240	Detects all nearby invisible creatures.
+spell.desc.o_shadow.241	Expanding veil that lets monsters fall asleep.
+spell.desc.o_shadow.242	Conjures up darkness into a powerful bolt.
+spell.desc.o_shadow.243	It temporarily bestows the touch of poison on your melee weapons.
+spell.desc.o_shadow.244	At level 10 it grants temporary poison resistance.
+spell.desc.o_shadow.245	Fade away from your current target, if any.
+spell.desc.o_shadow.246	Teleports you to the nearest opponent in line of sight
+spell.desc.o_shadow.247	within a maximum range that increases with skill.
+spell.desc.o_shadow.248	Your next immediate strike hits that target critically
+spell.desc.o_shadow.249	(provided you don't miss) and dually (if you dual-wield).
+spell.desc.o_shadow.250	Grants you feather falling.
+spell.desc.o_shadow.251	At level 10 it grants you levitation on a stream of shadows.
+spell.desc.o_shadow.252	Forms a long rift of unbearable darkness.
+spell.desc.o_shadow.253	If you are standing on a non-lit grid (and not using any light source)
+spell.desc.o_shadow.254	it will make it especially hard for monsters to hit you in melee.
+spell.desc.o_shadow.255	Evade melee and bolt attacks by dispersing into shadow form
+spell.desc.o_shadow.256	at a certain chance per evaded attack to deplete 1 point of stamina.
+spell.desc.o_shadow.257	The spell will automatically end if your stamina is depleted.
+spell.desc.o_shadow.258	Stamina will not regenerate while Dispersion is active.
+spell.desc.o_shadow.259	Stop dispersion into shadow form.
+spell.desc.o_shadow.260	Drains life from a target, which must not be non-living or undead.
+spell.desc.o_shadow.261	Conjures up a storm of darkness.
+spell.desc.o_spirit.262	Curse an enemy, causing wounds.
+spell.desc.o_spirit.263	Does not work against creatures who cannot bleed.
+spell.desc.o_spirit.264	Does not work against angels specifically.
+spell.desc.o_spirit.265	Removes fear from your heart for a while.
+spell.desc.o_spirit.266	Creates a globe of starlight.
+spell.desc.o_spirit.267	Creates a globe of starlight, powerful enough to hurt all foes.
+spell.desc.o_spirit.268	Cures blindness and confusion.
+spell.desc.o_spirit.269	At level 18 also restores drained stats.
+spell.desc.o_spirit.270	At level 28 also restores lost experience.
+spell.desc.o_spirit.271	Detects all nearby creatures.
+spell.desc.o_spirit.272	Conjures up spiritual light into a powerful beam.
+spell.desc.o_spirit.273	Conjures up spiritual power into a lightning bolt.
+spell.desc.o_spirit.274	Causes all ghosts, spirits and elementals that see you
+spell.desc.o_spirit.275	to fall into a deep, spiritual sleep instantly.
+spell.desc.o_spirit.276	 to make it ignore you at the cost of your mana.
+spell.desc.o_spirit.277	Invokes your guardian spirit, guiding and protecting you.
+spell.desc.o_spirit.278	Your saving throw is maximised and you are protected from evil.
+spell.desc.o_spirit.279	All physical attacks have a chance to miss you, at the cost of your mana.
+spell.desc.o_spirit.280	Banishes nearby undead.
+spell.desc.o_unlife.281	Temporarily paralyzes a target.
+spell.desc.o_unlife.282	Drains power from the muscles of your opponent, slowing it down.
+spell.desc.o_unlife.283	Drains power from the muscles of all opponents in sight, slowing them down.
+spell.desc.o_unlife.284	Detects the presence of nearby living creatures.
+spell.desc.o_unlife.285	Draws from nether undercurrents to replenish your health.
+spell.desc.o_unlife.286	The spell ends prematurely if you run out of mana.
+spell.desc.o_unlife.287	The spell will continue draining MP even if your Hit Points are full.
+spell.desc.o_unlife.288	--- This spell is only usable by true vampires. ---
+spell.desc.o_unlife.289	Attempts to subjugate all undead lesser than you.
+spell.desc.o_unlife.290	Channels lingering nether into a bolt.
+spell.desc.o_unlife.291	Temporarily imbue your melee attacks with vampiric power.
+spell.desc.o_unlife.292	The closer the shadow of the reaper looms over you, the more intense a call to
+spell.desc.o_unlife.293	continue your journey you shall receive. Temporarily increases your attributes
+spell.desc.o_unlife.294	and AC the higher the more you were hurt. Heals you for 700 HP initially.
+spell.desc.o_unlife.295	Weakens the barrier to the immaterial realm for a few turns.
+spell.desc.o_unlife.296	If you enter terrain that is impassable to you during this time you will
+spell.desc.o_unlife.297	remain immaterial infinitely, until you step out again onto open floor.
+spell.desc.o_unlife.298	Inhibits adjacent enemies' natural regeneration capabilities.
+spell.desc.o_unlife.299	Reduced effect vs enemies of levels exceeding the spell's power.
+spell.desc.p_defense.300	Protects you with a shield of righteousness.
+spell.desc.p_defense.301	Also increases your to-hit bonus by half that AC bonus.
+spell.desc.p_defense.302	Lets you resist heat and cold.
+spell.desc.p_defense.303	Lets you resist heat, cold, lightning and acid.
+spell.desc.p_defense.304	Lets you resist heat, cold, lightning, acid and poison.
+spell.desc.p_defense.305	Repels evil that tries to lay hand on you.
+spell.desc.p_defense.306	Level 7: hallucination.
+spell.desc.p_defense.307	Level 13: speed (both bad or good) and stun.
+spell.desc.p_defense.308	Creates a rune of protection on the ground.
+spell.desc.p_defense.309	Turns you into an holy martyr, blessed with immortality to fulfil
+spell.desc.p_defense.310	his work. When the holy fire ceases, you will be very close to
+spell.desc.p_defense.311	death (at least 30 HP left). It will take some time until the
+spell.desc.p_defense.312	heavens are willing to accept another martyrdom (type '/martyr').
+spell.desc.p_offense.313	Conjures up holy light into a powerful ray.
+spell.desc.p_offense.314	Calls an holy orb to devour the evil.
+spell.desc.p_offense.315	Dispels nearby demons.
+spell.desc.p_offense.316	Curses an area temporarily, damaging those walking across.
+spell.desc.p_offense.317	15% of the damage is fed back to the caster's hit points.
+spell.desc.p_support.318	Lets monsters next to you fall asleep.
+spell.desc.p_support.319	Lets nearby monsters fall asleep.
+spell.desc.p_support.320	Satisfies your hunger.
+spell.desc.p_support.321	Maps the dungeon around you.
+spell.desc.p_support.322	Detects all nearby evil creatures.
+spell.desc.p_support.323	Lets you sense the minds of monsters for a while.
+spell.desc.p_support.324	Increases your melee attacks per round by +1 for 9+d5 turns.
+spell.desc.p_support.325	Increases your melee attacks per round by +2 for 9+d5 turns.
+spell.desc.p_support.326	***Automatically projecting (+1 BpR)***
+spell.desc.p_support.327	Increases your melee attacks per round by +3 for 9+d5 turns.
+spell.desc.p_support.328	***Automatically projecting (+2 EA) ***
+spell.desc.powers.329	Allows you travel between worlds at will by using
+spell.desc.powers.330	the Jumpgates. Halves your HP and mana when used.
+spell.desc.powers.331	Allows you extremely fast travel in the wilderness by using
+spell.desc.powers.332	the Jumpgates. Uses 10 mana to acticate.
+spell.desc.s_meta.333	Affects some of your spells(mostly utility ones) to make them
+spell.desc.s_meta.334	have an effect on your nearby party members.
+spell.desc.s_meta.335	Removes light curses from your items.
+spell.desc.s_meta.336	Removes all light and heavy curses from your items.
+spell.desc.s_mind.337	Tries to manipulate the mind of a monster to make it friendly
+spell.desc.s_mind.338	At level 15 it turns into a ball
+spell.desc.s_mind.339	At level 35 it affects all monsters in sight
+spell.desc.s_mind.340	Tries to manipulate the mind of all monsters in a small area to confuse them.
+spell.desc.s_mind.341	Tries to manipulate the mind of a monster to stun it.
+spell.desc.s_mind.342	Tries to manipulate the minds of all monsters in a small area to stun them.
+spell.desc.s_udun.343	Drains the mana contained in wands, staves and rods to increase yours
+spell.desc.s_udun.344	Eradicates all monsters of the same race as the monster closest to you,
+spell.desc.s_udun.345	at the cost of your HP, depending on monsters' levels. Monsters may resist.
+spell.desc.s_udun.346	Monsters erased will not give any kind of XP, loot or kill credit.
+spell.desc.s_udun.347	Fails inside vaults and on uniques and teleport-immune monsters.
+spell.desc.s_udun.348	Eradicates all monsters in your vicinity at the cost of your HP.
+spell.desc.s_udun.349	HP drain depends on monsters' levels, monsters may resist.
+spell.desc.s_udun.350	Turns you into an immaterial being.
+spell.desc.s_udun.351	Conjures a powerful disenchantment beam.
+spell.desc.s_udun.352	The damage is nearly irresistible and will increase with level.
+spell.desc.s_udun.353	Immediately returns you to material form.
+spell.notice.astral	You need Astral Knowledge level of 50 and character level of 62 or higher.
+spell.notice.illegal	Pfft trying to hack your client ? pretty lame ...
+spell.notice.aligned	Death's Embrace has no temporary effects while in a good-aligned form!
+spell.notice.field	Your anti-magic field disrupts any magic attempts.
+spell.notice.shell	Your anti-magic shell disrupts any magic attempts.
+spell.self	Cast on yourself?
+spell.rune.head.type	   Type     Level Cost Fail Info
+spell.rune.head.mode	   Mode       Level Cost Fail Damage Radius Duration Energy
+spell.rune.head.rune	   Rune
+spell.rune.choose.type	Please choose the component type of the spell.
+spell.rune.choose.mode	Please choose the component mode of the spell.
+spell.rune.choose.rune	Please choose the component runes of the spell.
+spell.rune.form	ie. Select the spell form:
+spell.rune.modifier	ie. Select the spell modifier:
+spell.rune.combine	ie. Select the spell runes to combine:
+spell.rune.single	(Select the same rune twice to cast a single rune spell!)
+spell.rune.prompt.type	(Types a-g, *=List, Backspace=back, ESC=exit) Which type? 
+spell.rune.prompt.mode	(Modes a-h, *=List, Backspace=back, ESC=exit) Which mode? 
+spell.rune.prompt.rune	(Runes a-f, *=List, Backspace=back, ESC=exit) Which rune? 
+spell.rune.r.light	Light
+spell.rune.r.darkness	Darkness
+spell.rune.r.nexus	Nexus
+spell.rune.r.nether	Nether
+spell.rune.r.chaos	Chaos
+spell.rune.r.mana	Mana
+spell.rune.p.light	light
+spell.rune.p.darkness	darkness
+spell.rune.p.nexus	nexus
+spell.rune.p.nether	nether
+spell.rune.p.chaos	chaos
+spell.rune.p.mana	mana
+spell.rune.p.confusion	confusion
+spell.rune.p.inertia	inertia
+spell.rune.p.electricity	electricity
+spell.rune.p.fire	fire
+spell.rune.p.water	water
+spell.rune.p.gravity	gravity
+spell.rune.p.cold	cold
+spell.rune.p.acid	acid
+spell.rune.p.poison	poison
+spell.rune.p.time	time
+spell.rune.p.sound	sound
+spell.rune.p.shards	shards
+spell.rune.p.hellfire	hellfire
+spell.rune.p.force	force
+spell.rune.p.disenchantment	disenchantment
+spell.rune.m.minimized	minimized
+spell.rune.m.lengthened	lengthened
+spell.rune.m.compressed	compressed
+spell.rune.m.moderate	moderate
+spell.rune.m.enhanced	enhanced
+spell.rune.m.expanded	expanded
+spell.rune.m.brief	brief
+spell.rune.m.maximized	maximized
+spell.rune.t.bolt	bolt
+spell.rune.t.cloud	cloud
+spell.rune.t.ball	ball
+spell.rune.t.storm	storm
+spell.rune.t.cone	cone
+spell.rune.t.surge	surge
+spell.rune.t.flare	flare
+spell.rune.e.beam	beam
+spell.rune.e.wall	wall
+spell.rune.e.burst	burst
+spell.rune.e.nimbus	nimbus
+spell.rune.e.shot	shot
+spell.rune.e.glyph	glyph
+spell.rune.e.nova	nova
+spell.rune.stat.dam	dam
+spell.rune.stat.dur	dur
+spell.rune.stat.rad	rad
+spell.rune.stat.backlash	backlash

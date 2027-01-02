@@ -223,11 +223,11 @@ end
 
 function rcraft_com(u)
   if band(u,MODE)~=0 then
-    return "(Types a-g, *=List, Backspace=back, ESC=exit) Which type? "
+    return spell_display("spell.rune.", "(Types a-g, *=List, Backspace=back, ESC=exit) Which type? ", 0)
   elseif band(u,R2)~=0 then
-    return "(Modes a-h, *=List, Backspace=back, ESC=exit) Which mode? "
+    return spell_display("spell.rune.", "(Modes a-h, *=List, Backspace=back, ESC=exit) Which mode? ", 0)
   else
-    return "(Runes a-f, *=List, Backspace=back, ESC=exit) Which rune? "
+    return spell_display("spell.rune.", "(Runes a-f, *=List, Backspace=back, ESC=exit) Which rune? ", 0)
   end
 end
 
@@ -244,6 +244,10 @@ end
 function rcraft_prt(u,w)
   local i
   local U,C,row,col
+  local backlash_label = spell_display("spell.rune.", "backlash", 0)
+  local dur_label = spell_display("spell.rune.", "dur", 0)
+  local rad_label = spell_display("spell.rune.", "rad", 0)
+  local dam_label = spell_display("spell.rune.", "dam", 0)
 
   if w==1 then
     C = TERM_GREEN
@@ -257,18 +261,19 @@ function rcraft_prt(u,w)
   end
   if band(u,MODE)~=0 then
     if w~=0 then
-      c_prt(C,"Please choose the component type of the spell.",row,col)
+      c_prt(C,spell_display("spell.rune.", "Please choose the component type of the spell.", 0),row,col)
       row = row + 1
-      c_prt(C,"ie. Select the spell form:",row,col)
+      c_prt(C,spell_display("spell.rune.", "ie. Select the spell form:", 0),row,col)
       row = row + 2
     end
-    c_prt(C,"   Type     Level Cost Fail Info",row,col)
-    local XX,l,s,a,c,f,x,y,d,r,t
+    c_prt(C,spell_display("spell.rune.", "   Type     Level Cost Fail Info", 0),row,col)
+    local XX,l,s,a,c,f,x,y,d,r,t,form_label
     local X = (band(u,ENHA)==0)
     local p = player
     for i = 0,rcraft_max(u) do
       U = bshl(1,i+24)
       XX = X and T[U] or E[U]
+      form_label = spell_display("spell.rune.", XX[1], 8)
       U = bor(u,U)
       l = rspell_level(U)
       s = rspell_skill(0,U)
@@ -291,55 +296,55 @@ function rcraft_prt(u,w)
         C = TERM_L_DARK
       end
       if band(U,BOLT)~=0 then
-        c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %dd%d",
-          strbyte('a')+i, XX[1], a, c, f,
-          x, y),
+        c_prt(C, format("%c) %s %5d %4d %3d%% %s %dd%d",
+          strbyte('a')+i, form_label, a, c, f,
+          dam_label, x, y),
         row+i+1, col)
       elseif band(U,CLOU)~=0 then
         if X then
-          c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %d rad %d dur %d",
-            strbyte('a')+i, XX[1], a, c, f,
-            d, r, t),
+          c_prt(C, format("%c) %s %5d %4d %3d%% %s %d %s %d %s %d",
+            strbyte('a')+i, form_label, a, c, f,
+            dam_label, d, rad_label, r, dur_label, t),
           row+i+1, col)
         else
-          c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %d dur %d",
-            strbyte('a')+i, XX[1], a, c, f,
-            d, t),
+          c_prt(C, format("%c) %s %5d %4d %3d%% %s %d %s %d",
+            strbyte('a')+i, form_label, a, c, f,
+            dam_label, d, dur_label, t),
           row+i+1, col)
         end
       elseif band(U,BALL)~=0 then
-        c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %d rad %d",
-          strbyte('a')+i, XX[1], a, c, f,
-          d, r),
+        c_prt(C, format("%c) %s %5d %4d %3d%% %s %d %s %d",
+          strbyte('a')+i, form_label, a, c, f,
+          dam_label, d, rad_label, r),
         row+i+1, col)
       elseif band(U,STRM)~=0 then
-        c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %d rad %d dur %d",
-          strbyte('a')+i, XX[1], a, c, f,
-          d, r, t),
+        c_prt(C, format("%c) %s %5d %4d %3d%% %s %d %s %d %s %d",
+          strbyte('a')+i, form_label, a, c, f,
+          dam_label, d, rad_label, r, dur_label, t),
         row+i+1, col)
       elseif band(U,CONE)~=0 then
-        c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %dd%d%s rad %d",
-          strbyte('a')+i, XX[1], a, c, f,
-          x, y, X and "" or " (x3)", r), -- 3->4 bolts, too OP?
+        c_prt(C, format("%c) %s %5d %4d %3d%% %s %dd%d%s %s %d",
+          strbyte('a')+i, form_label, a, c, f,
+          dam_label, x, y, X and "" or " (x3)", rad_label, r), -- 3->4 bolts, too OP?
         row+i+1, col)
       elseif band(U,SURG)~=0 then
         if X then
-          c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %d (x3) rad %d",
-            strbyte('a')+i, XX[1], a, c, f,
-            d, r),
+          c_prt(C, format("%c) %s %5d %4d %3d%% %s %d (x3) %s %d",
+            strbyte('a')+i, form_label, a, c, f,
+            dam_label, d, rad_label, r),
           row+i+1, col)
         else
-          c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %dd%d rad %d",
-            strbyte('a')+i, XX[1], a, c, f,
-            x, y, r),
+          c_prt(C, format("%c) %s %5d %4d %3d%% %s %dd%d %s %d",
+            strbyte('a')+i, form_label, a, c, f,
+            dam_label, x, y, rad_label, r),
           row+i+1, col)
         end
       elseif band(U,FLAR)~=0 then
         if X then
-          c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %dd%d (x%d) backlash 10%%",
-            strbyte('a')+i, XX[1], a, c, f,
+          c_prt(C, format("%c) %s %5d %4d %3d%% %s %dd%d (x%d) %s 10%%",
+            strbyte('a')+i, form_label, a, c, f,
             -- x, y, t),
-            x, y, 2),
+            dam_label, x, y, 2, backlash_label),
           row+i+1, col)
         else
           if p.cmp == nil then xxx = p.csp else xxx = p.cmp end
@@ -348,22 +353,22 @@ function rcraft_prt(u,w)
             -- c = xxx
             d = xxx
           end
-          c_prt(C, format("%c) %-8s %5d %4d %3d%% dam %d dur %d backlash 20%%",
-            strbyte('a')+i, XX[1], a, c, f,
-            d, t),
+          c_prt(C, format("%c) %s %5d %4d %3d%% %s %d %s %d %s 20%%",
+            strbyte('a')+i, form_label, a, c, f,
+            dam_label, d, dur_label, t, backlash_label),
           row+i+1, col)
         end
       end
     end
   elseif band(u,R2)~=0 then
     if w~=0 then
-      c_prt(C,"Please choose the component mode of the spell.",row,col)
+      c_prt(C,spell_display("spell.rune.", "Please choose the component mode of the spell.", 0),row,col)
       row = row + 1
-      c_prt(C,"ie. Select the spell modifier:",row,col)
+      c_prt(C,spell_display("spell.rune.", "ie. Select the spell modifier:", 0),row,col)
       row = row + 2
       col = col - 6
     end
-    c_prt(C,"   Mode       Level Cost Fail Damage Radius Duration Energy",row,col)
+    c_prt(C,spell_display("spell.rune.", "   Mode       Level Cost Fail Damage Radius Duration Energy", 0),row,col)
     local MM,a
     for i = 0,rcraft_max(u) do
       U = bshl(1,i+16)
@@ -373,9 +378,9 @@ function rcraft_prt(u,w)
       s = rspell_skill(0,U)
       a = rspell_ability(s,l)
       c_prt(a < 1 and TERM_L_DARK or TERM_L_GREEN,
-      format("%c) %-10s %+5d %3d%% %+3d%% %5d%% %+6d %7d%% %5d%%",
+      format("%c) %s %+5d %3d%% %+3d%% %5d%% %+6d %7d%% %5d%%",
         strbyte('a')+i,
-        MM[1],
+        spell_display("spell.rune.", MM[1], 10),
         MM[2],
         MM[3] * 10,
         MM[4],
@@ -387,14 +392,14 @@ function rcraft_prt(u,w)
     end
   else
     if w~=0 then
-      c_prt(C,"Please choose the component runes of the spell.",row,col)
+      c_prt(C,spell_display("spell.rune.", "Please choose the component runes of the spell.", 0),row,col)
       row = row + 1
-      c_prt(C,"ie. Select the spell runes to combine:",row,col)
+      c_prt(C,spell_display("spell.rune.", "ie. Select the spell runes to combine:", 0),row,col)
       row = row + 2
-      c_prt(C,"(Select the same rune twice to cast a single rune spell!)",row,col-5)
+      c_prt(C,spell_display("spell.rune.", "(Select the same rune twice to cast a single rune spell!)", 0),row,col-5)
       row = row + 2
     end
-    c_prt(C, "   Rune", row, col)
+    c_prt(C, spell_display("spell.rune.", "   Rune", 0), row, col)
     for i = 0,rcraft_max(u) do
       U = bshl(1,i)
       if band(u,R1)~=0 then
@@ -408,9 +413,9 @@ function rcraft_prt(u,w)
       C = a < 1 and TERM_L_DARK or TERM_L_GREEN
       U = bshl(1,i)
       c_prt(band(u,R1)~=0 and band(u,U)~=0 and TERM_L_UMBER or C,
-        format("%c) %-11s",
+        format("%c) %s",
         strbyte('a')+i,
-        R[U][1]),
+        spell_display("spell.rune.", R[U][1], 11)),
       row+i+1, col)
     end
   end
@@ -512,14 +517,14 @@ function cast_rune_spell(I,D,u)
   local S = rspell_name(u)
   if a < 1 then
     p.energy = p.energy - (e / 3)
-    msg_print(I,format("\255sYour skill is not high enough! (%s; level: %d)",S,a))
+    spell_effect_notice(I,"msg.rune.skill", S, a, format("\255sYour skill is not high enough! (%s; level: %d)",S,a))
     return 0
   end
   local c = rspell_cost(u,s)
   if p.cmp == nil then xxx = p.csp else xxx = p.cmp end
   if xxx < c then
     p.energy = p.energy - (e / 3)
-    msg_print(I,format("\255oYou do not have enough mana. (%s; cost: %d)",S,c))
+    spell_effect_notice(I,"msg.rune.mana", S, c, format("\255oYou do not have enough mana. (%s; cost: %d)",S,c))
     return 0
   end
   if check_antimagic(I,100)~=0 then
@@ -551,11 +556,11 @@ function cast_rune_spell(I,D,u)
   -- Prevent suicide due to backlash, including spell 'failure', for now.
   if b > p.chp then -- Assume no resistance/immunity for simplicity. -.-"
     p.energy = p.energy - e
-    msg_print(I,format("\255RThe strain is far too great! (%s; backlash: %d)",S,b))
+    spell_effect_notice(I,"msg.rune.strain", S, b, format("\255RThe strain is far too great! (%s; backlash: %d)",S,b))
     return 0
   end
   local SS = (((v==bor(LITE,NETH) or v==bor(DARK,CHAO)) and band(u,ENHA)~=0) or band(u,EXPA)~=0) and "an" or "a" -- electricity, acid, enhanced "vowels"
-  msg_print(I,format("You %strace %s %s with \255B%d\255w mana.",SF,SS,S,c)) -- display mana cost in LIGHT_BLUE
+  spell_effect_notice(I,SF == "" and "msg.rune.trace" or "msg.rune.falter", S, c, format("You %strace %s %s with \255B%d\255w mana.",SF,SS,S,c)) -- display mana cost in LIGHT_BLUE
   -- msg_print(I,format("You %strace %s %s.", b > 0 and "\255Rincompetently\255w " or "",SS,S))
   p.attacker = format(" traces %s %s for", SS, S)
   p.energy = p.energy - e
@@ -601,7 +606,7 @@ function cast_rune_spell(I,D,u)
       fire_wave(I, PP[2], 0, d, r, t, 10, EFF_STORM, p.attacker)
     else
       if (p.nimbus == 0) or (p.nimbus_t ~= PP[2]) then
-        msg_print(I,format("\255WYou are wreathed in \255%s%s\255W!", PP[4], PP[1]));
+        spell_effect_notice(I,"msg.rune.aura", PP[1], 0, format("\255WYou are wreathed in \255%s%s\255W!", PP[4], PP[1]));
       end
       set_nimbus(I, t, PP[2], d)
     end

@@ -1,0 +1,1590 @@
+ui.login.intro	Впервые в TomeNET? Загляните в руководство:
+ui.login.guide	Впервые в TomeNET? Загляните в руководство:
+ui.login.account	*** Вход в учётную запись ***
+ui.login.create	Чтобы играть, создайте учётную запись.
+ui.login.limit	В одной учётной записи может быть до семи разных персонажей.
+ui.login.new	Если у вас ещё нет учётной записи, придумайте имя и пароль.
+ui.login.remember	Запомните их. Каждому игроку разрешена только одна учётная запись.
+ui.login.validate	Попросите администратора сервера подтвердить вашу учётную запись.
+ui.login.restricted	До подтверждения часть функций будет недоступна.
+ui.login.welcome	Добро пожаловать! Для игры нужна учётная запись.
+ui.login.register	Если вы здесь впервые, придумайте имя и пароль. Запомните их.
+ui.login.single	Каждому игроку разрешена только одна учётная запись.
+ui.login.enter_name	Введите имя учётной записи выше.
+ui.login.enter_password	Введите пароль выше.
+ui.login.name	Имя         :
+ui.login.password	Пароль      :
+ui.login.case	Важен регистр букв.
+ui.login.upper	Регистр букв важен. Имя должно начинаться с заглавной буквы.
+ui.login.symbols	В имени также допустимы цифры, пробелы и символы .,-'&_$%~#
+ui.login.connecting	Подключение к серверу...
+ui.login.host	Введите имя сервера или его IP-адрес.
+ui.login.quit	Нажмите ESC для выхода:
+ui.login.direct	Если метасервер недоступен или список серверов пуст,
+ui.login.script	найдите в папке TomeNET файлы TomeNET-direct-xxxx.
+ui.login.regions	Вместо xxxx указан регион сервера: EU — Европа, NA — Северная Америка,
+ui.login.connect_direct	APAC — Азия и Тихий океан. Дважды щёлкните нужный файл,
+ui.login.bypass	чтобы подключиться к серверу напрямую, минуя DNS и метасервер.
+ui.login.meta_custom	Не удалось подключиться к указанному метасерверу.
+ui.login.meta_default	Подключение к стандартному метасерверу...
+ui.login.meta_failed	Не удалось подключиться к метасерверу.
+ui.login.meta_retry	Подключение к резервному метасерверу...
+ui.login.meta_list	Запрос списка серверов...
+ui.birth.male_choice	m) Мужской
+ui.birth.female_choice	f) Женский
+ui.birth.male	Муж.
+ui.birth.female	Жен.
+ui.birth.sex_prev	Пол (* случайно, #/% переродиться, Q выход):
+ui.birth.sex	Пол (* случайно, Q выход):
+ui.birth.race_prev	Раса (* случайно, #/% переродиться, Q выход, BACKSPACE назад, ? помощь):
+ui.birth.race	Раса (* случайно, Q выход, BACKSPACE назад, 2/4/6/8 выбор, ? помощь):
+ui.birth.trait_label	Черта :
+ui.birth.trait_prev	Черта (* случайно, #/% переродиться, Q выход, BACKSPACE назад, ? помощь):
+ui.birth.trait	Черта (* случайно, Q выход, BACKSPACE назад, 2/4/6/8 выбор, ? помощь):
+ui.birth.melee	Новичкам подойдут классы ближнего боя, особенно воин.
+ui.birth.ranged	Вести дальний бой сложнее. Это классы лучник и следопыт.
+ui.birth.advanced	Сложные классы: истар, жрец, искатель, шаман, мастер рун.
+ui.birth.class_prev	Класс (* случайно, #/% переродиться, Q выход, BACKSPACE назад, ? помощь):
+ui.birth.class	Класс (* случайно, Q выход, BACKSPACE назад, 2/4/6/8 выбор, ? помощь):
+ui.birth.order	Приоритет   :
+ui.birth.choose_order	Выберите порядок характеристик (* случайно, Q выход):
+ui.birth.spend	Распределите все очки характеристик. Осталось:
+ui.birth.minimum	Постарайтесь достичь рекомендуемого минимума, если он указан.
+ui.birth.stats_prev	Сейчас     (База) (Было) Рек. минимум
+ui.birth.stats	Сейчас     (База)        Рек. минимум
+ui.birth.reincarnate	#/% для перерождения.
+ui.birth.select_stat	8/2/Вверх/Вниз: выбор.
+ui.birth.modify_stat	-/+/4/6/Влево/Вправо: изменить.
+ui.birth.proceed	RETURN/ESC: продолжить.
+ui.birth.back	Q выход, BACKSPC назад, ? помощь.
+ui.birth.max_stat	Только одну из шести характеристик можно поднять до максимума.
+ui.birth.bpr_light	Ударов за раунд с очень лёгким оружием (до 3 фунтов):
+ui.birth.bpr	Ударов за раунд с лёгким мечом, дубиной, топором и копьём:
+ui.birth.primary	(осн.)
+ui.birth.iddc	i) Глубокое погружение (IDDC)
+ui.birth.iddc_life	(Без призрака, одна жизнь)
+ui.birth.iddc_solo	s) Одиночное погружение (IDDC)
+ui.birth.iddc_trade	(Торговля с игроками запрещена)
+ui.birth.iddc_hell	H) Адское погружение (IDDC)
+ui.birth.iddc_difficulty	(Крайне высокая сложность)
+ui.birth.pvp_hint	(Бои между игроками по особым правилам. Пройти игру нельзя)
+ui.birth.hell	Адский
+ui.birth.solo	Одиночка
+ui.birth.ghost	Без призрака
+ui.birth.eternal	Бессмертный
+ui.birth.normal	Обычный
+ui.birth.mode_prev	Режим (* случайно, #/% переродиться, Q выход, BACKSPACE назад, ? помощь):
+ui.birth.mode	Режим (* случайно, Q выход, BACKSPACE назад, ? помощь):
+ui.birth.normal_choice	n) Обычный
+ui.birth.normal_hint	(3 жизни)
+ui.birth.ghost_choice	g) Смертный
+ui.birth.ghost_hint	(Одна жизнь без призрака, как в классическом roguelike)
+ui.birth.solo_choice	s) Одиночка
+ui.birth.solo_hint	(Одна жизнь, без обмена предметами и золотом, групп и гильдий)
+ui.birth.eternal_choice	e) Бессмертный
+ui.birth.eternal_hint	(Воскрешения без ограничений, без места в таблице рекордов)
+ui.birth.hell_choice	H) Адский
+ui.birth.hell_hint	(Одна жизнь без призрака, крайне высокая сложность)
+ui.birth.body_choice	n) Обычное тело
+ui.birth.bat_choice	f) Крылан
+ui.birth.bat_archer	(Лучникам не подходит! Крыланы не могут стрелять из лука)
+ui.birth.bat_druid	(Не подходит мимикам, друидам и шаманам)
+ui.birth.bat_hint	(Быстрее, с вампиризмом, но не всё снаряжение доступно)
+ui.birth.bat	Крылан
+ui.birth.body	Обычное тело
+ui.birth.body_prev	Тело (* случайно, #/% переродиться, Q выход, BACKSPC назад, ? помощь):
+ui.birth.body_prompt	Тело (* случайно, Q выход, BACKSPACE назад, ? помощь):
+ui.birth.name_label	Имя   :
+ui.birth.sex_label	Пол   :
+ui.birth.race_label	Раса  :
+ui.birth.class_label	Класс :
+ui.birth.body_label	Тело  :
+ui.birth.mode_label	Режим :
+ui.birth.hard	Трудный
+ui.birth.entering	Вход в игру...  [Нажмите любую клавишу]
+ui.setup.big	Включить большую карту (big_map) и удвоить высоту окна?
+ui.setup.big_hint	Рекомендуется для настольных компьютеров и ноутбуков.
+ui.setup.big_size	На маленьких экранах окно может не поместиться.
+ui.setup.big_later	Изменить размер позже можно в настройках игры (= b).
+ui.setup.big_keys	Нажмите y, чтобы удвоить высоту, или n, чтобы оставить как есть.
+ui.setup.text	По умолчанию в игре используются буквы, цифры и символы.
+ui.setup.graphics	Чтобы включить графику после входа в игру, откройте
+ui.setup.graphics_keys	настройки графики (= g) и нажмите v для выбора набора тайлов.
+ui.setup.unsupported	Этот сервер не поддерживает графику.
+ui.setup.ascii	Пока включён текстовый режим (ASCII).
+ui.setup.graphics_yes	Чтобы сразу включить графику, нажмите y.
+ui.setup.graphics_no	Чтобы остаться в текстовом режиме (ASCII), нажмите n.
+ui.setup.switching	Включение графики...
+ui.setup.failed	Не удалось включить графику. Повторите попытку в игре через = g.
+ui.login.server	Подключение к серверу
+ui.login.port	через порт
+ui.chars.arcade	Настройки сервера: ARCADE_SERVER.
+ui.chars.ironman	Настройки сервера: IRONMAN_SERVER.
+ui.chars.test	Настройки сервера: TEST_SERVER.
+ui.chars.fun	Настройки сервера: FUN_SERVER.
+ui.chars.party	Настройки сервера: PARTY_SERVER.
+ui.chars.title	Ваши персонажи
+ui.chars.single	(Можно создать только одного персонажа)
+ui.chars.choose	Выберите персонажа:
+ui.chars.reorder	Выберите персонажа (S/I/A — изменить порядок):
+ui.chars.pvp	<свободно только для PvP>
+ui.chars.iddc	<свободно только для IDDC>
+ui.chars.free	<свободно>
+ui.chars.create	N) Создать персонажа
+ui.chars.exclusive	E) Создать персонажа для особого места (только IDDC или PvP)
+ui.chars.remove	Чтобы создать нового персонажа, удалите одного из имеющихся.)
+ui.chars.quit	Q) Выйти из игры
+ui.chars.name_hint	Пустая строка — случайное имя. ESC — отмена. Допустимы .,-'&_$%~#
+ui.chars.name_short	Пусто — случайно, ESC отмена. .,-'&_$%~#
+ui.chars.rebirth	Имя (+ в начале для перерождения):
+ui.chars.name	Новое имя:
+ui.chars.limit	Максимум персонажей:
+ui.chars.full	Достигнут предел персонажей:
+ui.options.title	Настройки TomeNET —
+ui.options.find	для поиска настройки
+ui.options.ui	Интерфейс (общее, вид, формат, уведомления, сообщения)
+ui.options.audio	Звук (эффекты и музыка, оповещения и система)
+ui.options.gameplay	Игра (действия, безопасность, прерывания, предметы)
+ui.options.windows	Параметры окон
+ui.options.big	Большая карта (big_map): переключить / включить / выключить
+ui.options.big_gcu	Большая карта (big_map) недоступна в GCU
+ui.options.save	Сохранить настройки: в файл / в global.opt (аккаунт) / для класса
+ui.options.load	Загрузить все настройки и флаги
+ui.options.layout	Сохранить положение и размеры окон в файл конфигурации
+ui.options.layout_gcu	Сохранение расположения и размеров окон недоступно в GCU
+ui.options.mixer_f	Микшер (CTRL+F) / выбор звукового пакета
+ui.options.mixer_u	Микшер (CTRL+U) / выбор звукового пакета
+ui.options.jukebox	Прослушать, отключить или включить отдельные звуки и музыку
+ui.options.fonts_tiles	Шрифты и видимость окон / графические тайлы
+ui.options.fonts	Шрифты и видимость окон
+ui.options.size	Изменить размер всех шрифтов (можно нажимать несколько раз)
+ui.options.palette	Цветовая палитра и настройки для дальтоников
+ui.options.account_copy	Аккаунт / копирование user и scpt в домашнюю папку
+ui.options.account	Настройки аккаунта
+ui.options.sounds	Установить звуки и музыку из архива в папке TomeNET
+ui.options.sounds_7z	Установить звуки и музыку из архива 7z в папке TomeNET
+ui.options.guide	Проверить / обновить руководство TomeNET
+ui.options.guide_wget	Проверить / обновить руководство TomeNET (нужен wget)
+ui.options.ime_on	Включить IME
+ui.options.ime_off	Отключить IME
+ui.options.ime_auto	Авто-IME
+ui.options.auto_on	 (авто: вкл.)
+ui.options.auto_off	 (авто: выкл.)
+ui.options.file	Файл:
+ui.options.autosave	Большинство следующих настроек сохраняется при выходе из игры:
+ui.options.base	Интерфейс 1 (общее)
+ui.options.visuals	Интерфейс 2 (вид)
+ui.options.format	Интерфейс 3 (формат)
+ui.options.notifications	Интерфейс 4 (уведомления)
+ui.options.messages	Интерфейс 5 (сообщения)
+ui.options.fx	Звук 1 (эффекты и музыка)
+ui.options.paging	Звук 2 (вызовы и ОС)
+ui.options.actions	Игра 1 (действия и защита)
+ui.options.disturbance	Игра 2 (прерывания)
+ui.options.items	Игра 3 (предметы)
+ui.options.search	Введите часть имени настройки:
+ui.options.missing	Настройка не найдена.
+ui.options.save_as	Сохранить в файл (global.opt для аккаунта):
+ui.options.save_global	Сохранить в global.opt для аккаунта:
+ui.options.save_class	Сохранить в .opt для класса:
+ui.options.load_file	Загрузить файл:
+ui.hud.xp	ОП
+ui.hud.xp_low	Оп
+ui.hud.gold	ЗЛ
+ui.hud.armor	КБ:
+ui.hud.max_hp	Макс ОЗ
+ui.hud.hp_now	Тек ОЗ
+ui.hud.hp_value	ОЗ:    /
+ui.hud.hp	ОЗ
+ui.hud.stamina_value	ВН:    /
+ui.hud.stamina	ВН
+ui.hud.max_mp	Макс ОМ
+ui.hud.mp_now	Тек ОМ
+ui.hud.mp_value	ОМ:    /
+ui.hud.mp	ОМ
+ui.hud.sanity	РЗ:
+ui.hud.starving	Истощён
+ui.hud.hungry	Голод
+ui.hud.full	Сыт
+ui.hud.gorged	Объелся
+ui.hud.blind	Слеп
+ui.hud.hallucinating	Бред
+ui.hud.confused	Смущён
+ui.hud.afraid	Страх
+ui.hud.diseased	Болен
+ui.hud.poisoned	Отравлен
+ui.hud.skill	Навык
+ui.hud.mortal	Смерт. рана
+ui.hud.deep	Глуб. рана
+ui.hud.severe	Тяж. порез
+ui.hud.nasty	Рваная рана
+ui.hud.bad	Порез
+ui.hud.light	Лёгк. порез
+ui.hud.graze	Царапина
+ui.hud.knockout	Без сознания
+ui.hud.stun_heavy	Сил. оглуш.
+ui.hud.stun	Оглушение
+ui.hud.level_low	Уров.
+ui.hud.level	УРОВ.
+ui.hud.search	Поиск
+ui.hud.rest	Отдых
+ui.hud.stasis	Стазис!
+ui.hud.suspended	Замирание!
+ui.hud.paralyzed	Паралич!
+ui.hud.fast	Быстр
+ui.hud.slow	Медл
+ui.hud.normal	Норма
+ui.hud.no_tele	Без тел.
+ui.inventory.header	Инвентарь — s: убрать в сумку, b: открыть книгу или сумку.
+ui.inventory.total	Итого:
+ui.inventory.bag	Сумка
+ui.inventory.shop_mix	ESC, S: продать, s: достать, a: смешать, x/d/k/{/}/H/K.
+ui.inventory.shop	ESC: выход, S: продать, s: достать, x/d/k/{/}/H/K.
+ui.inventory.mix	ESC: выход, s: достать, a: смешать, x/d/k/{/}/H/K.
+ui.inventory.browse	ESC: выход, s: достать, x/d/k/{/}/H/K.
+ui.item.use	Что использовать?
+ui.item.none	У вас нет предметов.
+ui.item.stow	Что убрать в сумку?
+ui.item.unstow	Что достать?
+ui.item.drop	Что бросить?
+ui.item.wear	Что надеть?
+ui.item.examine	Что осмотреть?
+ui.item.remove	Что снять?
+ui.item.swap	Что сменить?
+ui.item.destroy	Что уничтожить?
+ui.item.inscribe	Что подписать?
+ui.item.uninscribe	С чего снять надпись?
+ui.item.label	Что подписать?
+ui.item.quaff	Какое зелье выпить?
+ui.item.no_potions	У вас нет зелий.
+ui.item.read	Какой свиток прочесть?
+ui.item.no_scrolls	У вас нет свитков.
+ui.item.wand	Какой жезл направить?
+ui.item.no_wands	У вас нет жезлов.
+ui.item.staff	Какой посох применить?
+ui.item.no_staves	У вас нет посохов.
+ui.item.rod	Какой стержень?
+ui.item.no_rods	У вас нет стержней.
+ui.item.no_light	У вас нет источника света в руке.
+ui.item.torch	Какой факел?
+ui.item.lantern	Чем заправить фонарь?
+ui.item.eat	Что съесть?
+ui.item.no_food	У вас нет ничего съедобного.
+ui.item.activate	Что активировать?
+ui.item.no_latest	Новых предметов пока нет.
+ui.item.select	Какой предмет?
+ui.item.throw	Что метнуть?
+ui.item.browse	Что открыть?
+ui.item.no_container	Нет доступных книг или контейнеров.
+ui.item.book	Какую книгу открыть?
+ui.item.no_books	Нет книг, которые вы могли бы прочесть.
+ui.item.not_container	Это не книга и не контейнер.
+ui.item.not_book	Это не книга.
+ui.item.undead	Вы не принадлежите к нежити.
+ui.item.dye	Какое зелье для краски?
+ui.item.no_dye	Для получения краски нужно зелье!
+ui.item.split	Что сложить или разделить?
+ui.item.no_split	Нечего разделять.
+ui.item.donate	Что пожертвовать?
+ui.item.sell	Что продать?
+ui.item.piece	Какую часть брони?
+ui.item.armor	Какая броня?
+ui.item.weapon	Какое оружие?
+ui.item.ammo	Какие боеприпасы?
+ui.item.ranged	Чем стрелять?
+ui.item.melee	Какое оружие ближнего боя?
+ui.item.trap	Какой набор ловушек?
+ui.shop.more	Ещё (Пробел/Backspace — листать)
+ui.shop.empty_home	В вашем доме пусто.
+ui.shop.empty	Товаров пока нет.
+ui.shop.poor	У вас не хватает золота.
+ui.shop.all	Показаны все товары.
+ui.shop.gold	Остаток золота:
+ui.shop.balance	Баланс в банке:
+ui.shop.description	Описание предмета
+ui.shop.weight	Вес
+ui.shop.price	Цена
+ui.shop.home	 ESC) Выйти из дома
+ui.shop.store	 ESC) Выйти
+ui.shop.chat	   c) В чат
+ui.shop.leave_home	ESC) Выйти из дома
+ui.shop.leave_store	ESC) Выйти
+ui.shop.examine	Что осмотреть?
+ui.shop.take	Что взять?
+ui.shop.buy	Что купить?
+ui.shop.select	Какой предмет?
+ui.shop.items	Товары
+ui.shop.exit	ESC выход
+ui.shop.previous	+ предыдущий, ESC выход
+ui.shop.unit	Золота за штуку:
+ui.shop.page	Страница
+ui.prompt.name	Название предмета?
+ui.prompt.none	Нет подходящего предмета.
+ui.prompt.bag_name	Название сумки?
+ui.prompt.no_bags	У вас нет сумок.
+ui.prompt.try	Попробовать
+ui.prompt.show_short	 * вид,
+ui.prompt.show	 * список,
+ui.prompt.equip_short	 / снар.,
+ui.prompt.equip	 / снаряж.,
+ui.prompt.inven_short	 / инв.,
+ui.prompt.inven	 / рюкзак,
+ui.prompt.by_name_short	 @ имя,
+ui.prompt.by_name	 @ по имени,
+ui.prompt.limit_short	 # макс.,
+ui.prompt.limit	 # предел,
+ui.prompt.bag_short	 ! сум.,
+ui.prompt.bag	 ! сумка,
+ui.prompt.switch_short	 & смена,
+ui.prompt.switch	 & сменить,
+ui.prompt.latest_short	 + нов.,
+ui.prompt.latest	 + новый,
+ui.prompt.back_short	 - инв.,
+ui.prompt.back	 - из сумки,
+ui.prompt.inventory	Рюкзак:
+ui.prompt.equipment	Снар.:
+ui.locale.updated	Переводы обновлены.
+ui.locale.failed	Обновление переводов не удалось. Сохранена прежняя версия.
+ui.stat.str_low	Сил
+ui.stat.str	СИЛ
+ui.stat.int_low	Инт
+ui.stat.int	ИНТ
+ui.stat.wis_low	Мдр
+ui.stat.wis	МДР
+ui.stat.dex_low	Лов
+ui.stat.dex	ЛОВ
+ui.stat.con_low	Тел
+ui.stat.con	ТЕЛ
+ui.stat.chr_low	Хар
+ui.stat.chr	ХАР
+ui.title.human	Человек
+ui.title.half_elf	Полуэльф
+ui.title.elf	Эльф
+ui.title.hobbit	Хоббит
+ui.title.gnome	Гном
+ui.title.dwarf	Дварф
+ui.title.half_orc	Полуорк
+ui.title.half_troll	Полутролль
+ui.title.dunadan	Дунадан
+ui.title.high_elf	Высший эльф
+ui.title.yeek	Йик
+ui.title.goblin	Гоблин
+ui.title.ent	Энт
+ui.title.draconian	Драконид
+ui.title.kobold	Кобольд
+ui.title.dark_elf	Тёмный эльф
+ui.title.vampire	Вампир
+ui.title.maia	Майа
+ui.title.warrior	Воин
+ui.title.istar	Истар
+ui.title.priest	Жрец
+ui.title.rogue	Плут
+ui.title.mimic	Мимик
+ui.title.archer	Лучник
+ui.title.paladin	Паладин
+ui.title.ranger	Следопыт
+ui.title.adventurer	Искатель
+ui.title.druid	Друид
+ui.title.shaman	Шаман
+ui.title.runemaster	Мастер рун
+ui.title.mindcrafter	Псионик
+ui.title.death_knight	Рыцарь Смерти
+ui.title.hell_knight	Рыцарь Ада
+ui.title.blue_lineage	Синий род
+ui.title.white_lineage	Белый род
+ui.title.red_lineage	Красный род
+ui.title.black_lineage	Чёрный род
+ui.title.green_lineage	Зелёный род
+ui.title.multi_hued_lineage	Радужный род
+ui.title.bronze_lineage	Бронзовый род
+ui.title.silver_lineage	Серебряный род
+ui.title.golden_lineage	Золотой род
+ui.title.law_lineage	Род Закона
+ui.title.chaos_lineage	Род Хаоса
+ui.title.balance_lineage	Род Равновесия
+ui.title.power_lineage	Род Силы
+ui.title.enlightened	Просветлённый
+ui.title.corrupted	Осквернённый
+ui.title.n_a	Нет
+ui.title.strength	Сила
+ui.title.intelligence	Интеллект
+ui.title.wisdom	Мудрость
+ui.title.dexterity	Ловкость
+ui.title.constitution	Телосложение
+ui.title.charisma	Харизма
+ui.sheet.name	Имя  :
+ui.sheet.sex	Пол  :
+ui.sheet.race	Раса :
+ui.sheet.class	Класс:
+ui.sheet.body	Тело :
+ui.sheet.trait	Черта:
+ui.sheet.mode	Режим:
+ui.sheet.pvp	PvP (одна жизнь)
+ui.sheet.eternal	Бессмертный (без лимита)
+ui.sheet.hell	Адский (одна жизнь)
+ui.sheet.solo	Одиночка (одна жизнь)
+ui.sheet.ghost	Смертный (одна жизнь)
+ui.sheet.hard	Трудный (3 жизни)
+ui.sheet.normal	Обычный (3 жизни)
+ui.sheet.male_bat	Мужской (крылан)
+ui.sheet.female_bat	Женский (крылан)
+ui.sheet.male	Мужской
+ui.sheet.female	Женский
+ui.sheet.age	Возраст     :
+ui.sheet.height	Рост        :
+ui.sheet.weight	Вес         :
+ui.sheet.social	Сословие    :
+ui.sheet.hard_left	Трудный (жизней:
+ui.sheet.remaining	из 3
+ui.sheet.normal_left	Обычный (жизней:
+ui.option.rogue_like_commands	Клавиши как в Rogue (без цифрового блока)
+ui.option.newbie_hints	Подсказки и предупреждения для новичков
+ui.option.censor_swearing	Скрывать ругательства в общем чате
+ui.option.highlight_chat	Выделять сообщения с вашим именем
+ui.option.highbeep_chat	Звук при упоминании вашего имени в чате
+ui.option.page_on_privmsg	Звук при получении личного сообщения
+ui.option.page_on_afk_privmsg	Звук личного сообщения в режиме AFK
+ui.option.big_map	Удвоить высоту карты в главном окне
+ui.option.font_map_solid_walls	Сплошные стены (для некоторых шрифтов)
+ui.option.view_animated_light	Мерцание света фонаря
+ui.option.wall_lighting	Свет и тень на стенах
+ui.option.view_lamp_walls	Особые цвета для освещённых фонарём стен
+ui.option.view_shade_walls	Особые цвета для затенённых стен
+ui.option.floor_lighting	Свет и тень на полу
+ui.option.view_lamp_floor	Особые цвета для освещённого фонарём пола
+ui.option.view_shade_floor	Особые цвета для затенённого пола
+ui.option.view_light_extra	Освещать фонарём больше типов стен и пола
+ui.option.alert_hitpoint	Сигнал при угрозе здоровью или рассудку
+ui.option.alert_mana	Сигнал при критически низком запасе маны
+ui.option.alert_afk_dam	Сигнал при получении урона в режиме AFK
+ui.option.alert_offpanel_dam	Сигнал при уроне вне поля зрения
+ui.option.exp_bar	Шкала опыта вместо числа
+ui.option.uniques_alive	Только живые уникальные враги для группы
+ui.option.warn_unique_credit	Сигнал при атаке уже убитого уникального врага
+ui.option.limit_chat	Чат только с игроками на этом этаже
+ui.option.no_afk_msg	Скрывать смену режима AFK у других игроков
+ui.option.overview_startup	При входе показывать сопротивления и бонусы
+ui.option.allow_paging	Разрешить игрокам вызывать вас (рекомендуется)
+ui.option.ring_bell	Звук при предупреждениях и ошибках
+ui.option.linear_stats	Линейная шкала характеристик
+ui.option.exp_need	Опыт до следующего уровня
+ui.option.depth_in_feet	Глубина подземелья в футах
+ui.option.newb_suicide	Показывать самоубийства новичков
+ui.option.show_weights	Показывать вес в списках предметов
+ui.option.time_stamp_chat	Метки времени в чате каждые полчаса
+ui.option.hide_unusable_skills	Скрывать недоступные навыки
+ui.option.short_item_names	Скрывать облик опознанных предметов
+ui.option.keep_topline	Не очищать верхнюю строку без необходимости
+ui.option.target_history	Добавлять сведения о цели в историю сообщений
+ui.option.taciturn_messages	Скрывать необязательные сообщения сервера
+ui.option.always_show_lists	Всегда выводить списки предметов и навыков
+ui.option.no_weather	Отключить графику и звуки погоды
+ui.option.player_list	Компактный список игроков на экране @
+ui.option.player_list2	Ещё более компактный список игроков на @
+ui.option.flash_player	Мигание персонажа после дальней телепортации
+ui.option.highlight_player	Подсвечивать персонажа курсором
+ui.option.basic_players_symb	Простые статичные символы игроков
+ui.option.subterm_flicker	Анимация цвета текста в дополнительных окнах
+ui.option.no_verify_sell	Не спрашивать подтверждения при продаже
+ui.option.no_verify_destroy	Не спрашивать подтверждения при уничтожении
+ui.option.auto_afk	Автоматически включать AFK через 60 секунд
+ui.option.idle_starve_kick	Выход после 30 с бездействия при истощении
+ui.option.safe_float	Запретить парение сразу после смерти
+ui.option.safe_macros	Прерывать макрос при ошибке или нехватке вещей
+ui.option.auto_untag	Убирать метку уникального врага при подборе
+ui.option.clear_inscr	Снимать @-метки при переходе в собственность
+ui.option.auto_inscr_server	Применять автоматические подписи сервера
+ui.option.stack_force_notes	Объединять подписи при складывании
+ui.option.stack_force_costs	Объединять скидки при складывании
+ui.option.stack_allow_items	Складывать одинаковое оружие и броню
+ui.option.stack_allow_devices	Складывать жезлы, посохи и стержни
+ui.option.whole_ammo_stack	Действовать на всю стопку боеприпасов и пр.
+ui.option.always_repeat	Повторять очевидные действия (поиск, рытьё)
+ui.option.always_pickup	Подбирать предметы по умолчанию
+ui.option.use_old_target	По умолчанию использовать прошлую цель
+ui.option.autooff_retaliator	Отключать контратаки при защите GoI и т. п.
+ui.option.fail_no_melee	Не бить вблизи при неудаче других контратак
+ui.option.basic_players_col	Простые статичные цвета игроков
+ui.option.auto_target	Автоматически выбирать ближайшего врага
+ui.option.thin_down_flush	Реже обновлять экран во избежание зависаний
+ui.option.disable_flush	Отключить задержки при обновлении экрана
+ui.option.find_ignore_stairs	Пробегать мимо лестниц
+ui.option.find_ignore_doors	Пробегать через открытые двери
+ui.option.find_cut	Срезать знакомые углы на бегу
+ui.option.find_examine	Забегать за возможные углы
+ui.option.disturb_move	Прерывать действия при движении любого врага
+ui.option.disturb_near	Прерывать при движении видимого врага
+ui.option.disturb_panel	Прерывать при смене участка карты
+ui.option.disturb_state	Прерывать при изменении состояния персонажа
+ui.option.disturb_minor	Прерывать при малозначительных событиях
+ui.option.disturb_other	Прерывать при прочих событиях
+ui.option.view_perma_grids	Запоминать все постоянно освещённые клетки
+ui.option.view_torch_grids	Запоминать клетки, освещённые факелом
+ui.option.view_reduce_light	Уменьшать радиус света на бегу
+ui.option.view_reduce_view	Уменьшать обзор в городе
+ui.option.easy_open	Автоматически открывать двери
+ui.option.easy_disarm	Обезвреживать ловушки, кроме скрытых вещами
+ui.option.easy_tunnel	Автоматически рыть туннели в стенах
+ui.option.audio_paging	Использовать аудиосистему для оповещений
+ui.option.paging_master_vol	Оповещения с общей громкостью
+ui.option.paging_max_vol	Оповещения на максимальной громкости
+ui.option.no_ovl_close_sfx	Не повторять звуки с паузой меньше 100 мс
+ui.option.ovl_sfx_attack	Разрешить наложение одинаковых звуков боя
+ui.option.no_combat_sfx	Отключить звуки ударов, выстрелов и промахов
+ui.option.no_magicattack_sfx	Отключить звуки атак магией и устройствами
+ui.option.no_defense_sfx	Отключить звуки уклонения и блокировки
+ui.option.half_sfx_attack	Пропускать каждый второй звук атаки
+ui.option.cut_sfx_attack	Реже озвучивать атаки при высокой скорости
+ui.option.ovl_sfx_command	Разрешить наложение одинаковых звуков команд
+ui.option.ovl_sfx_misc	Разрешить наложение прочих одинаковых звуков
+ui.option.ovl_sfx_mon_attack	Наложение одинаковых звуков атак монстров
+ui.option.ovl_sfx_mon_spell	Наложение звуков магии и дыхания монстров
+ui.option.ovl_sfx_mon_misc	Наложение прочих одинаковых звуков монстров
+ui.option.no_monsterattack_sfx	Отключить звуки обычных атак монстров
+ui.option.positional_audio	Объёмный звук через стерео
+ui.option.no_house_sfx	Отключать звуки окружения и погоды в зданиях
+ui.option.quiet_house_sfx	Приглушать окружение и погоду в зданиях
+ui.option.mute_when_idle	Без музыки и фона при AFK и простое в городе
+ui.option.alert_starvation	Сигнал при уроне от голода
+ui.option.use_color	(Устарело) Использовать цвета
+ui.option.other_query_flag	Запрашивать данные (превращение мимика)
+ui.option.quick_messages	Быстрые сообщения о навыках и т. п.
+ui.option.carry_query_flag	(Не работает) Запрос перед подбором
+ui.option.show_labels	(Не работает) Метки в списках предметов
+ui.option.show_choices	(Не работает) Выбор в дополнительных окнах
+ui.option.show_details	(Не работает) Подробности в доп. окнах
+ui.option.expand_look	(Не работает) Расширенный осмотр
+ui.option.expand_list	(Не работает) Расширенные списки
+ui.option.avoid_other	(Не работает) Отключить особые цвета
+ui.option.flush_failure	(Не работает) Сброс ввода при ошибке
+ui.option.flush_disturb	(Не работает) Сброс ввода при прерывании
+ui.option.fresh_after	(Устарело) Обновлять экран после каждой команды
+ui.option.speak_unique	Реплики торговцев и уникальных монстров
+ui.option.shuffle_music	Перемешивать музыку вместо повтора
+ui.option.permawalls_shade	Особый цвет неразрушимых стен сокровищниц
+ui.option.topline_no_msg	Скрыть сообщения вверху главного окна
+ui.option.targetinfo_msg	Дублировать сведения о цели в окне сообщений
+ui.option.live_timeouts	Обновлять таймеры предметов каждый такт
+ui.option.flash_insane	Мигание персонажа при сильном безумии
+ui.option.last_words	Спрашивать последние слова при смерти
+ui.option.disturb_see	Прерывать при появлении любого монстра
+ui.option.diz_unique	Описание убитого уникального монстра
+ui.option.diz_death	Описание монстра, который вас убил
+ui.option.diz_death_any	Описание монстра, убившего любого игрока
+ui.option.diz_first	Описание монстра при первой победе над ним
+ui.option.screenshot_format	Дата и время вместо номера снимка экрана
+ui.option.palette_animation	Цвет поверхности зависит от времени суток
+ui.option.play_all	Воспроизводить все композиции по кругу
+ui.option.id_selection	При опознании выбирать лишь подходящие вещи
+ui.option.hp_bar	Шкала здоровья вместо чисел
+ui.option.mp_bar	Шкала маны вместо чисел
+ui.option.st_bar	Шкала выносливости вместо чисел
+ui.option.find_ignore_montraps	Пробегать через ловушки для монстров
+ui.option.quiet_os	Не использовать системные звуки оповещений
+ui.option.disable_lightning	Отключить вспышки при молнии
+ui.option.macros_in_stores	Разрешить макросы в магазинах
+ui.option.item_error_beep	Сигнал при ошибке выбора предмета
+ui.option.keep_bottle	Оставлять пустой флакон после зелья
+ui.option.easy_disarm_montraps	Обезвреживать ловушки для монстров (/edmt)
+ui.option.no_house_magic	Запретить использование магии в домах
+ui.option.no_light_fainting	Отключить затемнение при угасании света
+ui.option.auto_pickup	Автоматически подбирать предметы (/apickup)
+ui.option.auto_destroy	Автоматически уничтожать предметы (/adestroy)
+ui.option.destroy_all_unmatched	Уничтожать ВСЕ вещи вне правил (A'#' в &)
+ui.option.mp_huge_bar	Большая шкала маны (только big_map)
+ui.option.sn_huge_bar	Большая шкала рассудка (только big_map)
+ui.option.hp_huge_bar	Большая шкала здоровья (только big_map)
+ui.option.clone_to_stdout	Дублировать чат и сообщения в stdout
+ui.option.clone_to_file	Дублировать чат и сообщения в stdout.txt
+ui.option.first_song	Начинать с первой подходящей композиции
+ui.option.equip_text_colour	Жёлтые метки и вес снаряжения
+ui.option.equip_set_colour	Выделять цветом вещи с бонусом комплекта
+ui.option.colourize_bignum	Разделять цены, золото и опыт цветом по 3 цифры
+ui.option.flash_player2	Мигание персонажа после близкой телепортации
+ui.option.load_form_macros	Загружать макросы при смене облика
+ui.option.auto_inscr_off	Отключить автоподписи клиента
+ui.option.ascii_feats	Отключить шрифтовые замены рельефа
+ui.option.ascii_items	Отключить шрифтовые замены предметов
+ui.option.ascii_monsters	Отключить шрифтовые замены монстров
+ui.option.ascii_uniques	Отключить замены уникальных монстров
+ui.option.no_flicker	Отключить быстрое мерцание цветов
+ui.option.stun_huge_bar	Большая шкала оглушения (только big_map)
+ui.option.gfx_autooff_fmsw	Отключать font_map_solid_walls при графике
+ui.option.solid_bars	Сплошные шкалы состояния вместо символов #
+ui.option.autopickup_chemicals	Автоподбор только что выпавших реагентов
+ui.option.add_kind_diz	Доп. сведения при вставке вещей из инвентаря
+ui.option.hide_lore_paste	Скрывать описания артефактов и врагов в чате
+ui.option.new_retaliator	Дополнительная энергия для побега
+ui.option.sunburn_msg	Сообщения о начале и конце горения на солнце
+ui.option.wide_scroll_margin	Сдвигать карту дальше от края экрана
+ui.option.gfx_palanim_repaint	Без мерцания (возможны искажения)
+ui.option.gfx_hack_repaint	Уменьшать мерцание без gfx_palanim_repaint
+ui.option.topline_first	Вверху показывать первую строку сообщения
+ui.option.ascii_weather	Показывать погоду только символами ASCII
+ui.option.no2mask_weather	Не использовать двойные маски для погоды
+ui.option.auto_inscr_server_ch	Серверные автоподписи реагентов
+ui.option.screenshot_keys	Поменять CTRL+T и SHIFT+CTRL+T (XHTML и снимок)
+ui.option.wild_resume_from_any	Возобновлять музыку дикой местности
+ui.option.tavern_town_resume	Возобновлять также музыку таверны и города
+ui.option.st_huge_bar	Большая шкала выносливости (только big_map)
+ui.option.huge_bars_gfx	Графические шкалы в режиме графики
+ui.option.autoinsc_debug	Подробности совпадений правил автоподписей
+ui.option.autoloot_dunonly	Автоподбор и удаление только в подземельях
+ui.option.autoloot_dununown	Вне подземелий исключать вещи с владельцем
+ui.option.flash_starvation	Мигающий индикатор истощения
+ui.option.autoswitch_inven	Переходить к экипировке и сумкам при пустоте
+ui.option.show_newest	Отмечать последний полученный предмет
+ui.option.log_music	Показывать музыку игры в окне сообщений
+ui.option.misc_no_flicker	Анимация цвета лишь в игре и сообщениях
+ui.option.prefer_subinven	Сначала использовать вещи из сумок
+ui.options.on	да
+ui.options.off	нет
+ui.item.pick_bag	Какую сумку открыть?
+ui.notice.warning	Внимание
+ui.notice.quit	Выход
+ui.notice.continue	Для продолжения нажмите любую клавишу…
+ui.audio.intro	В TomeNET есть музыка и звуковые эффекты.
+ui.audio.install	Чтобы включить их, установите звуковые пакеты.
+ui.audio.site	Их можно найти в разделе загрузок на https://www.tomenet.eu/.
+ui.hud.ghost	Призрак
+ui.hud.rookie	Новичок
+ui.sanity.0	Без ума
+ui.sanity.1	БЕЗУМИЕ
+ui.sanity.2	Помешан
+ui.sanity.3	Бред
+ui.sanity.4	Смятение
+ui.sanity.5	В норме
+ui.sanity.6	Ясность
+ui.chat.message	Сообщение:
+ui.chat.party	Группа:
+ui.chat.floor	Этаж:
+ui.chat.guild	Гильдия:
+ui.floor.see	Здесь лежит: {name}.
+ui.floor.see.pile	Сверху в куче: {name}.
+ui.floor.touch	Под рукой: {name}.
+ui.floor.touch.pile	На ощупь в куче: {name}.
+ui.bestiary.title	*** Бестиарий ***
+ui.bestiary.search	Введите имя монстра на английском или его часть:
+ui.bestiary.filter	Или #<номер>, !<знак><цвет> (m=любой, M=многоцветный), $000-010 (уровни).
+ui.bestiary.exit	Esc — выход, Enter — сведения, вверх/вниз/PgUp/PgDn/Home — выбор
+ui.bestiary.clear	Esc — очистить, Enter — сведения, вверх/вниз/PgUp/PgDn/Home — выбор
+ui.bestiary.stats	Esc/Backspace — назад, пробел — характеристики, t/c/C — в чат
+ui.bestiary.lore	Esc/Backspace — назад, пробел — описание, t/c/C — в чат
+ui.bestiary.menu	Бестиарий
+ui.bestiary.melee	Ближний бой (обозначения см. в руководстве):
+ui.bestiary.none	Нет атак в ближнем бою.
+ui.bestiary.flags	Флаги:
+ui.bestiary.speed	Скорость
+ui.bestiary.normal	норма
+ui.bestiary.slow	медленно
+ui.bestiary.fast	быстро
+ui.bestiary.hp	ОЗ
+ui.bestiary.radius	Обзор
+ui.bestiary.ac	КБ
+ui.bestiary.awake	Бодрствует
+ui.bestiary.sleep	Спит
+ui.bestiary.light_sleep	Чутко спит
+ui.bestiary.deep_sleep	Крепко спит
+ui.bestiary.level	Уровень
+ui.bestiary.common	Часто
+ui.bestiary.uncommon	Нечасто
+ui.bestiary.rare	Редко
+ui.bestiary.never	Не встречается
+ui.bestiary.light	Лёгкий
+ui.bestiary.medium	Средний
+ui.bestiary.heavy	Тяжёлый
+ui.bestiary.heaviest	Сверхтяжёлый
+ui.bestiary.xp	Опыт
+ui.bestiary.pounds	фунт.
+ui.bestiary.limbs	Мимикрия
+ui.bestiary.hands	кисти
+ui.bestiary.tentacles	щупальца
+ui.bestiary.torso	туловище
+ui.bestiary.arm	рука
+ui.bestiary.arms	руки
+ui.bestiary.finger	палец
+ui.bestiary.fingers	пальцы
+ui.bestiary.claw	коготь
+ui.bestiary.claws	когти
+ui.bestiary.head	голова
+ui.bestiary.heads	головы
+ui.bestiary.leg	нога
+ui.bestiary.legs	ноги
+ui.bestiary.hand	кисть
+ui.bestiary.empty	нет
+ui.bestiary.drops	Добыча
+ui.bestiary.treasure	ценности
+ui.bestiary.combat	оружие
+ui.bestiary.magic	магия
+ui.bestiary.tools	инструм.
+ui.bestiary.junk	хлам
+ui.bestiary.random	Ничего или любой предмет
+ui.bestiary.abilities	Способности (~1 из {n}):
+ui.count.default	Сколько? (Enter — {n}, a — все) 
+ui.count.all	Сколько? (Enter — все) 
+ui.count.stack	Сколько? (Enter, a или пробел — все) 
+ui.count.gold	Сколько золота? (a или пробел — всё) 
+ui.count.some	Сколько? (a или пробел — все) 
+ui.connect.version_old	Клиент устарел. Последняя версия доступна на www.tomenet.eu.
+ui.connect.version_unknown	Сервер не распознал версию клиента. Проверьте обновления на www.tomenet.eu.
+ui.connect.game_full	Сервер заполнен. Попробуйте позже.
+ui.connect.in_use	Вы уже вошли с другого IP-адреса.
+ui.connect.in_use_pc	В игру вошёл другой пользователь компьютера. Повторите попытку через 30 сек.
+ui.connect.in_use_dup	Вы уже входите в игру из другого клиента.
+ui.connect.inval	Сервер отклонил имя персонажа, пользователя или компьютера.
+ui.connect.two_players	На сервере уже есть персонаж этого пользователя или компьютера.
+ui.connect.invite	Сервер только для участников. Попробуйте войти под именем guest.
+ui.connect.banned	Вам временно запрещено подключаться к этому серверу.
+ui.connect.closed	Сервер закрыт перед отключением. Повторите попытку после перезапуска.
+ui.item.inscription	Надпись: 
+ui.item.name	Название предмета? 
+ui.account.trial	Учётная запись ещё не подтверждена.
+ui.account.valid	Учётная запись подтверждена.
+ui.account.admin	Права администратора.
+ui.account.limited2	Для учётной записи действуют строгие ограничения.
+ui.account.limited	Для учётной записи действуют ограничения.
+ui.account.priv2	Расширенные привилегии.
+ui.account.priv	Учётная запись с привилегиями.
+ui.account.banpvp	Вам запрещено участвовать в PvP в качестве наказания.
+ui.account.nopvp	Для этой учётной записи PvP недоступно.
+ui.account.pvp	Вы можете участвовать в PvP.
+ui.account.mute	Вам запрещено писать в чат.
+ui.account.partial	Вам частично ограничили доступ к чату.
+ui.account.full	Вам полностью запретили писать в чат.
+ui.account.loading	Получение данных…
+ui.account.detail	Статус персонажа в учётной записи
+ui.account.dm	Мастер подземелий
+ui.account.wizard	Волшебник подземелий
+ui.account.limitedchar2	Строгие ограничения
+ui.account.limitedchar	Ограниченный доступ
+ui.account.extra	Расширенные привилегии
+ui.account.privchar	Привилегии
+ui.account.normal	Обычная учётная запись
+ui.account.player	Игровой персонаж
+ui.account.old	Старый пароль
+ui.account.new	Новый пароль
+ui.account.confirm	Повторите
+ui.account.again	Введите новый пароль ещё раз.
+ui.account.empty	Пустой пароль недопустим.
+ui.account.match	Пароли не совпадают!
+ui.account.change	Смена пароля
+ui.account.info	Учётная запись
+ui.account.password	Изменить пароль
+ui.account.length	Длина пароля
+ui.account.failed	Не удалось отправить запрос на смену пароля.
+ui.history.of	из
+ui.history.offset	Смещение
+ui.inventory.armour	Броня:
+ui.history.normal	История сообщений
+ui.history.important	Важные сообщения
+ui.history.nav	[p/n/g/G/# ход, f файл, CTRL+K копия, / поиск, = метка, ESC]
+ui.history.regex	[p/n/g/G/# ход, f файл, CTRL+K копия, / поиск, r рег. выр., = метка, ESC]
+ui.knowledge.this_key_is_unused_in_clients_without	Без поддержки звука SDL клавиша не используется. Справка по клавише '?'.
+ui.knowledge.target_selected	Цель выбрана.
+ui.knowledge.esc_quit_f_chardump_h_history_abilities	[ESC выход, f отчёт, h история/умения, вверх/вниз выбор, ? справка]
+ui.knowledge.esc_quit_f_chardump_h_history_abilities2	[ESC выход, f отчёт, h история/умения, v горизонтальный вид]
+ui.knowledge.browse_notes_txt_files_in_tomenet_s	Просмотр записок notes-*.txt (в папке lib/user игры TomeNET)
+ui.knowledge.you_have_not_receveid_any_notes_yet	Записок пока нет. Команда
+ui.knowledge.command	позволяет отправить записку.
+ui.knowledge.enter_partial_note_receipient_name	  Введите часть имени получателя записки: 
+ui.knowledge.artifacts_found	Найденные артефакты
+ui.knowledge.monsters_killed_learnt	Убитые и изученные монстры
+ui.knowledge.unique_monsters	Уникальные монстры
+ui.knowledge.objects	Предметы
+ui.knowledge.traps	Ловушки
+ui.knowledge.artifact_lore	Сведения об артефактах
+ui.knowledge.recall_depths_and_towns	Глубины возврата и города
+ui.knowledge.houses	Дома
+ui.knowledge.wilderness_map	Карта мира
+ui.knowledge.players_online	Игроки в сети
+ui.knowledge.other_players_equipments	Снаряжение других игроков
+ui.knowledge.high_scores	Рекорды
+ui.knowledge.recent_deaths	Недавние смерти
+ui.knowledge.lag_o_meter	Задержка сети
+ui.knowledge.news_message_of_the_day	Новости (сообщение дня)
+ui.knowledge.intro_screen	Вступление
+ui.knowledge.server_settings	Настройки сервера
+ui.knowledge.message_history	История сообщений
+ui.knowledge.chat_history	История чата
+ui.knowledge.help	Справка
+ui.knowledge.extra_info_same_as	Доп. сведения (как
+ui.knowledge.spoiler_files_in_lib_game	Файлы подсказок (lib/game)
+ui.knowledge.notes_you_received_from_others	Полученные записки
+ui.knowledge.open_user_program_folder	Папка игрока / игры
+ui.knowledge.open_user_game_user_folder	Папка user игрока / игры
+ui.knowledge.open_user_game_sound_folder	Папка звуков игрока / игры
+ui.knowledge.open_user_game_music_folder	Папка музыки игрока / игры
+ui.knowledge.open_user_game_xtra_folder	Папка xtra игрока / игры
+ui.knowledge.open_program_folder	Папка игры
+ui.knowledge.open_user_folder	Папка игрока
+ui.knowledge.open_sound_folder	Папка звуков
+ui.knowledge.open_music_folder	Папка музыки
+ui.knowledge.open_xtra_folder_fonts_audio	Папка xtra (шрифты и звук)
+ui.knowledge.open_player_stores_page	Магазины игроков
+ui.knowledge.open_tomenet_website	Сайт TomeNET
+ui.knowledge.open_mikael_s_monster_search	Поиск монстров от Mikael
+ui.knowledge.open_git_repository_site	Репозиторий Git
+ui.knowledge.open_angband_live_ladder_site	Рейтинг на angband.live
+ui.knowledge.open_last_screenshot	Последний снимок экрана:
+ui.knowledge.no_screenshot_taken	    - нет снимков -
+ui.knowledge.convert_last_screenshot_to	Сохранить последний снимок
+ui.knowledge.a_png_and_leave_this_menu	    в PNG и закрыть меню:
+ui.knowledge.edit_the_current_config_file	Правка файла настроек:
+ui.knowledge.requires_grep_to_be_installed	    (Нужна программа grep.)
+ui.knowledge.display_current_knowledge	Текущие знания
+ui.social.guild_configuration	============== Настройки гильдии ==============
+ui.social.you_are_not_in_a_guild	Вы не состоите в гильдии.
+ui.social.the_guild_does_not_own_a_guild	У гильдии нет своего зала.
+ui.social.the_guild_hall_is_located_in_the	Зал гильдии находится в
+ui.social.area_of	части сектора (
+ui.social.adders	Вербовщики :
+ui.social.allows_players_designated_via_guild_adde	    Игроки, назначенные через /guild_adder, могут приглашать других.
+ui.social.autoreadd	Возврат    :
+ui.social.if_a_guild_mate_ghost_dies_then	    После гибели призрака игрок автоматически вернётся в гильдию,
+ui.social.if_it_is_newly_created_is_automatically	    если при следующем входе создаст нового персонажа.
+ui.social.minlev	Мин. ур.   :
+ui.social.minimum_character_level_required_to_get_	    Минимальный уровень персонажа для вступления в гильдию.
+ui.social.toggle_enable_adders_flag	Разрешить или запретить набор через вербовщиков
+ui.social.toggle_auto_re_add_flag	Включить или отключить автоматический возврат
+ui.social.set_minimum_level_required_to_join_the	Задать минимальный уровень для вступления
+ui.social.view_list_of_adders_who_may_add	Показать список вербовщиков
+ui.social.add_remove_adders_who_may_add_players	Назначить или снять вербовщика
+ui.social.command	Команда: 
+ui.social.specify_new_minimum_level	Новый минимальный уровень: 
+ui.social.specify_player_name	Имя игрока: 
+ui.social.party_guild_commands	============== Группа и гильдия ==============
+ui.social.create_or_rename_a_party	Создать или переименовать группу
+ui.social.create_or_rename_an_iron_team_party	Создать или переименовать железную команду
+ui.social.add_a_player_to_party	Добавить игрока в группу
+ui.social.add_yourself_to_party	Вступить в группу
+ui.social.delete_a_player_from_party	Исключить игрока из группы
+ui.social.leave_your_current_party	Покинуть группу
+ui.social.close_your_iron_team	Закрыть железную команду
+ui.social.create_a_new_guild	Создать гильдию
+ui.social.add_a_player_to_guild	Добавить игрока в гильдию
+ui.social.add_yourself_to_guild	Вступить в гильдию
+ui.social.remove_player_from_guild	Исключить игрока из гильдии
+ui.social.leave_guild	Покинуть гильдию
+ui.social.set_view_guild_options_and_adders	Настройки гильдии и вербовщики
+ui.social.declare_war_on_player_party_not_recommen	Объявить войну игроку или группе (не рекомендуется!)
+ui.social.make_peace_with_player	Заключить мир с игроком
+ui.social.you_are_not_in_a_party	(Вы не состоите в группе.)
+ui.social.you_are_not_in_a_guild2	(Вы не состоите в гильдии.)
+ui.social.enter_party_name	Название группы: 
+ui.social.enter_player_name	Имя игрока: 
+ui.social.close_your_iron_team2	Закрыть железную команду?
+ui.social.enter_player_party_to_attack	Атаковать игрока или группу: 
+ui.social.make_peace_with	Заключить мир с кем: 
+ui.social.enter_guild_name	Название гильдии: 
+ui.social.leave_the_guild	Покинуть гильдию?
+ui.social.adders_are	Вербовщики: 
+ui.social.yes	ДА 
+ui.social.no	нет
+ui.social.north_western	северо-западной
+ui.social.northern	северной
+ui.social.north_eastern	северо-восточной
+ui.social.western	западной
+ui.social.central	центральной
+ui.social.eastern	восточной
+ui.social.south_western	юго-западной
+ui.social.southern	южной
+ui.social.south_eastern	юго-восточной
+ui.social.unknown	неизвестной
+ui.macro.no_stage_selected_auto_selecting_the_fir	Этап не выбран. Автоматически выбран первый этап.
+ui.macro.set_trigger_macros_added_to_active_macro	Макросы переключения набора добавлены в память.
+ui.macro.no_stage_selected_using_the_first_stage	Этап не выбран. Используется первый этап.
+ui.macro.enter_number_of_set_to_select_1	Номер набора (1-
+ui.macro.error_invalid_number_entered	Ошибка. Неверный номер (
+ui.macro.enter_number_of_stage_to_select_1	Номер этапа (1-
+ui.macro.macro_recording_finished	Запись макроса завершена.
+ui.macro.interact_with_macros	Управление макросами
+ui.macro.invoke_macro_wizard_recommended	Мастер макросов *** Рекомендуется ***
+ui.macro.macro_set_creation	Создать набор
+ui.macro.save_macros_to_named_global_prf_form	Сохранить в файл / global.prf / по форме / по классу
+ui.macro.load_macros_from_a_pref_file_load	Загрузить макросы из файла / из файла текущего класса
+ui.macro.reinitialize_all_macros_discards_all_uns	Перезагрузить все макросы (несохранённые будут потеряны)
+ui.macro.forget_global_prf_character_prf_both_use	Забыть global.prf / <имя>.prf / оба / свои / все
+ui.macro.test_a_key_for_an_existing_macro	Проверить клавишу / список всех действующих макросов
+ui.macro.paste_currently_shown_macro_action_to_ch	Вставить показанное действие макроса в чат
+ui.macro.swap_the_macro_s_of_two_keys	Поменять местами макросы двух клавиш
+ui.macro.delete_a_macro_from_a_key_restores	Удалить макрос с клавиши и восстановить обычное действие
+ui.macro.add_an_on_loading_comment_line_auto	Добавить в файл макросов комментарий / действие при загрузке
+ui.macro.enter_a_new_macro_action_manually_afterw	Ввести новое действие вручную. Затем можно создать…
+ui.macro.create_a_hybrid_macro_usually_preferable	…гибридный макрос (обычно лучший вариант)
+ui.macro.create_a_command_macro_most_compatible_e	…командный макрос (совместим с клавишами / и *)
+ui.macro.create_a_normal_macro_persists_everywher	…обычный макрос (работает везде, даже в чате)
+ui.macro.create_an_empty_macro_completely_disable	Создать пустой макрос (полностью отключает клавишу)
+ui.macro.enter_and_create_a_quick_dirty_macro	Создать быстрый макрос
+ui.macro.record_a_macro	Записать макрос
+ui.macro.current_action_if_any_shown_below	Текущее действие (если есть):
+ui.macro.command	Команда: 
+ui.macro.command_load_a_user_pref_file	Загрузить пользовательские настройки
+ui.macro.file	Файл: 
+ui.macro.command_load_current_class_specific_pref	Загрузить настройки текущего класса
+ui.macro.error_can_t_read_pref_file	Ошибка чтения файла настроек '
+ui.macro.command_save_a_macro_file_use_global	Сохранить макросы в файл (global.prf для всей учётной записи)
+ui.macro.command_save_a_macro_file_to_global	Сохранить макросы в global.prf для всей учётной записи
+ui.macro.command_save_a_macro_file_named_for	Сохранить макросы в файл с именем формы
+ui.macro.command_save_a_class_specific_macro_file	Сохранить макросы в файл класса
+ui.macro.command_enter_a_new_action	Ввести новое действие
+ui.macro.command_create_a_command_macro	Создать командный макрос
+ui.macro.trigger	Клавиша: 
+ui.macro.keys_esc_and_aren_t_allowed_to	Макрос нельзя назначить на <ESC> или '%'.
+ui.macro.created_a_new_command_macro	Создан командный макрос.
+ui.macro.command_create_a_hybrid_macro	Создать гибридный макрос
+ui.macro.warning_this_key_may_only_work_with	Внимание! Эта клавиша может работать только с командными макросами.
+ui.macro.created_a_new_hybrid_macro	Создан гибридный макрос.
+ui.macro.command_create_a_normal_macro	Создать обычный макрос
+ui.macro.created_a_new_normal_macro	Создан обычный макрос.
+ui.macro.command_create_an_identity_macro	Создать тождественный макрос
+ui.macro.created_a_new_identity_macro	Создан тождественный макрос.
+ui.macro.command_delete_a_macro	Удалить макрос
+ui.macro.the_macro_was_deleted	Макрос удалён.
+ui.macro.no_macro_was_found	Макрос не найден.
+ui.macro.command_add_on_load_comment_line_to	Добавить комментарий при загрузке файла макросов
+ui.macro.error_no_such_file	Файл не найден '
+ui.macro.error_cannot_open_file	Не удалось открыть файл '
+ui.macro.found_existing_chat_comment	Найден комментарий для чата:
+ui.macro.found_existing_comment	Найден комментарий:
+ui.macro.error_cannot_reopen_file	Не удалось повторно открыть файл '
+ui.macro.error_cannot_create_file	Не удалось создать файл '
+ui.macro.command_replace_on_load_comment_line_in	Заменить комментарий при загрузке файла макросов
+ui.macro.replace_comment	Заменить пояснение: 
+ui.macro.add_new_comment	Новое пояснение: 
+ui.macro.make_the_comment_a_chat_message_otherwis	Отправлять комментарий в чат вместо обычного сообщения? (y/N) 
+ui.macro.comment_has_been_removed_from_the_file	Комментарий удалён из файла.
+ui.macro.comment_has_been_set	Комментарий задан.
+ui.macro.command_add_on_load_auto_action_to	Добавить действие при загрузке файла макросов
+ui.macro.found_existing_action	Найдено действие:
+ui.macro.found_existing_non_form_action	Найдено действие без смены формы:
+ui.macro.command_replace_on_load_auto_action_in	Заменить действие при загрузке файла макросов
+ui.macro.replace_action	Заменить действие: 
+ui.macro.add_new_action	Новое действие: 
+ui.macro.don_t_execute_on_form_change_otherwise	Пропускать при смене формы (иначе выполнять всегда)? (y/N) 
+ui.macro.auto_action_has_been_removed_from_the	Автоматическое действие удалено из файла.
+ui.macro.auto_action_has_been_set	Автоматическое действие задано.
+ui.macro.command_create_an_empty_macro	Создать пустой макрос
+ui.macro.created_a_new_empty_macro	Создан пустой макрос.
+ui.macro.command_test_key_for_a_macro	Проверить макрос на клавише
+ui.macro.found_hybrid_macro	Гибридный макрос:
+ui.macro.found_command_macro	Командный макрос:
+ui.macro.found_empty_macro	Найден пустой макрос.
+ui.macro.found_normal_macro	Обычный макрос:
+ui.macro.command_swap_macro_s_of_two_keys	Поменять местами макросы двух клавиш
+ui.macro.press_first_key	Первая клавиша: 
+ui.macro.press_second_key	Вторая клавиша: 
+ui.macro.neither_key_has_a_macro_on_it	Ни на одной клавише нет макроса.
+ui.macro.command_list_all_macros	Показать все макросы
+ui.macro.current_macro_list_entry	*** Текущие макросы (записи
+ui.macro.press_any_key_to_continue_p_for	  [Любая клавиша — далее, p — назад, ESC — выход]
+ui.macro.command_enter_a_new_quick_dirty_macro	Ввести новый быстрый макрос
+ui.macro.command_configure_quick_dirty_macro_func	Настроить быстрые макросы
+ui.macro.command_record_a_macro	Записать макрос
+ui.macro.recording_a_macro	*** Запись макроса ***
+ui.macro.as_soon_as_you_press_any_key	Нажмите любую клавишу, чтобы начать запись.
+ui.macro.record_all_further_key_presses_you_will	Будут записаны все последующие нажатия клавиш.
+ui.macro.these_can_afterwards_be_saved_to_a	Запись можно сохранить в макрос и назначить на клавишу.
+ui.macro.to_stop_the_recording_process_just_press	Чтобы остановить запись, нажмите '%'.
+ui.macro.menu_again_you_ll_then_be_able	Вы вернётесь в меню макросов и сможете создать
+ui.macro.macro_from_the_whole_recorded_action_by	гибридный, командный или обычный макрос
+ui.macro.for_the_different_macro_types_h_c	с помощью соответствующих пунктов h), c) или n).
+ui.macro.press_any_key_to_start_recording	Нажмите любую клавишу для начала записи
+ui.macro.macro_recording_started	Начата запись макроса…
+ui.macro.command_configure_macro_recording_functi	Настроить запись макросов
+ui.macro.command_forget_global_macros	Забыть общие макросы
+ui.macro.reninitialized_all_macros_omitting_globa	Макросы перезагружены без файла 'global.prf'.
+ui.macro.command_forget_character_specific_macros	Забыть макросы персонажа
+ui.macro.command_forget_global_and_character_spec	Забыть общие макросы и макросы персонажа
+ui.macro.command_forget_all_auto_loaded_macros	Забыть автоматически загруженные макросы
+ui.macro.reninitialized_all_macros_omitting_all_a	Макросы перезагружены без автоматически загружаемых файлов:
+ui.macro.command_forget_all_macros	Забыть все макросы
+ui.macro.unloaded_all_macros	Все макросы выгружены
+ui.macro.command_reinitialize_all_macros	Перезагрузить все макросы
+ui.macro.reninitialized_all_macros	Макросы перезагружены.
+ui.macro.no_macro_action_shown	Действие макроса не показано.
+ui.macro.command_invoke_macro_wizard	Запустить мастер макросов
+ui.wizard.macro_wizard	*** Мастер макросов ***
+ui.wizard.don_t_forget_to_save_your_macros	Вернувшись в меню макросов, не забудьте сохранить их клавишей 's'!
+ui.wizard.step_1_choose_an_action_for_the	Шаг 1. Выберите действие для макроса.
+ui.wizard.step_2_if_required_choose_item_spell	Шаг 2. При необходимости укажите предмет, заклинание и цель.
+ui.wizard.step_3_choose_the_key_you_want	Шаг 3. Выберите клавишу для макроса.
+ui.wizard.which_of_the_following_actions_should_th	Какое действие должен выполнять макрос?
+ui.wizard.drink_a_potion	Выпить зелье.
+ui.wizard.read_a_scroll	Прочитать свиток.
+ui.wizard.fire_ranged_weapon_including_boomerangs	Выстрелить (включая бумеранг).
+ui.wizard.throw_an_item	Бросить предмет.
+ui.wizard.cast_school	Магия школы
+ui.wizard.mimic_spell_without_a_target_or_target	мимикрии без цели (или с ручным выбором).
+ui.wizard.mimic_spell_with_target	мимикрии с целью.
+ui.wizard.cast_a_mimic_spell_by_number_with	Заклинание мимикрии по номеру (с целью или без).
+ui.wizard.polymorph_into_monster	Превратиться в монстра.
+ui.wizard.set_preferred_immunity_mimicry_users	Выбрать иммунитет мимика.
+ui.wizard.draw_runes_to_cast_a_runespell	Начертить руны.
+ui.wizard.set_up_a_monster_trap	Установить ловушку для монстров.
+ui.wizard.fighting_technique	Боевой приём.
+ui.wizard.switch_combat_mode_stances_ftk_dual_wiel	Сменить режим боя (стойка, стрельба, оружие).
+ui.wizard.shooting_technique_archers_rangers	Стрелковый приём.
+ui.wizard.activate_magic_device	Активировать магическое устройство.
+ui.wizard.use_any_item_without	Использовать предмет без цели
+ui.wizard.with_a_target	с целью.
+ui.wizard.use_a_basic_ability_m_without	Базовая способность ('m') без цели
+ui.wizard.with_target_draconian_breath	с целью (дыхание).
+ui.wizard.common_commands_and_functions	Обычные команды и функции.
+ui.wizard.pick_breath_element_draconians	Выбрать стихию дыхания.
+ui.wizard.slash_command	Команда с /.
+ui.wizard.custom_action_a	Своё действие ('%a').
+ui.wizard.chain_existing_macros	Цепочка макросов.
+ui.wizard.load_a_macro_file	Загрузить макросы.
+ui.wizard.modify_an_option	Изменить настройку.
+ui.wizard.change_equipment	Сменить снаряжение.
+ui.wizard.directional_running	По направлению: бег
+ui.wizard.tunneling	рытьё
+ui.wizard.disarming	разминирование
+ui.wizard.bashing	удар
+ui.wizard.closing	закрыть.
+ui.wizard.create_a_switchable_multi_macrofile_set_	Создать набор файлов макросов (как 'Z' в меню макросов).
+ui.wizard.please_enter_a_distinctive_part_of_the	Укажите отличительную часть английского названия зелья или надписи.
+ui.wizard.for_example_enter	Например, введите:
+ui.wizard.if_you_want_to_quaff_a_potion	чтобы выпить 'Potion of Cure Critical Wounds'.
+ui.wizard.enter_partial_potion_name_or_inscription	Часть названия зелья или надписи:
+ui.wizard.please_enter_a_distinctive_part_of_the2	Укажите отличительную часть английского названия свитка или надписи.
+ui.wizard.if_you_want_to_read_a_scroll	чтобы прочитать 'Scroll of Phase Door'.
+ui.wizard.enter_partial_scroll_name_or_inscription	Часть названия свитка или надписи:
+ui.wizard.please_enter_a_distinctive_part_of_the3	Укажите отличительную часть английского названия предмета или надписи.
+ui.wizard.if_you_want_to_use_eat_a	чтобы съесть 'Ration of Food'.
+ui.wizard.if_you_want_to_use_fire_a	чтобы использовать жезл или палочку с надписью '@/0'.
+ui.wizard.please_enter_the_exact_spell_name	Введите точное английское название заклинания.
+ui.wizard.you_must_have_learned_a_spell_before	Сначала нужно изучить заклинание!
+ui.wizard.enter_exact_spell_name	Точное название заклинания:
+ui.wizard.please_enter_a_spell_number_starting_fro	Введите номер заклинания, начиная с 1.
+ui.wizard.the_first_spell_after_the_3_basic	Пропустите три базовые способности и выбор иммунитета,
+ui.wizard.preference_setting_which_always_occupy_s	которые всегда занимают ячейки a)–d).
+ui.wizard.enter_spell_index_number	Номер заклинания:
+ui.wizard.please_enter_the_exact_technique_name	Введите точное английское название приёма.
+ui.wizard.you_must_have_learned_a_technique_before	Сначала нужно изучить приём!
+ui.wizard.enter_exact_technique_name	Точное название приёма:
+ui.wizard.please_pick_a_combat_mode_change	Выберите изменение боевого режима:
+ui.wizard.balanced_stance_standard	Сбалансированная стойка (обычная)
+ui.wizard.defensive_stance	Защитная стойка
+ui.wizard.offensive_stance	Атакующая стойка
+ui.wizard.toggle_fire_till_kill	Переключить стрельбу до уничтожения цели
+ui.wizard.enable_fire_till_kill	Включить стрельбу до уничтожения цели
+ui.wizard.disable_fire_till_kill	Выключить стрельбу до уничтожения цели
+ui.wizard.toggle_dual_wield_mode_main_hand_vs	Переключить бой с оружием в обеих руках
+ui.wizard.enable_dual_wield_mode_dual_hand	Использовать оружие в обеих руках
+ui.wizard.disable_dual_wield_mode_main_hand_only	Использовать оружие только в основной руке
+ui.wizard.please_enter_the_exact_monster_name_or	Введите английское имя или номер монстра. Посмотреть
+ui.wizard.codes_you_have_already_learned_by_pressi	коды изученных форм можно, нажав
+ui.wizard.in_the_game	в игре
+ui.wizard.or_by_pressing	или нажав
+ui.wizard.to_chat_and_then_typing_the_command	и введя команду:
+ui.wizard.the_first_number_on_the_left_in	Нужен первый номер слева в круглых скобках.
+ui.wizard.for_example_enter2	Введите
+ui.wizard.or_just	или просто
+ui.wizard.to_transform_into_one	для превращения в летучую мышь.
+ui.wizard.to_return_to_the_form_you_used	Чтобы вернуться к предыдущей форме, введите
+ui.wizard.to_return_to_your_normal_form_use	Для возврата к обычной форме используйте
+ui.wizard.or_its_code	или код
+ui.wizard.to_get_asked_about_the_form_every	Для выбора формы при каждом использовании оставьте поле пустым.
+ui.wizard.enter_exact_monster_name_code_or_leave	Точное имя или код монстра (можно оставить пустым):
+ui.wizard.please_choose_an_immunity_preference	Выберите предпочтительный иммунитет:
+ui.wizard.just_check_displays_your_current_immunit	Проверить текущий иммунитет
+ui.wizard.none_pick_one_randomly_on_polymorphing	Нет (случайный выбор при превращении)
+ui.wizard.electricity	Молния
+ui.wizard.cold	) Холод
+ui.wizard.fire	) Огонь
+ui.wizard.acid	) Кислота
+ui.wizard.poison	) Яд
+ui.wizard.water	) Вода
+ui.wizard.pick_one_a_h	Выберите (a-h): 
+ui.wizard.press_backspace_to_go_back_one_step	(Backspace — шаг назад, Escape — выход)
+ui.wizard.please_enter_a_distinctive_part_of_the4	Укажите часть английского названия набора ловушек или надписи.
+ui.wizard.if_you_want_to_use_a_catapult	для установки 'Catapult Trap Kit'.
+ui.wizard.enter_partial_trap_kit_name_or_inscripti	Часть названия набора или надписи:
+ui.wizard.please_enter_a_distinctive_part_of_the5	Укажите часть английского названия предмета или надписи
+ui.wizard.want_to_load_the_trap_kit_with	для заряда ловушки.
+ui.wizard.if_you_want	для заряда
+ui.wizard.to_load_a_catapult_trap_kit_with	катапульты камнями 'Rounded Pebbles'.
+ui.wizard.if_you_want_to_choose_ammo_manually	Для ручного выбора боеприпасов нажмите
+ui.wizard.key	без ввода названия.
+ui.wizard.enter_partial_ammo_load_name_or_inscript	Часть названия заряда или надписи:
+ui.wizard.please_choose_the_type_of_magic_device	Выберите тип магического устройства:
+ui.wizard.a_wand	палочка
+ui.wizard.a_staff	посох
+ui.wizard.a_rod_that_doesn_t_require_a	жезл без цели
+ui.wizard.a_rod_that_requires_a_target	жезл с целью
+ui.wizard.an_activatable_item_that_doesn_t_require	активируемый предмет без цели
+ui.wizard.an_activatable_item_that_requires_a_targ	активируемый предмет с целью
+ui.wizard.please_enter_a_distinctive_part_of_the6	Укажите отличительную часть английского названия
+ui.wizard.inscription	магического устройства или надписи.
+ui.wizard.if_you_want_to_use_a_wand	для 'Wand of Magic Missiles'.
+ui.wizard.if_you_want_to_use_a_staff	для 'Staff of Teleportation'.
+ui.wizard.if_you_want_to_use_a_rod	для 'Rod of Trap Location'.
+ui.wizard.if_you_want_to_use_a_rod2	для 'Rod of Lightning Bolts'.
+ui.wizard.if_you_want_to_use_a_frostwoven	для 'Frostwoven Cloak'.
+ui.wizard.if_you_want_to_use_an_amulet	для 'Amulet of the Serpents'.
+ui.wizard.enter_partial_device_name_or_inscription	Часть названия устройства или надписи:
+ui.wizard.please_enter_the_exact_ability_name	Введите точное английское название способности.
+ui.wizard.enter_exact_ability_name	Точное название способности:
+ui.wizard.if_you_want_to_throw_any_item	чтобы бросить предмет с надписью '{bad}'.
+ui.wizard.that_can_for_example_give_otherwise_usel	(Так можно найти применение даже бесполезным зельям.)
+ui.wizard.enter_partial_item_name_or_inscription	Часть названия предмета или надписи:
+ui.wizard.please_enter_the_complete_slash_command	Введите всю команду, начиная с косой черты.
+ui.wizard.enter_a_slash_command	Команда с косой чертой:
+ui.wizard.please_enter_the_custom_macro_action_str	Введите свою строку действий для макроса.
+ui.wizard.you_have_to_specify_everything_manually_	Здесь всё вводится вручную. Дополнительных вопросов
+ui.wizard.prompted_about_a_targetting_method_or_an	о выборе цели или других параметров не будет.
+ui.wizard.enter_a_new_action	Новое действие:
+ui.wizard.please_enter_the_macro_file_name	Введите имя файла макросов.
+ui.wizard.if_you_are_on_linux_or_osx	В Linux и OSX регистр важен, в Windows — нет.
+ui.wizard.exact_file_name	Точное имя файла:
+ui.wizard.do_you_want_to_enable_disable_or	Включить, выключить или переключить настройку?
+ui.wizard.enable_an_option	включить
+ui.wizard.disable_an_option	выключить
+ui.wizard.toggle_an_option	переключить
+ui.wizard.enable_an_option_and_display_feedback_me	включить с уведомлением
+ui.wizard.disable_an_option_and_display_feedback_m	выключить с уведомлением
+ui.wizard.toggle_an_option_and_display_feedback_me	переключить с уведомлением
+ui.wizard.now_please_enter_the_exact_name_of	Теперь введите точное имя настройки, например:
+ui.wizard.enter_exact_option_name	Точное имя настройки: 
+ui.wizard.do_you_want_to_wear_wield_take	Надеть, снять или поменять предмет?
+ui.wizard.primary_wear_wield	надеть в основной слот
+ui.wizard.secondary_wear_wield	надеть в дополнительный слот
+ui.wizard.take_off_an_item	снять предмет
+ui.wizard.swap_item_s	поменять предметы
+ui.wizard.invoke_dress_command_optionally_with_a_t	вызвать '/dress' (можно с меткой)
+ui.wizard.invoke_bed_command_optionally_with_a_tag	вызвать '/bed' (можно с меткой)
+ui.wizard.note_this_macro_depends_on_your_current	Макрос зависит от текущего значения 'rogue_like_commands'.
+ui.wizard.setting_and_will_not_work_anymore_if	      После смены раскладки он перестанет работать.
+ui.wizard.chat_and_voice_self_messaging	чат, голос и сообщения себе
+ui.wizard.load_a_prf_file_from_lib_user	загрузить .prf из lib/user/ с уведомлением
+ui.wizard.toggle_afk_state_afk_r	переключить режим отсутствия
+ui.wizard.word_of_recall_scroll_rod_spellbook_must	возврат (свиток, жезл или книга с надписью '@R')
+ui.wizard.fill_a_potion_eg_at_fountains_or	наполнить бутылку у фонтана или в воде
+ui.wizard.empty_the_last_potion_that_was_picked	вылить последнее подобранное зелье
+ui.wizard.shooting_ammunition_trapping_throwing	стрельба, боеприпасы, ловушки и метание
+ui.wizard.swap_two_items_eg_inventory_and_equipmen	поменять два предмета, надеть или снять один
+ui.wizard.enter_leave_the_pvp_arena_pvp_mode	войти на арену PvP или покинуть её (только PvP)
+ui.wizard.all_in_one_use_an_item_command	использовать предмет (команда '/') с целью или без
+ui.wizard.steal_from_shop_more_of_the_last	украсть ещё один такой предмет в магазине
+ui.wizard.display_some_extra_information_ex_r	дополнительные сведения
+ui.wizard.display_in_game_time_daylight_is_6am	время в игре (светло с 6 до 22)
+ui.wizard.cast_spell_a_from_a_book_m1	заклинание 'a)' книги '@m1' с целью или без
+ui.wizard.cast_spell_a_from_a_book_m2	заклинание 'a)' книги '@m2' с целью или без
+ui.wizard.commands_for_looting_tagging_destroying_	добыча (метки, уничтожение, автонадписи)
+ui.wizard.please_choose_a_chat_voice_action	Выберите действие для чата или голоса:
+ui.wizard.reply_to_last_incoming_whisper	ответить на последнее личное сообщение
+ui.wizard.repeat_previous_chat_command_or_message_	повторить последнюю команду или сообщение
+ui.wizard.cough_reduces_sleep_of_monsters_nearby_c	кашлянуть (потревожить спящих монстров рядом)
+ui.wizard.shout_breaks_sleep_of_monsters_nearby_sh	крикнуть (разбудить монстров рядом)
+ui.wizard.display_message_to_yourself_r	показать сообщение себе
+ui.wizard.display_chat_message_to_yourself_r	показать сообщение в чате себе
+ui.wizard.please_enter_the_comment	Введите комментарий:
+ui.wizard.please_enter_the_filename_without_prf_ex	Введите имя файла без расширения '.prf'!
+ui.wizard.filename	Имя файла:
+ui.wizard.please_choose_a_type_of_word_of	Выберите способ возврата:
+ui.wizard.just_basic_word_of_recall_in_to	возврат на максимальную глубину или обратно
+ui.wizard.recall_to_a_specific_fixed_depth_or	на заданную глубину или обратно
+ui.wizard.world_travel_recall_ie_recall_across_the	перемещение по поверхности мира
+ui.wizard.world_travel_recall_specifically_to_bree	вернуться в Бри (32,32)
+ui.wizard.manual_recall_will_prompt_you_for_destin	вручную выбирать цель при каждом возврате
+ui.wizard.enter_a_specific_depth_eg_500	Введите глубину (например, '-500'): 
+ui.wizard.enter_world_coordinates_separated_by_spa	Координаты мира через пробел (например, '32 32'): 
+ui.wizard.select_one_of_the_following	Выберите вариант:
+ui.wizard.fire_equipped_shooter_at_closest_enemy	выстрелить в ближайшего врага
+ui.wizard.inscribe_ammo_trap_payload_to_auto_picku	метка на заряды для подбора, слияния, загрузки и @m0
+ui.wizard.throw_an_item_inscribed_v1_at_closest	бросить предмет с меткой '@v1' в ближайшего врага
+ui.wizard.inscribe_throwing_weapon_to_auto_pickup_	метка для подбора и экипировки метательного оружия
+ui.wizard.throw_an_item_tagged_bad_at_closest	бросить предмет с меткой {bad} в ближайшего монстра
+ui.wizard.quick_toggle_option_easy_disarm_montraps	переключить 'easy_disarm_montraps'
+ui.wizard.pick_one_item_swap_inscription	Выберите надпись для смены предметов:
+ui.wizard.swap_two_items_that_you_inscribed_x0	поменять предметы с меткой '@x0'
+ui.wizard.swap_two_items_that_you_inscribed_x1	поменять предметы с меткой '@x1'
+ui.wizard.swap_two_items_that_you_inscribed_x2	поменять предметы с меткой '@x2'
+ui.wizard.swap_two_items_that_you_inscribed_x3	поменять предметы с меткой '@x3'
+ui.wizard.use_an_item_inscribed_1_with_optional	использовать '@/1' с необязательной целью
+ui.wizard.use_an_item_inscribed_1_without_target	использовать '@/1' без цели (например, бинт)
+ui.wizard.use_an_item_inscribed_2_with_optional	использовать '@/2' с необязательной целью
+ui.wizard.use_an_item_inscribed_2_without_target	использовать '@/2' без цели (например, бинт)
+ui.wizard.use_an_item_inscribed_3_with_optional	использовать '@/3' с необязательной целью
+ui.wizard.use_an_item_inscribed_3_without_target	использовать '@/3' без цели (например, бинт)
+ui.wizard.steal_item_s_from_shop_from_the	Кража в магазине из последнего выбранного слота
+ui.wizard.as_long_as_the_latency_delay_matches	Если пауза соответствует задержке сети, макрос остановится,
+ui.wizard.after_stealing_the_last_item_in_the	когда в этом слоте закончатся предметы.
+ui.wizard.steal_up_to_how_many_1_20	Сколько предметов украсть (1-20)?
+ui.wizard.this_macro_needs_a_latency_based_delay	Для работы макроса нужна пауза из-за задержки сети!
+ui.wizard.of_100_ms_up_to_9900_ms	100 мс до 9900 мс или нажмите ESC, чтобы пропустить.
+ui.wizard.tag_all_your_uninscribed_items_in_invent	пометить '!k' все вещи без надписи в инвентаре
+ui.wizard.untag_all_your_k_inscribed_loot_again	снять метку '!k' со всей добычи
+ui.wizard.redux_power_inscribe_and_tag_all_your	краткие свойства и метка '!+' на всё снаряжение
+ui.wizard.redux_power_inscribe_and_tag_all_your2	краткие свойства и метка '!*' на всё снаряжение
+ui.wizard.add_uk_tag_to_an_item_of	добавить метку '!Uk' на выбранный предмет
+ui.wizard.remove_uk_tag_from_an_item_of	убрать метку '!Uk' с выбранного предмета
+ui.wizard.use_dis_to_destroy_all_items_pseudo	уничтожить всё с оценкой до 'good' включительно
+ui.wizard.use_dis_a_to_destroy_all_uninscribed	уничтожить ВСЕ вещи без надписей в инвентаре
+ui.wizard.use_dis_fa_to_destroy_an_item	уничтожить предмет под ногами
+ui.wizard.use_dis_fa_to_destroy_a_whole	уничтожить всю кучу предметов под ногами
+ui.wizard.toggle_option_auto_destroy	переключить 'auto_destroy'
+ui.wizard.toggle_option_auto_pickup	переключить 'auto_pickup'
+ui.wizard.toggle_option_auto_inscr_off	переключить 'auto_inscr_off'
+ui.wizard.apply_all_auto_inscriptions_to_all_your	применить все автонадписи ко всем вещам
+ui.wizard.please_choose_an_elemental_preference	Выберите предпочтительную стихию:
+ui.wizard.just_check_displays_your_current_element	Проверить текущую стихию
+ui.wizard.none_random	Нет (случайный выбор)
+ui.wizard.lightning	Молния
+ui.wizard.frost	) Мороз
+ui.wizard.pick_one_a_g	Выберите (a-g): 
+ui.wizard.please_pick_the_specific_fixed_direction	Выберите постоянное направление:
+ui.wizard.your_choice_1_to_9	Ваш выбор (от 1 до 9)? 
+ui.wizard.please_press_the_key_carrying_the_macro	Нажмите клавишу макроса, который нужно добавить в цепочку.
+ui.wizard.pressing_esc_will_cancel_and_quit_the	ESC отменяет создание цепочки макросов.
+ui.wizard.macro_chaining_cancelled	Создание цепочки макросов отменено.
+ui.wizard.the_key_cannot_have_any_macros_on	На клавишу '%' нельзя назначить макрос. Попробуйте ещё раз.
+ui.wizard.that_key_already_holds_a_macro_set	Эта клавиша уже переключает наборы макросов. Выберите другую.
+ui.wizard.found_hybrid_macro	Найден гибридный макрос:
+ui.wizard.found_command_macro	Найден командный макрос:
+ui.wizard.found_normal_macro	Найден обычный макрос:
+ui.wizard.no_valid_macro_found_please_try_another	Макрос не найден, выберите другую клавишу.
+ui.wizard.chain	Цепочка:
+ui.wizard.due_to_excess_length_you_cannot_chain	Цепочка слишком длинная, добавить ещё одну команду нельзя.
+ui.wizard.press_the_key_to_bind_the_macro	Нажмите клавишу для макроса. Клавиши ESC и % недоступны.
+ui.wizard.press_the_key_to_bind_the_macro2	Нажмите клавишу для макроса или '%' для создания цепочки: 
+ui.wizard.press_the_key_to_bind_the_macro3	Нажмите клавишу для макроса: 
+ui.wizard.this_macro_might_need_a_latency_based	Для работы макроса может понадобиться пауза из-за задержки сети!
+ui.wizard.you_can_accept_the_suggested_delay_or	Можно принять предложенную паузу или изменить её с шагом
+ui.wizard.no_need_to_add_a_latency_based	Пауза не нужна, можно нажать ESC. При желании задайте паузу,
+ui.wizard.if_you_want_one_eg_for_shop	например, для взаимодействия с магазином. Укажите её с шагом
+ui.wizard.of_100_ms_up_to_9900_ms2	100 мс до 9900 мс или нажмите ESC, чтобы пропустить.
+ui.wizard.found_no_macrosets_max	Нет наборов макросов (предел
+ui.wizard.with_the_filesets_listed_above_you_may	Для перечисленных наборов доступны следующие действия…
+ui.wizard.clear_list_and_rescan_discards_any_unsav	Очистить список и обновить (несохранённые наборы будут потеряны)
+ui.wizard.modify_its_switching_keys	Изменить клавиши переключения
+ui.wizard.change_its_switching_method	Изменить способ переключения
+ui.wizard.change_a_stage_s_comment	Изменить комментарий этапа
+ui.wizard.after_selecting_a_set_and_stage_you	После выбора набора и этапа вернитесь через
+ui.wizard.to_work	в меню
+ui.wizard.on_the_macros_you_wish_this_set	макросов, чтобы подготовить нужные действия. Затем вернитесь сюда
+ui.wizard.the_macros_to_the_selected_stage_file	и сохраните их в файл этапа клавишей
+ui.wizard.this_will_overwrite_it	)' (файл будет перезаписан).
+ui.wizard.please_choose_an_action	Выберите действие: 
+ui.wizard.on_the_macros_return_here_to_save	для настройки макросов. Вернитесь сюда для записи клавишей
+ui.wizard.enter_a_name_for_the_new_set	Имя нового набора: 
+ui.wizard.set_names_must_not_contain_the_character	В названии набора нельзя использовать '
+ui.wizard.stage_comments_must_not_contain_the_char	В комментарии к этапу нельзя использовать '
+ui.wizard.set_the_set_type_aka_switching_method	Режим переключения (1 по кругу, 2 свободно, 3 оба): 
+ui.wizard.set	Набор "
+ui.wizard.switching_method	Способ переключения:
+ui.wizard.cyclic_freesw	по кругу и свободно
+ui.wizard.cyclic	по кругу
+ui.wizard.freesw	свободно
+ui.wizard.press_the_key_you_want_to_use	Нажмите клавишу для переключения по кругу: 
+ui.wizard.press_the_key_you_want_to_use2	Нажмите клавишу для активации первого этапа: 
+ui.wizard.currently_there_is_no_macro_set_selected	Сначала выберите набор макросов клавишей 'S'.
+ui.wizard.no_references_to_the_macroset_were_found	В загруженных макросах нет ссылок на этот набор.
+ui.wizard.fileset_is_neither_set_to_cyclic_nor	Сначала задайте режим переключения набора клавишей 'm'.
+ui.wizard.cleared_deprecated_cycle_key	Старая клавиша циклического переключения удалена.
+ui.wizard.cleared_deprecated_free_switch_keys	Старые клавиши свободного переключения удалены.
+ui.wizard.chaining_to	Добавление в цепочку:
+ui.autoins.current_auto_inscriptions_list_page	*** Автонадписи, стр.
+ui.autoins.nav	нав., (
+ui.autoins.chat_paste	) в чат, (
+ui.autoins.force_bags_only_toggle	) замена/сумки/вкл.
+ui.autoins.help_edit_insert_excise_delete_clear	инфо/правка/вст./выр./уд./СБРОС, (
+ui.autoins.auto_pick_des_ig	) брать/уд./игн.
+ui.autoins.move	ход, (
+ui.autoins.find	) поиск, (
+ui.autoins.load_save	) откр./зап. '
+ui.autoins.editing_item_name_matches_left_column_an	Слева укажите часть названия предмета, справа — надпись.
+ui.autoins.editing_item_name_matches	Поиск по названию предмета
+ui.autoins.the_item_name_you_enter_is_used	Введите часть английского названия с учётом регистра.
+ui.autoins.you_can_use_as_wildcards_eg_rod	Символ '#' заменяет любой текст, например "Rod#Healing".
+ui.autoins.if_you_prefix_a_line_with_the	Начните строку с '$' для поиска по регулярному выражению.
+ui.autoins.in_a_regexp_string_the_will_no	В регулярном выражении символ '#' теряет особое значение.
+ui.autoins.regular_expressions_are_parsed_case_inse	Регулярные выражения применяются без учёта регистра.
+ui.autoins.editing_item_inscriptions_to_be_applied	Редактирование надписей
+ui.autoins.it_works_the_same_as_manual_inscriptions	Как и при ручном вводе, можно задать "@@",
+ui.autoins.if_you_want_a_power_inscription_there	чтобы добавить свойства предмета. Есть одно исключение.
+ui.autoins.a_matched_entry_that_is_set_to	Если включён режим пропуска (
+ui.autoins.gnore_will_be_skipped_for_the_purpose	) и метка пуста, надпись
+ui.autoins.of_inscribing_if_the_tag_is_empty	не ставится, сработает только автоподбор или уничтожение.
+ui.autoins.press_f_to_toggle_force_inscribing_which	Клавиша 'f' включает замену любых надписей. Обычно заменяются
+ui.autoins.inscription_always_otherwise_just_trivia	только простые надписи, например отметки о скидках.
+ui.autoins.an_orange_tag_text_colour_instead_of	Оранжевый цвет метки вместо белого означает режим замены.
+ui.autoins.press_b_to_toggle_an_inscription_to	Нажмите 'b', чтобы ставить надпись только на вещи в сумках.
+ui.autoins.press_t_to_toggle_an_inscription_disable	Клавиша 't' отключает или включает надпись.
+ui.autoins.troubleshooting	Если возникли проблемы
+ui.autoins.the_auto_inscription_menu_tries_to_load	Загружается только первый подходящий файл .ins.
+ui.autoins.and_discard_all_other_ones_the_order	Файлы проверяются в следующем порядке.
+ui.autoins.press_any_key_to_go_back	(Нажмите любую клавишу для возврата)
+ui.autoins.enter_search_term	Строка поиска: 
+ui.autoins.enter_line_number_1	Номер строки (1-
+ui.autoins.invalid_line_number	Неверный номер строки.
+ui.autoins.load_an_ins_file	*** Загрузка файла .ins ***
+ui.autoins.couldn_t_open_file	Не удалось открыть файл '
+ui.autoins.load_account_wide_global_ins_file	*** Загрузка общего файла 'global.ins' ***
+ui.autoins.save_an_ins_file_global_ins_for	*** Сохранение файла .ins ('global.ins' для всей учётной записи) ***
+ui.autoins.save_to_account_wide_global_ins_file	*** Сохранение общего файла 'global.ins' ***
+ui.autoins.save_to_class_specific_inscription_file	*** Сохранение надписей для класса ***
+ui.autoins.invalid_regular_expression_in_auto_inscr	Ошибка регулярного выражения в автонадписи №
+ui.autoins.the_last_auto_inscription	Последняя автонадпись (№
+ui.autoins.must_be_unused_in_order_to_insert	) должна быть пустой для вставки строки!
+ui.window.option_font_map_solid_walls_is_not	Настройка 'font_map_solid_walls' недоступна на GCU.
+ui.window.option_font_map_solid_walls_is_not2	Настройка 'font_map_solid_walls' несовместима с logfont.
+ui.window.option_solid_bars_is_not_supported_with	Настройка 'solid_bars' несовместима с logfont.
+ui.window.window_flags	Окна (<
+ui.window.dir	стрелки
+ui.window.take	(взять),
+ui.window.set	(вкл.),
+ui.window.clear	(снять),
+ui.window.toggle	(сменить),
+ui.window.toggle_window_decorations	настройка рамок окон (
+ui.window.contents_to_be_displayed_window_names	-Содержимое окна-                               -Названия окон-
+ui.window.d_toggle_window_decorations	d настройка рамок окон (
+ui.window.couldn_t_open_fonts_directory	Не удалось открыть папку шрифтов (
+ui.window.no_font_files_found_in_directory	Шрифты не найдены в папке (
+ui.window.up	вверх
+ui.window.down	вниз
+ui.window.select_window	> окно,
+ui.window.visibility	видимость,
+ui.window.height_width	высота/ширина,
+ui.window.antialiasing	сглаживание
+ui.window.to_select_window	> выбор окна,
+ui.window.toggle_visibility	видимость,
+ui.window.smaller_bigger_font	размер шрифта
+ui.window.enter_new_window_title	новое имя окна,
+ui.window.reset_window_title_to_default	сбросить имя,
+ui.window.reset_all	сбросить все имена
+ui.window.enter_a_specific_font_name	ввести имя шрифта,
+ui.window.keep_changes_and_exit	сохранить и выйти
+ui.window.the_main_window_must_always_be_visible	Главное окно должно быть видимым.
+ui.window.the_main_window_cannot_be_renamed	Нельзя переименовать главное окно.
+ui.window.enter_new_window_title2	Новое имя окна:
+ui.window.enter_new_size_in_format_width_x	Новый размер в формате '<ширина>x<высота>' (например, "9x15"):
+ui.window.enter_a_font_name	Имя шрифта:
+ui.window.using_windows_internal_font_instead_of_f	Выбран шрифт Windows вместо FON. Перезапустите клиент через CTRL+Q.
+ui.window.using_fon_files_instead_of_windows_inter	Выбраны шрифты FON вместо Windows. Перезапустите клиент через CTRL+Q.
+ui.tiles.failed_to_apply_graphics_resize_type	Не удалось изменить масштабирование графики.
+ui.tiles.graphics_resize_type_updated_to	Новый способ масштабирования:
+ui.tiles.reverting_graphics_resize_type_change_du	Ошибка масштабирования. Возврат прежней настройки.
+ui.tiles.failed_to_apply_forced_outline_setting	Не удалось применить принудительную обводку.
+ui.tiles.forced_outline_updated_to	Принудительная обводка:
+ui.tiles.graphical_tileset_mode_already_active	Графический режим уже включён.
+ui.tiles.server_does_not_support_graphical_tilese	Сервер не поддерживает тайлы.
+ui.tiles.server_does_not_support_dual_mask_graphi	Сервер не поддерживает графику с двумя масками.
+ui.tiles.failed_to_send_graphics_mode_update_to	Не удалось отправить серверу новый графический режим.
+ui.tiles.failed_to_initialize_graphics	Не удалось запустить графику:
+ui.tiles.failed_to_initialize_selected_graphics_m	Не удалось запустить выбранный графический режим.
+ui.tiles.graphical_tileset_usage_disabled	Тайлы отключены.
+ui.tiles.graphical_tileset_usage_enabled_dual_mas	Тайлы включены (две маски).
+ui.tiles.graphical_tileset_usage_enabled	Тайлы включены.
+ui.tiles.graphical_tileset_already_active	Этот набор тайлов уже используется.
+ui.tiles.failed_to_send_graphics_tileset_update_t	Не удалось сообщить серверу о смене тайлов.
+ui.tiles.graphical_tileset_preference_updated_ena	Выбор тайлов обновлён. Чтобы увидеть изменения, включите графику.
+ui.tiles.failed_to_initialize_selected_graphical_	Не удалось загрузить выбранный набор тайлов.
+ui.tiles.graphical_tileset_applied	Набор тайлов применён.
+ui.tiles.graphical_tileset_subsets_applied	Поднаборы тайлов применены.
+ui.tiles.reverting_graphics_mode_change_due_to_ap	Ошибка при смене графического режима. Возврат к прежнему режиму.
+ui.tiles.no_eligible_bmp_tileset_files_found_in	В папке нет подходящих BMP-файлов с тайлами (
+ui.tiles.switch_tileset	сменить набор,
+ui.tiles.enter_a_specific_tileset_name	ввести имя набора,
+ui.tiles.switch_tileset_requires_restart	сменить набор (нужен перезапуск),
+ui.tiles.to_enable_disable_subset_of_currently_se	включить или отключить поднабор, если он доступен,
+ui.tiles.cycle_graphics_mode	сменить графический режим,
+ui.tiles.exit	выйти.
+ui.tiles.cycle_graphics_mode_requires_client_rest	сменить режим (нужен перезапуск),
+ui.tiles.keep_changes_and_exit	сохранить и выйти.
+ui.tiles.toggle_graphics_on_off	переключить графику,
+ui.tiles.toggle_graphics_on_off_requires_client_r	переключить графику (нужен перезапуск),
+ui.tiles.pending_graphics_settings_change_press	Настройки изменены. Нажмите
+ui.tiles.to_apply_or	для применения или
+ui.tiles.to_review	для просмотра.
+ui.tiles.no_pending_graphics_settings_changes	    Нет неприменённых изменений.
+ui.tiles.tilesets_auto_zoom_to_font_size_which	Тайлы автоматически масштабируются под размер шрифта (меню
+ui.tiles.so_for_graphics_to_look_good_you	Для чёткой графики выберите шрифт, близкий к размеру тайлов.
+ui.tiles.as_best_as_possible_and_is_not	Старайтесь избегать слишком мелких шрифтов.
+ui.tiles.for_example_for_a_16x24_sized_tileset	Например, для тайлов 16x24 подойдёт шрифт 16x24 или 18x24.
+ui.tiles.currently_selected_tileset	Выбранный набор:
+ui.tiles.tileset_filename	Файл тайлов:
+ui.tiles.optional_mapping_filename	Файл привязок (необязательно):
+ui.tiles.preview_shows_these_currently_applied_se	На образце показаны действующие настройки:
+ui.tiles.preview_tileset	Набор на образце: '
+ui.tiles.preview_tileset_none_loaded	Набор на образце не загружен
+ui.tiles.preview_outline	Обводка на образце:
+ui.tiles.available_subsets_of_the_selected_set	Доступные поднаборы:
+ui.tiles.no_subsets_available	(Нет доступных поднаборов)
+ui.tiles.client_was_unable_to_startup_with_graphi	Не удалось запустить графику. Клиент перешёл в текстовый режим.
+ui.tiles.if_you_re_enable_graphics_ensure_tileset	Перед включением графики проверьте набор тайлов и имя файла!
+ui.tiles.no_failure_reason_specified	Причина сбоя неизвестна.
+ui.tiles.failure_reason_on_startup_also_shown_in	Причина ошибки запуска (также указана в терминале):
+ui.tiles.graphical_tilesubset_toggled_pending_app	Поднабор изменён. Нажмите 'p' для применения.
+ui.tiles.graphical_tilesubset_matches_currently_a	Выбран уже действующий поднабор тайлов.
+ui.tiles.graphical_tilesubset_was_changed_require	Поднабор изменён. Перезапустите клиент через CTRL+Q.
+ui.tiles.apply_pending_graphics_settings_changes	Применить изменения графики?
+ui.tiles.discard_pending_graphics_mode_change	Отменить смену графического режима?
+ui.tiles.graphical_tileset_was_changed	Набор тайлов изменён.
+ui.tiles.graphical_tileset_was_changed_requires_c	Набор тайлов изменён. Перезапустите клиент через CTRL+Q.
+ui.tiles.no_pending_graphics_changes	Нет неприменённых изменений графики.
+ui.tiles.graphical_tileset_usage_matches_current_	Выбран уже действующий режим тайлов.
+ui.tiles.graphical_tileset_usage_enabled_dual_mas2	Тайлы включены (две маски). Нажмите 'p' для применения.
+ui.tiles.graphical_tileset_usage_enabled_pending_	Тайлы включены. Нажмите 'p' для применения.
+ui.tiles.graphical_tileset_usage_disabled_pending	Тайлы отключены. Нажмите 'p' для применения.
+ui.tiles.graphical_tileset_usage	Тайлы
+ui.tiles.enabled_dual	включены (две маски)
+ui.tiles.requires_client_restart_use_ctrl_q	. Перезапустите клиент через CTRL+Q.
+ui.tiles.enabled	включены
+ui.tiles.option_font_map_solid_walls_was_auto	Настройка 'font_map_solid_walls' отключена при включении графики.
+ui.tiles.disabled	отключены
+ui.tiles.please_wait_while_regenerating_graphics	Подождите, графика обновляется…
+ui.tiles.enter_a_tileset_name_without_bmp_extensi	Имя набора тайлов (без расширения '.bmp'):
+ui.palette.colour_palette_and_colour_blindness_opti	Палитра и настройки для дальтонизма
+ui.palette.feedback_welcome_currently_deuteranopia_	Присылайте отзывы! Сейчас для дейтеранопии
+ui.palette.protanopia_just_use_the_same_palette_val	и протанопии используется одна палитра.
+ui.palette.if_you_use_a_colourblind_setting_or	При дальтонизме или своей палитре рекомендуем
+ui.palette.you_probably_want_to_disable_palette_ani	отключить palette_animation в меню
+ui.palette.note_that_you_can_view_a_named	Чтобы посмотреть список цветов с названиями,
+ui.palette.at_any_time_by_typing_the	введите '
+ui.palette.command_in_the	' в строке
+ui.palette.chat_prompt	чата.
+ui.palette.set_a_specific_palette_entry	Изменить цвет палитры
+ui.palette.current_palette	 Текущая палитра:
+ui.palette.set_palette_to_normal_colours	Обычные цвета
+ui.palette.set_palette_to_deuteranopia_colours	Палитра для дейтеранопии
+ui.palette.set_palette_to_protanopia_colours	Палитра для протанопии
+ui.palette.set_palette_to_tritanopia_colours	Палитра для тританопии
+ui.palette.save_modified_palette_to_current_ini_fil	Сохранить палитру в текущий INI-файл
+ui.palette.reset_palette_to_values_from_current_ini	Восстановить палитру из INI-файла
+ui.palette.filename	(Файл:
+ui.palette.save_modified_palette_to_current_cfg_fil	Сохранить палитру в текущий файл cfg
+ui.palette.reset_palette_to_values_from_current_cfg	Восстановить палитру из файла cfg
+ui.palette.save_modified_palette_to_current_rc_file	Сохранить палитру в текущий rc-файл
+ui.palette.reset_palette_to_values_from_current_rc	Восстановить палитру из rc-файла
+ui.palette.this_menu_is_not_supported_in_current	(Меню недоступно в этой системе или режиме)
+ui.palette.sorry_palette_colours_and_related_option	Цвета палитры нельзя менять в консольном
+ui.palette.modifiable_in_command_line_client_mode_g	режиме (GCU) или при выключенной настройке
+ui.palette.the_palette_animation_option_1_is_disabl	'palette_animation' (=1).
+ui.palette.enter_the_colour_index_1_15	Номер цвета (1-15): 
+ui.palette.enter_the_colour_index_0_15	Номер цвета (0-15): 
+ui.palette.enter_new_red_value_0_255	Красный (0-255): 
+ui.palette.enter_new_green_value_0_255	Зелёный (0-255): 
+ui.palette.enter_new_blue_value_0_255	Синий (0-255): 
+ui.palette.sorry_setting_any_colour_to_black_0	Нельзя заменить цвет на чёрный (0,0,0).
+ui.palette.you_changed_colour_0_to_avoid_messed	Вы изменили цвет №0! Чтобы избежать искажений, нажмите 's',
+ui.palette.to_save_this_palette_to_your_current	сохраните палитру в файле настроек и перезапустите клиент.
+ui.palette.configuration_file_has_been_updated	Файл настроек обновлён.  
+ui.palette.colours_reset_from_configuration_file	Цвета восстановлены из файла настроек.
+ui.window.saved_current_configuration_to	Настройки сохранены в
+ui.window.cannot_save_configuration_from_menu_plea	Не удалось сохранить настройки из меню. Выйдите из игры для сохранения.
+ui.window.error_can_t_read_options_file	Ошибка чтения файла настроек '
+ui.window.ime_support_is_now_forced_on_requires	IME всегда включён. Перезапустите клиент через CTRL+Q.
+ui.window.ime_support_is_now_automatic_standard_re	IME в автоматическом режиме. Перезапустите клиент через CTRL+Q.
+ui.window.ime_support_is_now_forced_off_requires	IME всегда выключен. Перезапустите клиент через CTRL+Q.
+ui.window.created_target_folder	Создана папка
+ui.window.failure_environment_variables_homedrive_	Ошибка. Переменные среды HOMEDRIVE или HOMEPATH недоступны.
+ui.window.custom_font_loaded_if_visuals_seem_wrong	Шрифт загружен. При искажениях отключите '
+ui.window.in_2	' в =2.
+ui.window.on	вкл.
+ui.window.off	выкл.
+ui.window.flag.0	Инвентарь и снаряжение
+ui.window.flag.1	Снаряжение и инвентарь
+ui.window.flag.2	Персонаж
+ui.window.flag.3	Сообщения без чата
+ui.window.flag.4	Все сообщения
+ui.window.flag.5	Сообщения чата
+ui.window.flag.6	Копия карты
+ui.window.flag.7	Задержка сети
+ui.window.flag.8	Список игроков
+ui.window.flag.9	Бонусы персонажа
+ui.window.flag.10	Содержимое сумки
+ui.power.name	Название
+ui.power.lv_mana_fail	Ур Мана Сбой
+ui.power.cost	 Цена
+ui.power.fail	Сбой
+ui.power.polymorph_self_into_next_known_form	Принять следующую известную форму
+ui.power.polymorph_self_into_next_known_form_with	Следующая известная форма с подходящими конечностями
+ui.power.polymorph_self_into_a_specific_form	Принять конкретную форму
+ui.power.set_preferred_immunity	Выбрать иммунитет
+ui.power.press_any_key_to_continue	[Нажмите любую клавишу для продолжения]
+ui.power.power	Способность (англ.)? 
+ui.power.check_view_current_preference_don_t_set	Посмотреть текущий выбор
+ui.power.none_pick_randomly_each_time	Нет (каждый раз случайно)
+ui.power.electricity	Электричество
+ui.power.cold	Холод
+ui.power.fire	Огонь
+ui.power.acid	Кислота
+ui.power.poison	Яд
+ui.power.water	Вода
+ui.power.which_form_name_or_number_0_for	Форма (англ. имя или номер, 0 — своя, -1 — прошлая)? 
+ui.power.cannot_specify_monster_by_name_file_lib	Для поиска по имени нужен файл lib/game/r_info.txt!
+ui.power.form_not_found_make_sure_the_file	Форма не найдена. Проверьте версию файла lib/game/r_info.txt.
+ui.power.server_version_too_old_this_feature_is	Версия сервера устарела. Функция недоступна.
+ui.power.prefer_which_immunity	(Иммунитет a-h, *=список, @=имя, ESC=выход) Что выбрать?
+ui.power.immunity	Иммунитет (англ.)? 
+ui.power.spell_name	Заклинание (англ.)? 
+ui.power.balanced_stance_standard	Сбалансированная стойка (обычная)
+ui.power.defensive_stance	Защитная стойка
+ui.power.offensive_stance	Атакующая стойка
+ui.power.technique	Приём (англ.)? 
+ui.power.breath_s_element	Стихия дыхания
+ui.power.lightning	Молния
+ui.power.frost	Мороз
+ui.power.confusion	Замешательство
+ui.power.inertia	Инерция
+ui.power.sound	Звук
+ui.power.shards	Осколки
+ui.power.chaos	Хаос
+ui.power.disenchantment	Рассеивание чар
+ui.power.element	Стихия (англ.)? 
+ui.power.melee.0	Спринт
+ui.power.melee.1	Насмешка
+ui.power.melee.2	Бросок грязью
+ui.power.melee.3	Удар щитом
+ui.power.melee.4	Отвлечение
+ui.power.melee.5	Нанесение яда
+ui.power.melee.6	Выслеживание зверей
+ui.power.melee.7	Прислушаться
+ui.power.melee.8	Световая бомба
+ui.power.melee.9	Паровой взрыв
+ui.power.melee.10	Вращение
+ui.power.melee.11	Убийство
+ui.power.melee.12	Ярость
+ui.power.melee.13	Прыжок
+ui.power.melee.14	Прыжок в тень
+ui.power.melee.15	Бег в тени
+ui.power.ranged.0	Сигнальная стрела
+ui.power.ranged.1	Точный выстрел
+ui.power.ranged.2	Создание боеприпасов
+ui.power.ranged.3	Двойной выстрел
+ui.power.ranged.4	Шквальный огонь
+ui.power.powers	Способности
+ui.power.list_name_esc_exit_use_which_power	, *=список, @=имя, ESC=выход) 
+ui.power.stances	Стойки
+ui.power.or_for_previous_list_esc_exit_enter	 или '-' для предыдущей, *=список, ESC=выход) 
+ui.power.techniques	Приёмы
+ui.power.list_name_esc_exit_use_which_technique	, *=список, @=имя, ESC=выход) 
+ui.power.breath_types	Стихии
+ui.power.list_name_esc_exit_switch_to_wich	, *=список, @=имя, ESC=выход) 
+ui.power.no_techniques_available_esc_exit	Нет доступных приёмов. ESC — выход
+ui.power.no_spells_available_esc_exit	Нет доступных заклинаний. ESC — выход
+ui.power.really_change_the_form	Действительно сменить форму?
+ui.power.no_cast_book	У вас нет книги для чтения заклинаний.
+ui.power.no_choose_book	У вас нет книги для выбора заклинания.
+ui.power.cast_book	Из какой книги прочесть заклинание?
+ui.power.choose_book	Из какой книги выбрать заклинание?
+ui.power.cannot_cast	Вы не можете произнести это заклинание.
+ui.power.cannot_choose	Вы не можете выбрать это заклинание.
+ui.power.spells	Заклинания
+ui.power.descs	описания
+ui.power.list_exit	*=список, ESC=выход
+ui.power.which_cast	Что произнести?
+ui.power.which_choose	Что выбрать?
+ui.power.paste	в чат
+ui.power.exit	ESC=выход
+ui.power.which	Что выбрать?
+ui.transfer.skip	Пропускаю обновление файла
+ui.transfer.receive	Загружаю обновление файла
+ui.transfer.write	Ошибка записи
+ui.transfer.done	Получен файл
+ui.transfer.reload	Перезапускаю Lua
+ui.transfer.denied	Нет доступа к файлам обновления
+ui.transfer.lib	Нет доступа к каталогу lib!
+ui.transfer.failed	Не удалось записать файл!

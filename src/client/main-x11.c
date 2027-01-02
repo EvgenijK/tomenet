@@ -230,6 +230,8 @@ struct infoclr {
 
 struct infofnt {
 	XFontStruct		*info;
+	XFontStruct		*unicode_font;
+	bool			unicode_checked;
 
 	cptr			name;
 
@@ -1076,6 +1078,42 @@ static errr Infofnt_text_std(int x, int y, cptr str, int len) {
 }
 
 
+/* Keep the map font. Use an ISO 10646 core font only for Unicode text. */
+static void Infofnt_text_utf8(int x, int y, cptr str, int cells) {
+	Display *dpy = Metadpy->dpy;
+	GC gc = Infoclr->gc;
+	if (!Infofnt->unicode_checked) {
+		const char *families[] = {"dejavu sans mono", "liberation mono", "fixed", "*"};
+		Infofnt->unicode_checked = TRUE;
+		for (int i = 0; i < 4 && !Infofnt->unicode_font; i++) {
+			char name[128];
+			snprintf(name, sizeof(name), "-*-%s-medium-r-normal--%d-*-*-*-%s-*-iso10646-1",
+				families[i], i == 2 ? Infofnt->hgt : MAX(6, Infofnt->hgt * 4 / 5), i == 2 ? "c" : "m");
+			Infofnt->unicode_font = XLoadQueryFont(dpy, name);
+		}
+	}
+	XFontStruct *font = Infofnt->unicode_font;
+	char blanks[cells + 1];
+	memset(blanks, font ? ' ' : '?', cells);
+	blanks[cells] = 0;
+	Infofnt_text_std(x, y, blanks, cells);
+	if (!font) return;
+
+	int left = x * Infofnt->wid, top = y * Infofnt->hgt;
+	int baseline = top + (Infofnt->hgt + font->ascent - font->descent) / 2;
+	XRectangle clip = {left, top, cells * Infofnt->wid, Infofnt->hgt};
+	XSetClipRectangles(dpy, gc, 0, 0, &clip, 1, Unsorted);
+	XSetFont(dpy, gc, font->fid);
+	for (int i = 0; i < cells; i++) {
+		unsigned cp = utf8_next(&str);
+		if (cp > 0xffff) cp = '?';
+		XChar2b glyph = {cp >> 8, cp & 255};
+		XDrawString16(dpy, Infowin->win, gc, left + i * Infofnt->wid, baseline, &glyph, 1);
+	}
+	XSetClipMask(dpy, gc, None);
+	XSetFont(dpy, gc, Infofnt->info->fid);
+}
+
 /*
  * Painting where text would be
  */
@@ -1417,6 +1455,27 @@ static void react_keypress(XEvent *xev) {
 	if (mc) inkey_shift_special |= 0x2;
 	if (mo) inkey_shift_special |= 0x4;
 #endif
+
+	/* XLookupString can return no bytes for Cyrillic. Support both the
+	 * traditional X11 Cyrillic keysyms (KOI8 order) and Unicode keysyms. */
+	if (term_chat_input && !mc && !mo) {
+		if (ks >= 0x06c0 && ks <= 0x06ff) {
+			static const unsigned char koi8[] = {
+				30, 0, 1, 22, 4, 5, 20, 3, 21, 8, 9, 10, 11, 12, 13, 14,
+				15, 31, 16, 17, 18, 19, 6, 2, 28, 27, 7, 24, 29, 25, 23, 26
+			};
+			Term_chat_key((ks >= 0x06e0 ? 0x410 : 0x430) + koi8[ks & 31]);
+			return;
+		}
+		if (ks == XK_Cyrillic_io || ks == XK_Cyrillic_IO) {
+			Term_chat_key(ks == XK_Cyrillic_io ? 0x451 : 0x401);
+			return;
+		}
+		if ((ks & 0xff000000) == 0x01000000) {
+			Term_chat_key(ks & 0xffffff);
+			return;
+		}
+	}
 
 	/* Normal keys with no modifiers */
 	if (n && !mo && !mx && !IsSpecialKey(ks)) {
@@ -1992,6 +2051,7 @@ static errr term_data_nuke(term_data *td) {
 	// Free font.
 	if (td->fnt && td->fnt->nuke) {
 		if (Infofnt == td->fnt) Infofnt_set(NULL);
+		if (td->fnt->unicode_font) XFreeFont(Metadpy->dpy, td->fnt->unicode_font);
 		if (td->fnt->info) XFreeFont(Metadpy->dpy, td->fnt->info);
 		if (td->fnt->name) string_free(td->fnt->name);
 		FREE(td->fnt, infofnt);
@@ -2205,7 +2265,8 @@ static errr Term_text_x11(int x, int y, int n, byte a, cptr s) {
 #endif
 
 	/* Draw the text */
-	Infofnt_text_std(x, y, s, n);
+	if (s[n]) Infofnt_text_utf8(x, y, s, n);
+	else Infofnt_text_std(x, y, s, n);
 
 	/* Drawing text seems to clear the cursor */
 	if (cursor_y == y && x <= cursor_x && cursor_x <= x + n) {
@@ -3956,6 +4017,7 @@ static errr term_data_init_base(int index, term_data *td, bool fixed, cptr name,
 	t->curs_hook = Term_curs_x11;
 	t->wipe_hook = Term_wipe_x11;
 	t->text_hook = Term_text_x11;
+	t->utf8_hook = Term_text_x11;
 	t->nuke_hook = Term_nuke_x11;
 
 	/* Save the data */
@@ -4167,6 +4229,7 @@ static errr term_data_init(int index, term_data *td, bool fixed, cptr name, cptr
 	t->curs_hook = Term_curs_x11;
 	t->wipe_hook = Term_wipe_x11;
 	t->text_hook = Term_text_x11;
+	t->utf8_hook = Term_text_x11;
 	t->nuke_hook = Term_nuke_x11;
 
 #ifdef USE_GRAPHICS
@@ -5033,6 +5096,7 @@ static void term_force_font(int term_idx, cptr fnt_name) {
 
 	/* New font was successfully initialized, free the old one and use the new one. */
 	if (td->fnt->name) string_free(td->fnt->name);
+	if (td->fnt->unicode_font) XFreeFont(Metadpy->dpy, td->fnt->unicode_font);
 	if (td->fnt->info) XFreeFont(Metadpy->dpy, td->fnt->info);
 	FREE(td->fnt, infofnt);
 	td->fnt = new_font;

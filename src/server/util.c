@@ -7,6 +7,7 @@
 #define SERVER
 
 #include "angband.h"
+#include "monster-locale.h"
 #ifdef TOMENET_WORLDS
  #include "../world/world.h"
 #endif
@@ -407,7 +408,7 @@ errr my_fclose(FILE *fff) {
  *
  * Process tabs, strip internal non-printables
  */
-static errr my_fgets_aux(FILE *fff, char *buf, huge n, bool conv, bool col) {
+static errr my_fgets_aux(FILE *fff, char *buf, huge n, bool conv, bool col, bool utf8) {
 	huge i = 0;
 	char *s;
 	char tmp[1024];
@@ -454,6 +455,18 @@ static errr my_fgets_aux(FILE *fff, char *buf, huge n, bool conv, bool col) {
 			}
 #endif
 
+			/* Only item inspection files may contain localized UTF-8. Retain
+			 * the legacy colour byte and ignore malformed sequences. */
+			else if (utf8 && (unsigned char)*s >= 128 && *s != '\377') {
+				const char *end = s;
+				utf8_next(&end);
+				if (end == s + 1) continue;
+				if (i + (end - s) >= n) break;
+				memcpy(buf + i, s, end - s);
+				i += end - s;
+				s = (char *)end - 1;
+			}
+
 			/* Handle printables */
 			else if (isprint(*s) || *s == '\377') {
 				/* easier to edit perma files */
@@ -474,11 +487,14 @@ static errr my_fgets_aux(FILE *fff, char *buf, huge n, bool conv, bool col) {
 	/* Failure */
 	return(1);
 }
+errr read_display_line(FILE *fff, char *buf, huge n, bool item_details) {
+	return my_fgets_aux(fff, buf, n, FALSE, FALSE, item_details);
+}
 errr my_fgets(FILE *fff, char *buf, huge n, bool conv) {
-	return(my_fgets_aux(fff, buf, n, conv, FALSE));
+	return(my_fgets_aux(fff, buf, n, conv, FALSE, FALSE));
 }
 errr my_fgets_col(FILE *fff, char *buf, huge n, bool conv) {
-	return(my_fgets_aux(fff, buf, n, conv, TRUE));
+	return(my_fgets_aux(fff, buf, n, conv, TRUE, FALSE));
 }
 
 
@@ -2908,11 +2924,16 @@ void msg_print(int Ind, cptr msg_raw) {
 	/* no message? */
 	if (msg_raw == NULL) {
 		/* Hack to clear the topline; now also hack to refresh message display (4.7.3) */
-		Send_message(Ind, NULL);
+		Send_message(Ind, NULL, 0);
 		return;
 	}
 
-	strcpy(msg_dup, msg_raw); /* in case msg_raw was constant */
+	/* Classify once before wrapping. Both local and world whispers must
+	 * stay private on every continuation, including for ESP viewers. */
+	int relay = LINKF_MSG;
+	if (msg_raw[0] == '\375') relay = locale_private_chat(msg_raw) ? 0 : LINKF_CHAT;
+	if (msg_raw[0] == '\374' && strstr(msg_raw, HCMSG_NOTE)) relay = 0;
+	snprintf(msg_dup, sizeof(msg_dup), "%s", msg_raw);
 
 	/* Marker from client to server: lore-paste (arts/monsters), or kind-diz would need to begin here, if player wishes to read this kind of extra info. */
 	if ((ckt = strchr(msg_dup, '\372'))) {
@@ -2970,6 +2991,32 @@ void msg_print(int Ind, cptr msg_raw) {
 	/* neutralize markers if client version too old */
 	if (!is_newer_than(&p_ptr->version, 4, 4, 2, 0, 0, 0))
 		client_ctrlo = client_chat = client_all = FALSE;
+
+/* Preserve channel markers and colour across UTF-8 line breaks.
+	 * The legacy formatter counts bytes and may split a Cyrillic letter. */
+	if (strpbrk(msg, "\320\321\322\323")) {
+		size_t len = strlen(msg);
+		/* The channel-specific sender/name limit may have cut off a byte. */
+		if (len && (unsigned char)msg[len-1] >= 0xd0 &&
+		    (unsigned char)msg[len-1] <= 0xd3) msg[len-1] = 0;
+		const char *p = msg;
+		while (*p) {
+			char line[MAX_CHARS_WIDE];
+			p = locale_line(line, sizeof(line) - 7, line_len - 1, p);
+			Send_message(Ind, format("%s%s%s\377%c%s",
+			    first_line ? "" : "\377\377",
+			    client_chat ? "\375" : (client_all ? "\374" : ""),
+			    client_ctrlo ? "\376" : "", colour_code, line), relay);
+			for (char *q = line; *q; q++) {
+				if (*q == '\377' && q[1]) {
+					q++;
+					if (color_char_to_attr(*q) != -1) colour_code = *q;
+				}
+			}
+			first_line = first_line_notok;
+		}
+		return;
+	}
 
 #if 1	/* String longer than 1 line? -> Split it up! --C. Blue-- */
 	while (msg != NULL && msg[msg_scan] != '\0') {
@@ -3242,14 +3289,14 @@ void msg_print(int Ind, cptr msg_raw) {
 		    first_line ? "" : "\377\377",
 		    client_chat ? "\375" : (client_all ? "\374" : ""),
 		    client_ctrlo ? "\376" : "",
-		    msg_buf));
+		    msg_buf), relay);
 		first_line = first_line_notok;
 		/* hack: avoid trailing space in the next sub-line */
 		//if (msg[msg_scan] == ' ') msg_scan++;
 		while (msg[msg_scan] == ' ') msg_scan++;//avoid all trailing spaces in the next sub-line
 	}
 
-	if (msg == NULL) Send_message(Ind, NULL);
+	if (msg == NULL) Send_message(Ind, NULL, 0);
 
 	return;
 #endif // enable line breaks?
@@ -3257,7 +3304,7 @@ void msg_print(int Ind, cptr msg_raw) {
 	Send_message(Ind, format("%s%s%s",
 	    client_chat ? "\375" : (client_all ? "\374" : ""),
 	    client_ctrlo ? "\376" : "",
-	    msg));
+	    msg), relay);
 }
 
 /* Skip 'Ind', can be 0.
@@ -3677,43 +3724,15 @@ void msg_print_verynear2(int Ind, cptr msg, cptr msg_u) {
 	}
 }
 
-/* Take into account player hallucination.
-   In theory, msg_print_near_monster() could be used, but that one doesn't support
-   starting on colour codes, and this function is used in all places where messages
-   ought to follow the game's message colour scheme.. this all seems not too efficient :/.
-   m_idx == -1: assume seen. */
+/* Take into account player hallucination. m_idx == -1: assume seen. */
 void msg_print_near_monvar(int Ind, int m_idx, cptr msg, cptr msg_garbled, cptr msg_unseen) {
-	player_type *p_ptr = Players[Ind];
-	int y, x, i;
-	struct worldpos *wpos;
-	wpos = &p_ptr->wpos;
-
-	if (p_ptr->admin_dm) return;
-
-	y = p_ptr->py;
-	x = p_ptr->px;
-
-	/* Check each player */
-	for (i = 1; i <= NumPlayers; i++) {
-		/* Check this player */
-		p_ptr = Players[i];
-
-		/* Make sure this player is in the game */
-		if (p_ptr->conn == NOT_CONNECTED) continue;
-
-		/* Don't send the message to the player who caused it */
-		if (Ind == i) continue;
-
-		/* Make sure this player is at this depth */
-		if (!inarea(&p_ptr->wpos, wpos)) continue;
-
-		/* Can he see this player? */
-		if (p_ptr->cave_flag[y][x] & CAVE_VIEW) {
-			/* Send the message */
-			if (m_idx != -1 && !p_ptr->mon_vis[m_idx]) msg_print(i, msg_unseen);
-			else if (p_ptr->image) msg_print(i, msg_garbled);
-			else msg_print(i, msg);
-		}
+	if (Players[Ind]->admin_dm) return;
+	for (int i = 1; i <= NumPlayers; i++) {
+		if (!monster_observer_sees_actor(Ind, i)) continue;
+		player_type *viewer = Players[i];
+		if (m_idx != -1 && !viewer->mon_vis[m_idx]) msg_print(i, msg_unseen);
+		else if (viewer->image) msg_print(i, msg_garbled);
+		else msg_print(i, msg);
 	}
 }
 
@@ -3759,6 +3778,9 @@ void msg_format_verynear(int Ind, cptr fmt, ...) {
 /* location-based - also, skip player Ind if non-zero */
 void msg_print_near_site(int y, int x, worldpos *wpos, int Ind, bool view, cptr msg) {
 	int i, d;
+	const char *plain = (*msg == '\377' && msg[1]) ? msg + 2 : msg;
+	const char *key = locale_key_for("monster.site.", plain);
+	const char *ru = key ? locale_monster(LANG_RU, key) : NULL;
 	player_type *p_ptr;
 
 	/* Check each player */
@@ -3786,7 +3808,8 @@ void msg_print_near_site(int y, int x, worldpos *wpos, int Ind, bool view, cptr 
 		}
 
 		/* Send the message */
-		msg_print(i, msg);
+		if (ru) msg_translated(i, ru, msg);
+		else msg_print(i, msg);
 	}
 }
 
@@ -3820,7 +3843,7 @@ void msg_format_near_site(int y, int x, worldpos *wpos, int Ind, bool view, cptr
  * TODO: allow format
  * TODO: distinguish 'witnessing' and 'hearing'
  */
-void msg_print_near_monster(int m_idx, cptr msg) {
+static void monster_action_nearby(int m_idx, cptr msg, object_type *food, int trap_damage) {
 	int i;
 	player_type *p_ptr;
 	cave_type **zcave;
@@ -3852,8 +3875,28 @@ void msg_print_near_monster(int m_idx, cptr msg) {
 		/* Acquire the monster name */
 		monster_desc(i, m_name, m_idx, 0);
 
-		msg_format(i, "%^s %s", m_name, msg);
+		if (food) {
+			/* Witnesses can have different knowledge of the same item. */
+			char item[ONAME_LEN];
+			object_desc(i, item, food, TRUE, 3);
+			monster_item_message(i, m_ptr, m_name, food, item, "msg.mob.item.eat",
+			    format("%^s starts eating %s.", m_name, item));
+		} else if (msg) monster_action(i, m_ptr, m_name, msg, FALSE);
+		else monster_message(i, m_ptr, m_name, "monster.trap.damage", trap_damage,
+		    format("%^s sets off a missile trap for %d damage.", m_name, trap_damage));
 	}
+}
+
+void msg_print_near_monster(int m_idx, cptr msg) {
+	monster_action_nearby(m_idx, msg, NULL, 0);
+}
+
+void monster_eats_nearby(int m_idx, object_type *obj) {
+	monster_action_nearby(m_idx, NULL, obj, 0);
+}
+
+void monster_trap_nearby(int m_idx, int damage) {
+	monster_action_nearby(m_idx, NULL, NULL, damage);
 }
 
 /* send a message to all online party members */
@@ -4816,7 +4859,7 @@ int handle_censor(char *message) {
 	/* convert to lower case */
 	i = 0;
 	while (lcopy[i]) {
-		lcopy[i] = tolower(lcopy[i]);
+		lcopy[i] = tolower((unsigned char)lcopy[i]);
 		i++;
 	}
 
@@ -5486,7 +5529,7 @@ static void player_talk_aux(int Ind, char *message) {
 
 	strcpy(messagelc, message);
 	i = 0;
-	while (messagelc[++i]) messagelc[i] = tolower(messagelc[i]);
+	while (messagelc[i]) { messagelc[i] = tolower((unsigned char)messagelc[i]); i++; }
 
 	/* Special - shutdown command (for compatibility) */
 	if (prefix(message, "@!shutdown") && admin) {
@@ -5601,14 +5644,14 @@ static void player_talk_aux(int Ind, char *message) {
 				if (!p_ptr->mutedchat) {
 					p_ptr->mutedchat = 1; /* just 1, so private/party/guild chat is still possible */
 					acc_set_flags(p_ptr->accountname, ACC_QUIET, TRUE);
-					msg_print(Ind, "\374\377rYou have been muted!");
+					msg_colored(Ind, "msg.session.muted", "\374\377rYou have been muted!");
 					s_printf("SPAM_MUTE: '%s' (%s) was muted for chat spam.\n", p_ptr->name, p_ptr->accountname);
 				}
  #else /* temporary */
   #define MUTEDTURN_TIME 300
 				p_ptr->mutedtemp = MUTEDTURN_TIME;
-				if (MUTEDTURN_TIME < 120) msg_format(Ind, "\377rYou have been muted for %d seconds.", MUTEDTURN_TIME);
-				else msg_format(Ind, "\377rYou have been muted for %d minutes.", MUTEDTURN_TIME / 60);
+				if (MUTEDTURN_TIME < 120) msg_colored_int(Ind, "msg.session.muted.sec", MUTEDTURN_TIME, "\377rYou have been muted for {n} seconds.");
+				else msg_colored_int(Ind, "msg.session.muted.min", MUTEDTURN_TIME / 60, "\377rYou have been muted for {n} minutes.");
  #endif
 				s_printf("SPAM_MUTE_TEMP: '%s' (%s) was muted for chat spam for %d seconds.\n", p_ptr->name, p_ptr->accountname, MUTEDTURN_TIME);
 				break;
@@ -5760,7 +5803,7 @@ static void player_talk_aux(int Ind, char *message) {
 
 #if 1 /* No private chat for invalid accounts ? */
 		if (p_ptr->inval) {
-			msg_print(Ind, "\377yYour account is not valid, wait for an admin to validate it.");
+			msg_colored(Ind, "msg.session.invalid", "\377yYour account is not valid, wait for an admin to validate it.");
 			return;
 		}
 #endif
@@ -5791,7 +5834,7 @@ static void player_talk_aux(int Ind, char *message) {
 	if ((strlen(message) >= 2) && (message[0] == '#') && (message[1] == ':') && (colon)) {
 #if 1 /* No private chat for invalid accounts ? */
 		if (p_ptr->inval) {
-			msg_print(Ind, "\377yYour account is not valid, wait for an admin to validate it.");
+			msg_colored(Ind, "msg.session.invalid", "\377yYour account is not valid, wait for an admin to validate it.");
 			return;
 		}
 #endif
@@ -5834,7 +5877,7 @@ static void player_talk_aux(int Ind, char *message) {
 	if ((strlen(message) >= 2) && (message[0] == '+') && (message[1] == ':') && colon) {
 #if 1 /* No private chat for invalid accounts ? */
 		if (p_ptr->inval) {
-			msg_print(Ind, "\377yYour account is not valid, wait for an admin to validate it.");
+			msg_colored(Ind, "msg.session.invalid", "\377yYour account is not valid, wait for an admin to validate it.");
 			return;
 		}
 #endif
@@ -5864,7 +5907,7 @@ static void player_talk_aux(int Ind, char *message) {
 	if ((strlen(message) >= 2) && (message[0] == '$') && (message[1] == ':') && (colon) && (p_ptr->guild)) {
 #if 1 /* No private chat for invalid accounts ? */
 		if (p_ptr->inval) {
-			msg_print(Ind, "\377yYour account is not valid, wait for an admin to validate it.");
+			msg_colored(Ind, "msg.session.invalid", "\377yYour account is not valid, wait for an admin to validate it.");
 			return;
 		}
 #endif
@@ -5901,7 +5944,7 @@ static void player_talk_aux(int Ind, char *message) {
 		if (p_ptr->mutedchat == 2) return;
 #if 1 /* No private chat for invalid accounts ? */
 		if (p_ptr->inval) {
-			msg_print(Ind, "\377yYour account is not valid, wait for an admin to validate it.");
+			msg_colored(Ind, "msg.session.invalid", "\377yYour account is not valid, wait for an admin to validate it.");
 			return;
 		}
 #endif
@@ -6402,7 +6445,7 @@ void toggle_afk(int Ind, char *msg)
 
 	if (p_ptr->afk && !msg[0]) {
 		if (strlen(p_ptr->afk_msg) == 0)
-			msg_print(Ind, "AFK mode is turned \377GOFF\377w.");
+			msg_colored(Ind, "hint.afk.off", "AFK mode is turned \377GOFF\377w.");
 		else
 			msg_format(Ind, "AFK mode is turned \377GOFF\377w. (%s\377w)", p_ptr->afk_msg);
 		if (!p_ptr->admin_dm) {
@@ -6432,7 +6475,7 @@ void toggle_afk(int Ind, char *msg)
 		p_ptr->afk_msg[MAX_CHARS - 1] = '\0';
 
 		if (strlen(p_ptr->afk_msg) == 0)
-			msg_print(Ind, "AFK mode is turned \377rON\377w.");
+			msg_colored(Ind, "hint.afk.on", "AFK mode is turned \377rON\377w.");
 		else
 			msg_format(Ind, "AFK mode is turned \377rON\377w. (%s\377w)", p_ptr->afk_msg);
 		if (!p_ptr->admin_dm) {
@@ -7022,9 +7065,9 @@ bool show_floor_feeling(int Ind, bool dungeon_feeling) {
 	    && !(d_ptr->flags3 & DF3_NO_DUNGEON_BONUS)) {
 		felt = TRUE;
 		switch (dungeon_bonus[d_ptr->id]) {
-		case 3: msg_print(Ind, "\377UThis place has not been explored in ages."); break;
-		case 2: msg_print(Ind, "\377UThis place has not been explored in a long time."); break;
-		case 1: msg_print(Ind, "\377UThis place has not been explored recently."); break;
+		case 3: msg_colored(Ind, "hint.explore.old", "\377UThis place has not been explored in ages."); break;
+		case 2: msg_colored(Ind, "hint.explore.long", "\377UThis place has not been explored in a long time."); break;
+		case 1: msg_colored(Ind, "hint.explore.recent", "\377UThis place has not been explored recently."); break;
 		}
 	}
 #endif
@@ -8369,7 +8412,7 @@ bool gain_au(int Ind, u32b amt, bool quiet, bool exempt) {
 
 	/* hack: prevent s32b overflow */
 	if (PY_MAX_GOLD - amt < p_ptr->au) {
-		if (!quiet) msg_format(Ind, "\377yYou cannot carry more than %d gold!", PY_MAX_GOLD);
+		if (!quiet) msg_colored_int(Ind, "notice.gold.limit", PY_MAX_GOLD, "\377yYou cannot carry more than {n} gold!");
 		return(FALSE);
 	} else {
 #ifdef EVENT_TOWNIE_GOLD_LIMIT
@@ -8839,7 +8882,7 @@ void restore_estate(int Ind, bool guild_halls) {
 	/* Try to read version string */
 	if (fgets(version, MAX_CHARS, fp) == NULL) {
 		s_printf("  error: File is empty.\nfailed.\n");
-		msg_print(Ind, "\377oAn error occurred, please contact an administrator.");
+		msg_colored(Ind, "msg.session.error", "\377oAn error occurred, please contact an administrator.");
 		fclose(fp);
 		return;
 	}
@@ -8860,7 +8903,7 @@ void restore_estate(int Ind, bool guild_halls) {
 	else if (streq(version, "v9")) conversion = 10;
 	else {
 		s_printf("  error: Invalid backup version.\nfailed.\n");
-		msg_print(Ind, "\377oAn error occurred, please contact an administrator.");
+		msg_colored(Ind, "msg.session.error", "\377oAn error occurred, please contact an administrator.");
 		fclose(fp);
 		return;
 	}
@@ -8870,7 +8913,7 @@ void restore_estate(int Ind, bool guild_halls) {
 	strcat(buf2, ".$$$");
 	if ((fp_tmp = fopen(buf2, "wb")) == NULL) {
 		s_printf("  error: cannot open temporary file '%s'.\nfailed.\n", buf2);
-		msg_print(Ind, "\377oAn error occurred, please contact an administrator.");
+		msg_colored(Ind, "msg.session.error", "\377oAn error occurred, please contact an administrator.");
 		fclose(fp);
 		return;
 	}
@@ -8901,7 +8944,7 @@ void restore_estate(int Ind, bool guild_halls) {
 			r = fscanf(fp, "%lu\n", &au);
 			if (r == EOF || r == 0 || !au) {
 				s_printf("  error: Corrupted AU: line.\n");
-				msg_print(Ind, "\377oAn error occurred, please contact an administrator.");
+				msg_colored(Ind, "msg.session.error", "\377oAn error occurred, please contact an administrator.");
 				relay_estate(buf, buf2, fp, fp_tmp);
 				return;
 			}
@@ -10290,7 +10333,7 @@ void restore_estate(int Ind, bool guild_halls) {
 			}
 			if (r == 0) {
 				s_printf("  error: Failed to read object.\n");
-				msg_print(Ind, "\377oAn error occurred, please contact an administrator.");
+				msg_colored(Ind, "msg.session.error", "\377oAn error occurred, please contact an administrator.");
 				fprintf(fp_tmp, "OB:");
 				relay_estate(buf, buf2, fp, fp_tmp);
 				return;
@@ -10316,7 +10359,7 @@ void restore_estate(int Ind, bool guild_halls) {
 			if (rc == NULL || data_len == -2) {
 				object_desc(Ind, o_name, o_ptr, TRUE, 3);
 				s_printf("  error: Corrupted note line (item '%s').\n", o_name);
-				msg_print(Ind, "\377oAn error occurred, please contact an administrator.");
+				msg_colored(Ind, "msg.session.error", "\377oAn error occurred, please contact an administrator.");
 				relay_estate(buf, buf2, fp, fp_tmp);
 				return;
 			}
@@ -10327,7 +10370,7 @@ void restore_estate(int Ind, bool guild_halls) {
 					o_ptr->note = quark_add(data_note);
 				} else {
 					s_printf("  error: Failed to read note line (item '%s').\n", o_name);
-					msg_print(Ind, "\377oAn error occurred, please contact an administrator.");
+					msg_colored(Ind, "msg.session.error", "\377oAn error occurred, please contact an administrator.");
 					relay_estate(buf, buf2, fp, fp_tmp);
 					return;
 				}
@@ -10457,12 +10500,12 @@ void restore_estate(int Ind, bool guild_halls) {
 			gained_anything = TRUE;
 			inven_carry(Ind, o_ptr);
 			object_desc(Ind, o_name, o_ptr, TRUE, 3);
-			msg_format(Ind, "You receive %s.", o_name);
+			msg_item(Ind, "msg.receive", o_ptr, o_name, 0, format("You receive %s.", o_name));
 			s_printf("  gained %s.\n", o_name);
 			continue;
 		} else {
 			s_printf("  invalid data '%s'.\n", data);
-			msg_print(Ind, "\377oAn error occurred, please contact an administrator.");
+			msg_colored(Ind, "msg.session.error", "\377oAn error occurred, please contact an administrator.");
 			relay_estate(buf, buf2, fp, fp_tmp);
 			return;
 		}
@@ -10537,7 +10580,7 @@ void grid_affects_player(int Ind, int ox, int oy) {
 
 	if (!p_ptr->warning_secret_area && ((zcave[y][x].info2 & CAVE2_SCRT) && (ox == -1 || !(zcave[oy][ox].info2 & CAVE2_SCRT)))) {
 		p_ptr->warning_secret_area = TRUE;
-		msg_print(Ind, "\377yYou have discovered a secret area!");
+		msg_colored(Ind, "hint.explore.secret", "\377yYou have discovered a secret area!");
 		s_printf("warning_secret_area: %s\n", p_ptr->name);
 	}
 
@@ -10701,44 +10744,61 @@ bool shareable_starter_item(object_type *o_ptr) {
 	return(FALSE);
 }
 
-void kick_char(int Ind_kicker, int Ind_kickee, char *reason) {
-	char kickmsg[MSG_LEN];
-
-	if (reason) {
-		msg_format(Ind_kicker, "Kicking %s out (%s).", Players[Ind_kickee]->name, reason);
-		snprintf(kickmsg, MSG_LEN, "Kicked out (%s)", reason);
-		Destroy_connection(Players[Ind_kickee]->conn, kickmsg);
-	} else {
-		msg_format(Ind_kicker, "Kicking %s out.", Players[Ind_kickee]->name);
-		Destroy_connection(Players[Ind_kickee]->conn, "Kicked out");
-	}
+/* Keep typed ban data separate from free-form kick reasons. */
+static void remove_session(int Ind, const char *legacy, const char *reason, int minutes, bool banned) {
+	const char *key = banned ? (reason ? "msg.session.ban.reason" : "msg.session.ban") :
+	    (reason ? "msg.session.kick.reason" : "msg.session.kick");
+	if (banned && minutes == -1) key = reason ? "msg.session.permanent.reason" : "msg.session.permanent";
+	destroy_localized(Players[Ind]->conn, key, (struct locale_args){.number = minutes, .name = reason}, legacy);
 }
 
-void kick_ip(int Ind_kicker, char *ip_kickee, char *reason, bool msg) {
-	int i;
-	char kickmsg[MSG_LEN];
+static void kick_notice(int Ind, const char *name, const char *message, const char *reason, bool ip) {
+	const char *key = ip ? (reason ? "msg.session.ip.out.reason" : "msg.session.ip.out") :
+	    (reason ? "msg.session.out.reason" : "msg.session.out");
+	const char *what = ip ? "Kicking out connections from" : "Kicking";
+	msg_composed(Ind, key, (struct locale_args){.name = name, .extra = reason},
+	    format("%s %s%s%s%s%s.", what, name, ip ? "" : " out", message ? " (" : "", message ? message : "", message ? ")" : ""));
+}
+
+static void kick_one(int Ind, int target, char *message, const char *reason, int minutes, bool banned) {
+	char legacy[MSG_LEN];
+	kick_notice(Ind, Players[target]->name, message, reason, FALSE);
+	if (message) snprintf(legacy, sizeof(legacy), "Kicked out (%s)", message);
+	else strcpy(legacy, "Kicked out");
+	remove_session(target, legacy, reason, minutes, banned);
+}
+
+void kick_char(int Ind, int target, char *reason) {
+	kick_one(Ind, target, reason, reason, 0, FALSE);
+}
+
+void ban_char(int Ind, int target, int minutes, const char *reason, char *message) {
+	kick_one(Ind, target, message, reason, minutes, TRUE);
+}
+
+static void kick_connections(int Ind, char *ip, char *message, bool notify, const char *reason, int minutes, bool banned) {
+	char legacy[MSG_LEN];
 	bool found = FALSE;
-
-	if (reason) {
-		if (msg) msg_format(Ind_kicker, "Kicking out connections from %s (%s).", ip_kickee, reason);
-		snprintf(kickmsg, MSG_LEN, "Kicked out - %s", reason);
-	} else {
-		if (msg) msg_format(Ind_kicker, "Kicking out connections from %s.", ip_kickee);
-		snprintf(kickmsg, MSG_LEN, "Kicked out");
+	if (notify) kick_notice(Ind, ip, message, reason, TRUE);
+	if (message) snprintf(legacy, sizeof(legacy), "Kicked out - %s", message);
+	else strcpy(legacy, "Kicked out");
+	for (int i = 1; i <= NumPlayers; i++) {
+		if (!Players[i] || strcmp(get_player_ip(i), ip)) continue;
+		found = TRUE;
+		if (message) s_printf("IP-kicked '%s' (%s).\n", Players[i]->name, message);
+		else s_printf("IP-kicked '%s'.\n", Players[i]->name);
+		remove_session(i, legacy, reason, minutes, banned);
+		i--;
 	}
+	if (notify && !found) msg_colored(Ind, "msg.session.no.match", "No matching player online to kick.");
+}
 
-	/* Kick him out (note, this could affect multiple people at once if sharing an IP) */
-	for (i = 1; i <= NumPlayers; i++) {
-		if (!Players[i]) continue;
-		if (!strcmp(get_player_ip(i), ip_kickee)) {
-			found = TRUE;
-			if (reason) s_printf("IP-kicked '%s' (%s).\n", Players[i]->name, reason);
-			else s_printf("IP-kicked '%s'.\n", Players[i]->name);
-			Destroy_connection(Players[i]->conn, kickmsg);
-			i--;
-		}
-	}
-	if (msg && !found) msg_print(Ind_kicker, "No matching player online to kick.");
+void kick_ip(int Ind, char *ip, char *reason, bool notify) {
+	kick_connections(Ind, ip, reason, notify, reason, 0, FALSE);
+}
+
+void ban_ip(int Ind, char *ip, int minutes, const char *reason, char *message, bool notify) {
+	kick_connections(Ind, ip, message, notify, reason, minutes, TRUE);
 }
 
 /* Calculate basic success chance for magic devices for a player,
@@ -11411,7 +11471,7 @@ void empty_subinven(int Ind, int item, bool drop, bool quiet) {
 			if (k != -1) { /* Paranoia, as we just checked for inven_carry_okay, it must be != -1 */
 				if (!quiet) {
 					object_desc(Ind, o_name, o_ptr, TRUE, 3);
-					msg_format(Ind, "You have %s (%c).", o_name, index_to_label(k));
+					msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(k), 0);
 				}
 			} else s_printf("empty_subinven(%d) PARANOIA.\n", Ind);
 		} else {
@@ -11420,7 +11480,7 @@ void empty_subinven(int Ind, int item, bool drop, bool quiet) {
 				overflow_msg = TRUE;
 			}
 			object_desc(Ind, o_name, o_ptr, TRUE, 3);
-			msg_format(Ind, "\376\377oYou drop %s.", o_name);
+			msg_item(Ind, "msg.drop", o_ptr, o_name, 0, format("\376\377oYou drop %s.", o_name));
 #ifdef USE_SOUND_2010
 			sound_item(Ind, o_ptr->tval, o_ptr->sval, "drop_");
 #endif

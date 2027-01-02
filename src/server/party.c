@@ -148,9 +148,9 @@ int validate(char *name) {
 
 		effect = TRUE;
 		Players[i]->inval = 0;
-		msg_print(i, "\377G -- Welcome to TomeNET, your account has just been validated!");
-		msg_print(i, "\377G    You can press \377B?\377G key to see a list of all command keys.");
-		msg_print(i, "\377G    Just ask in chat if you have any questions or need help. Enjoy! --");
+		msg_colored(i, "msg.admin.welcome", "\377G -- Welcome to TomeNET, your account has just been validated!");
+		msg_colored(i, "msg.admin.welcome.keys", "\377G    You can press \377B?\377G key to see a list of all command keys.");
+		msg_colored(i, "msg.admin.welcome.help", "\377G    Just ask in chat if you have any questions or need help. Enjoy! --");
 	}
 
 	/* Success */
@@ -1390,6 +1390,30 @@ bool player_in_party(int party_id, int Ind) {
 	return(FALSE);
 }
 
+/* Only system events use this path. Player chat and guild notes keep
+ * their original filtering, colour codes and text. */
+void group_notice(int id, bool guild, cptr key, struct locale_args args, cptr legacy) {
+	char ru[1024], en[1024];
+	if (!id || suppress_message) return;
+	snprintf(en, sizeof(en), "%s", legacy);
+	if (!locale_expand(ru, sizeof(ru), locale_server_text(LANG_RU, key, NULL), args))
+		ru[0] = 0;
+	for (int i = 1; i <= NumPlayers; i++) {
+		if (Players[i]->conn == NOT_CONNECTED) continue;
+		if (guild ? Players[i]->guild == id : player_in_party(id, i))
+			msg_direct(i, ru, en);
+	}
+}
+
+static cptr group_mode_ru(cptr mode) {
+	if (!mode) return NULL;
+	if (!strcmp(mode, "everlasting")) return locale_server_text(LANG_RU, "msg.party.mode.ever", mode);
+	if (!strcmp(mode, "non-everlasting")) return locale_server_text(LANG_RU, "msg.party.mode.mortal", mode);
+	if (!strcmp(mode, "pvp")) return locale_server_text(LANG_RU, "msg.party.mode.pvp", mode);
+	if (!strcmp(mode, "non-pvp")) return locale_server_text(LANG_RU, "msg.party.mode.peace", mode);
+	return mode;
+}
+
 static bool group_name_legal_characters(cptr name) {
 	const char *ptr;
 
@@ -1408,13 +1432,13 @@ static bool party_name_legal(int Ind, char *name) {
 	char *ptr, buf[NAME_LEN], buf2[NAME_LEN];
 
 	if (strlen(name) >= NAME_LEN) {
-		msg_format(Ind, "\377yParty name must not exceed %d characters!", NAME_LEN - 1);
+		msg_colored_int(Ind, "party.max", NAME_LEN - 1, "\377yParty name must not exceed {n} characters!");
 		return(FALSE);
 	}
 
 	/* optional, but tired of lame names */
 	if (strlen(name) < PARTY_NAME_MIN_LEN) {
-		msg_format(Ind, "\377yParty name must have at least %d characters!", PARTY_NAME_MIN_LEN);
+		msg_colored_int(Ind, "party.min", PARTY_NAME_MIN_LEN, "\377yParty name must have at least {n} characters!");
 		return(FALSE);
 	}
 
@@ -1428,7 +1452,7 @@ static bool party_name_legal(int Ind, char *name) {
 	strcpy(buf, ptr);
 	/* name consisted only of spaces? */
 	if (!buf[0]) {
-		msg_print(Ind, "\377ySorry, names must not just consist of spaces.");
+		msg_colored(Ind, "social.spaces", "\377ySorry, names must not just consist of spaces.");
 		return(FALSE);
 	}
 
@@ -1439,42 +1463,42 @@ static bool party_name_legal(int Ind, char *name) {
 	}
 	/* name consisted only of spaces? */
 	if (!buf[0]) {
-		msg_print(Ind, "\377ySorry, names must not just consist of spaces.");
+		msg_colored(Ind, "social.spaces", "\377ySorry, names must not just consist of spaces.");
 		return(FALSE);
 	}
 	strcpy(name, buf);
 
 	/* Check for weird characters */
 	if (!group_name_legal_characters(name)) {
-		msg_print(Ind, "\377ySorry, that name contains illegal characters or symbols.");
+		msg_colored(Ind, "social.invalid", "\377ySorry, that name contains illegal characters or symbols.");
 		return(FALSE);
 	}
 	/* Prevent abuse */
 	strcpy(buf2, name);
 	if (ILLEGAL_GROUP_NAME(name) || handle_censor(buf2)) {
-		msg_print(Ind, "\377yThat party name is not available, please try again.");
+		msg_colored(Ind, "party.unavailable", "\377yThat party name is not available, please try again.");
 		return(FALSE);
 	}
 
 	/* Check for already existing party by that name */
 	if (party_lookup(name) != -1) {
-		msg_print(Ind, "\377yA party by that name already exists.");
+		msg_colored(Ind, "party.exists", "\377yA party by that name already exists.");
 		return(FALSE);
 	}
 	/* Specific 'Iron Team' collision? */
 	if (!strcasecmp(name, "Iron Team")) { //exact match only, allow 'Iron Team of XYZ' style names
-		msg_print(Ind, "\377yA party may not exactly be called 'Iron Team'. Vary the name a bit.");
+		msg_colored(Ind, "msg.party.reserved", "\377yA party may not exactly be called 'Iron Team'. Vary the name a bit.");
 		return(FALSE);
 	}
 
 	/* Check for already existing guild by that name */
 	if (guild_lookup(name) != -1) {
-		msg_print(Ind, "\377yThere's already a guild using that name.");
+		msg_colored(Ind, "guild.taken", "\377yThere's already a guild using that name.");
 		return(FALSE);
 	}
 	/* Specific 'Merchants Guild' collision? */
 	if (my_strcasestr(name, "Merchant") || my_strcasestr(name, "Mercant")) { //catch silyl typoing :p
-		msg_print(Ind, "\377yThere's already a guild using a too similar name."); //..and it's run by NPCs :)
+		msg_colored(Ind, "guild.similar", "\377yThere's already a guild using a too similar name."); //..and it's run by NPCs :)
 		return(FALSE);
 	}
 
@@ -1492,13 +1516,13 @@ static bool guild_name_legal(int Ind, char *name) {
 
 
 	if (strlen(name) >= NAME_LEN) {
-		msg_format(Ind, "\377yGuild name must not exceed %d characters!", NAME_LEN - 1);
+		msg_colored_int(Ind, "guild.max", NAME_LEN - 1, "\377yGuild name must not exceed {n} characters!");
 		return(FALSE);
 	}
 
 	/* optional, but tired of lame names */
 	if (strlen(name) < GUILD_NAME_MIN_LEN) {
-		msg_format(Ind, "\377yGuild name must have at least %d characters!", GUILD_NAME_MIN_LEN);
+		msg_colored_int(Ind, "guild.min.length", GUILD_NAME_MIN_LEN, "\377yGuild name must have at least {n} characters!");
 		return(FALSE);
 	}
 
@@ -1517,33 +1541,33 @@ static bool guild_name_legal(int Ind, char *name) {
 	}
 	/* name consisted only of spaces? */
 	if (!buf[0]) {
-		msg_print(Ind, "\377ySorry, names must not just consist of spaces.");
+		msg_colored(Ind, "social.spaces", "\377ySorry, names must not just consist of spaces.");
 		return(FALSE);
 	}
 	strcpy(name, buf);
 
 	/* Check for weird characters */
 	if (!group_name_legal_characters(name)) {
-		msg_print(Ind, "\377ySorry, that name contains illegal characters or symbols.");
+		msg_colored(Ind, "social.invalid", "\377ySorry, that name contains illegal characters or symbols.");
 		return(FALSE);
 	}
 
 	/* Prevent abuse */
 	strcpy(buf2, name);
 	if (ILLEGAL_GROUP_NAME(name) || handle_censor(buf2)) {
-		msg_print(Ind, "\377yThat guild name is not available, please try again.");
+		msg_colored(Ind, "guild.unavailable", "\377yThat guild name is not available, please try again.");
 		return(FALSE);
 	}
 
 	/* Check for already existing party by that name */
 	if (party_lookup(name) != -1) {
-		msg_print(Ind, "\377yThere's already a party using that name.");
+		msg_colored(Ind, "party.taken", "\377yThere's already a party using that name.");
 		return(FALSE);
 	}
 
 	/* Specific 'Merchants Guild' collision? */
 	if (my_strcasestr(name, "Merchant") || my_strcasestr(name, "Mercant")) { //catch silyl typoing :p
-		msg_print(Ind, "\377yA guild by a too similar name already exists."); //..and it's run by NPCs :)
+		msg_colored(Ind, "guild.duplicate", "\377yA guild by a too similar name already exists."); //..and it's run by NPCs :)
 		return(FALSE);
 	}
 
@@ -1561,10 +1585,10 @@ static bool guild_name_legal(int Ind, char *name) {
 			object_known(o_ptr);
 			object_aware(Ind, o_ptr);
 			(void)inven_carry(Ind, o_ptr);
-			msg_print(Ind, "Spare key created.");
+			msg_localized(Ind, "house.spare", "Spare key created.");
 			return(FALSE);
 		}
-		msg_print(Ind, "\377yA guild by that name already exists.");
+		msg_colored(Ind, "guild.exists", "\377yA guild by that name already exists.");
 		return(FALSE);
 	}
 
@@ -1578,7 +1602,7 @@ static bool guild_name_legal(int Ind, char *name) {
 		/* compare condensed names */
 		condense_name(buf2, guilds[index].name);
 		if (!strcmp(buf, buf2)) {
-			msg_print(Ind, "\377yA guild by a too similar name already exists.");
+			msg_colored(Ind, "guild.duplicate", "\377yA guild by a too similar name already exists.");
 			return(FALSE);
 		}
 
@@ -1593,7 +1617,7 @@ static bool guild_name_legal(int Ind, char *name) {
  #endif
 		    similar_names(buf, buf2)) {
 			s_printf("guild_name_legal failure.\n");
-			msg_print(Ind, "\377yA guild by a too similar name already exists.");
+			msg_colored(Ind, "guild.duplicate", "\377yA guild by a too similar name already exists.");
 			return(FALSE);
 		}
 #endif
@@ -1619,11 +1643,11 @@ int guild_create(int Ind, cptr name) {
 
 	/* zonk */
 	if ((p_ptr->mode & MODE_PVP)) {
-		msg_print(Ind, "\377yPvP characters may not create a guild.");
+		msg_colored(Ind, "guild.pvp", "\377yPvP characters may not create a guild.");
 		return(FALSE);
 	}
 	if ((p_ptr->mode & MODE_SOLO)) {
-		msg_print(Ind, "\377ySoloist characters may not create a guild.");
+		msg_colored(Ind, "guild.solo", "\377ySoloist characters may not create a guild.");
 		return(FALSE);
 	}
 
@@ -1634,14 +1658,14 @@ int guild_create(int Ind, cptr name) {
 	/* paranoia */
 	if (!success) {
 		/* uhh.. */
-		msg_print(Ind, "Sorry, guild creation has failed.");
+		msg_localized(Ind, "guild.failed", "Sorry, guild creation has failed.");
 		return(FALSE);
 	}
 	ids = player_id_list(&id_list, acc.id);
 	for (i = 0; i < ids; i++) {
 		if ((j = lookup_player_guild(id_list[i])) && /* one of his characters is in a guild.. */
 		    guilds[j].master == id_list[i]) { /* ..and he is actually the master of that guild? */
-			msg_print(Ind, "\377yOnly one character per account is allowed to be a guild master.");
+			msg_colored(Ind, "guild.one", "\377yOnly one character per account is allowed to be a guild master.");
 			return(FALSE);
 		}
 	}
@@ -1649,21 +1673,21 @@ int guild_create(int Ind, cptr name) {
 
 	/* Make sure this guy isn't in some other guild already */
 	if (p_ptr->guild != 0) {
-		msg_print(Ind, "\377yYou already belong to a guild!");
+		msg_colored(Ind, "guild.member", "\377yYou already belong to a guild!");
 		return(FALSE);
 	}
 	if (p_ptr->lev < 30) {
-		msg_print(Ind, "\377yYou are not high enough level to start a guild.");
+		msg_colored(Ind, "guild.low", "\377yYou are not high enough level to start a guild.");
 		return(FALSE);
 	}
 	/* This could probably be improved. */
 	if (p_ptr->au < GUILD_PRICE) {
 		if (GUILD_PRICE >= 1000000)
-			msg_format(Ind, "\377yYou need %d,000,000 gold pieces to start a guild.", GUILD_PRICE / 1000000);
+			msg_colored_int(Ind, "guild.millions", GUILD_PRICE / 1000000, "\377yYou need {n},000,000 gold pieces to start a guild.");
 		else if (GUILD_PRICE >= 1000)
-			msg_format(Ind, "\377yYou need %d,000 gold pieces to start a guild.", GUILD_PRICE / 1000);
+			msg_colored_int(Ind, "guild.thousands", GUILD_PRICE / 1000, "\377yYou need {n},000 gold pieces to start a guild.");
 		else
-			msg_format(Ind, "\377yYou need %d gold pieces to start a guild.", GUILD_PRICE);
+			msg_colored_int(Ind, "guild.gold", GUILD_PRICE, "\377yYou need {n} gold pieces to start a guild.");
 		return(FALSE);
 	}
 
@@ -1677,7 +1701,7 @@ int guild_create(int Ind, cptr name) {
 	/* Make sure we found an empty slot */
 	if (index == 0) {
 		/* Error */
-		msg_print(Ind, "\377yThere aren't enough guild slots!");
+		msg_colored(Ind, "guild.full", "\377yThere aren't enough guild slots!");
 		return(FALSE);
 	}
 
@@ -1818,30 +1842,30 @@ int party_create(int Ind, cptr name) {
 
 	/* zonk */
 	if ((p_ptr->mode & MODE_PVP)) {
-		msg_print(Ind, "\377yPvP characters may not create a party.");
+		msg_colored(Ind, "party.pvp", "\377yPvP characters may not create a party.");
 		return(FALSE);
 	}
 	if ((p_ptr->mode & MODE_SOLO)) {
-		msg_print(Ind, "\377ySoloist characters may not create a party.");
+		msg_colored(Ind, "party.solo", "\377ySoloist characters may not create a party.");
 		return(FALSE);
 	}
 
 	/* If he's party owner, it's name change */
 	if (p_ptr->party) {
 		if (parties[p_ptr->party].mode & PA_IRONTEAM) {
-			msg_print(Ind, "\377yYour party is an Iron Team. Choose '(2) Create or rename an iron team' instead.");
+			msg_colored(Ind, "msg.party.iron.rename", "\377yYour party is an Iron Team. Choose '(2) Create or rename an iron team' instead.");
 			return(FALSE);
 		}
 
 		if (!streq(parties[p_ptr->party].owner, p_ptr->name)) {
-			msg_print(Ind, "\377yYou must be the party owner to rename the party.");
+			msg_colored(Ind, "party.rename", "\377yYou must be the party owner to rename the party.");
 			return(FALSE);
 		}
 
 		strcpy(parties[p_ptr->party].name, temp);
 
 		/* Tell the party about its new name */
-		party_msg_format(p_ptr->party, "\377%cYour party is now called '%s'.", COLOUR_CHAT_GUILD, temp);
+		group_notice(p_ptr->party, FALSE, "msg.party.renamed", (struct locale_args){.name = temp}, format("\377%cYour party is now called '%s'.", COLOUR_CHAT_GUILD, temp));
 
 		Send_party(Ind, FALSE, FALSE);
 		return(TRUE);
@@ -1849,19 +1873,19 @@ int party_create(int Ind, cptr name) {
 
 	/* Make sure this guy isn't in some other party already */
 	if (p_ptr->party != 0) {
-		msg_print(Ind, "\377yYou already belong to a party!");
+		msg_colored(Ind, "party.member", "\377yYou already belong to a party!");
 		return(FALSE);
 	}
 
 #ifdef IDDC_IRON_COOP
 	if (in_irondeepdive(&p_ptr->wpos)) {
-		msg_print(Ind, "\377yCharacters must be outside the Ironman Deep Dive Challenge to form a party.");
+		msg_colored(Ind, "msg.party.outside", "\377yCharacters must be outside the Ironman Deep Dive Challenge to form a party.");
 		return(FALSE);
 	}
  #ifdef IDDC_IRON_TEAM_ONLY
 	/* we might just be passing by and not intending to enter IDDC, but we probably do intend to enter */
 	if (on_irondeepdive(&p_ptr->wpos)) {
-		msg_print(Ind, "\377yYou can only form 'Iron Team' parties for the Ironman Deep Dive Challenge.");
+		msg_colored(Ind, "msg.party.iron.only", "\377yYou can only form 'Iron Team' parties for the Ironman Deep Dive Challenge.");
 		return(FALSE);
 	}
  #endif
@@ -1869,7 +1893,7 @@ int party_create(int Ind, cptr name) {
  #ifdef IDDC_IRON_TEAM_ONLY
 	/* we might just be passing by and not intending to enter IDDC, but we probably do intend to enter */
 	if (at_irondeepdive(&p_ptr->wpos)) {
-		msg_print(Ind, "\377yYou can only form 'Iron Team' parties for the Ironman Deep Dive Challenge.");
+		msg_colored(Ind, "msg.party.iron.only", "\377yYou can only form 'Iron Team' parties for the Ironman Deep Dive Challenge.");
 		return(FALSE);
 	}
  #endif
@@ -1888,7 +1912,7 @@ int party_create(int Ind, cptr name) {
 	/* Make sure we found an empty slot */
 	if (index == 0 || oldest == turn) {
 		/* Error */
-		msg_print(Ind, "\377yThere aren't enough party slots!");
+		msg_colored(Ind, "party.full", "\377yThere aren't enough party slots!");
 		return(FALSE);
 	}
 
@@ -1931,26 +1955,26 @@ int party_create_ironteam(int Ind, cptr name) {
 	if (!party_name_legal(Ind, temp)) return(FALSE);
 
 	if ((p_ptr->mode & MODE_SOLO)) {
-		msg_print(Ind, "\377ySoloist characters may not create a party.");
+		msg_colored(Ind, "party.solo", "\377ySoloist characters may not create a party.");
 		return(FALSE);
 	}
 
 	/* If he's party owner, it's name change -- check that he is already in a party though! */
 	if (p_ptr->party) {
 		if (!(parties[p_ptr->party].mode & PA_IRONTEAM)) {
-			msg_print(Ind, "\377yYour party is not an Iron Team. Choose '(1) Create or rename a party' instead.");
+			msg_colored(Ind, "msg.party.normal.rename", "\377yYour party is not an Iron Team. Choose '(1) Create or rename a party' instead.");
 			return(FALSE);
 		}
 
 		if (!streq(parties[p_ptr->party].owner, p_ptr->name)) {
-			msg_print(Ind, "\377yYou must be the iron team's owner to rename the team.");
+			msg_colored(Ind, "msg.party.iron.owner", "\377yYou must be the iron team's owner to rename the team.");
 			return(FALSE);
 		}
 
 		strcpy(parties[p_ptr->party].name, temp);
 
 		/* Tell the party about its new name */
-		party_msg_format(p_ptr->party, "\377%cYour iron team is now called '%s'.", COLOUR_CHAT_GUILD, temp);
+		group_notice(p_ptr->party, FALSE, "msg.party.iron.renamed", (struct locale_args){.name = temp}, format("\377%cYour iron team is now called '%s'.", COLOUR_CHAT_GUILD, temp));
 
 		Send_party(Ind, FALSE, FALSE);
 		return(TRUE);
@@ -1958,21 +1982,21 @@ int party_create_ironteam(int Ind, cptr name) {
 
 	/* Only newly created characters can create an iron team */
 	if (p_ptr->max_exp > 0 || p_ptr->max_plv > 1) {
-		msg_print(Ind, "\377yOnly newly created characters without experience can create an iron team.");
+		msg_colored(Ind, "msg.party.iron.new", "\377yOnly newly created characters without experience can create an iron team.");
 		return(FALSE);
 	}
 
 	/* If he's party owner, it's name change */
 	if (streq(parties[p_ptr->party].owner, p_ptr->name)) {
 		if (!(parties[p_ptr->party].mode & PA_IRONTEAM)) {
-			msg_print(Ind, "\377yYour party isn't an Iron Team. Choose '1) Create a party' instead.");
+			msg_colored(Ind, "msg.party.normal.create", "\377yYour party isn't an Iron Team. Choose '1) Create a party' instead.");
 			return(FALSE);
 		}
 
 		strcpy(parties[p_ptr->party].name, temp);
 
 		/* Tell the party about its new name */
-		party_msg_format(p_ptr->party, "\377%cYour iron team is now called '%s'.", COLOUR_CHAT_GUILD, temp);
+		group_notice(p_ptr->party, FALSE, "msg.party.iron.renamed", (struct locale_args){.name = temp}, format("\377%cYour iron team is now called '%s'.", COLOUR_CHAT_GUILD, temp));
 
 		Send_party(Ind, FALSE, FALSE);
 		return(TRUE);
@@ -1980,13 +2004,13 @@ int party_create_ironteam(int Ind, cptr name) {
 
 	/* Make sure this guy isn't in some other party already */
 	if (p_ptr->party != 0) {
-		msg_print(Ind, "\377yYou already belong to a party!");
+		msg_colored(Ind, "party.member", "\377yYou already belong to a party!");
 		return(FALSE);
 	}
 
 #ifdef IDDC_IRON_COOP
 	if (in_irondeepdive(&p_ptr->wpos)) {
-		msg_print(Ind, "\377yCharacters must be outside the Ironman Deep Dive Challenge to form a party.");
+		msg_colored(Ind, "msg.party.outside", "\377yCharacters must be outside the Ironman Deep Dive Challenge to form a party.");
 		return(FALSE);
 	}
 #endif
@@ -2004,7 +2028,7 @@ int party_create_ironteam(int Ind, cptr name) {
 	/* Make sure we found an empty slot */
 	if (index == 0 || oldest == turn) {
 		/* Error */
-		msg_print(Ind, "\377yThere aren't enough party slots!");
+		msg_colored(Ind, "party.full", "\377yThere aren't enough party slots!");
 		return(FALSE);
 	}
 
@@ -2058,7 +2082,7 @@ int guild_add(int adder, cptr name) {
 #endif
 
 	if (!guild_id) {
-		msg_print(adder, "\377yYou are not in a guild");
+		msg_colored(adder, "msg.party.guild.none", "\377yYou are not in a guild");
 		return(FALSE);
 	}
 
@@ -2068,33 +2092,34 @@ int guild_add(int adder, cptr name) {
 
 	/* Leaderless guilds do not allow addition of new members */
 	if (!lookup_player_name(guilds[guild_id].master)) {
-		msg_print(adder, "\377yNo new members can be added while the guild is leaderless.");
+		msg_colored(adder, "msg.party.guild.no_leader", "\377yNo new members can be added while the guild is leaderless.");
 		return(FALSE);
 	}
 
 	/* Everlasting and other chars cannot be in the same guild */
 	if (compat_pmode(adder, Ind, TRUE)) {
-		msg_format(adder, "\377yYou cannot add %s characters to this guild.", compat_pmode(adder, Ind, TRUE));
+		cptr mode_name = compat_pmode(adder, Ind, TRUE);
+		msg_composed(adder, "msg.party.guild.mode", (struct locale_args){.name = group_mode_ru(mode_name)}, format("\377yYou cannot add %s characters to this guild.", mode_name));
 		return(FALSE);
 	}
 
 	if (p_ptr->mode & MODE_SOLO) {
-		msg_print(Ind, "\377yThat player is a soloist. Those cannot join guilds.");
+		msg_colored(Ind, "guild.soloist", "\377yThat player is a soloist. Those cannot join guilds.");
 		return(FALSE);
 	}
 
 	/* Make sure this added person is neutral */
 	if (p_ptr->guild != 0) {
 		/* Message */
-		if (p_ptr->guild != guild_id) msg_print(adder, "\377yThat player is already in a guild.");
-		else msg_print(adder, "\377yThat player is already in your guild.");
+		if (p_ptr->guild != guild_id) msg_colored(adder, "msg.party.guild.taken", "\377yThat player is already in a guild.");
+		else msg_colored(adder, "msg.party.guild.member", "\377yThat player is already in your guild.");
 
 		/* Abort */
 		return(FALSE);
 	}
 
 	if (p_ptr->lev < guilds[guild_id].minlev) {
-		msg_format(adder, "\377yThat player does not meet the minimum level requirements, %d, of the guild.", guilds[guild_id].minlev);
+		msg_colored_int(adder, "msg.party.guild.level", guilds[guild_id].minlev, "\377yThat player does not meet the minimum level requirements, {n}, of the guild.");
 		return(FALSE);
 	}
 
@@ -2104,7 +2129,7 @@ int guild_add(int adder, cptr name) {
 	/* paranoia */
 	if (!success) {
 		/* uhh.. */
-		msg_print(Ind, "Sorry, adding has failed.");
+		msg_localized(Ind, "social.failed", "Sorry, adding has failed.");
 		return(FALSE);
 	}
 	ids = player_id_list(&id_list, acc.id);
@@ -2130,7 +2155,7 @@ int guild_add(int adder, cptr name) {
 	if (!((guilds[guild_id].flags & GFLG_ALLOW_ADDERS) && (q_ptr->guild_flags & PGF_ADDER))
 	    && guilds[guild_id].master != q_ptr->id
 	    && !is_admin(q_ptr)) {
-		msg_print(adder, "\377yYou cannot add new members.");
+		msg_colored(adder, "msg.party.guild.denied", "\377yYou cannot add new members.");
 		return(FALSE);
 	}
 
@@ -2141,13 +2166,13 @@ int guild_add(int adder, cptr name) {
 	if (!far_success) s_printf("GUILD_ADD: %s has been added to %s by %s.\n", p_ptr->name, guilds[guild_id].name, q_ptr->name);
 
 	/* Tell the guild about its new member */
-	guild_msg_format(guild_id, "\374\377y%s has been added to %s by %s.", p_ptr->name, guilds[guild_id].name, q_ptr->name);
+	group_notice(guild_id, TRUE, "msg.party.guild.add", (struct locale_args){.name = p_ptr->name, .extra = guilds[guild_id].name, .actor = q_ptr->name}, format("\374\377y%s has been added to %s by %s.", p_ptr->name, guilds[guild_id].name, q_ptr->name));
 
 	/* One more player in this guild */
 	guilds[guild_id].members++;
 
 	/* Tell him about it */
-	msg_format(Ind, "\374\377yYou've been added to '%s' by %s.", guilds[guild_id].name, q_ptr->name);
+	msg_composed(Ind, "msg.party.guild.invited", (struct locale_args){.name = guilds[guild_id].name, .extra = q_ptr->name}, format("\374\377yYou've been added to '%s' by %s.", guilds[guild_id].name, q_ptr->name));
 
 	/* Set his guild number */
 	p_ptr->guild = guild_id;
@@ -2182,17 +2207,17 @@ int guild_add_self(int Ind, cptr guild) {
 	if (!guild[0]) return(FALSE);
 
 	if (p_ptr->mode & MODE_SOLO) {
-		msg_print(Ind, "\377yAs a soloist you cannot join guilds.");
+		msg_colored(Ind, "guild.solo.join", "\377yAs a soloist you cannot join guilds.");
 		return(FALSE);
 	}
 
 	if (guild_id == -1) {
-		msg_print(Ind, "That guild does not exist.");
+		msg_localized(Ind, "guild.missing", "That guild does not exist.");
 		return(FALSE);
 	}
 
 	if (p_ptr->lev < guilds[guild_id].minlev) {
-		msg_format(Ind, "\377yYou do not meet the minimum level requirements, %d, of the guild.", guilds[guild_id].minlev);
+		msg_colored_int(Ind, "guild.low.join", guilds[guild_id].minlev, "\377yYou do not meet the minimum level requirements, {n}, of the guild.");
 		return(FALSE);
 	}
 
@@ -2201,7 +2226,7 @@ int guild_add_self(int Ind, cptr guild) {
 	/* paranoia */
 	if (!success) {
 		/* uhh.. */
-		msg_print(Ind, "Sorry, self-adding has failed.");
+		msg_localized(Ind, "social.self", "Sorry, self-adding has failed.");
 		return(FALSE);
 	}
 	ids = player_id_list(&id_list, acc.id);
@@ -2211,7 +2236,8 @@ int guild_add_self(int Ind, cptr guild) {
 
 			/* Everlasting and other chars cannot be in the same guild */
 			if (compat_mode(p_ptr->mode, lookup_player_mode(id_list[i]))) {
-				msg_format(Ind, "\377yYou cannot join %s guilds.", compat_mode(p_ptr->mode, lookup_player_mode(id_list[i])));
+				cptr mode_name = compat_mode(p_ptr->mode, lookup_player_mode(id_list[i]));
+				msg_composed(Ind, "msg.party.guild.join.mode", (struct locale_args){.name = group_mode_ru(mode_name)}, format("\377yYou cannot join %s guilds.", mode_name));
 				if (ids) C_KILL(id_list, ids, int);
 				return(FALSE);
 			}
@@ -2238,19 +2264,19 @@ int guild_add_self(int Ind, cptr guild) {
 	if (ids) C_KILL(id_list, ids, int);
 	/* failure? */
 	if (i == ids) {
-		if (!member) msg_print(Ind, "You do not have any character that is member of that guild.");
-		else msg_print(Ind, "You have no character in that guild that is allowed to add others.");
+		if (!member) msg_colored(Ind, "msg.party.guild.missing", "You do not have any character that is member of that guild.");
+		else msg_colored(Ind, "msg.party.guild.permission", "You have no character in that guild that is allowed to add others.");
 		return(FALSE);
 	}
 
 	/* Tell the guild about its new member */
-	guild_msg_format(guild_id, "\374\377y%s has been added to %s.", p_ptr->name, guilds[guild_id].name);
+	group_notice(guild_id, TRUE, "msg.party.guild.added", (struct locale_args){.name = p_ptr->name, .extra = guilds[guild_id].name}, format("\374\377y%s has been added to %s.", p_ptr->name, guilds[guild_id].name));
 
 	/* One more player in this guild */
 	guilds[guild_id].members++;
 
 	/* Tell him about it */
-	msg_format(Ind, "\374\377yYou've been added to '%s'.", guilds[guild_id].name);
+	msg_composed(Ind, "msg.party.guild.join", (struct locale_args){.name = guilds[guild_id].name}, format("\374\377yYou've been added to '%s'.", guilds[guild_id].name));
 
 	/* Set his guild number */
 	p_ptr->guild = guild_id;
@@ -2303,13 +2329,13 @@ int guild_auto_add(int Ind, int guild_id, char *message) {
 	/* Tell the guild about its new member */
 	//sprintf(message, "\374\377y%s has been auto-added to %s.", p_ptr->name, guilds[guild_id].name);
 	//guild_msg_format(guild_id, "\374\377y%s has been auto-added to %s.", p_ptr->name, guilds[guild_id].name);
-	guild_msg_format(guild_id, "\374\377y%s has been added to %s.", p_ptr->name, guilds[guild_id].name);
+	group_notice(guild_id, TRUE, "msg.party.guild.added", (struct locale_args){.name = p_ptr->name, .extra = guilds[guild_id].name}, format("\374\377y%s has been added to %s.", p_ptr->name, guilds[guild_id].name));
 
 	/* One more player in this guild */
 	guilds[guild_id].members++;
 
 	/* Tell him about it */
-	msg_format(Ind, "\374\377yYou've been added to '%s'.", guilds[guild_id].name);
+	msg_composed(Ind, "msg.party.guild.join", (struct locale_args){.name = guilds[guild_id].name}, format("\374\377yYou've been added to '%s'.", guilds[guild_id].name));
 
 	/* Set his guild number */
 	p_ptr->guild = guild_id;
@@ -2341,7 +2367,7 @@ int party_add(int adder, cptr name) {
 	int party_id = q_ptr->party, Ind = 0, i;
 
 	if (q_ptr->party == 0) {
-		msg_print(adder, "\377yYou don't belong to a party.");
+		msg_colored(adder, "msg.party.none", "\377yYou don't belong to a party.");
 		return(FALSE);
 	}
 
@@ -2349,7 +2375,7 @@ int party_add(int adder, cptr name) {
 	if (Ind <= 0) return(FALSE);
 
 	if (adder == Ind) {
-		msg_print(adder, "\377yYou cannot add yourself, you are already in the party.");
+		msg_colored(adder, "msg.party.self", "\377yYou cannot add yourself, you are already in the party.");
 		return(FALSE);
 	}
 
@@ -2370,25 +2396,25 @@ int party_add(int adder, cptr name) {
 	/* Additional restriction for no-trading-mode-like characters */
 #ifdef IRON_TEAM_LEVEL9
 	if ((parties[party_id].mode & PA_IRONTEAM) && p_ptr->max_plv > 8) {
-		msg_print(adder, "\377yIron Team owners can no longer add further players when they hit level 9.");
+		msg_colored(adder, "msg.party.iron.level", "\377yIron Team owners can no longer add further players when they hit level 9.");
 		return(FALSE);
 	}
 #endif
 	if (parties[party_id].mode & PA_IRONTEAM_CLOSED) {
-		msg_print(adder, "\377yThis Iron Team has been closed, not allowing adding any further members.");
+		msg_colored(adder, "msg.party.iron.closed", "\377yThis Iron Team has been closed, not allowing adding any further members.");
 		return(FALSE);
 	}
 
 	if (p_ptr->mode & MODE_SOLO) {
-		msg_print(Ind, "\377yThat player is a soloist. Those cannot join parties.");
+		msg_colored(Ind, "party.soloist", "\377yThat player is a soloist. Those cannot join parties.");
 		return(FALSE);
 	}
 
 	/* Make sure this added person is neutral */
 	if (p_ptr->party != 0) {
 		/* Message */
-		if (p_ptr->party != party_id) msg_print(adder, "\377yThat player is already in a party.");
-		else msg_print(adder, "\377yThat player is already in your party.");
+		if (p_ptr->party != party_id) msg_colored(adder, "msg.party.taken", "\377yThat player is already in a party.");
+		else msg_colored(adder, "msg.party.member", "\377yThat player is already in your party.");
 
 		/* Abort */
 		return(FALSE);
@@ -2396,7 +2422,7 @@ int party_add(int adder, cptr name) {
 
 #ifdef IDDC_IRON_COOP
 	if (in_irondeepdive(&p_ptr->wpos) || in_irondeepdive(&q_ptr->wpos)) {
-		msg_print(adder, "\377yCharacters must be outside the Ironman Deep Dive Challenge to form a party.");
+		msg_colored(adder, "msg.party.outside", "\377yCharacters must be outside the Ironman Deep Dive Challenge to form a party.");
 		return(FALSE);
 	}
 #endif
@@ -2405,7 +2431,7 @@ int party_add(int adder, cptr name) {
 	/* Prevent someone inside IDDC adding someone outside or vice versa. */
 	if ((in_irondeepdive(&p_ptr->wpos) || in_irondeepdive(&q_ptr->wpos)) &&
 	    !(in_irondeepdive(&p_ptr->wpos) && in_irondeepdive(&q_ptr->wpos))) {
-		msg_print(adder, "\377yCharacters outside of the IDDC cannot team up with characters inside.");
+		msg_colored(adder, "msg.party.iddc", "\377yCharacters outside of the IDDC cannot team up with characters inside.");
 		return(FALSE);
 	}
 	/* Disallow adding someone to an IDDC party who already has another character in that party. */
@@ -2424,7 +2450,7 @@ int party_add(int adder, cptr name) {
 		/* paranoia */
 		if (!success) {
 			/* uhh.. */
-			msg_print(Ind, "Sorry, adding has failed.");
+			msg_localized(Ind, "social.failed", "Sorry, adding has failed.");
 			return(FALSE);
 		}
 		success = FALSE;
@@ -2440,7 +2466,7 @@ int party_add(int adder, cptr name) {
 
 		/* success = fail! */
 		if (success) {
-			msg_print(adder, "\377yThat player already has another character in that same IDDC party.");
+			msg_colored(adder, "msg.party.iddc.other", "\377yThat player already has another character in that same IDDC party.");
 			return(FALSE);
 		}
 
@@ -2456,7 +2482,7 @@ int party_add(int adder, cptr name) {
 			}
 		}
 		if (ABS(p_ptr->wpos.wz) < ABS(max_depth)) {
-			msg_format(adder, "\377yPlayers to be added must at least match the depth of the party member currently farthest into the IDDC, which is %s at %dft!", max_depth_name, max_depth * 50);
+			msg_composed(adder, "msg.party.iddc.depth", (struct locale_args){.name = max_depth_name, .number = max_depth * 50}, format("\377yPlayers to be added must at least match the depth of the party member currently farthest into the IDDC, which is %s at %dft!", max_depth_name, max_depth * 50));
 			return(FALSE);
 		}
  #endif
@@ -2481,13 +2507,14 @@ int party_add(int adder, cptr name) {
 #endif
 	/* Everlasting and other chars cannot be in the same party */
 	    (compat_mode(parties[party_id].cmode, p_ptr->mode))) {
-		msg_format(adder, "\377yYou cannot form a party with %s characters.", compat_mode(parties[party_id].cmode, p_ptr->mode));
+		cptr mode_name = compat_mode(parties[party_id].cmode, p_ptr->mode);
+		msg_composed(adder, "msg.party.mode", (struct locale_args){.name = group_mode_ru(mode_name)}, format("\377yYou cannot form a party with %s characters.", mode_name));
 		return(FALSE);
 	}
 
 	/* Only newly created characters can join an iron team */
 	if ((parties[party_id].mode & PA_IRONTEAM) && (p_ptr->max_exp > 0 || p_ptr->max_plv > 1)) {
-		msg_print(adder, "\377yOnly newly created characters without experience can join an iron team.");
+		msg_colored(adder, "msg.party.iron.join.new", "\377yOnly newly created characters without experience can join an iron team.");
 		return(FALSE);
 	}
 
@@ -2498,16 +2525,16 @@ int party_add(int adder, cptr name) {
 	s_printf("PARTY_ADD: %s has been added to %s by %s.\n", p_ptr->name, parties[party_id].name, q_ptr->name);
 
 	/* Tell the party about its new member */
-	party_msg_format(party_id, "\374\377y%s has been added to party %s by %s.", p_ptr->name, parties[party_id].name, q_ptr->name);
+	group_notice(party_id, FALSE, "msg.party.add", (struct locale_args){.name = p_ptr->name, .extra = parties[party_id].name, .actor = q_ptr->name}, format("\374\377y%s has been added to party %s by %s.", p_ptr->name, parties[party_id].name, q_ptr->name));
 
 	/* One more player in this party */
 	parties[party_id].members++;
 
 	/* Tell him about it */
 	if (parties[party_id].mode & PA_IRONTEAM)
-		msg_format(Ind, "\374\377yYou've been added to iron team '%s' by %s.", parties[party_id].name, q_ptr->name);
+		msg_composed(Ind, "msg.party.iron.invited", (struct locale_args){.name = parties[party_id].name, .extra = q_ptr->name}, format("\374\377yYou've been added to iron team '%s' by %s.", parties[party_id].name, q_ptr->name));
 	else
-		msg_format(Ind, "\374\377yYou've been added to party '%s' by %s.", parties[party_id].name, q_ptr->name);
+		msg_composed(Ind, "msg.party.invited", (struct locale_args){.name = parties[party_id].name, .extra = q_ptr->name}, format("\374\377yYou've been added to party '%s' by %s.", parties[party_id].name, q_ptr->name));
 
 	/* Set his party number */
 	p_ptr->party = party_id;
@@ -2546,19 +2573,19 @@ int party_add_self(int Ind, cptr party) {
 #endif
 
 	if (p_ptr->mode & MODE_SOLO) {
-		msg_print(Ind, "\377yAs a soloist you cannot join parties.");
+		msg_colored(Ind, "party.solo.join", "\377yAs a soloist you cannot join parties.");
 		return(FALSE);
 	}
 
 #ifdef IDDC_RESTRICTED_PARTYING
 	if (in_irondeepdive(&p_ptr->wpos)) {
-		msg_print(Ind, "\377yYou cannot add yourself to a party when inside the IDDC.");
+		msg_colored(Ind, "msg.party.iddc.self", "\377yYou cannot add yourself to a party when inside the IDDC.");
 		return(FALSE);
 	}
 #endif
 
 	if (party_id == -1) {
-		msg_print(Ind, "\377yThat party does not exist.");
+		msg_colored(Ind, "party.missing", "\377yThat party does not exist.");
 		return(FALSE);
 	}
 
@@ -2567,7 +2594,7 @@ int party_add_self(int Ind, cptr party) {
 	/* paranoia */
 	if (!success) {
 		/* uhh.. */
-		msg_print(Ind, "\377ySorry, self-adding has failed.");
+		msg_colored(Ind, "social.self", "\377ySorry, self-adding has failed.");
 		return(FALSE);
 	}
 	success = FALSE;
@@ -2589,7 +2616,7 @@ int party_add_self(int Ind, cptr party) {
 
 #ifdef IDDC_IRON_COOP
 	if (in_irondeepdive(&p_ptr->wpos) || in_irondeepdive(&wpos_other)) {
-		msg_print(Ind, "\377yCharacters must be outside the Ironman Deep Dive Challenge to form a party.");
+		msg_colored(Ind, "msg.party.outside", "\377yCharacters must be outside the Ironman Deep Dive Challenge to form a party.");
 		return(FALSE);
 	}
 #endif
@@ -2612,31 +2639,32 @@ int party_add_self(int Ind, cptr party) {
 			!(in_module(&p_ptr->wpos) && in_module(&wpos_other)) &&
 #endif
 	    compat_mode(p_ptr->mode, parties[party_id].cmode)) {
-		msg_format(Ind, "\377yYou cannot join %s parties.", compat_mode(p_ptr->mode, parties[party_id].cmode));
+		cptr mode_name = compat_mode(p_ptr->mode, parties[party_id].cmode);
+		msg_composed(Ind, "msg.party.join.mode", (struct locale_args){.name = group_mode_ru(mode_name)}, format("\377yYou cannot join %s parties.", mode_name));
 		return(FALSE);
 	}
 
 	/* Only newly created characters can join an iron team */
 	if ((parties[party_id].mode & PA_IRONTEAM) && (p_ptr->max_exp > 0 || p_ptr->max_plv > 1)) {
-		msg_print(Ind, "\377yOnly newly created characters without experience can join an iron team.");
+		msg_colored(Ind, "msg.party.iron.join.new", "\377yOnly newly created characters without experience can join an iron team.");
 		return(FALSE);
 	}
 
 	/* failure? */
 	if (!success) {
-		msg_print(Ind, "\377yYou do not have any character that is member of that party.");
+		msg_colored(Ind, "msg.party.missing", "\377yYou do not have any character that is member of that party.");
 		return(FALSE);
 	}
 
 	/* Additional restriction for no-trading-mode-like characters */
 #ifdef IRON_TEAM_LEVEL9
 	if ((parties[party_id].mode & PA_IRONTEAM) && level_other >= 9) {
-		msg_print(Ind, "\377yIron Team owners can no longer add further players when they hit level 9.");
+		msg_colored(Ind, "msg.party.iron.level", "\377yIron Team owners can no longer add further players when they hit level 9.");
 		return(FALSE);
 	}
 #endif
 	if (parties[party_id].mode & PA_IRONTEAM_CLOSED) {
-		msg_print(Ind, "\377yThis Iron Team has been closed, not allowing adding any further members.");
+		msg_colored(Ind, "msg.party.iron.closed", "\377yThis Iron Team has been closed, not allowing adding any further members.");
 		return(FALSE);
 	}
 
@@ -2644,16 +2672,16 @@ int party_add_self(int Ind, cptr party) {
 	s_printf("PARTY_ADD_SELF: %s has been added to %s.\n", p_ptr->name, parties[party_id].name);
 
 	/* Tell the party about its new member */
-	party_msg_format(party_id, "\374\377y%s has been added to party %s.", p_ptr->name, parties[party_id].name);
+	group_notice(party_id, FALSE, "msg.party.added", (struct locale_args){.name = p_ptr->name, .extra = parties[party_id].name}, format("\374\377y%s has been added to party %s.", p_ptr->name, parties[party_id].name));
 
 	/* One more player in this party */
 	parties[party_id].members++;
 
 	/* Tell him about it */
 	if (parties[party_id].mode & PA_IRONTEAM)
-		msg_format(Ind, "\374\377yYou've been added to iron team '%s'.", parties[party_id].name);
+		msg_composed(Ind, "msg.party.iron.join", (struct locale_args){.name = parties[party_id].name}, format("\374\377yYou've been added to iron team '%s'.", parties[party_id].name));
 	else
-		msg_format(Ind, "\374\377yYou've been added to party '%s'.", parties[party_id].name);
+		msg_composed(Ind, "msg.party.join", (struct locale_args){.name = parties[party_id].name}, format("\374\377yYou've been added to party '%s'.", parties[party_id].name));
 
 	/* Set his party number */
 	p_ptr->party = party_id;
@@ -2923,7 +2951,7 @@ void guild_timeout(int id) {
 		/* Re-check house permissions, to display doors in correct colour */
 		if (!p_ptr->wpos.wz) p_ptr->redraw |= PR_MAP;
 
-		msg_print(i, "\377oYour guild has been deleted from being leaderless for too long.");
+		msg_colored(i, "msg.party.guild.deleted", "\377oYour guild has been deleted from being leaderless for too long.");
 		Send_guild(i, TRUE, FALSE);
 	}
 
@@ -2986,9 +3014,9 @@ void del_party(int id) {
 			if (!p_ptr->wpos.wz) p_ptr->redraw |= PR_MAP;
 
 			if (parties[id].mode & PA_IRONTEAM)
-				msg_print(i, "\374\377yYour iron team has been disbanded.");
+				msg_colored(i, "msg.party.iron.disband", "\374\377yYour iron team has been disbanded.");
 			else
-				msg_print(i, "\374\377yYour party has been disbanded.");
+				msg_colored(i, "msg.party.disband", "\374\377yYour party has been disbanded.");
 		}
 	}
 
@@ -3009,7 +3037,7 @@ int guild_remove(int remover, cptr name) {
 
 	if (!guild_id) {
 		if (!is_admin(q_ptr)) {
-			msg_print(remover, "\377yYou are not in a guild");
+			msg_colored(remover, "msg.party.guild.none", "\377yYou are not in a guild");
 			return(FALSE);
 		}
 	}
@@ -3017,7 +3045,7 @@ int guild_remove(int remover, cptr name) {
 	/* Make sure this is the owner */
 	if (guilds[guild_id].master != q_ptr->id && !is_admin(q_ptr)) {
 		/* Message */
-		msg_print(remover, "\377yYou must be the owner to delete someone.");
+		msg_colored(remover, "msg.party.remove.owner", "\377yYou must be the owner to delete someone.");
 
 		/* Abort */
 		return(FALSE);
@@ -3038,7 +3066,7 @@ int guild_remove(int remover, cptr name) {
 	/* Make sure they were in the guild to begin with */
 	if (guild_id != p_ptr->guild) {
 		/* Message */
-		msg_print(remover, "\377yYou can only delete guild members.");
+		msg_colored(remover, "msg.party.guild.remove.member", "\377yYou can only delete guild members.");
 
 		/* Abort */
 		return(FALSE);
@@ -3050,8 +3078,8 @@ int guild_remove(int remover, cptr name) {
 		guilds[guild_id].members--;
 
 		/* Messages */
-		msg_print(Ind, "\374\377yYou have been removed from the guild.");
-		if (!is_admin(p_ptr)) guild_msg_format(guild_id, "\374\377y%s has been removed from the guild.", p_ptr->name);
+		msg_colored(Ind, "msg.party.guild.removed", "\374\377yYou have been removed from the guild.");
+		if (!is_admin(p_ptr)) group_notice(guild_id, TRUE, "msg.party.guild.kick", (struct locale_args){.name = p_ptr->name}, format("\374\377y%s has been removed from the guild.", p_ptr->name));
 
 		/* Last member deleted? */
 		if (guilds[guild_id].members == 0) {
@@ -3093,7 +3121,7 @@ int party_remove(int remover, cptr name) {
 	/* Make sure this is the owner */
 	if (!streq(parties[party_id].owner, q_ptr->name)) {
 		if (!is_admin(q_ptr)) {
-			msg_print(remover, "\377yYou must be the owner to delete someone.");
+			msg_colored(remover, "msg.party.remove.owner", "\377yYou must be the owner to delete someone.");
 			/* Abort */
 			return(FALSE);
 		}
@@ -3111,7 +3139,7 @@ int party_remove(int remover, cptr name) {
 
 	/* Make sure they were in the party to begin with */
 	if (!player_in_party(party_id, Ind)) {
-		msg_print(remover, "\377yYou can only delete party members.");
+		msg_colored(remover, "msg.party.remove.member", "\377yYou can only delete party members.");
 		/* Abort */
 		return(FALSE);
 	}
@@ -3151,12 +3179,12 @@ int party_remove(int remover, cptr name) {
 
 				/* Found someone, transfer leadership to this player */
 				strcpy(parties[party_id].owner, Players[i]->name);
-				msg_print(i, "\374\377yYou are now the party owner!");
+				msg_colored(i, "msg.party.owner", "\374\377yYou are now the party owner!");
 
 				/* Tell everybody else in the party about leadership transfer */
 				for (j = 1; j <= NumPlayers; j++)
 					if (Players[j]->party == Players[i]->party && j != i)
-						msg_format(j, "\374\377y%s is now the party owner.", Players[i]->name);
+						msg_composed(j, "msg.party.new.owner", (struct locale_args){.name = Players[i]->name}, format("\374\377y%s is now the party owner.", Players[i]->name));
 				break;
 			}
 			/* no other player online who is in the same party and could overtake leadership? Then erase party! */
@@ -3194,11 +3222,11 @@ int party_remove(int remover, cptr name) {
 
 	/* Messages */
 	if (parties[party_id].mode & PA_IRONTEAM) {
-		msg_print(Ind, "\374\377yYou have been removed from your iron team.");
-		if (!is_admin(p_ptr)) party_msg_format(party_id, "\374\377y%s has been removed from the iron team.", p_ptr->name);
+		msg_colored(Ind, "msg.party.iron.removed", "\374\377yYou have been removed from your iron team.");
+		if (!is_admin(p_ptr)) group_notice(party_id, FALSE, "msg.party.iron.kick", (struct locale_args){.name = p_ptr->name}, format("\374\377y%s has been removed from the iron team.", p_ptr->name));
 	} else {
-		msg_print(Ind, "\374\377yYou have been removed from your party.");
-		if (!is_admin(p_ptr)) party_msg_format(party_id, "\374\377y%s has been removed from the party.", p_ptr->name);
+		msg_colored(Ind, "msg.party.removed", "\374\377yYou have been removed from your party.");
+		if (!is_admin(p_ptr)) group_notice(party_id, FALSE, "msg.party.kick", (struct locale_args){.name = p_ptr->name}, format("\374\377y%s has been removed from the party.", p_ptr->name));
 	}
 
 	return(TRUE);
@@ -3213,11 +3241,11 @@ void party_close(int Ind) {
 
 	/* Make sure this is the owner */
 	if (!streq(parties[party_id].owner, p_ptr->name) && !is_admin(p_ptr)) {
-		msg_print(Ind, "\377yYou must be the owner to close an iron team.");
+		msg_colored(Ind, "msg.party.iron.close.owner", "\377yYou must be the owner to close an iron team.");
 		return;
 	}
 
-	msg_print(Ind, "\377DYour iron team is now closed off to anyone who is not already a member!");
+	msg_colored(Ind, "msg.party.iron.close", "\377DYour iron team is now closed off to anyone who is not already a member!");
 	s_printf("IRON_TEAM_CLOSED: %s (%d/%d) closed '%s' (%d members)\n", p_ptr->name, p_ptr->lev, p_ptr->max_plv, parties[party_id].name, parties[party_id].members);
 	parties[party_id].mode |= PA_IRONTEAM_CLOSED;
 	/* Update info for client */
@@ -3230,7 +3258,7 @@ void guild_leave(int Ind, bool voluntarily) {
 
 	/* Make sure he belongs to a guild */
 	if (!guild_id) {
-		msg_print(Ind, "\377yYou don't belong to a guild.");
+		msg_colored(Ind, "guild.none", "\377yYou don't belong to a guild.");
 		return;
 	}
 
@@ -3247,20 +3275,20 @@ void guild_leave(int Ind, bool voluntarily) {
 
 	/* Inform people */
 	if (voluntarily) {
-		msg_print(Ind, "\374\377yYou have left your guild.");
+		msg_colored(Ind, "msg.party.guild.left", "\374\377yYou have left your guild.");
 		p_ptr->guild = 0; //hack: prevent duplicate message
-		if (!is_admin(p_ptr)) guild_msg_format(guild_id, "\374\377y%s has left the guild.", p_ptr->name);
+		if (!is_admin(p_ptr)) group_notice(guild_id, TRUE, "msg.party.guild.leave", (struct locale_args){.name = p_ptr->name}, format("\374\377y%s has left the guild.", p_ptr->name));
 		p_ptr->guild = guild_id; //unhack
 	} else {
-		msg_print(Ind, "\374\377yYou have been removed from your guild.");
+		msg_colored(Ind, "msg.party.guild.expelled", "\374\377yYou have been removed from your guild.");
 		p_ptr->guild = 0; //hack: prevent duplicate message
-		if (!is_admin(p_ptr)) guild_msg_format(guild_id, "\374\377y%s has been removed from the guild.", p_ptr->name);
+		if (!is_admin(p_ptr)) group_notice(guild_id, TRUE, "msg.party.guild.kick", (struct locale_args){.name = p_ptr->name}, format("\374\377y%s has been removed from the guild.", p_ptr->name));
 		p_ptr->guild = guild_id; //unhack
 	}
 
 	/* If he's the guildmaster, set master to zero */
 	if (p_ptr->id == guilds[guild_id].master) {
-		guild_msg(guild_id, "\374\377yThe guild is now leaderless!");
+		group_notice(guild_id, TRUE, "msg.party.guild.leaderless", (struct locale_args){0}, "\374\377yThe guild is now leaderless!");
 		guilds[guild_id].master = 0;
 
 		/* set guild hall to 'suspended' */
@@ -3296,7 +3324,7 @@ void party_leave(int Ind, bool voluntarily) {
 
 	/* Make sure he belongs to a party */
 	if (!party_id) {
-		msg_print(Ind, "\377yYou don't belong to a party.");
+		msg_colored(Ind, "party.outside", "\377yYou don't belong to a party.");
 		return;
 	}
 
@@ -3328,19 +3356,19 @@ void party_leave(int Ind, bool voluntarily) {
 	/* Inform people */
 	if (voluntarily) {
 		if (parties[party_id].mode & PA_IRONTEAM) {
-			msg_print(Ind, "\374\377yYou have left your iron team.");
-			if (!is_admin(p_ptr)) party_msg_format(party_id, "\374\377y%s has left the iron team.", p_ptr->name);
+			msg_colored(Ind, "msg.party.iron.left", "\374\377yYou have left your iron team.");
+			if (!is_admin(p_ptr)) group_notice(party_id, FALSE, "msg.party.iron.leave", (struct locale_args){.name = p_ptr->name}, format("\374\377y%s has left the iron team.", p_ptr->name));
 		} else {
-			msg_print(Ind, "\374\377yYou have left your party.");
-			if (!is_admin(p_ptr)) party_msg_format(party_id, "\374\377y%s has left the party.", p_ptr->name);
+			msg_colored(Ind, "msg.party.left", "\374\377yYou have left your party.");
+			if (!is_admin(p_ptr)) group_notice(party_id, FALSE, "msg.party.leave", (struct locale_args){.name = p_ptr->name}, format("\374\377y%s has left the party.", p_ptr->name));
 		}
 	} else {
 		if (parties[party_id].mode & PA_IRONTEAM) {
-			msg_print(Ind, "\374\377yYou have been removed from your iron team.");
-			if (!is_admin(p_ptr)) party_msg_format(party_id, "\374\377y%s has been removed from the iron team.", p_ptr->name);
+			msg_colored(Ind, "msg.party.iron.removed", "\374\377yYou have been removed from your iron team.");
+			if (!is_admin(p_ptr)) group_notice(party_id, FALSE, "msg.party.iron.kick", (struct locale_args){.name = p_ptr->name}, format("\374\377y%s has been removed from the iron team.", p_ptr->name));
 		} else {
-			msg_print(Ind, "\374\377yYou have been removed from your party.");
-			if (!is_admin(p_ptr)) party_msg_format(party_id, "\374\377y%s has been removed from the party.", p_ptr->name);
+			msg_colored(Ind, "msg.party.removed", "\374\377yYou have been removed from your party.");
+			if (!is_admin(p_ptr)) group_notice(party_id, FALSE, "msg.party.kick", (struct locale_args){.name = p_ptr->name}, format("\374\377y%s has been removed from the party.", p_ptr->name));
 		}
 	}
 }
@@ -3350,18 +3378,18 @@ bool guild_rename(int Ind, char *new_name) {
 	int i, gid = p_ptr->guild;
 
 	if (!gid) {
-		msg_print(Ind, "\377yYou are not in a guild");
+		msg_colored(Ind, "guild.required", "\377yYou are not in a guild");
 		return(FALSE);
 	}
 
 	/* Leaderless guilds do not allow addition of new members */
 	if (p_ptr->id != guilds[gid].master) {
-		msg_print(Ind, "\377yOnly the guild master can rename a guild.");
+		msg_colored(Ind, "guild.rename", "\377yOnly the guild master can rename a guild.");
 		return(FALSE);
 	}
 
 	if (!strcmp(guilds[gid].name, new_name)) {
-		msg_print(Ind, "\377yNew guild name must be different from its current name.");
+		msg_colored(Ind, "guild.newname", "\377yNew guild name must be different from its current name.");
 		return(FALSE);
 	}
 
@@ -3370,11 +3398,11 @@ bool guild_rename(int Ind, char *new_name) {
 	/* This could probably be improved. */
 	if (p_ptr->au < GUILD_PRICE) {
 		if (GUILD_PRICE >= 1000000 && ((int)(GUILD_PRICE / 1000000)) * 1000000 == GUILD_PRICE)
-			msg_format(Ind, "\377yYou need %d,000,000 gold pieces to rename a guild.", GUILD_PRICE / 1000000);
+			msg_colored_int(Ind, "msg.party.guild.price.m", GUILD_PRICE / 1000000, "\377yYou need {n},000,000 gold pieces to rename a guild.");
 		else if (GUILD_PRICE >= 1000 && ((int)(GUILD_PRICE / 1000)) * 1000 == GUILD_PRICE)
-			msg_format(Ind, "\377yYou need %d,000 gold pieces to rename a guild.", GUILD_PRICE / 1000);
+			msg_colored_int(Ind, "msg.party.guild.price.k", GUILD_PRICE / 1000, "\377yYou need {n},000 gold pieces to rename a guild.");
 		else
-			msg_format(Ind, "\377yYou need %d gold pieces to rename a guild.", GUILD_PRICE);
+			msg_colored_int(Ind, "msg.party.guild.price", GUILD_PRICE, "\377yYou need {n} gold pieces to rename a guild.");
 		return(FALSE);
 	}
 
@@ -3390,8 +3418,8 @@ bool guild_rename(int Ind, char *new_name) {
 		if (!strcmp(guild_note_target[i], guilds[gid].name))
 			strcpy(guild_note_target[i], new_name);
 
-	msg_broadcast_format(0, "\374\377yThe guild '\377%c%s\377y' changed name to '\377%c%s\377y'.",
-	    COLOUR_CHAT_GUILD, guilds[gid].name, COLOUR_CHAT_GUILD, new_name);
+	msg_broadcast_composed(0, "msg.party.guild.renamed", (struct locale_args){.name = guilds[gid].name, .extra = new_name}, format("\374\377yThe guild '\377%c%s\377y' changed name to '\377%c%s\377y'.", COLOUR_CHAT_GUILD, guilds[gid].name, COLOUR_CHAT_GUILD, new_name));
+
 
 	l_printf("%s \\{yThe guild '%s' changed name to '%s'\n",
 	    showdate(), guilds[gid].name, new_name);
@@ -3756,8 +3784,8 @@ void party_gain_exp(int Ind, int party_id, s64b amount, s64b base_amount, int he
 			 /* avg lev compariso, weighing a bit less than max_lev comparison */
 			if (htop - (q_ptr->max_lev + q_ptr->max_plv) / 2 > ((MAX_PARTY_LEVEL_DIFF + 1) * 3) / 2) {
 				if (!p_ptr->warning_partyexp) {
-					msg_print(Ind, "\377yYou didn't gain experience points for a monster kill right now because the");
-					msg_print(Ind, "\377y player level difference within your party is too big! (See ~ g c par).");
+					msg_colored(Ind, "msg.party.xp.none", "\377yYou didn't gain experience points for a monster kill right now because the");
+					msg_colored(Ind, "msg.party.xp.reason", "\377y player level difference within your party is too big! (See ~ g c par).");
 					s_printf("warning_partyexp: %s\n", p_ptr->name);
 					p_ptr->warning_partyexp = 1;
 				}
@@ -3771,8 +3799,8 @@ void party_gain_exp(int Ind, int party_id, s64b amount, s64b base_amount, int he
 			 /* avg lev comparison in the same way as max_lev comparison */
 			if (htop - (q_ptr->max_lev + q_ptr->max_plv) / 2 > MAX_PARTY_LEVEL_DIFF + 1) {
 				if (!p_ptr->warning_partyexp) {
-					msg_print(Ind, "\377yYou didn't gain experience points for a monster kill right now because the");
-					msg_print(Ind, "\377y player level difference within your party is too big! (See ~ g c par).");
+					msg_colored(Ind, "msg.party.xp.none", "\377yYou didn't gain experience points for a monster kill right now because the");
+					msg_colored(Ind, "msg.party.xp.reason", "\377y player level difference within your party is too big! (See ~ g c par).");
 					s_printf("warning_partyexp: %s\n", p_ptr->name);
 					p_ptr->warning_partyexp = 1;
 				}
@@ -3837,7 +3865,7 @@ void party_gain_exp(int Ind, int party_id, s64b amount, s64b base_amount, int he
 			apply_exp_Ind[++aeI_idx] = Ind2;
 			gain_exp_onhold(Ind2, new_exp); //for adding the amount to the monster death message
 		} else if (!q_ptr->warning_fracexp && base_amount) {
-			msg_print(Ind2, "\374\377ySome monsters give less than 1 experience point, but you still gain a bit!");
+			msg_colored(Ind2, "msg.party.xp.fraction", "\374\377ySome monsters give less than 1 experience point, but you still gain a bit!");
 			s_printf("warning_fracexp: %s\n", q_ptr->name);
 			q_ptr->warning_fracexp = 1;
 		}
@@ -3867,7 +3895,7 @@ s_printf("ADD_HOSTILITY: not found.\n");
 	/* Check for sillyness */
 	if (i == Ind) {
 		/* Message */
-		msg_print(Ind, "\377yYou cannot be hostile toward yourself.");
+		msg_colored(Ind, "hostility.self", "\377yYou cannot be hostile toward yourself.");
 		return(FALSE);
 	}
 
@@ -3893,26 +3921,26 @@ s_printf("ADD_HOSTILITY: not found.\n");
 #ifndef KURZEL_PK
 	if (cfg.use_pk_rules == PK_RULES_DECLARE) {
 		if (!(p_ptr->pkill & PKILL_KILLER) && (p_ptr->pvpexception != 1)) {
-			msg_print(Ind, "\377yYou may not be hostile to other players.");
+			msg_colored(Ind, "hostility.forbid", "\377yYou may not be hostile to other players.");
 			return(FALSE);
 		}
 	}
 #endif
 
 	if (cfg.use_pk_rules == PK_RULES_NEVER && (p_ptr->pvpexception != 1)) {
-		msg_print(Ind, "\377yYou may not be hostile to other players.");
+		msg_colored(Ind, "hostility.forbid", "\377yYou may not be hostile to other players.");
 		return(FALSE);
 	}
 
 	/* Non-validated players may not pkill */
 	if (p_ptr->inval) {
-		msg_print(Ind, "Your account needs to be validated in order to fight other players.");
+		msg_localized(Ind, "pvp.validate", "Your account needs to be validated in order to fight other players.");
 		return(FALSE);
 	}
 
 #if 1
 	if (!bb && initiator && !istown(&p_ptr->wpos)) {
-		msg_print(Ind, "\377yYou need to be in town to declare war.");
+		msg_colored(Ind, "war.town", "\377yYou need to be in town to declare war.");
 		return(FALSE);
 	}
 #endif
@@ -3934,7 +3962,7 @@ s_printf("ADD_HOSTILITY: not found.\n");
 
 		/* Make sure players aren't in the same party */
 		if (!bb && p_ptr->party && player_in_party(p_ptr->party, i)) {
-			msg_format(Ind, "\377y%^s is in your party!", q_ptr->name);
+			msg_composed(Ind, "msg.pvp.inparty", (struct locale_args){.name = q_ptr->name}, format("\377y%^s is in your party!", q_ptr->name));
 			return(FALSE);
 		}
 
@@ -3942,7 +3970,9 @@ s_printf("ADD_HOSTILITY: not found.\n");
 		for (h_ptr = p_ptr->hostile; h_ptr; h_ptr = h_ptr->next) {
 			/* Check this ID */
 			if (h_ptr->id == q_ptr->id) {
-				msg_format(Ind, "\377yYou are already hostile toward %s.", q_ptr->name);
+				msg_composed(Ind, "msg.pvp.hostile.already",
+				    (struct locale_args){.name = q_ptr->name},
+				    format("\377yYou are already hostile toward %s.", q_ptr->name));
 				return(FALSE);
 			}
 		}
@@ -3959,11 +3989,11 @@ s_printf("ADD_HOSTILITY: not found.\n");
 
 		/* Message */
 		if (bb) {
-			msg_format(Ind, "\377yYou are now hostile toward %s.", q_ptr->name);
-			msg_format(i, "\377y* Player %s declared war on you! *", p_ptr->name);
+			msg_composed(Ind, "msg.pvp.hostile", (struct locale_args){.name = q_ptr->name}, format("\377yYou are now hostile toward %s.", q_ptr->name));
+			msg_composed(i, "msg.pvp.declared", (struct locale_args){.name = p_ptr->name}, format("\377y* Player %s declared war on you! *", p_ptr->name));
 		} else {
-			msg_format(Ind, "\374\377RYou are now hostile toward %s.", q_ptr->name);
-			msg_format(i, "\374\377R* Player %s declared war on you! *", p_ptr->name);
+			msg_composed(Ind, "msg.pvp.hostile", (struct locale_args){.name = q_ptr->name}, format("\374\377RYou are now hostile toward %s.", q_ptr->name));
+			msg_composed(i, "msg.pvp.declared", (struct locale_args){.name = p_ptr->name}, format("\374\377R* Player %s declared war on you! *", p_ptr->name));
 		}
 
 		/* Success */
@@ -3976,7 +4006,9 @@ s_printf("ADD_HOSTILITY: not found.\n");
 		for (h_ptr = p_ptr->hostile; h_ptr; h_ptr = h_ptr->next) {
 			/* Check this ID */
 			if (h_ptr->id == 0 - i) {
-				msg_format(Ind, "\377yYou are already hostile toward party '%s'.", parties[i].name);
+				msg_composed(Ind, "msg.pvp.party.already",
+				    (struct locale_args){.name = parties[i].name},
+				    format("\377yYou are already hostile toward party '%s'.", parties[i].name));
 				return(FALSE);
 			}
 		}
@@ -3998,8 +4030,12 @@ s_printf("ADD_HOSTILITY: not found.\n");
 #endif
 
 		/* Message */
-		msg_format(Ind, "\377RYou are now hostile toward party '%s'.", parties[i].name);
-		msg_broadcast_format(Ind, "\374\377R* %s declares war on party '%s'. *", p_ptr->name, parties[i].name);
+		msg_composed(Ind, "msg.pvp.party.hostile",
+		    (struct locale_args){.name = parties[i].name},
+		    format("\377RYou are now hostile toward party '%s'.", parties[i].name));
+		msg_broadcast_composed(Ind, "msg.pvp.party.declared",
+		    (struct locale_args){.name = p_ptr->name, .extra = parties[i].name},
+		    format("\374\377R* %s declares war on party '%s'. *", p_ptr->name, parties[i].name));
 
 		/* Success */
 		return(TRUE);
@@ -4020,15 +4056,14 @@ bool remove_hostility(int Ind, cptr name, bool admin_forced) {
 	/* Check for another silliness */
 	if (i == Ind) {
 		/* Message */
-		msg_print(Ind, "\377GYou are not hostile toward yourself.");
+		msg_colored(Ind, "msg.pvp.self", "\377GYou are not hostile toward yourself.");
 
 		return(FALSE);
 	}
 
 #ifdef NO_PK
 	/* If it's a blood bond, players may fight in safe zones and with party members np */
-	if (i < 0 && !admin_forced) return(FALSE);
-	else if (!check_blood_bond(Ind, i) && !admin_forced) return(FALSE);
+	if (!admin_forced && (i < 0 || !check_blood_bond(Ind, i))) return(FALSE);
 #endif
 
 	/* Forge name */
@@ -4060,8 +4095,8 @@ bool remove_hostility(int Ind, cptr name, bool admin_forced) {
 				}
 
 				/* Message */
-				msg_format(Ind, "\374\377GNo longer hostile toward %s.", p);
-				msg_format(i, "\374\377G%s is no longer hostile toward you.", p_ptr->name);
+				msg_composed(Ind, "msg.pvp.peace", (struct locale_args){.name = p}, format("\374\377GNo longer hostile toward %s.", p));
+				msg_composed(i, "msg.pvp.peaceful", (struct locale_args){.name = p_ptr->name}, format("\374\377G%s is no longer hostile toward you.", p_ptr->name));
 
 				/* Delete node */
 				KILL(h_ptr, hostile_type);
@@ -4086,8 +4121,12 @@ bool remove_hostility(int Ind, cptr name, bool admin_forced) {
 				}
 
 				/* Message */
-				msg_format(Ind, "\374\377GNo longer hostile toward party '%s'.", parties[0 - i].name);
-				msg_broadcast_format(Ind, "\374\377G%s is no longer hostile toward party '%s'.", p_ptr->name, parties[0 - i].name);
+				msg_composed(Ind, "msg.pvp.party.peace",
+				    (struct locale_args){.name = parties[0 - i].name},
+				    format("\374\377GNo longer hostile toward party '%s'.", parties[0 - i].name));
+				msg_broadcast_composed(Ind, "msg.pvp.party.peaceful",
+				    (struct locale_args){.name = p_ptr->name, .extra = parties[0 - i].name},
+				    format("\374\377G%s is no longer hostile toward party '%s'.", p_ptr->name, parties[0 - i].name));
 
 				/* Delete node */
 				KILL(h_ptr, hostile_type);
@@ -4165,7 +4204,7 @@ bool add_ignore(int Ind, cptr name) {
 
 	/* Check for silliness */
 	if (!name) {
-		msg_print(Ind, "Usage: /ignore foobar");
+		msg_colored(Ind, "msg.party.ignore", "Usage: /ignore foobar");
 
 		return(FALSE);
 	}
@@ -4180,7 +4219,7 @@ bool add_ignore(int Ind, cptr name) {
 		snum = atoi(pname + 1);
 		w_player = world_find_player(search, snum);
 		if (!w_player) {
-			msg_format(Ind, "Could not find %s in the world", search);
+			msg_composed(Ind, "msg.party.not_found", (struct locale_args){.name = search}, format("Could not find %s in the world", search));
 			return(FALSE);
 		}
 		curr = p_ptr->w_ignore;
@@ -4190,7 +4229,7 @@ bool add_ignore(int Ind, cptr name) {
 			curr = curr->next;
 		}
 		if (!curr) {
-			msg_format(Ind, "Ignoring %s across the world", w_player->name);
+			msg_composed(Ind, "msg.party.ignore.world", (struct locale_args){.name = w_player->name}, format("Ignoring %s across the world", w_player->name));
 			curr = NEW(struct remote_ignore);
 			curr->serverid = w_player->server;
 			curr->id = w_player->id;
@@ -4201,7 +4240,7 @@ bool add_ignore(int Ind, cptr name) {
 				p_ptr->w_ignore = curr;
 		}
 		else {
-			msg_format(Ind, "Hearing %s from across the world", search);
+			msg_composed(Ind, "msg.party.listen.world", (struct locale_args){.name = search}, format("Hearing %s from across the world", search));
 			if (!prev)
 				p_ptr->w_ignore = curr->next;
 			else
@@ -4218,7 +4257,7 @@ bool add_ignore(int Ind, cptr name) {
 	/* Check for another silliness */
 	if (i == Ind) {
 		/* Message */
-		msg_print(Ind, "You cannot ignore yourself.");
+		msg_localized(Ind, "ignore.self", "You cannot ignore yourself.");
 
 		return(FALSE);
 	}
@@ -4253,7 +4292,7 @@ bool add_ignore(int Ind, cptr name) {
 				}
 
 				/* Message */
-				msg_format(Ind, "Now listening to %s again.", p);
+				msg_composed(Ind, "msg.party.listen", (struct locale_args){.name = p}, format("Now listening to %s again.", p));
 
 				/* Delete node */
 				KILL(h_ptr, hostile_type);
@@ -4278,7 +4317,7 @@ bool add_ignore(int Ind, cptr name) {
 				}
 
 				/* Message */
-				msg_format(Ind, "Now listening to party '%s' again.", parties[0 - i].name);
+				msg_composed(Ind, "msg.party.listen.group", (struct locale_args){.name = parties[0 - i].name}, format("Now listening to party '%s' again.", parties[0 - i].name));
 
 				/* Delete node */
 				KILL(h_ptr, hostile_type);
@@ -4303,7 +4342,7 @@ bool add_ignore(int Ind, cptr name) {
 		p_ptr->ignore = h_ptr;
 
 		/* Message */
-		msg_format(Ind, "You aren't hearing %s any more.", q_ptr->name);
+		msg_composed(Ind, "msg.party.mute", (struct locale_args){.name = q_ptr->name}, format("You aren't hearing %s any more.", q_ptr->name));
 
 		/* Success */
 		return(TRUE);
@@ -4322,7 +4361,7 @@ bool add_ignore(int Ind, cptr name) {
 		p_ptr->ignore = h_ptr;
 
 		/* Message */
-		msg_format(Ind, "You aren't hearing party '%s' any more.", parties[i].name);
+		msg_composed(Ind, "msg.party.mute.group", (struct locale_args){.name = parties[i].name}, format("You aren't hearing party '%s' any more.", parties[i].name));
 
 		/* Success */
 		return(TRUE);
@@ -5616,14 +5655,18 @@ void account_checkexpiry(int Ind) {
 			expire = CHARACTER_EXPIRY_DAYS * 86400 - now + ptr->laston;
 			if (expire < 86400) {
 				if (cfg.admins_never_expire && ptr->admin)
-					msg_format(Ind, "\374\377y(Your character %s would be removed \377Rvery soon\377y if it wasn't an admin.)", ptr->name, expire / 86400);
+					msg_composed(Ind, "msg.session.expire.admin.soon", (struct locale_args){.name = ptr->name, .number = (int)(expire / 86400)},
+					    format("\374\377y(Your character %s would be removed \377Rvery soon\377y if it wasn't an admin.)", ptr->name));
 				else
-					msg_format(Ind, "\374\377oYour character %s will be removed \377Rvery soon\377o!", ptr->name, expire / 86400);
+					msg_composed(Ind, "msg.session.expire.soon", (struct locale_args){.name = ptr->name, .number = (int)(expire / 86400)},
+					    format("\374\377oYour character %s will be removed \377Rvery soon\377o!", ptr->name));
 			} else if (expire < 60 * 86400) {
 				if (cfg.admins_never_expire && ptr->admin)
-					msg_format(Ind, "\374\377y(Your character %s would be removed in \377r%d\377y days if it wasn't an admin.)", ptr->name, expire / 86400);
+					msg_composed(Ind, "msg.session.expire.admin.days", (struct locale_args){.name = ptr->name, .number = (int)(expire / 86400)},
+					    format("\374\377y(Your character %s would be removed in \377r%d\377y days if it wasn't an admin.)", ptr->name, (int)(expire / 86400)));
 				else
-					msg_format(Ind, "\374\377oYour character %s will be removed in \377r%d\377o days.", ptr->name, expire / 86400);
+					msg_composed(Ind, "msg.session.expire.days", (struct locale_args){.name = ptr->name, .number = (int)(expire / 86400)},
+					    format("\374\377oYour character %s will be removed in \377r%d\377o days.", ptr->name, (int)(expire / 86400)));
 			}
 		}
 	}
@@ -5909,7 +5952,7 @@ void set_pkill(int Ind, int delay) {
 	//bool admin = is_admin(p_ptr);
 
 	if (cfg.use_pk_rules != PK_RULES_DECLARE) {
-		msg_print(Ind, "\377o/pkill is not available on this server. Be pacifist.");
+		msg_colored(Ind, "msg.pvp.pk.unavailable", "\377o/pkill is not available on this server. Be pacifist.");
 		p_ptr->tim_pkill = 0;
 		p_ptr->pkill = 0;
 		return;
@@ -5918,14 +5961,14 @@ void set_pkill(int Ind, int delay) {
 	else {
 		if (is_admin(p_ptr)) {
 			p_ptr->pkill ^= PKILL_SET; //Flag TOGGLE
-			if (p_ptr->pkill & PKILL_SET) msg_print(Ind, "\377RYou may now kill (and be killed by) other PK enabled players.");
-			else msg_print(Ind, "\377RPK Mode toggled OFF. (Admin ONLY)");
+			if (p_ptr->pkill & PKILL_SET) msg_colored(Ind, "msg.pvp.pk.enabled", "\377RYou may now kill (and be killed by) other PK enabled players.");
+			else msg_colored(Ind, "msg.pvp.pk.disabled", "\377RPK Mode toggled OFF. (Admin ONLY)");
 		} else {
 			if (!(p_ptr->pkill & PKILL_SET)) {
 				p_ptr->pkill |= PKILL_SET; //Flag ON
-				msg_print(Ind, "\377RYou may now kill (and be killed by) other PK enabled players.");
+				msg_colored(Ind, "msg.pvp.pk.enabled", "\377RYou may now kill (and be killed by) other PK enabled players.");
 			} else {
-				msg_print(Ind, "\377RThere is no going back! (Party members are pacifist, however.)");
+				msg_colored(Ind, "msg.pvp.pk.once", "\377RThere is no going back! (Party members are pacifist, however.)");
 			}
 		}
 		return;
@@ -5936,11 +5979,11 @@ void set_pkill(int Ind, int delay) {
 	p_ptr->tim_pkill= delay;
 	p_ptr->pkill ^= PKILL_SET; /* Toggle value */
 	if (p_ptr->pkill & PKILL_SET) {
-		msg_print(Ind, "\377rYou wish to kill other players");
+		msg_colored(Ind, "msg.pvp.pk.on", "\377rYou wish to kill other players");
 		p_ptr->pkill |= PKILL_KILLABLE;
 	} else {
 		hostile_type *t_host;
-		msg_print(Ind, "\377gYou do not wish to kill other players");
+		msg_colored(Ind, "msg.pvp.pk.off", "\377gYou do not wish to kill other players");
 		p_ptr->pkill &= ~PKILL_KILLER;
 		/* Remove all hostilities */
 		while (p_ptr->hostile) {
@@ -5977,7 +6020,7 @@ bool pilot_set(int Ind, cptr name) {
 	/* Check for another silliness */
 	if (i == Ind) {
 		/* Message */
-		msg_print(Ind, "You cannot follow yourself.");
+		msg_localized(Ind, "follow.self", "You cannot follow yourself.");
 
 		return(FALSE);
 	}
@@ -6002,7 +6045,7 @@ bool pilot_set(int Ind, cptr name) {
 		p_ptr->ignore = h_ptr;
 
 		/* Message */
-		msg_format(Ind, "You aren't hearing %s any more.", q_ptr->name);
+		msg_composed(Ind, "msg.party.mute", (struct locale_args){.name = q_ptr->name}, format("You aren't hearing %s any more.", q_ptr->name));
 
 		/* Success */
 		return(TRUE);
@@ -6021,7 +6064,7 @@ bool pilot_set(int Ind, cptr name) {
 		p_ptr->ignore = h_ptr;
 
 		/* Message */
-		msg_format(Ind, "You aren't hearing party '%s' any more.", parties[i].name);
+		msg_composed(Ind, "msg.party.mute.group", (struct locale_args){.name = parties[i].name}, format("You aren't hearing party '%s' any more.", parties[i].name));
 
 		/* Success */
 		return(TRUE);
@@ -6065,17 +6108,17 @@ void account_change_password(int Ind, char *old_pass, char *new_pass) {
 
 	/* Read from disk */
 	if (!GetAccount(&acc, p_ptr->accountname, old_pass, FALSE, NULL, NULL)) {
-		msg_print(Ind, "\377RWrong password!");
+		msg_colored(Ind, "msg.session.password.invalid", "\377RWrong password!");
 		return;
 	}
 
 	if (strlen(new_pass) < PASSWORD_MIN_LEN) {
-		msg_format(Ind, "\377RPassword length must be at least %d.", PASSWORD_MIN_LEN);
+		msg_colored_int(Ind, "msg.session.password.min", PASSWORD_MIN_LEN, "\377RPassword length must be at least {n}.");
 		return;
 	}
 
 	if (strlen(new_pass) > ACCFILE_PASSWD_LEN) {
-		msg_format(Ind, "\377RPassword length must be at most %d.", ACCFILE_PASSWD_LEN);
+		msg_colored_int(Ind, "msg.session.password.max", ACCFILE_PASSWD_LEN, "\377RPassword length must be at most {n}.");
 		return;
 	}
 
@@ -6090,13 +6133,13 @@ void account_change_password(int Ind, char *old_pass, char *new_pass) {
 
 	/* Check for failure */
 	if (!success) {
-		msg_print(Ind, "\377RFailed to write to account file!");
+		msg_colored(Ind, "msg.session.password.write", "\377RFailed to write to account file!");
 		return;
 	}
 
 	/* Success */
 	s_printf("Changed password for account %s.\n", acc.name);
-	msg_print(Ind, "\377GPassword successfully changed.");
+	msg_colored(Ind, "msg.session.password.ok", "\377GPassword successfully changed.");
 }
 
 void backup_acclists(void) {

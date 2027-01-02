@@ -18,6 +18,10 @@
  * - Debugging
  */
 
+static cptr auction_player(cptr name, int lang) {
+	return name ? name : locale_server_text(lang, "msg.auction.deleted", "unknown player");
+}
+
 int new_auction();
 int count_auctions_player(s32b player);
 bool auction_parse_money(cptr s, s32b *amount);
@@ -113,8 +117,8 @@ void process_auctions(void)
 							{
 								if (Players[j]->id == auc_ptr->owner)
 								{
-									msg_format(j, "\377B[@] \377yAuction for item #%d has ended but no one could pay his/her bid.", i);
-									msg_print(j, "\377B[@] \377GYou can \377gretrieve \377Gthe following item:");
+									msg_colored_int(j, "msg.auction.unpaid", i, "\377B[@] \377yAuction for item #{n} has ended but no one could pay his/her bid.");
+									msg_colored(j, "msg.auction.retrieve", "\377B[@] \377GYou can \377gretrieve \377Gthe following item:");
 									msg_format(j, "\377B[@]   \377w%s", auc_ptr->desc);
 									break;
 								}
@@ -147,9 +151,9 @@ void process_auctions(void)
 									}
 									auc_ptr->flags |= AUCTION_FLAG_WINNER_PAID;
 
-									msg_format(j, "\377B[@] \377GYou have won item #%d and can now \377gretrieve \377Git!", i);
+									msg_colored_int(j, "msg.auction.won", i, "\377B[@] \377GYou have won item #{n} and can now \377gretrieve \377Git!");
 									msg_format(j, "\377B[@]   \377w%s", auc_ptr->desc);
-									msg_format(j, "\377B[@] \377G%d gold has been automatically withdrawn.", bid_ptr->bid);
+									msg_colored_int(j, "msg.auction.debit", bid_ptr->bid, "\377B[@] \377G{n} gold has been automatically withdrawn.");
 									break;
 								}
 							}
@@ -166,10 +170,11 @@ void process_auctions(void)
 										p_ptr->balance += amount;
 										auc_ptr->flags |= AUCTION_FLAG_SELLER_PAID;
 
-										msg_format(j, "\377B[@] \377GAuction for the follow item #%d has ended.", i);
+										msg_colored_int(j, "msg.auction.ended", i, "\377B[@] \377GAuction for the follow item #{n} has ended.");
 										msg_format(j, "\377B[@]   \377w%s", auc_ptr->desc);
-										msg_format(j, "\377B[@] \377GThe winning bid was %d by %s.", bid_ptr->bid, lookup_player_name(bid_ptr->bidder));
-										msg_format(j, "\377B[@] \377GYou received %d.", amount);
+										cptr player_name = lookup_player_name(bid_ptr->bidder);
+										msg_composed(j, "msg.auction.winner", (struct locale_args){.number = bid_ptr->bid, .name = auction_player(player_name, LANG_RU)}, format("\377B[@] \377GThe winning bid was %d by %s.", bid_ptr->bid, auction_player(player_name, LANG_EN)));
+										msg_colored_int(j, "msg.auction.credit", amount, "\377B[@] \377GYou received {n}.");
 										break;
 									}
 								}
@@ -192,10 +197,10 @@ void process_auctions(void)
 							if (p_ptr->id == auc_ptr->owner)
 							{
 								if (auc_ptr->starting_price)
-									msg_format(j, "\377B[@] \377yAuction for item #%d has ended but there were no bids.", i);
+									msg_colored_int(j, "msg.auction.no_bids", i, "\377B[@] \377yAuction for item #{n} has ended but there were no bids.");
 								else /* buyout-only */
-									msg_format(j, "\377B[@] \377yAuction for item #%d has ended but nobody bought it.", i);
-								msg_print(j, "\377B[@] \377GYou can \377gretrieve \377Gthe following item:");
+									msg_colored_int(j, "msg.auction.unsold", i, "\377B[@] \377yAuction for item #{n} has ended but nobody bought it.");
+								msg_colored(j, "msg.auction.retrieve", "\377B[@] \377GYou can \377gretrieve \377Gthe following item:");
 								msg_format(j, "\377B[@]   \377w%s", auc_ptr->desc);
 								break;
 							}
@@ -349,7 +354,7 @@ bool auction_parse_time(cptr s, time_t *amount)
 }
 
 /* Return the amount of time in a human readable form */
-char *auction_format_time(time_t t)
+static char *auction_format_time(time_t t)
 {
 	int days, hours, minutes, seconds;
 	char *buf = C_NEW(160, char);
@@ -402,7 +407,7 @@ char *auction_format_time(time_t t)
 			}
 			else
 			{
-				snprintf(buf, 160, "%d days and %d hours", days, minutes);
+				snprintf(buf, 160, "%d days and %d hours", days, hours);
 			}
 		}
 		else
@@ -419,6 +424,24 @@ char *auction_format_time(time_t t)
 	}
 
 	return(buf);
+}
+
+/* Keep the English duration for legacy recipients and render localized
+ * units separately, including for observers with a different language. */
+void auction_time_notice(int Ind, cptr key, time_t t, cptr legacy) {
+	char duration[LOCALE_TEXT], seconds[16];
+	snprintf(seconds, sizeof(seconds), "%d", (int)(t % 60));
+	const char *units = locale_server_text(LANG_RU, "msg.auction.clock", NULL);
+	char *english = auction_format_time(t);
+	char fallback[MSG_LEN];
+	snprintf(fallback, sizeof(fallback), "%s%s%s", legacy, english, strstr(key, ".duration.") ? "." : "");
+	C_FREE(english, 160, char);
+	if (t < 0 || !locale_expand(duration, sizeof(duration), units,
+	    (struct locale_args){.number = t / 3600, .amount = t / 60 % 60, .name = seconds})) {
+		msg_print(Ind, fallback);
+		return;
+	}
+	msg_composed(Ind, key, (struct locale_args){.name = duration}, fallback);
 }
 
 void auction_clear(int auction_id)
@@ -550,67 +573,67 @@ void auction_print_error(int Ind, int n)
 	switch (n)
 	{
 		case AUCTION_ERROR_INVALID_ID:
-			msg_print(Ind, "\377B[@] \377rError: Invalid auction ID!");
+			msg_colored(Ind, "msg.auction.id", "\377B[@] \377rError: Invalid auction ID!");
 			break;
 		case AUCTION_ERROR_NOT_BIDDING:
-			msg_print(Ind, "\377B[@] \377rError: Bidding has not yet begun!");
+			msg_colored(Ind, "msg.auction.early", "\377B[@] \377rError: Bidding has not yet begun!");
 			break;
 		case AUCTION_ERROR_OWN_ITEM:
-			msg_print(Ind, "\377B[@] \377rError: That's your own item!");
+			msg_colored(Ind, "msg.auction.own", "\377B[@] \377rError: That's your own item!");
 			break;
 		case AUCTION_ERROR_OVERFLOW:
-			msg_print(Ind, "\377B[@] \377rError: Overflow or invalid input!");
+			msg_colored(Ind, "msg.auction.input", "\377B[@] \377rError: Overflow or invalid input!");
 			break;
 		case AUCTION_ERROR_INVALID_SLOT:
-			msg_print(Ind, "\377B[@] \377rError: Invalid inventory slot!");
+			msg_colored(Ind, "msg.auction.slot", "\377B[@] \377rError: Invalid inventory slot!");
 			break;
 		case AUCTION_ERROR_EMPTY_SLOT:
-			msg_print(Ind, "\377B[@] \377rError: Empty inventory slot!");
+			msg_colored(Ind, "msg.auction.empty", "\377B[@] \377rError: Empty inventory slot!");
 			break;
 		case AUCTION_ERROR_TOO_CHEAP:
-			msg_print(Ind, "\377B[@] \377rError: Item is too cheap to be auctioned!");
+			msg_colored(Ind, "msg.auction.cheap", "\377B[@] \377rError: Item is too cheap to be auctioned!");
 			break;
 		case AUCTION_ERROR_ALREADY_STARTED:
-			msg_print(Ind, "\377B[@] \377rError: Bidding on this item has already started!");
+			msg_colored(Ind, "msg.auction.active", "\377B[@] \377rError: Bidding on this item has already started!");
 			break;
 		case AUCTION_ERROR_NOT_SUPPORTED:
-			msg_print(Ind, "\377B[@] \377rError: Action not supported!");
+			msg_colored(Ind, "msg.auction.unsupported", "\377B[@] \377rError: Action not supported!");
 			break;
 		case AUCTION_ERROR_INSUFFICIENT_MONEY:
-			msg_print(Ind, "\377B[@] \377rError: You cannot afford that!");
+			msg_colored(Ind, "msg.auction.funds", "\377B[@] \377rError: You cannot afford that!");
 			break;
 		case AUCTION_ERROR_TOO_SMALL:
-			msg_print(Ind, "\377B[@] \377rError: Your bid is too small!");
+			msg_colored(Ind, "msg.auction.low", "\377B[@] \377rError: Your bid is too small!");
 			break;
 		case AUCTION_ERROR_INSUFFICIENT_LEVEL:
-			msg_print(Ind, "\377B[@] \377rError: Your level is too low!");
+			msg_colored(Ind, "msg.auction.level", "\377B[@] \377rError: Your level is too low!");
 			break;
 		case AUCTION_ERROR_EVERLASTING_ITEM:
-			msg_print(Ind, "\377B[@] \377rError: Item is from an everlasting player!");
+			msg_colored(Ind, "msg.auction.everlasting", "\377B[@] \377rError: Item is from an everlasting player!");
 			break;
 		case AUCTION_ERROR_NONEVERLASTING_ITEM:
-			msg_print(Ind, "\377B[@] \377rError: Item is from a non-everlasting player!");
+			msg_colored(Ind, "msg.auction.mortal", "\377B[@] \377rError: Item is from a non-everlasting player!");
 			break;
 		case AUCTION_ERROR_INVALID_ACCOUNT:
-			msg_print(Ind, "\377B[@] \377rError: Your account is invalid!");
+			msg_colored(Ind, "msg.auction.account", "\377B[@] \377rError: Your account is invalid!");
 			break;
 		case AUCTION_ERROR_INVALID_PRICE:
-			msg_print(Ind, "\377B[@] \377rError: Invalid price!");
+			msg_colored(Ind, "msg.auction.price", "\377B[@] \377rError: Invalid price!");
 			break;
 		case AUCTION_ERROR_INVALID_DURATION:
-			msg_print(Ind, "\377B[@] \377rError: Invalid duration!");
+			msg_colored(Ind, "msg.auction.duration.invalid", "\377B[@] \377rError: Invalid duration!");
 			break;
 		case AUCTION_ERROR_TOO_MANY:
-			msg_print(Ind, "\377B[@] \377rError: You have too many auctions already in progress!");
+			msg_colored(Ind, "msg.auction.limit", "\377B[@] \377rError: You have too many auctions already in progress!");
 			break;
 		case AUCTION_ERROR_NO_BIDDING:
-			msg_print(Ind, "\377B[@] \377rError: This item is only available for buyout!");
+			msg_colored(Ind, "msg.auction.only", "\377B[@] \377rError: This item is only available for buyout!");
 			break;
 		case AUCTION_ERROR_NO_BUYOUT:
-			msg_print(Ind, "\377B[@] \377rError: Buyout isn't available for this item!");
+			msg_colored(Ind, "msg.auction.unavailable", "\377B[@] \377rError: Buyout isn't available for this item!");
 			break;
 		case AUCTION_ERROR_EITHER_BID_OR_BUYOUT:
-			msg_print(Ind, "\377B[@] \377rError: You need to allow either bidding or buyout!");
+			msg_colored(Ind, "msg.auction.method", "\377B[@] \377rError: You need to allow either bidding or buyout!");
 			break;
 	}
 }
@@ -631,8 +654,8 @@ void auction_player_joined(int Ind)
 			case AUCTION_STATUS_SETUP:
 				if (auc_ptr->owner == p_ptr->id)
 				{
-					msg_format(Ind, "\377B[@] \377yYou haven't yet \377gstart\377yed bidding for item #%d:", i);
-					msg_format(Ind, "\377B[@]   %s%s", auc_ptr->desc);
+					msg_colored_int(Ind, "msg.auction.pending", i, "\377B[@] \377yYou haven't yet \377gstart\377yed bidding for item #{n}:");
+					msg_format(Ind, "\377B[@]   \377w%s", auc_ptr->desc);
 				}
 				break;
 			case AUCTION_STATUS_FINISHED:
@@ -643,7 +666,7 @@ void auction_player_joined(int Ind)
 					{
 						if (auc_ptr->item.k_idx)
 						{
-							msg_format(Ind, "\377B[@] \377yYou haven't yet \377Gretrieve\377yd the following item #%d:", i);
+							msg_colored_int(Ind, "msg.auction.waiting", i, "\377B[@] \377yYou haven't yet \377Gretrieve\377yd the following item #{n}:");
 							msg_format(Ind, "\377B[@]   \377w%s", auc_ptr->desc);
 						}
 					}
@@ -660,9 +683,9 @@ void auction_player_joined(int Ind)
 							p_ptr->balance = 0;
 						}
 
-						msg_format(Ind, "\377B[@] \377GYou have won item #%d and can now \377gretrieve \377Git!", i);
+						msg_colored_int(Ind, "msg.auction.won", i, "\377B[@] \377GYou have won item #{n} and can now \377gretrieve \377Git!");
 						msg_format(Ind, "\377B[@]   \377w%s", auc_ptr->desc);
-						msg_format(Ind, "\377B[@] \377G%d gold has been automatically withdrawn.", bid_ptr->bid);
+						msg_colored_int(Ind, "msg.auction.debit", bid_ptr->bid, "\377B[@] \377G{n} gold has been automatically withdrawn.");
 					}
 				}
 				else if (auc_ptr->owner == p_ptr->id)
@@ -675,10 +698,11 @@ void auction_player_joined(int Ind)
 						p_ptr->balance += amount;
 						auc_ptr->flags |= AUCTION_FLAG_SELLER_PAID;
 
-						msg_format(Ind, "\377B[@] \377GAuction for item #%d for the follow item has ended.", i);
+						msg_colored_int(Ind, "msg.auction.finished", i, "\377B[@] \377GAuction for item #{n} for the follow item has ended.");
 						msg_format(Ind, "\377B[@]   \377w%s", auc_ptr->desc);
-						msg_format(Ind, "\377B[@] \377GThe winning bid was %d by %s", bid_ptr->bid, lookup_player_name(bid_ptr->bidder));
-						msg_format(Ind, "\377B[@] \377GYou received %d.", amount);
+						cptr player_name = lookup_player_name(bid_ptr->bidder);
+						msg_composed(Ind, "msg.auction.best", (struct locale_args){.number = bid_ptr->bid, .name = auction_player(player_name, LANG_RU)}, format("\377B[@] \377GThe winning bid was %d by %s", bid_ptr->bid, auction_player(player_name, LANG_EN)));
+						msg_colored_int(Ind, "msg.auction.credit", amount, "\377B[@] \377GYou received {n}.");
 
 						/* Check if the auction can be cleared */
 						if ((auc_ptr->flags & AUCTION_FLAG_WINNER_PAID) && !auc_ptr->item.k_idx)
@@ -691,8 +715,8 @@ void auction_player_joined(int Ind)
 			case AUCTION_STATUS_CANCELLED:
 				if (auc_ptr->owner == p_ptr->id)
 				{
-					msg_format(Ind, "\377B[@] \377yBidding for item #%d has been cancelled or no one wanted it.", i);
-					msg_print(Ind, "\377B[@] \377GYou can retrieve the following item:");
+					msg_colored_int(Ind, "msg.auction.failed", i, "\377B[@] \377yBidding for item #{n} has been cancelled or no one wanted it.");
+					msg_colored(Ind, "msg.auction.take", "\377B[@] \377GYou can retrieve the following item:");
 					msg_format(Ind, "\377B[@]   \377w%s", auc_ptr->desc);
 				}
 				break;
@@ -766,7 +790,7 @@ int auction_set(int Ind, int slot, cptr starting_price_string, cptr buyout_price
 	player_type *p_ptr = Players[Ind];
 	time_t duration;
 	time_t now = time(NULL);
-	char *time_string;
+
 
 	/* Verify slot */
 	if (slot < 0 || slot >= INVEN_PACK)
@@ -947,17 +971,15 @@ int auction_set(int Ind, int slot, cptr starting_price_string, cptr buyout_price
 	C_MAKE(auc_ptr->desc, 160, char);
 	object_desc(Ind, auc_ptr->desc, o_ptr, TRUE, 3);
 
-	msg_format(Ind, "\377B[@] \377wAuction item #%d:", auction_id);
+	msg_colored_int(Ind, "msg.auction.item", auction_id, "\377B[@] \377wAuction item #{n}:");
 	msg_format(Ind, "\377B[@]   \377w%s", auc_ptr->desc);
-	if (auc_ptr->buyout_price) msg_format(Ind, "\377B[@] \377wBuyout price: %d", auc_ptr->buyout_price);
-	if (auc_ptr->starting_price) msg_format(Ind, "\377B[@] \377yStarting price: %d", auc_ptr->starting_price);
+	if (auc_ptr->buyout_price) msg_colored_int(Ind, "msg.auction.buyout", auc_ptr->buyout_price, "\377B[@] \377wBuyout price: {n}");
+	if (auc_ptr->starting_price) msg_colored_int(Ind, "msg.auction.start.price", auc_ptr->starting_price, "\377B[@] \377yStarting price: {n}");
 
-	time_string = auction_format_time(auc_ptr->duration);
-	msg_format(Ind, "\377B[@] \377wDuration: %s", time_string);
-	C_FREE(time_string, 160, char);
+	auction_time_notice(Ind, "msg.auction.duration", auc_ptr->duration, "\377B[@] \377wDuration: ");
 	msg_print(Ind, "\377B[@] ");
-	msg_print(Ind, "\377B[@] \377wIf you want to start this auction, type \377G/auction start");
-	msg_print(Ind, "\377B[@] \377wIf not, type \377G/auction cancel");
+	msg_colored(Ind, "msg.auction.start.hint", "\377B[@] \377wIf you want to start this auction, type \377G/auction start");
+	msg_colored(Ind, "msg.auction.cancel.hint", "\377B[@] \377wIf not, type \377G/auction cancel");
 
 	return(0);
 }
@@ -979,7 +1001,7 @@ int auction_start(int Ind)
 			s_printf("AUCTION: %s started auction for item #%d:\n", p_ptr->name, p_ptr->current_auction);
 			s_printf("AUCTION:   %s\n", auc_ptr->desc);
 
-			msg_format(Ind, "\377B[@] \377GAuction #%d has been started!", p_ptr->current_auction);
+			msg_colored_int(Ind, "msg.auction.started", p_ptr->current_auction, "\377B[@] \377GAuction #{n} has been started!");
 
 			p_ptr->current_auction = 0;
 		}
@@ -1020,8 +1042,8 @@ int auction_cancel(int Ind, int auction_id)
 			if (auc_ptr->owner == p_ptr->id)
 			{
 				auc_ptr->status = AUCTION_STATUS_CANCELLED;
-				msg_print(Ind, "\377B[@] \377GAuction has been cancelled!");
-				msg_print(Ind, "\377B[@] \377wYou can retrieve the item by typing \377G/auction retrieve");
+				msg_colored(Ind, "msg.auction.cancelled", "\377B[@] \377GAuction has been cancelled!");
+				msg_colored(Ind, "msg.auction.take.hint", "\377B[@] \377wYou can retrieve the item by typing \377G/auction retrieve");
 				p_ptr->current_auction = 0;
 			}
 			else
@@ -1041,7 +1063,7 @@ int auction_cancel(int Ind, int auction_id)
 				s_printf("AUCTION: %s has cancelled bidding for his/her item #%d:\n", p_ptr->name, auction_id);
 				s_printf("AUCTION:   %s\n", auc_ptr->desc);
 
-				msg_format(Ind, "\377B[@] \377GYou have cancelled bidding for your item #%d.", auction_id);
+				msg_colored_int(Ind, "msg.auction.cancel.own", auction_id, "\377B[@] \377GYou have cancelled bidding for your item #{n}.");
 				msg_format(Ind, "\377B[@]  \377w%s", auc_ptr->desc);
 
 				/* Notify bidders */
@@ -1052,7 +1074,7 @@ int auction_cancel(int Ind, int auction_id)
 					{
 						if (Players[j]->id == bid_ptr->bidder)
 						{
-							msg_format(j, "\377B[@] \377w%^s has cancelled bidding for item #%d.", p_ptr->name, auction_id);
+							msg_composed(j, "msg.auction.cancel.owner", (struct locale_args){.name = p_ptr->name, .number = auction_id}, format("\377B[@] \377w%^s has cancelled bidding for item #%d.", p_ptr->name, auction_id));
 							msg_format(j, "\377B[@]   \377w%s", auc_ptr->desc);
 						}
 					}
@@ -1070,14 +1092,14 @@ int auction_cancel(int Ind, int auction_id)
 				s_printf("AUCTION: Admin (%s) cancelled bidding for item #%d (owned by %s):\n", p_ptr->name, auction_id, lookup_player_name(auc_ptr->owner));
 				s_printf("AUCTION:   %s\n", auc_ptr->desc);
 
-				msg_format(Ind, "\377B[@] \377GYou have cancelled bidding for item #%d.", auction_id);
+				msg_colored_int(Ind, "msg.auction.cancel", auction_id, "\377B[@] \377GYou have cancelled bidding for item #{n}.");
 				msg_format(Ind, "\377B[@]  \377w%s", auc_ptr->desc);
 
 				for (i = 1; i <= NumPlayers; i++)
 				{
 					if (Players[i]->id == auc_ptr->owner)
 					{
-						msg_format(i, "\377B[@] \377wBidding for item #%d has been cancelled by the authorities.", auction_id);
+						msg_colored_int(i, "msg.auction.cancel.admin", auction_id, "\377B[@] \377wBidding for item #{n} has been cancelled by the authorities.");
 						msg_format(i, "\377B[@]   \377w%s", auc_ptr->desc);
 					}
 				}
@@ -1090,7 +1112,7 @@ int auction_cancel(int Ind, int auction_id)
 					{
 						if (Players[j]->id == bid_ptr->bidder)
 						{
-							msg_format(j, "\377B[@] \377wAuthorities have cancelled bidding for item #%d.", auction_id);
+							msg_colored_int(j, "msg.auction.cancel.staff", auction_id, "\377B[@] \377wAuthorities have cancelled bidding for item #{n}.");
 							msg_format(j, "\377B[@]   \377w%s", auc_ptr->desc);
 						}
 					}
@@ -1106,7 +1128,7 @@ int auction_cancel(int Ind, int auction_id)
 					bid_ptr = &auc_ptr->bids[i];
 					if (bid_ptr->bidder == p_ptr->id)
 					{
-						msg_format(Ind, "\377B[@] \377GYour bid of %d on item #%d has been cancelled.", bid_ptr->bid, auction_id);
+						msg_composed(Ind, "msg.auction.bid.cancel", (struct locale_args){.number = bid_ptr->bid, .amount = auction_id}, format("\377B[@] \377GYour bid of %d on item #%d has been cancelled.", bid_ptr->bid, auction_id));
 						msg_format(Ind, "\377B[@]  \377w%s", auc_ptr->desc);
 
 						/* Remove bid */
@@ -1223,7 +1245,7 @@ int auction_place_bid(int Ind, int auction_id, cptr bid_string)
 
 	auction_add_bid(auction_id, bid, p_ptr->id);
 
-	msg_format(Ind, "\377B[@] \377GYour bid of %d on item #%d has been placed.", bid, auction_id);
+	msg_composed(Ind, "msg.auction.bid", (struct locale_args){.number = bid, .amount = auction_id}, format("\377B[@] \377GYour bid of %d on item #%d has been placed.", bid, auction_id));
 	msg_format(Ind, "\377B[@]  \377w%s", auc_ptr->desc);
 
 	return(0);
@@ -1329,15 +1351,15 @@ int auction_buyout(int Ind, int auction_id)
 				q_ptr->balance += amount;
 				auc_ptr->flags |= AUCTION_FLAG_SELLER_PAID;
 
-				msg_format(i, "\377B[@] \377G%^s has bought the following item #%d for %d", p_ptr->name, auction_id, auc_ptr->buyout_price);
+				msg_composed(i, "msg.auction.sold", (struct locale_args){.name = p_ptr->name, .number = auction_id, .amount = auc_ptr->buyout_price}, format("\377B[@] \377G%^s has bought the following item #%d for %d", p_ptr->name, auction_id, auc_ptr->buyout_price));
 				msg_format(i, "\377B[@]   \377w%s", auc_ptr->desc);
-				msg_format(i, "\377B[@] \377GYou received %d.", amount);
+				msg_colored_int(i, "msg.auction.credit", amount, "\377B[@] \377GYou received {n}.");
 				break;
 			}
 		}
 	}
 
-	msg_format(Ind, "\377B[@] \377GYou have bought auction item #%d for %d:", auction_id, auc_ptr->buyout_price);
+	msg_composed(Ind, "msg.auction.bought", (struct locale_args){.number = auction_id, .amount = auc_ptr->buyout_price}, format("\377B[@] \377GYou have bought auction item #%d for %d:", auction_id, auc_ptr->buyout_price));
 	msg_format(Ind, "\377B[@]   \377w%s", auc_ptr->desc);
 
 	return(0);
@@ -1350,11 +1372,11 @@ void auction_list_print_item(int Ind, int auction_id)
 	msg_format(Ind, "\377B[@] %d: %s", auction_id, auc_ptr->desc);
 	if (auc_ptr->bids_cnt)
 	{
-		msg_format(Ind, "\377B[@] - Highest bid: %8d    - Buyout price: %8d", auc_ptr->bids[auc_ptr->bids_cnt - 1], auc_ptr->buyout_price);
+		msg_composed(Ind, "msg.auction.high", (struct locale_args){.number = auc_ptr->bids[auc_ptr->bids_cnt - 1].bid, .amount = auc_ptr->buyout_price}, format("\377B[@] - Highest bid: %8d    - Buyout price: %8d", auc_ptr->bids[auc_ptr->bids_cnt - 1].bid, auc_ptr->buyout_price));
 	}
 	else
 	{
-		msg_format(Ind, "\377B[@] - Starting price: %8d - Buyout price: %8d", auc_ptr->starting_price, auc_ptr->buyout_price);
+		msg_composed(Ind, "msg.auction.initial", (struct locale_args){.number = auc_ptr->starting_price, .amount = auc_ptr->buyout_price}, format("\377B[@] - Starting price: %8d - Buyout price: %8d", auc_ptr->starting_price, auc_ptr->buyout_price));
 	}
 }
 
@@ -1366,7 +1388,7 @@ void auction_list(int Ind)
 
 	int printed = 0;
 
-	msg_print(Ind, "\377B[@] \377GAuctions in progress:");
+	msg_colored(Ind, "msg.auction.list", "\377B[@] \377GAuctions in progress:");
 
 	for (i = 1; i < auction_alloc; i++)
 	{
@@ -1379,7 +1401,7 @@ void auction_list(int Ind)
 		}
 	}
 
-	if (!printed) msg_print(Ind, "\377B[@]  \377w<none>");
+	if (!printed) msg_colored(Ind, "msg.auction.none", "\377B[@]  \377w<none>");
 }
 
 #if 0 /* common.c has an implementation already, since this one is currently TEST_SERVER only */
@@ -1408,7 +1430,7 @@ void auction_search(int Ind, cptr search)
 	int i;
 	int found = 0;
 
-	msg_format(Ind, "\377B[@] \377GAuction items containing \"%s\"", search);
+	msg_composed(Ind, "msg.auction.search", (struct locale_args){.name = search}, format("\377B[@] \377GAuction items containing \"%s\"", search));
 
 	for (i = 1; i < auction_alloc; i++)
 	{
@@ -1424,7 +1446,7 @@ void auction_search(int Ind, cptr search)
 		}
 	}
 
-	if (!found) msg_print(Ind, "\377B[@]  \377w<none>");
+	if (!found) msg_colored(Ind, "msg.auction.none", "\377B[@]  \377w<none>");
 }
 
 /* Retrieve won items and items from cancelled auctions */
@@ -1497,7 +1519,7 @@ int auction_show(int Ind, int auction_id)
 	auction_type *auc_ptr;
 	bid_type *bid_ptr;
 	time_t now = time(NULL);
-	char *time_string;
+
 
 	if (auction_id <= 0 || auction_id >= auction_alloc)
 	{
@@ -1513,30 +1535,30 @@ int auction_show(int Ind, int auction_id)
 
 	auc_ptr = &auctions[auction_id];
 
-	msg_format(Ind, "\377B[@] \377wAuction item #%d from %s:", auction_id, lookup_player_name(auc_ptr->owner));
+	cptr player_name = lookup_player_name(auc_ptr->owner);
+	msg_composed(Ind, "msg.auction.seller", (struct locale_args){.number = auction_id, .name = auction_player(player_name, LANG_RU)}, format("\377B[@] \377wAuction item #%d from %s:", auction_id, auction_player(player_name, LANG_EN)));
 	msg_format(Ind, "\377B[@]   \377w%s", auc_ptr->desc);
-	if (auc_ptr->buyout_price) msg_format(Ind, "\377B[@] \377wBuyout price: %d", auc_ptr->buyout_price);
+	if (auc_ptr->buyout_price) msg_colored_int(Ind, "msg.auction.buyout", auc_ptr->buyout_price, "\377B[@] \377wBuyout price: {n}");
 	if (auc_ptr->starting_price)
 	{
 		if (auc_ptr->bids_cnt)
 		{
-			msg_print(Ind, "\377B[@] \377GBids:");
+			msg_colored(Ind, "msg.auction.bids", "\377B[@] \377GBids:");
 			for (i = auc_ptr->bids_cnt - 1; i >= 0; i--)
 			{
 				bid_ptr = &auc_ptr->bids[i];
-				msg_format(Ind, "\377B[@] \377w%d by %s", bid_ptr->bid, lookup_player_name(bid_ptr->bidder));
+				cptr player_name = lookup_player_name(bid_ptr->bidder);
+				msg_composed(Ind, "msg.auction.by", (struct locale_args){.number = bid_ptr->bid, .name = auction_player(player_name, LANG_RU)}, format("\377B[@] \377w%d by %s", bid_ptr->bid, auction_player(player_name, LANG_EN)));
 			}
 		}
 		else
 		{
-			msg_print(Ind, "\377B[@] \377rNo bids.");
+			msg_colored(Ind, "msg.auction.no.bids", "\377B[@] \377rNo bids.");
 		}
-		msg_format(Ind, "\377B[@] \377yStarting price: %d", auc_ptr->starting_price);
+		msg_colored_int(Ind, "msg.auction.start.price", auc_ptr->starting_price, "\377B[@] \377yStarting price: {n}");
 	}
 
-	time_string = auction_format_time(auc_ptr->duration - (now - auc_ptr->start));
-	msg_format(Ind, "\377B[@] \377wTime left: %s", time_string);
-	C_FREE(time_string, 160, char);
+	auction_time_notice(Ind, "msg.auction.remaining", auc_ptr->duration - (now - auc_ptr->start), "\377B[@] \377wTime left: ");
 
 	return(0);
 }
@@ -1564,11 +1586,11 @@ int auction_examine(int Ind, int auction_id)
 
 	/* Check if it has been *identified* */
 	if (!(o_ptr->ident & ID_MENTAL))
-		msg_print(Ind, "No information available.");
+		msg_colored(Ind, "msg.auction.unknown", "No information available.");
 
 	/* Describe it fully */
 	if (!identify_fully_aux(Ind, o_ptr, FALSE, -1, 0))
-		msg_print(Ind, "You see nothing special.");
+		msg_colored(Ind, "msg.auction.ordinary", "You see nothing special.");
 
 	return(0);
 }

@@ -220,6 +220,11 @@ static bool read_mangrc(cptr filename) {
 		if (buf[0] == '\n' || buf[0] == '#')
 			continue;
 
+		if (!strncmp(buf, "language", 8) && (buf[8] == ' ' || buf[8] == '\t')) {
+			char code[8];
+			if (sscanf(buf + 8, "%7s", code) == 1) i18n_set_language(code);
+		}
+
 		/* Name line */
 		if (!strncmp(buf, "nick", 4)) {
 			char *name;
@@ -1395,9 +1400,14 @@ int main(int argc, char **argv) {
 
 	/* read default rc file */
 	skip = read_mangrc("");
+	i18n_set_language(getenv("TOMENET_LANG"));
 
 	/* Process the command line arguments */
 	for (i = 1; argv && (i < argc); i++) {
+		if (!strncmp(argv[i], "--lang=", 7)) {
+			i18n_set_language(argv[i] + 7);
+			continue;
+		}
 		/* Require proper options */
 		if (argv[i][0] != '-') {
 			if (modus && modus < 3) {
@@ -1554,6 +1564,7 @@ int main(int argc, char **argv) {
 		puts("  -C                 Compatibility mode for very old servers");
 		puts("  -e                 Create file 'tomenet.log' instead of displaying");
 		puts("                     error messages in the terminal");
+		puts("  --lang=en|ru       Language for menus and game messages");
 		puts("  -i                 Ignore .tomenetrc (must come before any '-f' !)");
 		puts("  -f                 Specify an additional rc-file to read. The last file");
 		puts("                     that is read is used as default config file and any");

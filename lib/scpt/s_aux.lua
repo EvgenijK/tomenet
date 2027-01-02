@@ -20,6 +20,30 @@ if rawget(globals(), "get_check2") == nil then
 end
 
 
+-- Older clients can receive this file through the normal Lua updater.
+if rawget(globals(), "spell_display") == nil then
+	function spell_display(prefix, english, width)
+		if width == 8 then return format("%-8s", english) end
+		if width == 10 then return format("%-10s", english) end
+		if width == 11 then return format("%-11s", english) end
+		if width == 22 then return format("%-22s", english) end
+		if width == 16 then return format("%-16s", english) end
+		return english
+	end
+end
+
+if rawget(globals(), "spell_notice") == nil then
+	function spell_notice(i, key, spellname, fallback)
+		msg_print(i, fallback)
+	end
+end
+
+if rawget(globals(), "spell_effect_notice") == nil then
+	function spell_effect_notice(i, key, rune, value, fallback)
+		msg_print(i, fallback)
+	end
+end
+
 -- TomeNET additional
 -- Get the amount of mana(or power) needed
 function need_direction(s)
@@ -424,14 +448,15 @@ function print_book2(i, inven_slot, sval, spl)
 		end
 		sch_str = sch_str_lim(sch_str)
 
-		c_prt(color, format("%c) %-22s%-16s %3d %4s %3d%s %s", size + strbyte("a"), spell(s).name, sch_str, lvl, get_mana(i, s, inven_slot), spell_chance(i, s, inven_slot), "%", __spell_info[s]()), y, x)
+		c_prt(color, format("%c) %s%s %3d %4s %3d%s %s", size + strbyte("a"),
+			spell_display("spell.name.", spell(s).name, 22), spell_display("spell.school.", sch_str, 16), lvl, get_mana(i, s, inven_slot), spell_chance(i, s, inven_slot), "%", __spell_info[s]()), y, x)
 		y = y + 1
 		size = size + 1
 	end
 
 	__cur_inven_slot = -1
 
-	prt(format("   %-22s%-14s Level Cost Fail Info", "Name", "School"), 1, x)
+	prt(spell_display("spell.header", format("   %-22s%-14s Level Cost Fail Info", "Name", "School"), 0), 1, x)
 	return y
 end
 
@@ -503,14 +528,15 @@ function print_custom_tome(i, inven_slot)
 		end
 		sch_str = sch_str_lim(sch_str)
 
-		c_prt(color, format("%c) %-22s%-16s %3d %4s %3d%s %s", size + strbyte("a"), spell(s).name, sch_str, lvl, get_mana(i, s, inven_slot), spell_chance(i, s, inven_slot), "%", __spell_info[s]()), y, x)
+		c_prt(color, format("%c) %s%s %3d %4s %3d%s %s", size + strbyte("a"),
+			spell_display("spell.name.", spell(s).name, 22), spell_display("spell.school.", sch_str, 16), lvl, get_mana(i, s, inven_slot), spell_chance(i, s, inven_slot), "%", __spell_info[s]()), y, x)
 		y = y + 1
 		size = size + 1
 	end
 
 	__cur_inven_slot = -1
 
-	prt(format("   %-22s%-14s Level Cost Fail Info", "Name", "School"), 1, x)
+	prt(spell_display("spell.header", format("   %-22s%-14s Level Cost Fail Info", "Name", "School"), 0), 1, x)
 	return y
 end
 
@@ -520,23 +546,23 @@ function print_spell_desc(s, y)
 
 	x = 0
 
-	if type(__spell_desc[s]) == "string" then c_prt(TERM_L_BLUE, __spell_desc[s], y, x)
+	if type(__spell_desc[s]) == "string" then c_prt(TERM_L_BLUE, spell_display("spell.", __spell_desc[s], 0), y, x)
 	else
 		for index, desc in __spell_desc[s] do
-			c_prt(TERM_L_BLUE, desc, y, x)
+			c_prt(TERM_L_BLUE, spell_display("spell.", desc, 0), y, x)
 			y = y + 1
 		end
 	end
 	if check_affect(s, "piety", FALSE) then
-		c_prt(TERM_L_WHITE, "It uses piety to cast.", y, x)
+		c_prt(TERM_L_WHITE, spell_display("spell.", "It uses piety to cast.", 0), y, x)
 		y = y + 1
 	end
 	if not check_affect(s, "blind") then
-		c_prt(TERM_ORANGE, "It is castable even while blinded.", y, x)
+		c_prt(TERM_ORANGE, spell_display("spell.", "It is castable even while blinded.", 0), y, x)
 		y = y + 1
 	end
 	if not check_affect(s, "confusion") then
-		c_prt(TERM_ORANGE, "It is castable even while confused.", y, x)
+		c_prt(TERM_ORANGE, spell_display("spell.", "It is castable even while confused.", 0), y, x)
 		y = y + 1
 	end
 
@@ -917,7 +943,7 @@ function cast_school_spell(i, s, s_ptr, no_cost, other)
 			--withdraw a little bit of energy just to prevent command-spam
 			ply.energy = ply.energy - energy / 3
 			--if (get_check2("You do not have enough "..get_power_name(s)..", do you want to try anyway?", FALSE) == FALSE) then return end
-			msg_print(i, "\255oYou do not have enough mana to cast "..spell(s).name..".")
+			spell_notice(i, "spell.mana", spell(s).name, "\255oYou do not have enough mana to cast "..spell(s).name..".")
 			__cur_inven_slot = -1
 			return 0
 		end
@@ -939,7 +965,7 @@ function cast_school_spell(i, s, s_ptr, no_cost, other)
 				if (mp_costr ~= 0 and randint(5) > mp_costr) then mp_cost = mp_cost + 1 end
 			end
 
-			msg_print(i, "You successfully cast the spell "..spell(s).name..".")
+			spell_notice(i, "spell.success", spell(s).name, "You successfully cast the spell "..spell(s).name..".")
 
 			-- Reduce mana BEFORE casting the spell, for Necromancy to work effectively:
 			-- If the monster dies, MP should not get refunded before the spell cost was actually deducted.
@@ -963,7 +989,7 @@ function cast_school_spell(i, s, s_ptr, no_cost, other)
 			if (flush_failure) then flush() end
 ]]
 
-			msg_print(i, "\255yYou failed to get the spell "..spell(s).name.." off!")
+			spell_notice(i, "spell.fail", spell(s).name, "\255yYou failed to get the spell "..spell(s).name.." off!")
 
 			-- Reduce mana
 			adjust_power(i, s, -get_mana(i, s, other.book))

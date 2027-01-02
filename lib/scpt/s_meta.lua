@@ -64,7 +64,7 @@ PROJECT_SPELLS = add_spell {
 	["spell"] = 	function()
 			if player.spell_project == 0 then
 				player.spell_project = 1 + get_level(Ind, PROJECT_SPELLS, 6, 0)
-				msg_print(Ind, "Your utility spells will now affect players in a radius of "..(player.spell_project)..".")
+				spell_effect_notice(Ind, "msg.rune.project", "", player.spell_project, "Your utility spells will now affect players in a radius of "..(player.spell_project)..".")
 			else
 				player.spell_project = 0
 				msg_print(Ind, "Your utility spells will now only affect yourself.")

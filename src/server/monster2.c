@@ -15,6 +15,7 @@
 
 
 #include "angband.h"
+#include "monster-locale.h"
 
 /*
  * Chance of cloned ego monster being the same ego type, in percent. [50]
@@ -5322,7 +5323,7 @@ void message_pain(int Ind, int m_idx, int dam) {
 	/* Target Dummy */
 	if (m_ptr->r_idx == RI_TARGET_DUMMY1 || m_ptr->r_idx == RI_TARGET_DUMMY2 ||
 	    m_ptr->r_idx == RI_TARGET_DUMMYA1 || m_ptr->r_idx == RI_TARGET_DUMMYA2) {
-		msg_format(Ind, "%^s reels from \377g%d \377wdamage.", m_name, dam);
+		monster_message(Ind, m_ptr, m_name, "monster.pain.0", dam, format("%^s reels from \377g%d \377wdamage.", m_name, dam));
 ////		msg_format_near(Ind, "%^s reels from \377g%d \377wdamage.", m_name, dam);
 //spammy	msg_format_near_site(m_ptr->fy, m_ptr->fx, &m_ptr->wpos, Ind, TRUE, "%^s reels from \377g%d \377wdamage.", m_name, dam);
 
@@ -5341,16 +5342,16 @@ void message_pain(int Ind, int m_idx, int dam) {
 	/* some monsters don't react at all */
 	} else if (r_ptr->flags2 & RF2_NEVER_ACT) {
 		if (r_ptr->flags1 & RF1_UNIQUE)
-			msg_format(Ind, "\377%c%^s remains unmoving and takes \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.1", dam, format("\377%c%^s remains unmoving and takes \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		else
-			msg_format(Ind, "%^s remains unmoving and takes \377g%d \377wdamage.", m_name, dam);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.1", dam, format("%^s remains unmoving and takes \377g%d \377wdamage.", m_name, dam));
 		return;
 	}
 
 
 	/* Notice non-damage */
 	if (dam == 0) {
-		msg_format(Ind, "%^s is unharmed.", m_name);
+		monster_message(Ind, m_ptr, m_name, "monster.unharmed", dam, format("%^s is unharmed.", m_name));
 		return;
 	}
 
@@ -5366,40 +5367,40 @@ void message_pain(int Ind, int m_idx, int dam) {
 	    || (r_ptr->d_char == 'e' && (r_ptr->level <= 18 || r_ptr->level == 34)) /* Ugh hard-coding: 'Beholders' have a mouth, but actual 'Eyes', and apparently also the 'Gas Spore' don't... */
 	    ) {
 		if (r_ptr->flags1 & RF1_UNIQUE)
-			msg_format(Ind, "\377%c%^s takes \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.2", dam, format("\377%c%^s takes \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		else
-			msg_format(Ind, "%^s takes \377g%d \377wdamage.", m_name, dam);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.2", dam, format("%^s takes \377g%d \377wdamage.", m_name, dam));
 	} else if (strchr(",vmEeijQ", r_ptr->d_char)) {
 		if (r_ptr->flags1 & RF1_UNIQUE) {
 			if (percentage > 95)
-				msg_format(Ind, "\377%c%^s barely notices the \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.3", dam, format("\377%c%^s barely notices the \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 75)
-				msg_format(Ind, "\377%c%^s flinches from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.4", dam, format("\377%c%^s flinches from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 50)
-				msg_format(Ind, "\377%c%^s squelches from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.5", dam, format("\377%c%^s squelches from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 35)
-				msg_format(Ind, "\377%c%^s quivers in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.6", dam, format("\377%c%^s quivers in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 20)
-				msg_format(Ind, "\377%c%^s writhes about from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.7", dam, format("\377%c%^s writhes about from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 10)
-				msg_format(Ind, "\377%c%^s writhes in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.8", dam, format("\377%c%^s writhes in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else
-				msg_format(Ind, "\377%c%^s jerks limply from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.9", dam, format("\377%c%^s jerks limply from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		} else {
 			if (percentage > 95)
-				msg_format(Ind, "%^s barely notices the \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.3", dam, format("%^s barely notices the \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 75)
-				msg_format(Ind, "%^s flinches from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.4", dam, format("%^s flinches from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 50)
-				msg_format(Ind, "%^s squelches from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.5", dam, format("%^s squelches from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 35)
-				msg_format(Ind, "%^s quivers in pain from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.6", dam, format("%^s quivers in pain from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 20)
-				msg_format(Ind, "%^s writhes about from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.7", dam, format("%^s writhes about from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 10)
-				msg_format(Ind, "%^s writhes in agony from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.8", dam, format("%^s writhes in agony from \377g%d \377wdamage.", m_name, dam));
 			else
-				msg_format(Ind, "%^s jerks limply from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.9", dam, format("%^s jerks limply from \377g%d \377wdamage.", m_name, dam));
 		}
 	}
 
@@ -5407,34 +5408,34 @@ void message_pain(int Ind, int m_idx, int dam) {
 	else if (strchr("CZ", r_ptr->d_char)) {
 		if (r_ptr->flags1 & RF1_UNIQUE) {
 			if (percentage > 95)
-				msg_format(Ind, "\377%c%^s shrugs off the attack of \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.10", dam, format("\377%c%^s shrugs off the attack of \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 75)
-				msg_format(Ind, "\377%c%^s snarls with pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.11", dam, format("\377%c%^s snarls with pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 50)
-				msg_format(Ind, "\377%c%^s yelps in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.12", dam, format("\377%c%^s yelps in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 35)
-				msg_format(Ind, "\377%c%^s howls in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.13", dam, format("\377%c%^s howls in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 20)
-				msg_format(Ind, "\377%c%^s howls in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.14", dam, format("\377%c%^s howls in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 10)
-				msg_format(Ind, "\377%c%^s writhes in agony from \377e%d \377%cdamage.", uniq, m_name,dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.8", dam, format("\377%c%^s writhes in agony from \377e%d \377%cdamage.", uniq, m_name,dam, uniq));
 			else
-				msg_format(Ind, "\377%c%^s yelps feebly from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.15", dam, format("\377%c%^s yelps feebly from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		} else {
 			if (percentage > 95)
-				msg_format(Ind, "%^s shrugs off the attack of \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.10", dam, format("%^s shrugs off the attack of \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 75)
-				msg_format(Ind, "%^s snarls with pain from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.11", dam, format("%^s snarls with pain from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 50)
-				msg_format(Ind, "%^s yelps in pain from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.12", dam, format("%^s yelps in pain from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 35)
-				msg_format(Ind, "%^s howls in pain from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.13", dam, format("%^s howls in pain from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 20)
-				msg_format(Ind, "%^s howls in agony from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.14", dam, format("%^s howls in agony from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 10)
-				msg_format(Ind, "%^s writhes in agony from \377g%d \377wdamage.", m_name,dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.8", dam, format("%^s writhes in agony from \377g%d \377wdamage.", m_name,dam));
 			else
-				msg_format(Ind, "%^s yelps feebly from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.15", dam, format("%^s yelps feebly from \377g%d \377wdamage.", m_name, dam));
 		}
 	}
 
@@ -5442,68 +5443,68 @@ void message_pain(int Ind, int m_idx, int dam) {
 	else if (strchr("FIKMRSXabclqrst", r_ptr->d_char)) {
 		if (r_ptr->flags1 & RF1_UNIQUE)	{
 			if (percentage > 95)
-				msg_format(Ind, "\377%c%^s ignores the attack of \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.16", dam, format("\377%c%^s ignores the attack of \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 75)
-				msg_format(Ind, "\377%c%^s grunts with pain from \377e%d \377%cdamage.", uniq, m_name ,dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.17", dam, format("\377%c%^s grunts with pain from \377e%d \377%cdamage.", uniq, m_name ,dam, uniq));
 			else if (percentage > 50)
-				msg_format(Ind, "\377%c%^s squeals in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.18", dam, format("\377%c%^s squeals in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 35)
-				msg_format(Ind, "\377%c%^s shrieks in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.19", dam, format("\377%c%^s shrieks in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 20)
-				msg_format(Ind, "\377%c%^s shrieks in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.20", dam, format("\377%c%^s shrieks in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else if (percentage > 10)
-				msg_format(Ind, "\377%c%^s writhes in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.8", dam, format("\377%c%^s writhes in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 			else
-				msg_format(Ind, "\377%c%^s cries out feebly from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.21", dam, format("\377%c%^s cries out feebly from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		} else {
 			if (percentage > 95)
-				msg_format(Ind, "%^s ignores the attack of \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.16", dam, format("%^s ignores the attack of \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 75)
-				msg_format(Ind, "%^s grunts with pain from \377g%d \377wdamage.", m_name ,dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.17", dam, format("%^s grunts with pain from \377g%d \377wdamage.", m_name ,dam));
 			else if (percentage > 50)
-				msg_format(Ind, "%^s squeals in pain from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.18", dam, format("%^s squeals in pain from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 35)
-				msg_format(Ind, "%^s shrieks in pain from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.19", dam, format("%^s shrieks in pain from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 20)
-				msg_format(Ind, "%^s shrieks in agony from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.20", dam, format("%^s shrieks in agony from \377g%d \377wdamage.", m_name, dam));
 			else if (percentage > 10)
-				msg_format(Ind, "%^s writhes in agony from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.8", dam, format("%^s writhes in agony from \377g%d \377wdamage.", m_name, dam));
 			else
-				msg_format(Ind, "%^s cries out feebly from \377g%d \377wdamage.", m_name, dam);
+				monster_message(Ind, m_ptr, m_name, "monster.pain.21", dam, format("%^s cries out feebly from \377g%d \377wdamage.", m_name, dam));
 		}
 	}
 
 	/* Another type of monsters (shrug,cry,scream) */
 	else if (r_ptr->flags1 & RF1_UNIQUE) {
 		if (percentage > 95)
-			msg_format(Ind, "\377%c%^s shrugs off the attack of \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.10", dam, format("\377%c%^s shrugs off the attack of \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		else if (percentage > 75)
-			msg_format(Ind, "\377%c%^s grunts with pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.17", dam, format("\377%c%^s grunts with pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		else if (percentage > 50)
-			msg_format(Ind, "\377%c%^s cries out in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.22", dam, format("\377%c%^s cries out in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		else if (percentage > 35)
-			msg_format(Ind, "\377%c%^s screams in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.23", dam, format("\377%c%^s screams in pain from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		else if (percentage > 20)
-			msg_format(Ind, "\377%c%^s screams in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.24", dam, format("\377%c%^s screams in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		else if (percentage > 10)
-			msg_format(Ind, "\377%c%^s writhes in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.8", dam, format("\377%c%^s writhes in agony from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 		else
-			msg_format(Ind, "\377%c%^s cries out feebly from \377e%d \377%cdamage.", uniq, m_name, dam, uniq);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.21", dam, format("\377%c%^s cries out feebly from \377e%d \377%cdamage.", uniq, m_name, dam, uniq));
 	} else {
 		if (percentage > 95)
-			msg_format(Ind, "%^s shrugs off the attack of \377g%d \377wdamage.", m_name, dam);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.10", dam, format("%^s shrugs off the attack of \377g%d \377wdamage.", m_name, dam));
 		else if (percentage > 75)
-			msg_format(Ind, "%^s grunts with pain from \377g%d \377wdamage.", m_name, dam);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.17", dam, format("%^s grunts with pain from \377g%d \377wdamage.", m_name, dam));
 		else if (percentage > 50)
-			msg_format(Ind, "%^s cries out in pain from \377g%d \377wdamage.", m_name, dam);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.22", dam, format("%^s cries out in pain from \377g%d \377wdamage.", m_name, dam));
 		else if (percentage > 35)
-			msg_format(Ind, "%^s screams in pain from \377g%d \377wdamage.", m_name, dam);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.23", dam, format("%^s screams in pain from \377g%d \377wdamage.", m_name, dam));
 		else if (percentage > 20)
-			msg_format(Ind, "%^s screams in agony from \377g%d \377wdamage.", m_name, dam);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.24", dam, format("%^s screams in agony from \377g%d \377wdamage.", m_name, dam));
 		else if (percentage > 10)
-			msg_format(Ind, "%^s writhes in agony from \377g%d \377wdamage.", m_name, dam);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.8", dam, format("%^s writhes in agony from \377g%d \377wdamage.", m_name, dam));
 		else
-			msg_format(Ind, "%^s cries out feebly from \377g%d \377wdamage.", m_name, dam);
+			monster_message(Ind, m_ptr, m_name, "monster.pain.21", dam, format("%^s cries out feebly from \377g%d \377wdamage.", m_name, dam));
 	}
 }
 

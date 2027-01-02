@@ -355,6 +355,7 @@ int main(int argc, char *argv[]) {
 
 	/* Get the file paths */
 	init_paths();
+	if (!i18n_server_reload(ANGBAND_DIR)) fprintf(stderr, "Locale catalogs unavailable, using built-in English.\n");
 
 	/* Acquire the version strings */
 	version_build();

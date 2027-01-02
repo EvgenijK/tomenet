@@ -37,6 +37,7 @@ int hist_chat_end = 0;
 bool hist_chat_looped = FALSE;
 
 object_type inventory[INVEN_TOTAL];	/* The client-side copy of the inventory */
+struct item_caption inventory_caption[INVEN_TOTAL];
 char inventory_name[INVEN_TOTAL][ONAME_LEN];	/* The client-side copy of the inventory names */
 int inventory_inscription[INVEN_TOTAL];	/* Position in an item name where a special inscription begins */
 int inventory_inscription_len[INVEN_TOTAL];	/* Length of a special inscription */
@@ -45,6 +46,7 @@ int item_newest = -1, item_newest_2nd = -1;
 #ifdef ENABLE_SUBINVEN
 int using_subinven = -1, using_subinven_size = -1, using_subinven_item = -1;
 object_type subinventory[INVEN_PACK + 1][SUBINVEN_PACK + 1];
+struct item_caption subinventory_caption[INVEN_PACK + 1][SUBINVEN_PACK + 1];
 char subinventory_name[INVEN_PACK + 1][SUBINVEN_PACK + 1][ONAME_LEN];
 int subinventory_inscription[INVEN_PACK + 1][SUBINVEN_PACK + 1];
 int subinventory_inscription_len[INVEN_PACK + 1][SUBINVEN_PACK + 1];
@@ -56,6 +58,7 @@ store_type store;			/* The general info about the current store */
 c_store_extra c_store;	/* Extra info about the current store */
 unsigned char store_price_mul;
 int store_prices[STORE_INVEN_MAX];			/* The prices of the items in the store */
+struct item_caption store_caption[STORE_INVEN_MAX];
 char store_names[STORE_INVEN_MAX][ONAME_LEN];		/* The names of the stuff in the store */
 char store_powers[STORE_INVEN_MAX][MAX_CHARS_WIDE];		/* For chat-pasting: Add '@@'-info so everyone knows what the store item can do. Equippables only, hidden-powers-egos only. */
 s16b store_num;				/* The current store number */
@@ -75,7 +78,7 @@ char guild_info_owner[MAX_CHARS];
 bool guild_master;
 guild_type guild;
 int guildhall_wx = -1, guildhall_wy;
-char guildhall_pos[14];
+int guildhall_pos;
 
 setup_t Setup;				/* The information given to us by the server */
 client_setup_t Client_setup;		/* The information we give to the server */

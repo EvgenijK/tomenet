@@ -2185,7 +2185,7 @@ bool load_player(int Ind) {
 		if (errno != ENOENT && errno != EIO) {	/* EMFILE for example */
 			if (cfg.runlevel > 1) {
 				s_printf("Automatic shutdown\n");
-				msg_broadcast(0, "\377r* SERVER EMERGENCY SHUTDOWN *");
+				msg_broadcast_composed(0, "msg.admin.emergency", (struct locale_args){0}, "\377r* SERVER EMERGENCY SHUTDOWN *");
 				set_runlevel(1);
 			}
 			return(FALSE);

@@ -14,6 +14,7 @@
 #define SERVER
 
 #include "angband.h"
+#include "monster-locale.h"
 
 
 /* EXPERIMENTAL (huge difference): Attempted monster touch-melee attack already causes reactive shields/auras to trigger?
@@ -220,13 +221,13 @@ static bool do_eat_gold(int Ind, int m_idx) {
 
 	p_ptr->au -= gold;
 	if (gold <= 0) {
-		msg_print(Ind, "Nothing was stolen.");
+		msg_localized(Ind, "steal.nothing.lost", "Nothing was stolen.");
 	} else if (p_ptr->au) {
-		msg_print(Ind, "Your purse feels lighter.");
-		msg_format(Ind, "\376\377o%d coins were stolen!", gold);
+		msg_localized(Ind, "steal.lighter", "Your purse feels lighter.");
+		msg_colored_int(Ind, "msg.mob.theft.gold", gold, "\376\377o{n} coins were stolen!");
 	} else {
-		msg_print(Ind, "Your purse feels lighter.");
-		msg_print(Ind, "\376\377oAll of your coins were stolen!");
+		msg_localized(Ind, "steal.lighter", "Your purse feels lighter.");
+		msg_colored(Ind, "msg.mob.theft.all", "\376\377oAll of your coins were stolen!");
 	}
 
 	/* Hack -- Consume some */
@@ -341,9 +342,7 @@ static bool do_eat_item(int Ind, int m_idx) {
 		if (i >= SUBINVEN_INVEN_MUL) {
 			char m_name[MNAME_LEN];
 
-			msg_format(Ind, "\376\377o%sour %s (%c)(%c) was stolen!",
-			    ((o_ptr->number > 1) ? "One of y" : "Y"),
-			    o_name, index_to_label(l), index_to_label(j));
+			monster_item_loss(Ind, o_ptr, o_name, index_to_label(l), index_to_label(j), FALSE);
 
 			monster_desc(Ind, m_name, m_idx, 0x1);
 			s_printf("EAT_ITEM: %s from %s : %s (%c)(%c)\n",
@@ -353,9 +352,7 @@ static bool do_eat_item(int Ind, int m_idx) {
 		{
 			char m_name[MNAME_LEN];
 
-			msg_format(Ind, "\376\377o%sour %s (%c) was stolen!",
-			    ((o_ptr->number > 1) ? "One of y" : "Y"),
-			    o_name, index_to_label(i));
+			monster_item_loss(Ind, o_ptr, o_name, index_to_label(i), 0, FALSE);
 
 			monster_desc(Ind, m_name, m_idx, 0x1);
 			s_printf("EAT_ITEM: %s from %s : %s (%c)\n",
@@ -445,7 +442,7 @@ static bool do_seduce(int Ind, int m_idx) {
 	}
 
 	if (crowd > 1) {
-		msg_print(Ind, "Two of you feel disturbed.");
+		msg_colored(Ind, "msg.mob.charm.disturb", "Two of you feel disturbed.");
 		return(TRUE);
 	}
 
@@ -483,7 +480,8 @@ static bool do_seduce(int Ind, int m_idx) {
 		if (!magik(chance)) {
 			/* Describe the result */
 			object_desc(Ind, o_name, o_ptr, FALSE, 0);
-			msg_format(Ind, "\376\377r%^s seduces you and you take off your %s...", m_name, o_name);
+			monster_item_message(Ind, m_ptr, m_name, o_ptr, o_name, "msg.mob.charm.seduce",
+			    format("\376\377r%^s seduces you and you take off your %s...", m_name, o_name));
 			inven_takeoff(Ind, j, 255, FALSE, TRUE);
 			break;
 		}
@@ -493,11 +491,11 @@ static bool do_seduce(int Ind, int m_idx) {
 
 	if (piece || magik(chance)) return(FALSE);
 	if (p_ptr->chp < 4) {
-		msg_print(Ind, "You're too tired..");
+		msg_localized(Ind, "exhaustion.tired", "You're too tired..");
 		return(TRUE);
 	}
 
-	msg_format(Ind, "You yield yourself to %s...", m_name);
+	monster_message(Ind, m_ptr, m_name, "monster.charm.yield", 0, format("You yield yourself to %s...", m_name));
 
 	/* let's not make it too abusable.. */
 	while (!done) {
@@ -505,7 +503,7 @@ static bool do_seduce(int Ind, int m_idx) {
 		switch (d) {
 			case 1:
 				if (!p_ptr->cmp) continue;
-				msg_print(Ind, "You feel drained of energy!");
+				msg_localized(Ind, "exhaustion.drain", "You feel drained of energy!");
 				p_ptr->cmp /= 2;
 				done = TRUE;
 				p_ptr->redraw |= PR_MANA;
@@ -513,54 +511,54 @@ static bool do_seduce(int Ind, int m_idx) {
 
 			case 2:
 				if (set_diseased(Ind, p_ptr->diseased + rand_int(40) + 40, -m_idx))
-					msg_print(Ind, "Darn, you've caught a disease!");
+					msg_localized(Ind, "disease.caught", "Darn, you've caught a disease!");
 				done = TRUE;
 				break;
 
 			case 3:
 				if (p_ptr->sustain_con) continue;
-				msg_print(Ind, "You feel drained of vigor!");
+				msg_localized(Ind, "vigor.drain", "You feel drained of vigor!");
 				do_dec_stat(Ind, A_CON, STAT_DEC_NORMAL);
 				done = TRUE;
 				break;
 
 			case 4:
 				/* No sustainance */
-				msg_print(Ind, "You lost your mind!");
+				msg_localized(Ind, "sanity.lost", "You lost your mind!");
 				dec_stat(Ind, A_WIS, 10, STAT_DEC_NORMAL);
 				done = TRUE;
 				break;
 
 			case 5:
 				if (p_ptr->chp < 4) continue;
-				msg_print(Ind, "You feel so tired after this...");
+				msg_colored(Ind, "msg.mob.charm.tired", "You feel so tired after this...");
 				p_ptr->chp /= 2;
 				done = TRUE;
 				p_ptr->redraw |= PR_HP;
 				break;
 
 			case 6:
-				msg_print(Ind, "You feel it was not so bad an experience.");
+				msg_colored(Ind, "msg.mob.charm.good", "You feel it was not so bad an experience.");
 				if (!(p_ptr->mode & MODE_PVP)) gain_exp(Ind, r_ptr->mexp / 2);
 				done = TRUE;
 				break;
 
 			case 7:
-				msg_print(Ind, "Grr, Bastard!!");
+				msg_colored(Ind, "msg.mob.charm.angry", "Grr, Bastard!!");
 				(void)do_eat_item(Ind, m_idx);
 				done = TRUE;
 				break;
 
 			case 8:
 				if (p_ptr->au < 100) continue;
-				msg_print(Ind, "They charged you for this..");
+				msg_colored(Ind, "msg.mob.charm.paid", "They charged you for this..");
 				(void)do_eat_gold(Ind, m_idx);
 				done = TRUE;
 				break;
 
 			case 9:
 				if (p_ptr->csane >= p_ptr->msane) continue;
-				msg_print(Ind, "You feel somewhat quenched in a sense.");
+				msg_colored(Ind, "msg.mob.charm.quench", "You feel somewhat quenched in a sense.");
 				heal_insanity(Ind, damroll(4, 8));
 				done = TRUE;
 				break;
@@ -621,6 +619,14 @@ bool make_attack_melee(int Ind, int m_idx) {
 	/* Get the monster name (or "it") */
 	monster_desc(Ind, m_name, m_idx, 0);
 	monster_desc(Ind, m_name_gen, m_idx, 0x02);
+	/* A hallucination can produce a different name on each call.
+	 * Derive defensive messages from the same possessive as the English text. */
+	char defense_name[MNAME_LEN];
+	strcpy(defense_name, m_name_gen);
+	size_t len = strlen(defense_name);
+	if (!strcmp(defense_name, "its")) strcpy(defense_name, "it");
+	else if (len >= 2 && !strcmp(defense_name + len - 2, "'s")) defense_name[len - 2] = 0;
+	else if (len && defense_name[len - 1] == '\'') defense_name[len - 1] = 0;
 
 	/* Get the "died from" information (i.e. "a kobold") */
 	//hack: 'The' Horned Reaper from Dungeon Keeper ;)
@@ -754,7 +760,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 		/* Stair-GoI now also works on physical attacks! */
 		if (p_ptr->invuln && (!bypass_invuln)) {// && !p_ptr->invuln_applied) {
 			if (magik(40)) {
-				msg_print(Ind, "The attack is fully deflected by a magic shield.");
+				msg_localized(Ind, "shield.deflect", "The attack is fully deflected by a magic shield.");
 				//if (who != PROJECTOR_TERRAIN) break_cloaking(Ind, 0);
 				continue;
 			}
@@ -767,7 +773,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 			/* Now here, taking precedence before almost anything else, even AC (check_hit()).
 			   Only the 'outer' shields take precedence. */
 			if (p_ptr->dispersion && p_ptr->cst) {
-				msg_format(Ind, "\377%cYou disperse around %s attack!", COLOUR_DODGE_GOOD, m_name_gen);
+				monster_message(Ind, m_ptr, defense_name, "monster.melee.disperse", 0, format("\377%cYou disperse around %s attack!", COLOUR_DODGE_GOOD, m_name_gen));
 				if (magik(p_ptr->dispersion)) use_stamina(p_ptr, 1);
 				continue;
 			}
@@ -805,7 +811,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					if (magik(chance > max_chance ? max_chance : chance)) {
-						msg_format(Ind, "\377%c%^s is repelled.", COLOUR_DODGE_GOOD, m_name);
+						monster_message(Ind, m_ptr, m_name, "monster.melee.repel", 0, format("\377%c%^s is repelled.", COLOUR_DODGE_GOOD, m_name));
 						continue;
 					}
 
@@ -840,7 +846,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					if (p_ptr->mon_vis[m_idx]) r_ptr->r_flags3 |= RF3_EVIL;
 #endif
 					/* Message */
-					msg_format(Ind, "\377%c%^s is repelled.", COLOUR_DODGE_GOOD, m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.repel", 0, format("\377%c%^s is repelled.", COLOUR_DODGE_GOOD, m_name));
 
 					/* Hack -- Next attack */
 					continue;
@@ -986,12 +992,12 @@ bool make_attack_melee(int Ind, int m_idx) {
 			/* always 10% chance to hit */
 			if (chance > DODGE_CAP) chance = DODGE_CAP;
 			if ((chance > 0) && !bypass_ac && magik(chance)) {
-				msg_format(Ind, "\377%cYou dodge %s attack!", COLOUR_DODGE_GOOD, m_name_gen);
+				monster_message(Ind, m_ptr, defense_name, "monster.melee.dodge", 0, format("\377%cYou dodge %s attack!", COLOUR_DODGE_GOOD, m_name_gen));
 				continue;
 			}
 #else
 			if (!bypass_ac && magik(apply_dodge_chance(Ind, rlev))) {
-				msg_format(Ind, "\377%cYou dodge %s attack!", COLOUR_DODGE_GOOD, m_name_gen);
+				monster_message(Ind, m_ptr, defense_name, "monster.melee.dodge", 0, format("\377%cYou dodge %s attack!", COLOUR_DODGE_GOOD, m_name_gen));
 				continue;
 			}
 #endif
@@ -1005,7 +1011,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 			if (p_ptr->shield_deflect && !bypass_shield &&
 			    (!p_ptr->inventory[INVEN_WIELD].k_idx || magik(p_ptr->combat_stance == 1 ? 75 : 50))) {
 				if (magik(apply_block_chance(p_ptr, p_ptr->shield_deflect))) {
-					msg_format(Ind, "\377%cYou block %s attack.", COLOUR_BLOCK_GOOD, m_name_gen);
+					monster_message(Ind, m_ptr, defense_name, "monster.melee.block", 0, format("\377%cYou block %s attack.", COLOUR_BLOCK_GOOD, m_name_gen));
   #ifndef NEW_SHIELDS_NO_AC
 					if (mon_acid + mon_fire) {
 						if (randint(mon_acid + mon_fire) > mon_acid) {
@@ -1027,7 +1033,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 
 					if (p_ptr->inventory[INVEN_ARM].k_idx && p_ptr->inventory[INVEN_ARM].tval != TV_SHIELD && magik(50)) /* dual-wield? */
 						slot = INVEN_ARM;
-					msg_format(Ind, "\377%cYou parry %s attack.", COLOUR_PARRY_GOOD, m_name_gen);
+					monster_message(Ind, m_ptr, defense_name, "monster.melee.parry", 0, format("\377%cYou parry %s attack.", COLOUR_PARRY_GOOD, m_name_gen));
 					if (mon_acid + mon_fire) {
 						if (randint(mon_acid + mon_fire) > mon_acid) {
 							if (magik(3)) weapon_takes_damage(Ind, GF_FIRE, slot);
@@ -1054,7 +1060,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 			}
  #ifdef USE_BLOCKING
 			if (attempt_block && magik(apply_block_chance(p_ptr, p_ptr->shield_deflect))) {
-				msg_format(Ind, "\377%cYou block %s attack.", COLOUR_BLOCK_GOOD, m_name_gen);
+				monster_message(Ind, m_ptr, defense_name, "monster.melee.block", 0, format("\377%cYou block %s attack.", COLOUR_BLOCK_GOOD, m_name_gen));
   #ifndef NEW_SHIELDS_NO_AC
 				if (mon_acid + mon_fire) {
 					if (randint(mon_acid + mon_fire) > mon_acid) {
@@ -1073,7 +1079,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 
 				if (p_ptr->inventory[INVEN_ARM].k_idx && p_ptr->inventory[INVEN_ARM].tval != TV_SHIELD && magik(50)) /* dual-wield? */
 					slot = INVEN_ARM;
-				msg_format(Ind, "\377%cYou parry %s attack.", COLOUR_PARRY_GOOD, m_name_gen);
+				monster_message(Ind, m_ptr, defense_name, "monster.melee.parry", 0, format("\377%cYou parry %s attack.", COLOUR_PARRY_GOOD, m_name_gen));
 				if (mon_acid + mon_fire) {
 					if (randint(mon_acid + mon_fire) > mon_acid) {
 						if (magik(3)) weapon_takes_damage(Ind, GF_FIRE, slot);
@@ -1093,13 +1099,16 @@ bool make_attack_melee(int Ind, int m_idx) {
 				if (method == RBM_MOAN) { /* no trailing dot */
 					/* Colour change for ranged MOAN for Halloween event -C. Blue */
 					if (season_halloween)
-						msg_format(Ind, "\377o%^s %s", m_name, act);
+						monster_action(Ind, m_ptr, m_name, act, TRUE);
 					else if (!(r_ptr->flags7 & RF7_NO_DEATH) || !rand_int(10)) /* Hack for Farmer Maggot: Don't spam moans like crazy */
-						msg_format(Ind, "%^s %s", m_name, act);
+						monster_action(Ind, m_ptr, m_name, act, FALSE);
 				} else if (method == RBM_SHOW || method == RBM_WHISPER || method == RBM_INSULT)
-					msg_format(Ind, "%^s %s", m_name, act);
-				else /* trailing dot */
-					msg_format(Ind, "%^s %s.", m_name, act);
+					monster_action(Ind, m_ptr, m_name, act, FALSE);
+				else {
+					char key[LOCALE_KEY];
+					snprintf(key, sizeof(key), "monster.melee.touch.%d", method);
+					monster_message(Ind, m_ptr, m_name, key, 0, format("%^s %s.", m_name, act));
+				}
 				strcpy(dam_msg, ""); /* suppress 'bla hits you for x dam' message! */
 			} else if ((act) && (r_ptr->flags1 & (RF1_UNIQUE))) {
 				//msg_format(Ind, "%^s %s for \377f%d \377wdamage.", m_name, act, damage);
@@ -1163,7 +1172,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					damage -= (damage * ((ac < AC_CAP) ? ac : AC_CAP) / AC_CAP_DIV);
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					break;
@@ -1195,7 +1204,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					damage = damage + dam_ele;
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Take "poison" effect. Duration range scale: n->3n */
@@ -1235,7 +1244,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Allow complete resist */
@@ -1274,7 +1283,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					if (safe_area(Ind)) break;
@@ -1292,11 +1301,11 @@ bool make_attack_melee(int Ind, int m_idx) {
  #endif
 					    ) {
 						if (p_ptr->tim_mimic >= 1000) {
-							msg_print(Ind, "\377LThe magical force stabilizing your form fades *rapidly*...");
+							msg_colored(Ind, "form.fade", "\377LThe magical force stabilizing your form fades *rapidly*...");
 							set_mimic(Ind, (p_ptr->tim_mimic * 3) / 4, p_ptr->tim_mimic_what);
 						}
 						else {
-							msg_print(Ind, "\377LThe magical force stabilizing your form fades *rapidly*...");
+							msg_colored(Ind, "form.fade", "\377LThe magical force stabilizing your form fades *rapidly*...");
 							set_mimic(Ind, p_ptr->tim_mimic - 200, p_ptr->tim_mimic_what);
 						}
 					}
@@ -1341,9 +1350,9 @@ bool make_attack_melee(int Ind, int m_idx) {
 
 							/* Message */
 							if (i < INVEN_PACK)
-								msg_print(Ind, "Energy drains from your pack!");
+								msg_localized(Ind, "drain.pack", "Energy drains from your pack!");
 							else
-								msg_print(Ind, "Energy drains from your equipment!");
+								msg_localized(Ind, "drain.equipment", "Energy drains from your equipment!");
 
 							/* Obvious */
 							obvious = TRUE;
@@ -1405,7 +1414,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 						p_ptr->cmp -= (p_ptr->mhp * (r_ptr->level + 30)) / 600;
 						if (p_ptr->cmp < 0) p_ptr->cmp = 0;
 						p_ptr->redraw |= PR_MANA;
-						if (!obvious) msg_print(Ind, "Your psychic energy gets drained!");
+						if (!obvious) msg_localized(Ind, "drain.psychic", "Your psychic energy gets drained!");
 					}
 #endif
 
@@ -1437,7 +1446,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Obvious */
@@ -1460,7 +1469,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif	// 0
 					{
 						/* Saving throw message */
-						msg_print(Ind, "You quickly protect your money pouch!");
+						msg_localized(Ind, "steal.pouch", "You quickly protect your money pouch!");
 
 						/* Occasional blink anyway */
 						if (rand_int(3)) blinked = TRUE;
@@ -1471,7 +1480,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					else if (TOOL_EQUIPPED(p_ptr) == SV_TOOL_THEFT_PREVENTION && magik(TOOL_SAFETY_CHANCE)) {
 #endif
 						/* Saving throw message */
-						msg_print(Ind, "Your money was secured!");
+						msg_localized(Ind, "steal.money.safe", "Your money was secured!");
 
 						/* Occasional blink anyway */
 						if (rand_int(3)) blinked = TRUE;
@@ -1508,7 +1517,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Saving throw (unless paralyzed) based on dex and level */
@@ -1528,7 +1537,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif	// 0
 					{
 						/* Saving throw message */
-						msg_print(Ind, "You grab hold of your backpack!");
+						msg_localized(Ind, "steal.pack", "You grab hold of your backpack!");
 
 						/* Occasional "blink" anyway */
 						blinked = TRUE;
@@ -1546,7 +1555,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					else if (TOOL_EQUIPPED(p_ptr) == SV_TOOL_THEFT_PREVENTION && magik(TOOL_SAFETY_CHANCE)) {
 #endif
 						/* Saving throw message */
-						msg_print(Ind, "Your backpack was secured!");
+						msg_localized(Ind, "steal.pack.safe", "Your backpack was secured!");
 
 						/* Occasional "blink" anyway */
 						blinked = TRUE;
@@ -1587,7 +1596,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					if (safe_area(Ind)) break;
@@ -1610,9 +1619,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 						object_desc(Ind, o_name, o_ptr, FALSE, 0);
 
 						/* Message */
-						msg_format(Ind, "\376\377o%sour %s (%c) was eaten!",
-							   ((o_ptr->number > 1) ? "One of y" : "Y"),
-							   o_name, index_to_label(i));
+						monster_item_loss(Ind, o_ptr, o_name, index_to_label(i), 0, TRUE);
 
 						/* Steal the items */
 						inven_item_increase(Ind, i, -1);
@@ -1659,7 +1666,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					if (safe_area(Ind)) break;
@@ -1673,7 +1680,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 
 						/* Notice */
 						if (!p_ptr->blind) {
-							msg_print(Ind, "Your light dims.");
+							msg_localized(Ind, "lamp.dim", "Your light dims.");
 							obvious = TRUE;
 						}
 
@@ -1688,7 +1695,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					obvious = TRUE;
 
 					/* Message */
-					msg_print(Ind, "You are covered in acid!");
+					msg_localized(Ind, "damage.acid", "You are covered in acid!");
 
 					/* Special damage */
 					dam_ele = acid_dam(Ind, damage, ddesc, -m_idx); /* suffer strong elemental effects */
@@ -1710,7 +1717,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					/* unify elemental and physical damage again: */
 					damage = damage + dam_ele;
 
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Learn about the player */
@@ -1723,7 +1730,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					obvious = TRUE;
 
 					/* Message */
-					msg_print(Ind, "You are struck by electricity!");
+					msg_localized(Ind, "damage.shock", "You are struck by electricity!");
 
 					/* Special damage */
 					dam_ele = elec_dam(Ind, damage, ddesc, -m_idx); /* suffer strong elemental effects */
@@ -1747,7 +1754,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 
 					if (apply_discharge(Ind, dam_ele)) obvious = TRUE;
 
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 
 					take_hit(Ind, damage, ddesc, -m_idx);
 
@@ -1761,7 +1768,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					obvious = TRUE;
 
 					/* Message */
-					msg_print(Ind, "You are enveloped in flames!");
+					msg_localized(Ind, "damage.fire", "You are enveloped in flames!");
 
 					/* Special damage */
 					dam_ele = fire_dam(Ind, damage, ddesc, -m_idx); /* suffer strong elemental effects */
@@ -1783,7 +1790,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					/* unify elemental and physical damage again: */
 					damage = damage + dam_ele;
 
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Learn about the player */
@@ -1796,7 +1803,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					obvious = TRUE;
 
 					/* Message */
-					msg_print(Ind, "You are covered with frost!");
+					msg_localized(Ind, "damage.frost", "You are covered with frost!");
 
 					/* Special damage */
 					dam_ele = cold_dam(Ind, damage, ddesc, -m_idx); /* suffer strong elemental effects */
@@ -1818,7 +1825,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					/* unify elemental and physical damage again: */
 					damage = damage + dam_ele;
 
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Learn about the player */
@@ -1852,7 +1859,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Increase "blind" */
@@ -1892,7 +1899,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Increase "confused" */
@@ -1932,15 +1939,15 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Increase "afraid" */
 					if (p_ptr->resist_fear) {
-						msg_print(Ind, "You stand your ground!");
+						msg_localized(Ind, "combat.stand", "You stand your ground!");
 						obvious = TRUE;
 					} else if (rand_int(100) < p_ptr->skill_sav) {
-						msg_print(Ind, "You stand your ground!");
+						msg_localized(Ind, "combat.stand", "You stand your ground!");
 						obvious = TRUE;
 					} else {
 						if (set_afraid(Ind, p_ptr->afraid + 3 + randint(rlev)))
@@ -1978,15 +1985,15 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Increase "paralyzed" */
 					if (p_ptr->free_act) {
-						msg_print(Ind, "You are unaffected!");
+						msg_localized(Ind, "effect.immune", "You are unaffected!");
 						obvious = TRUE;
 					} else if (rand_int(100) < p_ptr->skill_sav) {
-						msg_print(Ind, "You resist the effects!");
+						msg_localized(Ind, "effect.resist", "You resist the effects!");
 						obvious = TRUE;
 					} else {
 						if (set_paralyzed(Ind, p_ptr->paralyzed + 3 + randint(rlev)))
@@ -2023,7 +2030,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Damage (physical) */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Damage (stat) */
@@ -2056,7 +2063,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Damage (physical) */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Damage (stat) */
@@ -2089,7 +2096,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Damage (physical) */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Damage (stat) */
@@ -2122,7 +2129,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Damage (physical) */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Damage (stat) */
@@ -2155,7 +2162,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Damage (physical) */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Damage (stat) */
@@ -2188,7 +2195,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Damage (physical) */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Damage (stat) */
@@ -2221,7 +2228,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Damage (physical) */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Damage (stats) */
@@ -2242,7 +2249,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					damage -= (damage * ((ac < AC_CAP) ? ac : AC_CAP) / AC_CAP_DIV);
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Radius 8 earthquake centered at the monster */
@@ -2281,24 +2288,24 @@ bool make_attack_melee(int Ind, int m_idx) {
 					obvious = TRUE;
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
-					if (p_ptr->keep_life) msg_print(Ind, "You are unaffected!");
+					if (p_ptr->keep_life) msg_localized(Ind, "effect.immune", "You are unaffected!");
 #ifdef NECROMANCY_HOLDS_LIFE
 					else if (rand_int(100) < get_skill(p_ptr, SKILL_NECROMANCY))
-						msg_print(Ind, "You keep hold of your life force!");
+						msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 #endif
 					else if (p_ptr->hold_life && (rand_int(100) < 95))
-						msg_print(Ind, "You keep hold of your life force!");
+						msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 					else {
 						s32b d = damroll(10, 6) + (p_ptr->exp / 100) * MON_DRAIN_LIFE;
 
 						if (p_ptr->hold_life) {
-							msg_print(Ind, "You feel your life slipping away!");
+							msg_localized(Ind, "drain.life", "You feel your life slipping away!");
 							lose_exp(Ind, d / 10);
 						} else {
-							msg_print(Ind, "You feel your life draining away!");
+							msg_localized(Ind, "drain.strong", "You feel your life draining away!");
 							lose_exp(Ind, d);
 						}
 					}
@@ -2332,24 +2339,24 @@ bool make_attack_melee(int Ind, int m_idx) {
 					obvious = TRUE;
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
-					if (p_ptr->keep_life) msg_print(Ind, "You are unaffected!");
+					if (p_ptr->keep_life) msg_localized(Ind, "effect.immune", "You are unaffected!");
 #ifdef NECROMANCY_HOLDS_LIFE
 					else if (rand_int(100) < get_skill(p_ptr, SKILL_NECROMANCY))
-						msg_print(Ind, "You keep hold of your life force!");
+						msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 #endif
 					else if (p_ptr->hold_life && (rand_int(100) < 90))
-						msg_print(Ind, "You keep hold of your life force!");
+						msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 					else {
 						s32b d = damroll(20, 6) + (p_ptr->exp / 100) * MON_DRAIN_LIFE;
 
 						if (p_ptr->hold_life) {
-							msg_print(Ind, "You feel your life slipping away!");
+							msg_localized(Ind, "drain.life", "You feel your life slipping away!");
 							lose_exp(Ind, d / 10);
 						} else {
-							msg_print(Ind, "You feel your life draining away!");
+							msg_localized(Ind, "drain.strong", "You feel your life draining away!");
 							lose_exp(Ind, d);
 						}
 					}
@@ -2383,24 +2390,24 @@ bool make_attack_melee(int Ind, int m_idx) {
 					obvious = TRUE;
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
-					if (p_ptr->keep_life) msg_print(Ind, "You are unaffected!");
+					if (p_ptr->keep_life) msg_localized(Ind, "effect.immune", "You are unaffected!");
 #ifdef NECROMANCY_HOLDS_LIFE
 					else if (rand_int(100) < get_skill(p_ptr, SKILL_NECROMANCY))
-						msg_print(Ind, "You keep hold of your life force!");
+						msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 #endif
 					else if (p_ptr->hold_life && (rand_int(100) < 75))
-						msg_print(Ind, "You keep hold of your life force!");
+						msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 					else {
 						s32b d = damroll(40, 6) + (p_ptr->exp / 100) * MON_DRAIN_LIFE;
 
 						if (p_ptr->hold_life) {
-							msg_print(Ind, "You feel your life slipping away!");
+							msg_localized(Ind, "drain.life", "You feel your life slipping away!");
 							lose_exp(Ind, d / 10);
 						} else {
-							msg_print(Ind, "You feel your life draining away!");
+							msg_localized(Ind, "drain.strong", "You feel your life draining away!");
 							lose_exp(Ind, d);
 						}
 					}
@@ -2434,24 +2441,24 @@ bool make_attack_melee(int Ind, int m_idx) {
 					obvious = TRUE;
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
-					if (p_ptr->keep_life) msg_print(Ind, "You are unaffected!");
+					if (p_ptr->keep_life) msg_localized(Ind, "effect.immune", "You are unaffected!");
 #ifdef NECROMANCY_HOLDS_LIFE
 					else if (rand_int(100) < get_skill(p_ptr, SKILL_NECROMANCY))
-						msg_print(Ind, "You keep hold of your life force!");
+						msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 #endif
 					else if (p_ptr->hold_life && (rand_int(100) < 50))
-						msg_print(Ind, "You keep hold of your life force!");
+						msg_localized(Ind, "drain.resist", "You keep hold of your life force!");
 					else {
 						s32b d = damroll(80, 6) + (p_ptr->exp / 100) * MON_DRAIN_LIFE;
 
 						if (p_ptr->hold_life) {
-							msg_print(Ind, "You feel your life slipping away!");
+							msg_localized(Ind, "drain.life", "You feel your life slipping away!");
 							lose_exp(Ind, d / 10);
 						} else {
-							msg_print(Ind, "You feel your life draining away!");
+							msg_localized(Ind, "drain.strong", "You feel your life draining away!");
 							lose_exp(Ind, d);
 						}
 					}
@@ -2484,12 +2491,12 @@ bool make_attack_melee(int Ind, int m_idx) {
 
 					/* Take some damage */
 					//carried_monster_hit = TRUE;
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Duration range scale: n->3n */
 					if (set_diseased(Ind, p_ptr->diseased + 3 + rlev / 4 + damroll(3, rlev / 6), -m_idx)) {
-						msg_print(Ind, "You caught a disease!");
+						msg_localized(Ind, "disease.start", "You caught a disease!");
 						obvious = TRUE;
 					}
 
@@ -2535,7 +2542,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Increase "image" */
@@ -2570,9 +2577,9 @@ bool make_attack_melee(int Ind, int m_idx) {
 
 					switch (p_ptr->resist_time ? randint(9) : randint(10)) {
 					case 1: case 2: case 3: case 4: case 5: {
-						if (p_ptr->keep_life) msg_print(Ind, "You are unaffected!");
+						if (p_ptr->keep_life) msg_localized(Ind, "effect.immune", "You are unaffected!");
 						else {
-							msg_print(Ind, "You feel life has clocked back.");
+							msg_localized(Ind, "time.reverse", "You feel life has clocked back.");
 							lose_exp(Ind, 100 + (p_ptr->exp / 100) * MON_DRAIN_LIFE);
 						}
 						break;
@@ -2588,7 +2595,9 @@ bool make_attack_melee(int Ind, int m_idx) {
 							case A_CON: act = "hardy"; break;
 							case A_CHR: act = "beautiful"; break;
 						}
-						msg_format(Ind, "You're not as %s as you used to be...", act);
+						char key[LOCALE_KEY];
+						snprintf(key, sizeof(key), "msg.mob.time.%d", stat);
+						msg_colored(Ind, key, format("You're not as %s as you used to be...", act));
 						if (safe_area(Ind)) break;
 						p_ptr->stat_cur[stat] = (p_ptr->stat_cur[stat] * 3) / 4;
 						if (p_ptr->stat_cur[stat] < 3) p_ptr->stat_cur[stat] = 3;
@@ -2596,7 +2605,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 						break;
 					}
 					case 10: {
-						msg_print(Ind, "You're not as powerful as you used to be...");
+						msg_localized(Ind, "time.weak", "You're not as powerful as you used to be...");
 						if (safe_area(Ind)) break;
 							for (k = 0; k < C_ATTRIBUTES; k++) {
 							p_ptr->stat_cur[k] = (p_ptr->stat_cur[k] * 3) / 4;
@@ -2607,7 +2616,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					}
 					}
 					//carried_monster_hit = TRUE;
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 					update_smart_learn(Ind, m_idx, DRS_TIME);
 					break;
@@ -2637,7 +2646,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					obvious = TRUE;
-					msg_print(Ind, "\377RYou shiver in madness..");
+					msg_colored(Ind, "sanity.shiver", "\377RYou shiver in madness..");
 
 					/* Since sanity hits can become too powerful
 					   by the normal melee-boosting formula for
@@ -2669,17 +2678,17 @@ bool make_attack_melee(int Ind, int m_idx) {
 					o_ptr = &p_ptr->inventory[slot];
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, -m_idx);
 
 					/* Bare-handed? oh.. */
 					if (!o_ptr->k_idx) {
-						msg_format(Ind, "\377o%^s cuts deep in your arms and hands", m_name);
+						monster_message(Ind, m_ptr, m_name, "monster.melee.arms", 0, format("\377o%^s cuts deep in your arms and hands", m_name));
 						(void)set_cut(Ind, p_ptr->cut + 100, -m_idx, FALSE);
 						break;
 					}
 
-					msg_format(Ind, "\377o%^s tries to disarm you.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.disarm", 0, format("\377o%^s tries to disarm you.", m_name));
 					if (safe_area(Ind)) break;
 
 					object_flags(o_ptr, &f1, &f2, &f3, &f4, &f5, &f6, &esp);
@@ -2705,11 +2714,11 @@ bool make_attack_melee(int Ind, int m_idx) {
 						if (!p_ptr->dual_wield || magik(90)) {
 							/* For 'Arena Monster Challenge' event: */
 							if (safe_area(Ind)) {
-								msg_print(Ind, "\377wYou thought you'd lose the grip of your weapon but it didn't really happen.");
+								msg_colored(Ind, "msg.mob.grip.close", "\377wYou thought you'd lose the grip of your weapon but it didn't really happen.");
 								break;
 							}
 
-							msg_print(Ind, "\376\377rYou lose the grip of your weapon!");
+							msg_colored(Ind, "msg.mob.grip.lost", "\376\377rYou lose the grip of your weapon!");
 #ifdef USE_SOUND_2010
 							sound(Ind, "disarm_weapon", "", SFX_TYPE_ATTACK, FALSE);
 #endif
@@ -2752,11 +2761,11 @@ bool make_attack_melee(int Ind, int m_idx) {
 						} else { /* dual-wield "feature".. get dual-disarmed :-p */
 							/* For 'Arena Monster Challenge' event: */
 							if (safe_area(Ind)) {
-								msg_print(Ind, "\377wYou thought you'd lose the grip of your weapons but it didn't really happen.");
+								msg_colored(Ind, "msg.mob.grip.both_close", "\377wYou thought you'd lose the grip of your weapons but it didn't really happen.");
 								break;
 							}
 
-							msg_print(Ind, "\376\377rYou lose the grip of your weapons!");
+							msg_colored(Ind, "msg.mob.grip.both_lost", "\376\377rYou lose the grip of your weapons!");
 #ifdef USE_SOUND_2010
 							sound(Ind, "disarm_weapon", "", SFX_TYPE_ATTACK, FALSE);
 #endif
@@ -2843,7 +2852,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #else
 						if (p_ptr->combat_stance == 2) {
 #endif
-							msg_print(Ind, "\377sYou return to balanced combat stance.");
+							msg_colored(Ind, "stance.reset", "\377sYou return to balanced combat stance.");
 							p_ptr->combat_stance = 0;
 							p_ptr->update |= (PU_BONUS);
 							p_ptr->redraw |= (PR_PLUSSES | PR_STATE);
@@ -2877,13 +2886,13 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, 0);
 
 					if (p_ptr->prace != RACE_VAMPIRE && p_ptr->prace != RACE_ENT && !(p_ptr->prace == RACE_MAIA && p_ptr->lev < 20)) {
 						if (p_ptr->suscep_life) set_food(Ind, (p_ptr->food * 3) / 4);
 						else set_food(Ind, p_ptr->food / 2);
-						msg_print(Ind, "You have a sudden attack of hunger!");
+						msg_localized(Ind, "hunger.sudden", "You have a sudden attack of hunger!");
 					}
 					obvious = TRUE;
 
@@ -2914,7 +2923,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, 0);
 
 					gone = blinked = do_seduce(Ind, m_idx);
@@ -2951,7 +2960,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					damage = damage + dam_ele;
 
 					/* Take damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, 0);
 
 					/* Increase "blind" */
@@ -2993,7 +3002,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 
 					/* Take some damage */
-					if (dam_msg[0]) msg_format(Ind, dam_msg, damage);
+					if (dam_msg[0]) monster_blow_message(Ind, m_ptr, m_name, method, damage, format(dam_msg, damage));
 					take_hit(Ind, damage, ddesc, 0);
 
 					if (safe_area(Ind)) break;
@@ -3008,7 +3017,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 #endif
 						if (p_ptr->cmp < 0) p_ptr->cmp = 0;
 						p_ptr->redraw |= PR_MANA;
-						if (!obvious) msg_print(Ind, "Your psychic energy gets drained.");
+						if (!obvious) msg_localized(Ind, "drain.mind", "Your psychic energy gets drained.");
 						obvious = TRUE;
 
 						update_smart_learn(Ind, m_idx, DRS_LITE);
@@ -3141,7 +3150,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 					disturb(Ind, 1, 0);
 
 					/* Message */
-					msg_format(Ind, "%^s misses you.", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.dodge", 0, format("%^s misses you.", m_name));
 				}
 #ifdef ATTEMPT_TRIGGERS_REACTIVE
 				trigger_reactive = TRUE;
@@ -3181,7 +3190,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 	/* Blink away */
 	if (blinked && alive) {
 		if (teleport_away(m_idx, MAX_SIGHT * 2 + 5)) {
-			msg_print(Ind, "There is a puff of smoke!");
+			msg_localized(Ind, "smoke.puff", "There is a puff of smoke!");
 #ifdef USE_SOUND_2010
 //redundant: teleport_away() already calls sound() :/	sound(Ind, "puff", NULL, SFX_TYPE_MON_SPELL, TRUE);
 #endif
@@ -3200,8 +3209,8 @@ bool make_attack_melee(int Ind, int m_idx) {
 		p_ptr->warning_autoret_ok = 1;
 		if (p_ptr->warning_autoret == 3) {
 			p_ptr->warning_autoret = 0;
-			msg_print(Ind, "\374\377oHINT: Your character will AUTOMATICALLY attack any monster that comes close!");
-			msg_print(Ind, "\374\377o      Don't try to \"run into\" a monster, because you might end up missing it.");
+			msg_colored(Ind, "msg.mob.hint.auto", "\374\377oHINT: Your character will AUTOMATICALLY attack any monster that comes close!");
+			msg_colored(Ind, "msg.mob.hint.move", "\374\377o      Don't try to \"run into\" a monster, because you might end up missing it.");
 			s_printf("warning_autoret: %s\n", p_ptr->name);
 		}
 	}
@@ -3212,7 +3221,7 @@ bool make_attack_melee(int Ind, int m_idx) {
 	    p_ptr->inventory[INVEN_BOW].k_idx == 0
 	    && !get_skill(p_ptr, SKILL_MARTIAL_ARTS)) {
 		p_ptr->warning_wield_combat = 1;
-		msg_print(Ind, "\374\377RWARNING: You aren't wielding a weapon! Press \377yw\377R to equip one!");
+		msg_colored(Ind, "msg.mob.hint.weapon", "\374\377RWARNING: You aren't wielding a weapon! Press \377yw\377R to equip one!");
 		s_printf("warning_wield_combat: %s\n", p_ptr->name);
 	}
 
@@ -3251,7 +3260,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 				if (r_idx == RI_MIRROR) player_aura_dam = (player_aura_dam * MIRROR_REDUCE_DAM_TAKEN_AURA + 99) / 100;
 				if (mon_take_hit(Ind, m_idx, player_aura_dam, fear, " turns into a pile of ashes")) *alive = FALSE;
 				else {
-					msg_format(Ind, "%^s gets burned for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.burn", player_aura_dam, format("%^s gets burned for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam));
 					if (*fear) mon_fear_note(Ind, m_idx, FALSE);
 				}
 			}
@@ -3270,7 +3279,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 				if (r_idx == RI_MIRROR) player_aura_dam = (player_aura_dam * MIRROR_REDUCE_DAM_TAKEN_AURA + 99) / 100;
 				if (mon_take_hit(Ind, m_idx, player_aura_dam, fear, " freezes and shatters")) *alive = FALSE;
 				else {
-					msg_format(Ind, "%^s freezes for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.frost", player_aura_dam, format("%^s freezes for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam));
 					if (*fear) mon_fear_note(Ind, m_idx, FALSE);
 				}
 			}
@@ -3290,7 +3299,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 				if (r_idx == RI_MIRROR) player_aura_dam = (player_aura_dam * MIRROR_REDUCE_DAM_TAKEN_AURA + 99) / 100;
 				if (mon_take_hit(Ind, m_idx, player_aura_dam, fear, " turns into a pile of ashes")) *alive = FALSE;
 				else {
-					msg_format(Ind, "%^s gets burned for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.burn", player_aura_dam, format("%^s gets burned for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam));
 					if (*fear) mon_fear_note(Ind, m_idx, FALSE);
 				}
 			}
@@ -3309,7 +3318,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 				if (r_idx == RI_MIRROR) player_aura_dam = (player_aura_dam * MIRROR_REDUCE_DAM_TAKEN_AURA + 99) / 100;
 				if (mon_take_hit(Ind, m_idx, player_aura_dam, fear, " freezes and shatters")) *alive = FALSE;
 				else {
-					msg_format(Ind, "%^s freezes for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.frost", player_aura_dam, format("%^s freezes for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam));
 					if (*fear) mon_fear_note(Ind, m_idx, FALSE);
 				}
 			}
@@ -3329,7 +3338,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 			if (r_idx == RI_MIRROR) player_aura_dam = (player_aura_dam * MIRROR_REDUCE_DAM_TAKEN_AURA + 99) / 100;
 			if (mon_take_hit(Ind, m_idx, player_aura_dam, fear," turns into a pile of cinder")) *alive = FALSE;
 			else {
-				msg_format(Ind, "%^s gets zapped for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam);
+				monster_message(Ind, m_ptr, m_name, "monster.melee.zap", player_aura_dam, format("%^s gets zapped for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', player_aura_dam));
 				if (*fear) mon_fear_note(Ind, m_idx, FALSE);
 			}
 		}
@@ -3340,7 +3349,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 
 	/* Nimbus - Kurzel */
 	if (p_ptr->nimbus && *alive) {
-		msg_format(Ind, "%^s breaches your aura of power!", m_name);
+		monster_message(Ind, m_ptr, m_name, "monster.melee.power", 0, format("%^s breaches your aura of power!", m_name));
 		do_nimbus(Ind, m_ptr->fy, m_ptr->fx);
 		if (!m_ptr->r_idx) *alive = FALSE; //hack: Monster was deleted meanwhile if it died, so m_ptr was wiped. We test for r_idx as it should never be zero unless wiped.
 	}
@@ -3355,7 +3364,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 		if (r_idx == RI_MIRROR) d = (d * MIRROR_REDUCE_DAM_TAKEN_AURA + 99) / 100;
 		if (mon_take_hit(Ind, m_idx, d, fear, " got bashed by your mystc shield")) *alive = FALSE;
 		else {
-			msg_format(Ind, "Your mystic shield bashes %s for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', d);
+			monster_message(Ind, m_ptr, m_name, "monster.melee.mystic", d, format("Your mystic shield bashes %s for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', d));
 			if (*fear) mon_fear_note(Ind, m_idx, FALSE);
 		}
 	}
@@ -3369,7 +3378,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 			if (r_idx == RI_MIRROR) d = (d * MIRROR_REDUCE_DAM_TAKEN_AURA + 99) / 100;
 			if (mon_take_hit(Ind, m_idx, d, fear, " turns into a pile of ashes")) *alive = FALSE;
 			else {
-				msg_format(Ind, "Your fiery shield burns %^s for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', d);
+				monster_message(Ind, m_ptr, m_name, "monster.melee.fire_shield", d, format("Your fiery shield burns %^s for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', d));
 				if (*fear) mon_fear_note(Ind, m_idx, FALSE);
 			}
 		}
@@ -3385,7 +3394,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 			if (r_idx == RI_MIRROR) d = (d * MIRROR_REDUCE_DAM_TAKEN_AURA + 99) / 100;
 			if (mon_take_hit(Ind, m_idx, d, fear, " turns into a pile of cinder")) *alive = FALSE;
 			else {
-				msg_format(Ind, "Your lightning shield zaps %^s for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', d);
+				monster_message(Ind, m_ptr, m_name, "monster.melee.shock_shield", d, format("Your lightning shield zaps %^s for \377%c%d\377w damage!", m_name, (r_ptr->flags1 & RF1_UNIQUE) ? 'e' : 'g', d));
 				if (*fear) mon_fear_note(Ind, m_idx, FALSE);
 			}
 		}
@@ -3398,7 +3407,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 		int tmp, d = damroll(p_ptr->shield_power_opt, p_ptr->shield_power_opt2) - m_ptr->level;
 
 		if (d > 0) {
-			msg_format(Ind, "%^s gets scared away!", m_name);
+			monster_message(Ind, m_ptr, m_name, "monster.melee.flee_fear", 0, format("%^s gets scared away!", m_name));
 			/* Increase fear */
 			tmp = m_ptr->monfear + p_ptr->shield_power_opt;
 			*fear = TRUE;
@@ -3446,7 +3455,7 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 		if (magik(get_skill_scale(p_ptr, SKILL_AURA_FEAR, 30) + 5) &&
 		    r_ptr->level + mod < get_skill_scale(p_ptr, SKILL_AURA_FEAR, 100)) {
 			if (aura_ok) {
-				msg_format(Ind, "%^s breaches your aura of fear and appears afraid.", m_name);
+				monster_message(Ind, m_ptr, m_name, "monster.melee.fear", 0, format("%^s breaches your aura of fear and appears afraid.", m_name));
 				//short 'shock' effect ;) it's cooler than just running away
 				m_ptr->monfear = 2 + get_skill_scale(p_ptr, SKILL_AURA_FEAR, 2);
 				m_ptr->monfear_gone = 0;
@@ -3471,9 +3480,9 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 		if (magik(chance_trigger) && (r_ptr->level + mod < threshold_effect)) {
 			if (aura_ok) {
 				m_ptr->stunned += 10;
-				if (m_ptr->stunned > 100) msg_format(Ind, "%^s breaches your shivering aura and appears frozen.", m_name);
-				else if (m_ptr->stunned > 50) msg_format(Ind, "%^s breaches your shivering aura and shivers heavily.", m_name);
-				else msg_format(Ind, "%^s breaches your shivering aura and shivers.", m_name);
+				if (m_ptr->stunned > 100) monster_message(Ind, m_ptr, m_name, "monster.melee.frozen", 0, format("%^s breaches your shivering aura and appears frozen.", m_name));
+				else if (m_ptr->stunned > 50) monster_message(Ind, m_ptr, m_name, "monster.melee.shiver_heavy", 0, format("%^s breaches your shivering aura and shivers heavily.", m_name));
+				else monster_message(Ind, m_ptr, m_name, "monster.melee.shiver", 0, format("%^s breaches your shivering aura and shivers.", m_name));
 			} else auras_failed++;
 		}
 	}
@@ -3486,11 +3495,11 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 				int dam = 5 + chance * 3;
 
 				if (magik(50)) {
-					msg_format(Ind, "%^s breaches your death aura, causing a plasma outburst!", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.plasma", 0, format("%^s breaches your death aura, causing a plasma outburst!", m_name));
 					sprintf(p_ptr->attacker, " eradiates a wave of plasma for");
 					fire_ball(Ind, GF_PLASMA, 0, dam, 1, p_ptr->attacker);
 				} else {
-					msg_format(Ind, "%^s breaches your death aura, causing an ice explosion!", m_name);
+					monster_message(Ind, m_ptr, m_name, "monster.melee.ice", 0, format("%^s breaches your death aura, causing an ice explosion!", m_name));
 					sprintf(p_ptr->attacker, " eradiates a wave of ice for");
 					fire_ball(Ind, GF_ICE, 0, dam, 1, p_ptr->attacker);
 				}
@@ -3503,7 +3512,8 @@ void do_trigger_reactive(int Ind, int m_idx, cptr m_name, bool *fear, bool *aliv
 #ifdef USE_SOUND_2010
 		sound(Ind, "am_field", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-		msg_format(Ind, "\377%cYour anti-magic field disrupts your aura%s.", COLOUR_AM_OWN, auras_failed == 1 ? "" : "s");
+		msg_colored(Ind, auras_failed == 1 ? "msg.mob.aura.one" : "msg.mob.aura.many",
+		    format("\377%cYour anti-magic field disrupts your aura%s.", COLOUR_AM_OWN, auras_failed == 1 ? "" : "s"));
 	}
 }
 
@@ -3675,16 +3685,17 @@ bool monster_attack_normal(int tm_idx, int m_idx) {
 					if (!(Players[Ind]->mode & MODE_PVP)) {
  #ifdef SHOW_XP_GAIN
 						gain_exp_onhold(Ind, (unsigned int)(exp_gain));
-						msg_format(Ind, "\377yYour pet killed %s. (%d XP)", monster_name, Players[Ind]->gain_exp);
+						monster_message(Ind, tm_ptr, monster_name, "monster.pet.xp", Players[Ind]->gain_exp,
+						    format("\377yYour pet killed %s. (%d XP)", monster_name, Players[Ind]->gain_exp));
 						apply_exp(Ind);
  #else
-						msg_format(Ind, "\377yYour pet killed %s.", monster_name);
+						monster_message(Ind, tm_ptr, monster_name, "monster.pet.kill", 0, format("\377yYour pet killed %s.", monster_name));
 						gain_exp(Ind, (unsigned int)(exp_gain));
  #endif
-					} else msg_format(Ind, "\377yYour pet killed %s.", monster_name);
+					} else monster_message(Ind, tm_ptr, monster_name, "monster.pet.kill", 0, format("\377yYour pet killed %s.", monster_name));
 				}
 				if (monster_gain_exp(m_idx,(unsigned int)(exp_gain), FALSE) > 0 && Ind)
-					msg_print(Ind, "\377GYour pet looks more experienced!");
+					msg_colored(Ind, "pet.experience", "\377GYour pet looks more experienced!");
 			}
 #endif
 #if 0//todo:implement

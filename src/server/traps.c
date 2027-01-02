@@ -22,6 +22,8 @@
    it IS a server file, isn't it? */
 #define SERVER
 #include "angband.h"
+#include "trap-locale.h"
+#include "monster-locale.h"
 
 /*
  * Modify the damage induced by missile traps, in percent. [100]
@@ -66,7 +68,7 @@ static bool do_player_drop_items_aux(int Ind, int chance, int slot, object_type 
 	if (o_ptr->name1 == ART_POWER) return(FALSE); /* The One Ring is safe */
 	if (cfg.anti_arts_hoard && true_artifact_p(o_ptr) && (rand_int(100) > 9)) {
 		object_desc(Ind, o_name, o_ptr, TRUE, 0);
-		msg_format(Ind, "%s resists the effect!", o_name);
+		msg_item(Ind, "msg.world.traps.resists.effect", o_ptr, o_name, 0, format("%s resists the effect!", o_name));
 		return(FALSE);
 	}
 
@@ -75,7 +77,7 @@ static bool do_player_drop_items_aux(int Ind, int chance, int slot, object_type 
 	inven_item_increase(Ind, slot, -999);
 	inven_item_optimize(Ind, slot);
 	p_ptr->notice |= (PN_COMBINE | PN_REORDER);
-	if (trap && !ident) msg_print(Ind, "You are startled by a sudden sound.");
+	if (trap && !ident) msg_colored(Ind, "msg.world.traps.startled.sudden.sound", "You are startled by a sudden sound.");
 	return(TRUE);
 }
 bool do_player_drop_items(int Ind, int chance, bool trap) {
@@ -115,7 +117,7 @@ bool do_player_drop_items(int Ind, int chance, bool trap) {
 		ident |= do_player_drop_items_aux(Ind, chance, i, &tmp_obj, trap, ident);
 	}
 
-	if (trap && !ident) msg_print(Ind, "You hear a sudden, strange sound.");
+	if (trap && !ident) msg_colored(Ind, "msg.world.traps.hear.sudden.strange.sound", "You hear a sudden, strange sound.");
 	return(ident);
 }
 
@@ -154,7 +156,7 @@ bool do_player_scatter_items(int Ind, int chance, int rad) {
 				char	o_name[ONAME_LEN];
 
 				object_desc(Ind, o_name, &tmp_obj, TRUE, 0);
-				msg_format(Ind, "%s resists the effect!", o_name);
+				msg_item(Ind, "msg.world.traps.resists.effect", &tmp_obj, o_name, 0, format("%s resists the effect!", o_name));
 				continue;
 			}
 
@@ -170,7 +172,7 @@ bool do_player_scatter_items(int Ind, int chance, int rad) {
 			//(void)floor_carry(cy, cx, &tmp_obj);
 			drop_near(TRUE, Ind, &tmp_obj, 0, &p_ptr->wpos, cy, cx);
 			if (!message) {
-				msg_print(Ind, "You feel light-footed.");
+				msg_colored(Ind, "msg.world.traps.feel.light.footed", "You feel light-footed.");
 				message = TRUE;
 			}
 			if (player_has_los_bold(Ind, cy, cx)) {
@@ -180,7 +182,7 @@ bool do_player_scatter_items(int Ind, int chance, int rad) {
 				note_spot(Ind, cy, cx);
 				lite_spot(Ind, cy, cx);
 				message = TRUE;
-				msg_format(Ind, "Suddenly %s appear%s!", i_name, (tmp_obj.number > 1) ? "" : "s");
+				msg_item(Ind, "msg.world.traps.suddenly.appear.s", &tmp_obj, i_name, 0, format("Suddenly %s appear%s!", i_name, (tmp_obj.number > 1) ? "" : "s"));
 			}
 			break;
 		}
@@ -389,10 +391,10 @@ static bool do_trap_teleport_away(int Ind, object_type *i_ptr, s16b y, s16b x) {
 		object_desc(Ind, o_name, i_ptr, FALSE, 0);
 		if (player_has_los_bold(Ind, y1, x1)) {
 			lite_spot(Ind, y1, x1);
-			msg_format(Ind, "The %s suddenly stands elsewhere", o_name);
+			msg_item(Ind, "msg.world.traps.suddenly.stands.elsewhere", i_ptr, o_name, 0, format("The %s suddenly stands elsewhere", o_name));
 
-		} else msg_format(Ind, "You suddenly don't see the %s anymore!", o_name);
-	} else msg_print(Ind, "You hear something move");
+		} else msg_item(Ind, "msg.world.traps.suddenly.don.t.see.anymore", i_ptr, o_name, 0, format("You suddenly don't see the %s anymore!", o_name));
+	} else msg_colored(Ind, "msg.world.traps.hear.something.move", "You hear something move");
 	return(ident);
 }
 
@@ -445,15 +447,15 @@ static bool player_handle_missile_trap(int Ind, s16b num, s16b tval, s16b sval, 
 
 	if (num == 1)
 		//      msg_format(Ind, "Suddenly %s hits you!", i_name);
-		msg_format(Ind, "Suddenly %s is shot at you!", i_name);
+		msg_item(Ind, "msg.world.traps.suddenly.shot.at", o_ptr, i_name, 0, format("Suddenly %s is shot at you!", i_name));
 	else
 		//      msg_format(Ind, "Suddenly %s hit you!", i_name);
-		msg_format(Ind, "Suddenly %s are shot at you!", i_name);
+		msg_item(Ind, "msg.world.traps.suddenly.shot.at.plural", o_ptr, i_name, 0, format("Suddenly %s are shot at you!", i_name));
 
 	for (i = 0; i < num; i++) {
 		/* Take precedence over all other means of defense */
 		if (p_ptr->dispersion && p_ptr->cst) {
-			msg_format(Ind, "\377%cYou disperse around the attack!", COLOUR_DODGE_GOOD);
+			msg_colored(Ind, "msg.world.traps.disperse.around.attack", format("\377%cYou disperse around the attack!", COLOUR_DODGE_GOOD));
 			if (magik(p_ptr->dispersion)) use_stamina(p_ptr, 1);
 			continue;
 		}
@@ -469,28 +471,28 @@ static bool player_handle_missile_trap(int Ind, s16b num, s16b tval, s16b sval, 
 #ifdef ENABLE_OCCULT
 			if (p_ptr->kinetic_shield) {
 				if (magik(50)) {
-					msg_print(Ind, "Your kinetic shield deflects the attack!");
+					msg_colored(Ind, "msg.world.traps.kinetic.shield.deflects.attack", "Your kinetic shield deflects the attack!");
 					continue;
 				}
 			} else if (p_ptr->spirit_shield) {
 				if (magik(p_ptr->spirit_shield_pow)) {
-					msg_print(Ind, "Your spirit shield deflects the attack!");
+					msg_colored(Ind, "msg.world.traps.spirit.shield.deflects.attack", "Your spirit shield deflects the attack!");
 					continue;
 				}
 			}
 #else
 			if (magik(50)) {
-				msg_print(Ind, "Your kinetic shield deflects the attack!");
+				msg_colored(Ind, "msg.world.traps.kinetic.shield.deflects.attack", "Your kinetic shield deflects the attack!");
 				continue;
 			}
 #endif
 		}
 		if (p_ptr->reflect && magik(60)) {
-			msg_print(Ind, "You deflect the attack!");
+			msg_colored(Ind, "msg.world.traps.deflect.attack", "You deflect the attack!");
 			continue;
 		}
 		if (magik(apply_block_chance(p_ptr, p_ptr->shield_deflect + 10))) {
-			msg_print(Ind, "You deflect the attack!");
+			msg_colored(Ind, "msg.world.traps.deflect.attack", "You deflect the attack!");
 #ifdef USE_SOUND_2010
 			if (p_ptr->sfx_defense) sound(Ind, "block_shield_projectile", NULL, SFX_TYPE_ATTACK, FALSE);
 #endif
@@ -498,12 +500,12 @@ static bool player_handle_missile_trap(int Ind, s16b num, s16b tval, s16b sval, 
 			continue;
 		}
 		if ((dodge > 0) && magik(dodge)) {
-			msg_format(Ind, "\377%cYou dodge the attack!", COLOUR_DODGE_GOOD);
+			msg_colored(Ind, "msg.world.traps.dodge.attack", format("\377%cYou dodge the attack!", COLOUR_DODGE_GOOD));
 			continue;
 		}
 
 		dam = damroll(dd, ds);
-		msg_format(Ind, "You are hit for \377o%d\377w damage!", dam);
+		msg_colored_int(Ind, "msg.world.traps.hit.damage", dam, "You are hit for \377o{n}\377w damage!");
 		take_hit(Ind, dam, format("a %s", name), 0);
 		redraw_stuff(Ind);
 		if (pdam > 0) {
@@ -710,10 +712,10 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			if (p_ptr->game == 1) {
 				p_ptr->arc_a = 30;
 				p_ptr->arc_b = 1;
-				msg_print(Ind, "Spread shot, w00t.");
+				msg_colored(Ind, "msg.world.traps.spread.shot.w00t", "Spread shot, w00t.");
 			} else if (p_ptr->game == 3) {
 				p_ptr->arc_b += 3;
-				msg_print(Ind, "+3 Length!");
+				msg_colored(Ind, "msg.world.traps.3.length", "+3 Length!");
 			}
 			destroy_traps_doors_touch(Ind, 0);
 			break;
@@ -722,7 +724,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			p_ptr->arc_a = 30;
 			p_ptr->arc_b = 2;
 			destroy_traps_doors_touch(Ind, 0);
-			msg_print(Ind, "You got a frickin laser beam!");
+			msg_colored(Ind, "msg.world.traps.got.frickin.laser.beam", "You got a frickin laser beam!");
 			break;
 
 		case TRAP_OF_ROCKETS:
@@ -732,7 +734,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			p_ptr->arc_d = 1;
 
 			destroy_traps_doors_touch(Ind, 0);
-			msg_print(Ind, "You're a rocket man.");
+			msg_colored(Ind, "msg.world.traps.re.rocket.man", "You're a rocket man.");
 			break;
 
 		case TRAP_OF_HEALING:
@@ -764,7 +766,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		/* Trap of Curse Weapon */
 		case TRAP_OF_CURSE_WEAPON:
 			if (rand_int(120) < p_ptr->skill_sav) {
-				msg_print(Ind, "You resist the effects!");
+				msg_colored(Ind, "msg.world.traps.resist.effects", "You resist the effects!");
 				break;
 			}
 			ident = curse_weapon(Ind);
@@ -774,7 +776,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		/* Trap of Curse Armor */
 		case TRAP_OF_CURSE_ARMOR:
 			if (rand_int(120) < p_ptr->skill_sav) {
-				msg_print(Ind, "You resist the effects!");
+				msg_colored(Ind, "msg.world.traps.resist.effects", "You resist the effects!");
 				break;
 			}
 			ident = curse_armor(Ind);
@@ -783,7 +785,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		/* Earthquake Trap */
 		case TRAP_OF_EARTHQUAKE:
-			msg_print(Ind, "As you touch the trap, the ground starts to shake.");
+			msg_colored(Ind, "msg.world.traps.as.touch.trap.ground.starts.shake", "As you touch the trap, the ground starts to shake.");
 			earthquake(wpos, y, x, 10);
 			ident = TRUE;
 			ruin_chest(i_ptr);
@@ -792,15 +794,15 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		/* Poison Needle Trap */
 		case TRAP_OF_POISON_NEEDLE:
 			if (!(p_ptr->resist_pois || p_ptr->oppose_pois || p_ptr->immune_poison)) {
-				msg_print(Ind, "You prick yourself on a poisoned needle.");
+				msg_colored(Ind, "msg.world.traps.prick.yourself.poisoned.needle", "You prick yourself on a poisoned needle.");
 				(void)set_poisoned(Ind, p_ptr->poisoned + rand_int(15) + 10, 0);
 				ident = TRUE;
-			} else msg_print(Ind, "You prick yourself on a needle.");
+			} else msg_colored(Ind, "msg.world.traps.prick.yourself.needle", "You prick yourself on a needle.");
 			break;
 
 		/* Summon Monster Trap */
 		case TRAP_OF_SUMMON_MONSTER:
-			msg_print(Ind, "A spell hangs in the air.");
+			msg_colored(Ind, "msg.world.traps.spell.hangs.air", "A spell hangs in the air.");
 			if (no_summon) break;
 			summon_override_checks = SO_IDDC;
 			//for (k = 0; k < randint(3); k++) ident |= summon_specific(y, x, max_dlv[dungeon_type], 0, SUMMON_UNDEAD, 1);	// max?
@@ -813,7 +815,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		/* Summon Undead Trap */
 		case TRAP_OF_SUMMON_UNDEAD:
-			msg_print(Ind, "A mighty spell hangs in the air.");
+			msg_colored(Ind, "msg.world.traps.mighty.spell.hangs.air", "A mighty spell hangs in the air.");
 			if (no_summon) break;
 			summon_override_checks = SO_IDDC;
 			for (k = 0; k < randint(3); k++) ident |= summon_specific(wpos, y, x, dlev, 0, SUMMON_UNDEAD, 1, 0);
@@ -825,7 +827,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		/* Summon Greater Undead Trap */
 		case TRAP_OF_SUMMON_GREATER_UNDEAD:
-			msg_print(Ind, "An old and evil spell hangs in the air.");
+			msg_colored(Ind, "msg.world.traps.old.evil.spell.hangs.air", "An old and evil spell hangs in the air.");
 			if (no_summon) break;
 			summon_override_checks = SO_IDDC;
 			for (k = 0; k < randint(3); k++) ident |= summon_specific(wpos, y, x, dlev, 0, SUMMON_HI_UNDEAD, 1, 0);
@@ -843,7 +845,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			if (p_ptr->martyr) break;
 			if (p_ptr->res_tele) chance >>= 1;
 			if (p_ptr->anti_tele || check_st_anchor(wpos, y, x) || magik(chance)) break;
-			msg_print(Ind, "The world whirls around you.");
+			msg_colored(Ind, "msg.world.traps.world.whirls.around", "The world whirls around you.");
 			teleport_player(Ind, RATIO * 67, TRUE);
 			ident = TRUE;
 			break; }
@@ -851,15 +853,15 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		/* Paralyzing Trap */
 		case TRAP_OF_PARALYZING:
 			if (!p_ptr->free_act) {
-				msg_print(Ind, "You touch a poisoned part and can't move.");
+				msg_colored(Ind, "msg.world.traps.touch.poisoned.part.can.t.move", "You touch a poisoned part and can't move.");
 				(void)set_paralyzed(Ind, p_ptr->paralyzed + rand_int(10) + 10);
 				ident = TRUE;
-			} else msg_print(Ind, "You prick yourself on a needle.");
+			} else msg_colored(Ind, "msg.world.traps.prick.yourself.needle", "You prick yourself on a needle.");
 			break;
 
 		/* Explosive Device */
 		case TRAP_OF_EXPLOSIVE_DEVICE:
-			msg_print(Ind, "A hidden explosive device explodes in your face.");
+			msg_colored(Ind, "msg.world.traps.hidden.explosive.device.explodes.face", "A hidden explosive device explodes in your face.");
 #ifdef USE_SOUND_2010
 			sound(Ind, "fireworks_norm", NULL, SFX_TYPE_MISC, TRUE); //"detonation"
 #endif
@@ -908,14 +910,14 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 					ident = TRUE;
 			}
 			if (ident)
-				msg_print(Ind, "You suddenly don't remember what you were doing.");
+				msg_colored(Ind, "msg.world.traps.suddenly.don.t.remember.what.were.doing", "You suddenly don't remember what you were doing.");
 			else
-				msg_print(Ind, "You feel an alien force probing your mind.");
+				msg_colored(Ind, "msg.world.traps.feel.alien.force.probing.mind", "You feel an alien force probing your mind.");
 			break;
 
 		 /* Bitter Regret Trap */
 		case TRAP_OF_BITTER_REGRET:
-			msg_print(Ind, "An age-old and hideous sounding spell reverbs off the walls.");
+			msg_colored(Ind, "msg.world.traps.age.old.reverbs.off.walls", "An age-old and hideous sounding spell reverbs off the walls.");
 			//ident |= dec_stat(Ind, A_DEX, 25, TRUE);	// TRUE..!?
 			ident |= dec_stat(Ind, A_DEX, 25, STAT_DEC_NORMAL);
 			ident |= dec_stat(Ind, A_WIS, 25, STAT_DEC_NORMAL);
@@ -930,7 +932,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		case TRAP_OF_BOWEL_CRAMPS:
 			if (p_ptr->suscep_life || p_ptr->prace == RACE_ENT) break;
 
-			msg_print(Ind, "A wretched smelling gas cloud upsets your stomach.");
+			msg_colored(Ind, "msg.world.traps.wretched.smelling.gas.cloud.upsets.stomach", "A wretched smelling gas cloud upsets your stomach.");
 			take_hit(Ind, 1, "bowel cramps", 0);
 			if (!p_ptr->martyr && p_ptr->food >= PY_FOOD_WEAK)
 				(void)set_food(Ind, PY_FOOD_WEAK - 1);
@@ -944,7 +946,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		/* Blindness/Confusion Trap */
 		case TRAP_OF_BLINDNESS_CONFUSION:
-			msg_print(Ind, "A powerful magic protected this.");
+			msg_colored(Ind, "msg.world.traps.powerful.magic.protected", "A powerful magic protected this.");
 			if (!p_ptr->resist_blind) {
 				(void)set_blind(Ind, p_ptr->blind + rand_int(100) + 100);
 				ident = TRUE;
@@ -959,11 +961,11 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		case TRAP_OF_AGGRAVATION:
 #ifdef USE_SOUND_2010
 			sound_near(Ind, "shriek", NULL, SFX_TYPE_MON_SPELL);
-			msg_print(Ind, "\377RYou hear a high-pitched humming noise echoing through the dungeons.");
+			msg_colored(Ind, "msg.world.traps.hear.high.echoing.through.dungeons", "\377RYou hear a high-pitched humming noise echoing through the dungeons.");
 			msg_print_near(Ind, "\377RYou hear a high-pitched humming noise echoing through the dungeons.");
 #else
 			/* wonder why this one was actually a hollow noise instead of the usual shriek.. */
-			msg_print(Ind, "\377RYou hear a hollow noise echoing through the dungeons.");
+			msg_colored(Ind, "msg.world.traps.hear.hollow.noise.echoing.through.dungeons", "\377RYou hear a hollow noise echoing through the dungeons.");
 			msg_print_near(Ind, "\377RYou hear a hollow noise echoing through the dungeons.");
 #endif
 			aggravate_monsters(Ind, -1);
@@ -971,7 +973,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		/* Multiplication Trap */
 		case TRAP_OF_MULTIPLICATION:
-			msg_print(Ind, "You hear a loud click.");
+			msg_colored(Ind, "msg.world.traps.hear.loud.click", "You hear a loud click.");
 			if (istownarea(wpos, MAX_TOWNAREA)) break;
 			for (k = -1; k <= 1; k++)
 				for (l = -1; l <= 1; l++) {
@@ -996,7 +998,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			    (TOOL_EQUIPPED(p_ptr) == SV_TOOL_THEFT_PREVENTION && magik(TOOL_SAFETY_CHANCE))) {
 #endif
 				/* Saving throw message */
-				msg_print(Ind, "Your backpack seems to vibrate strangely!");
+				msg_colored(Ind, "msg.world.traps.backpack.seems.vibrate.strangely", "Your backpack seems to vibrate strangely!");
 			} else {
 				object_type *o_ptr, forge, *q_ptr = &forge, forge_bak;
 				char o_name[ONAME_LEN];
@@ -1056,14 +1058,10 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 #ifdef ENABLE_SUBINVEN
 						if (i <= INVEN_PACK)
 #endif
-							msg_format(Ind, "\376\377o%sour %s (%c) was stolen!",
-							    ((o_ptr->number > 1) ? "One of y" : "Y"),
-							    o_name, index_to_label(i));
+							monster_item_loss(Ind, o_ptr, o_name, index_to_label(i), 0, FALSE);
 #ifdef ENABLE_SUBINVEN
 						else
-							msg_format(Ind, "\376\377o%sour %s (%c)(%c) was stolen!",
-							    ((o_ptr->number > 1) ? "One of y" : "Y"),
-							    o_name, index_to_label(i / SUBINVEN_INVEN_MUL - 1), index_to_label(s));
+							monster_item_loss(Ind, o_ptr, o_name, index_to_label(i / SUBINVEN_INVEN_MUL - 1), index_to_label(s), FALSE);
 #endif
 
 						inven_item_increase(Ind, i, -1);
@@ -1082,7 +1080,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				ident |= summon_specific(wpos, y, x, dlev, 0, SUMMON_QUYLTHULG, 1, 0);
 			summon_override_checks = SO_NONE;
 			if (ident) {
-				msg_print(Ind, "You suddenly have company.");
+				msg_colored(Ind, "msg.world.traps.suddenly.company", "You suddenly have company.");
 				if (!(p_ptr->mindboost && magik(p_ptr->mindboost_power)))
 					(void)set_slow(Ind, p_ptr->slow + randint(25) + 15);
 #ifdef USE_SOUND_2010
@@ -1104,12 +1102,12 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			ident = TRUE;
 			vanish = 0;
 			if (p_ptr->levitate) {
-				msg_print(Ind, "You found a trap door!");
+				msg_colored(Ind, "msg.world.traps.found.trap.door", "You found a trap door!");
 				break;
 			}
-			msg_print(Ind, "You fell through a trap door!");
+			msg_colored(Ind, "msg.world.traps.fell.through.trap.door", "You fell through a trap door!");
 			if (p_ptr->feather_fall || p_ptr->tim_wraith) {
-				msg_print(Ind, "You float gently down to the next level.");
+				msg_colored(Ind, "msg.world.traps.float.gently.down.next.level", "You float gently down to the next level.");
 			} else {
 				/* Inventory damage (Hack - use 'cold' type) */
 				inven_destroy(Ind, set_cold_destroy, damroll(2, iddc ? 3 : 8));
@@ -1128,13 +1126,13 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				p_ptr->cmp = 0;
 				p_ptr->cmp_frac = 0;
 				p_ptr->redraw |= (PR_MANA);
-				msg_print(Ind, "You sense a great loss.");
+				msg_colored(Ind, "msg.world.traps.sense.great.loss", "You sense a great loss.");
 				ident = TRUE;
 			} else {
 				if (p_ptr->mmp == 0) /* no sense saying this unless you never have mana */
 					msg_format(Ind, "Suddenly you feel glad you're only a %s.", p_ptr->cp_ptr->title);
 				else
-					msg_print(Ind, "Your head feels dizzy for a moment.");
+					msg_colored(Ind, "msg.world.traps.head.feels.dizzy.moment", "Your head feels dizzy for a moment.");
 			}
 			break;
 
@@ -1152,14 +1150,14 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 #else
 			    (TOOL_EQUIPPED(p_ptr) == SV_TOOL_THEFT_PREVENTION && magik(TOOL_SAFETY_CHANCE))) {
 #endif
-				msg_print(Ind, "You feel something touching you.");
+				msg_colored(Ind, "msg.world.traps.feel.something.touching", "You feel something touching you.");
 			} else if (p_ptr->au) {
-				msg_print(Ind, "Your purse feels lighter.");
-				msg_format(Ind, "\376\377o%d coins were stolen!", (int)gold);
+				msg_colored(Ind, "msg.world.traps.purse.feels.lighter", "Your purse feels lighter.");
+				msg_colored_int(Ind, "msg.world.traps.coins.were.stolen", (int)gold, "\376\377o{n} coins were stolen!");
 				ident = TRUE;
 			} else {
-				msg_print(Ind, "Your purse feels empty.");
-				msg_print(Ind, "\376\377oAll of your coins were stolen!");
+				msg_colored(Ind, "msg.world.traps.purse.feels.empty", "Your purse feels empty.");
+				msg_colored(Ind, "msg.world.traps.all.coins.were.stolen", "\376\377oAll of your coins were stolen!");
 				ident = TRUE;
 			}
 			p_ptr->redraw |= (PR_GOLD);
@@ -1186,19 +1184,19 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 					combine_pack(Ind);
 					reorder_pack(Ind);
 					if (!ident)
-						msg_print(Ind, "A small fire works its way through your backpack. Some scrolls are burnt.");
+						msg_colored(Ind, "msg.world.traps.small.fire.some.scrolls.burnt", "A small fire works its way through your backpack. Some scrolls are burnt.");
 					else
-						msg_print(Ind, "The fire hasn't finished.");
+						msg_colored(Ind, "msg.world.traps.fire.hasn.t.finished", "The fire hasn't finished.");
 					ident = TRUE;
 				}
 				else if ((j_ptr->tval == TV_ROD) && (j_ptr->sval == SV_ROD_RECALL)) {
 					discharge_rod(j_ptr, 999); /* a long time */
-					if (!ident) msg_print(Ind, "You feel the air stabilize around you.");
+					if (!ident) msg_colored(Ind, "msg.world.traps.feel.air.stabilize.around", "You feel the air stabilize around you.");
 					ident = TRUE;
 				}
 			}
 			if ((!ident) && (p_ptr->word_recall)) {
-				msg_print(Ind, "You feel like staying around.");
+				msg_colored(Ind, "msg.world.traps.feel.like.staying.around", "You feel like staying around.");
 				p_ptr->word_recall = 0;
 				p_ptr->redraw |= (PR_DEPTH);
 				ident = TRUE;
@@ -1236,8 +1234,8 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				p_ptr->update |= (PU_BONUS);
 				p_ptr->update |= (PU_TORCH);
 				p_ptr->update |= (PU_MANA);
-				msg_print(Ind, "You somehow feel an other person.");
-			} else msg_print(Ind, "You feel a lack of useful items.");
+				msg_colored(Ind, "msg.world.traps.somehow.feel.other.person", "You somehow feel an other person.");
+			} else msg_colored(Ind, "msg.world.traps.feel.lack.useful.items", "You feel a lack of useful items.");
 			break; }
 
 		/* Trap of Walls */
@@ -1253,12 +1251,12 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			if (!ident) {
 				/* Increase "afraid" */
 				if (p_ptr->resist_fear)
-					msg_print(Ind, "You feel as if you had a nightmare!");
+					msg_colored(Ind, "msg.world.traps.feel.as.if.had.nightmare", "You feel as if you had a nightmare!");
 				else if (rand_int(100) < p_ptr->skill_sav)
-					msg_print(Ind, "You remember having a nightmare!");
+					msg_colored(Ind, "msg.world.traps.remember.having.nightmare", "You remember having a nightmare!");
 				else {
 					if (set_afraid(Ind, p_ptr->afraid + 3 + randint(40)))
-						msg_print(Ind, "You have a vision of a powerful enemy.");
+						msg_colored(Ind, "msg.world.traps.vision.powerful.enemy", "You have a vision of a powerful enemy.");
 				}
 			}
 			break;
@@ -1298,9 +1296,9 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				}
 			}
 			if (ident)
-				msg_print(Ind, "Your backpack seems to be turned upside down.");
+				msg_colored(Ind, "msg.world.traps.backpack.seems.be.turned.upside.down", "Your backpack seems to be turned upside down.");
 			else
-				msg_print(Ind, "You hear a wail of great disappointment.");
+				msg_colored(Ind, "msg.world.traps.hear.wail.great.disappointment", "You hear a wail of great disappointment.");
 
 			ruin_chest(i_ptr);
 			break; }
@@ -1412,7 +1410,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			cs_ptr = GetCS(c_ptr, CS_TRAPS);
 
 			if (istownarea(wpos, MAX_TOWNAREA)) {
-				msg_print(Ind, "You hear a noise.");
+				msg_colored(Ind, "msg.world.traps.hear.noise", "You hear a noise.");
 				break;
 			}
 			/* if we're on a floor or on a door, place a new trap */
@@ -1428,7 +1426,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				//place_trap(wpos, y , x, 0);
 				place_trap_object(i_ptr);
 			}
-			msg_print(Ind, "You hear a noise, and then its echo.");
+			msg_colored(Ind, "msg.world.traps.hear.noise.then.its.echo", "You hear a noise, and then its echo.");
 			ident = FALSE;
 			break; }
 
@@ -1437,7 +1435,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			struct c_special *cs_ptr;
 
 			/* Get a nice thing */
-			msg_print(Ind, "You notice something falling off the trap.");
+			msg_colored(Ind, "msg.world.traps.notice.something.falling.off.trap", "You notice something falling off the trap.");
 			acquirement(Ind, wpos, y, x, 1, TRUE, TRUE, make_resf(p_ptr));
 			//acquirement(wpos, y, x, 1, TRUE, FALSE);	// last is 'known' flag
 
@@ -1455,7 +1453,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				//				 place_trap(wpos, y , x, 0);
 				place_trap_object(i_ptr);
 			}
-			msg_print(Ind, "You hear a noise, and then its echo.");
+			msg_colored(Ind, "msg.world.traps.hear.noise.then.its.echo", "You hear a noise, and then its echo.");
 			/* Never known */
 			ident = FALSE;
 			break; }
@@ -1497,8 +1495,8 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 					}
 				}
 			}
-			if (ident) msg_print(Ind, "You have lost trust in your backpack!");
-			else msg_print(Ind, "You hear an echoing cry of rage.");
+			if (ident) msg_colored(Ind, "msg.world.traps.lost.trust.backpack", "You have lost trust in your backpack!");
+			else msg_colored(Ind, "msg.world.traps.hear.echoing.cry.rage", "You hear an echoing cry of rage.");
 			break; }
 
 		/* Trap of Filling */
@@ -1513,7 +1511,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 						place_trap(wpos, ny, nx, 0);
 				}
 			}
-			msg_print(Ind, "The floor vibrates in a strange way.");
+			msg_colored(Ind, "msg.world.traps.floor.vibrates.strange.way", "The floor vibrates in a strange way.");
 			ident = FALSE;
 			break; }
 
@@ -1546,11 +1544,11 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				}
 			}
 			if (!ident)
-				msg_print(Ind, "You feel some things in your pack vibrating.");
+				msg_colored(Ind, "msg.world.traps.feel.some.things.pack.vibrating", "You feel some things in your pack vibrating.");
 			else {
 				combine_pack(Ind);
 				reorder_pack(Ind);
-				msg_print(Ind, "You suddenly feel you have time for self-reflection.");
+				msg_colored(Ind, "msg.world.traps.suddenly.feel.time.self.reflection", "You suddenly feel you have time for self-reflection.");
 				/* Recalculate boni */
 				p_ptr->update |= (PU_BONUS);
 
@@ -1681,7 +1679,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		/* -SC- */
 		case TRAP_OF_FEMINITY:
 		break; //why not make a trap of change race/class too.
-			msg_print(Ind, "Gas sprouts out... you feel you transmute.");
+			msg_colored(Ind, "msg.world.traps.gas.sprouts.out.feel.transmute", "Gas sprouts out... you feel you transmute.");
 			trap_hit(Ind, trap);
 			if (!p_ptr->male) break;
 			//p_ptr->psex = SEX_FEMALE;
@@ -1720,10 +1718,10 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		case TRAP_OF_AGING:
 			if (p_ptr->prace == RACE_VAMPIRE || p_ptr->resist_time || p_ptr->prace == RACE_MAIA) {
-				msg_print(Ind, "Colours are scintillating around you but you seem unaffected.");
+				msg_colored(Ind, "msg.world.traps.colours.scintillating.but.seem.unaffected", "Colours are scintillating around you but you seem unaffected.");
 				break;
 			}
-			msg_print(Ind, "Colors are scintillating around you, you see your past running before your eyes.");
+			msg_colored(Ind, "msg.world.traps.colors.scintillating.running.before.eyes", "Colors are scintillating around you, you see your past running before your eyes.");
 			//p_ptr->age += randint((rp_ptr->b_age + rmp_ptr->b_age) / 2);
 			p_ptr->age += randint((p_ptr->rp_ptr->b_age));
 			ident = TRUE;
@@ -1734,7 +1732,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		case TRAP_OF_GROWING: {
 			s16b tmp;
 
-			msg_print(Ind, "Heavy fumes sprout out... you feel you transmute.");
+			msg_colored(Ind, "msg.world.traps.heavy.fumes.sprout.out.feel.transmute", "Heavy fumes sprout out... you feel you transmute.");
 			//if (p_ptr->psex == SEX_FEMALE) tmp = rp_ptr->f_b_ht + rmp_ptr->f_b_ht;
 			//else tmp = rp_ptr->m_b_ht + rmp_ptr->m_b_ht;
 
@@ -1750,7 +1748,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		case TRAP_OF_SHRINKING: {
 			s16b tmp;
 
-			msg_print(Ind, "Heavy fumes sprout out... you feel you transmute.");
+			msg_colored(Ind, "msg.world.traps.heavy.fumes.sprout.out.feel.transmute", "Heavy fumes sprout out... you feel you transmute.");
 			//if (p_ptr->psex == SEX_FEMALE) tmp = rp_ptr->f_b_ht + rmp_ptr->f_b_ht;
 			//else tmp = rp_ptr->m_b_ht + rmp_ptr->m_b_ht;
 			if (!p_ptr->male) tmp = p_ptr->rp_ptr->f_b_ht;
@@ -1815,7 +1813,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		/* Trap of hallucination */
 		case TRAP_OF_HALLUCINATION:
-			msg_print(Ind, "Scintillating colours hypnotize you for a moment.");
+			msg_colored(Ind, "msg.world.traps.scintillating.colours.hypnotize.moment", "Scintillating colours hypnotize you for a moment.");
 			set_image(Ind, 60 + rand_int(40));
 			break;
 
@@ -1845,7 +1843,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			amt = (p_ptr->au / price);
 
 			if (amt < 1) {
-				msg_print(Ind, "You feel as if it's the day before the payday.");
+				msg_colored(Ind, "msg.world.traps.feel.as.if.s.day.before.payday", "You feel as if it's the day before the payday.");
 			} else {
 				object_type forge, *o_ptr = &forge;
 
@@ -1858,7 +1856,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				o_ptr->number = amt;
 				drop_near(TRUE, 0, o_ptr, -1, wpos, p_ptr->py, p_ptr->px);
 
-				msg_print(Ind, "You feel like having a shot.");
+				msg_colored(Ind, "msg.world.traps.feel.like.having.shot", "You feel like having a shot.");
 				ident = TRUE;
 
 				p_ptr->redraw |= (PR_GOLD);
@@ -1884,7 +1882,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		/* Voluminous cuisine Trap */
 		case TRAP_OF_CUISINE:
-			msg_print(Ind, "You are treated to a marvellous elven cuisine!");
+			msg_colored(Ind, "msg.world.traps.treated.marvellous.elven.cuisine", "You are treated to a marvellous elven cuisine!");
 			if (!p_ptr->suscep_life && p_ptr->prace != RACE_ENT) {
 				/* 1turn = 100 food value when satiated */
 				(void)set_food(Ind, PY_FOOD_MAX + dlev * 50 + 1000 + rand_int(1000));
@@ -1921,7 +1919,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				summon_override_checks = SO_NONE;
 			}
 			if (ident) {
-				msg_print(Ind, "You suddenly feel itchy.");
+				msg_colored(Ind, "msg.world.traps.suddenly.feel.itchy", "You suddenly feel itchy.");
 #ifdef USE_SOUND_2010
 				//sound_near_site(y, x, wpos, 0, "summon", NULL, SFX_TYPE_MON_SPELL, FALSE);
 #endif
@@ -1933,9 +1931,9 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			if (rand_int(100) < p_ptr->skill_sav ||
 			    (p_ptr->mindboost && magik(p_ptr->mindboost_power)) ||
 			    (p_ptr->pclass == CLASS_MINDCRAFTER && magik(20)))
-				msg_print(Ind, "You resist the effects!");
+				msg_colored(Ind, "msg.world.traps.resist.effects", "You resist the effects!");
 			else if (lose_all_info(Ind)) {
-				msg_print(Ind, "Your memories fade away.");
+				msg_colored(Ind, "msg.world.traps.memories.fade.away", "Your memories fade away.");
 				//ident = FALSE;	// haha you forget this also :)
 			}
 			break;
@@ -2026,14 +2024,14 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			ident = TRUE;
 			vanish = 0;
 			if (p_ptr->levitate) {
-				msg_print(Ind, "You notice a deep chasm below you.");
+				msg_colored(Ind, "msg.world.traps.notice.deep.chasm.below", "You notice a deep chasm below you.");
 				break;
 			}
-			msg_print(Ind, "You fell into a chasm!");
+			msg_colored(Ind, "msg.world.traps.fell.into.chasm", "You fell into a chasm!");
 			if (p_ptr->feather_fall || p_ptr->tim_wraith)
-				msg_print(Ind, "You float gently down the chasm.");
+				msg_colored(Ind, "msg.world.traps.float.gently.down.chasm", "You float gently down the chasm.");
 			else {
-				msg_print(Ind, "You fall head over heels!!");
+				msg_colored(Ind, "msg.world.traps.fall.head.over.heels", "You fall head over heels!!");
 				l = damroll(2, 8) << k;	// max 512, avg 72
 				//take_hit(Ind, dam, name, 0);
 
@@ -2057,9 +2055,9 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				/* dont notice it */
 				break;
 			}
-			msg_print(Ind, "You fell into a pit!");
+			msg_colored(Ind, "msg.world.traps.fell.into.pit", "You fell into a pit!");
 			if (p_ptr->feather_fall || p_ptr->tim_wraith)
-				msg_print(Ind, "You float gently to the bottom of the pit.");
+				msg_colored(Ind, "msg.world.traps.float.gently.bottom.pit", "You float gently to the bottom of the pit.");
 			else {
 				l = damroll(1, iddc ? 4 : 8);
 
@@ -2072,11 +2070,11 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 				/* Maybe better make them other types of traps? */
 				if (dlev > 29) {
-					msg_print(Ind, "You are pierced by the spikes!");
+					msg_colored(Ind, "msg.world.traps.pierced.spikes", "You are pierced by the spikes!");
 					(void)set_cut(Ind, p_ptr->cut + randint(dlev * 2) + 30, 0, FALSE);
 
 					if (dlev > 49 && !p_ptr->resist_pois && !p_ptr->oppose_pois && !p_ptr->immune_poison) {
-						msg_print(Ind, "The spikes were poisoned!");
+						msg_colored(Ind, "msg.world.traps.spikes.were.poisoned", "The spikes were poisoned!");
 						(void)set_poisoned(Ind, p_ptr->poisoned + 50 + damroll(2, dlev), 0);
 					}
 				}
@@ -2124,11 +2122,11 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				inven_item_optimize(Ind, i);
 				p_ptr->notice |= (PN_COMBINE | PN_REORDER);
 				if (!ident && magik(j - 1)) {
-					msg_print(Ind, "You suddenly feel nimble and light.");
+					msg_colored(Ind, "msg.world.traps.suddenly.feel.nimble.light", "You suddenly feel nimble and light.");
 					ident = TRUE;
 				}
 			}
-			if (!ident) msg_print(Ind, "You feel displaced.");
+			if (!ident) msg_colored(Ind, "msg.world.traps.feel.displaced", "You feel displaced.");
 			break; }
 
 		/* Scribble Trap */
@@ -2257,10 +2255,10 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 				if (!inarea(wpos, &q_ptr->wpos)) continue;
 
-				msg_print(k, "A fragrant mist fills the air...");
+				msg_colored(k, "msg.world.traps.fragrant.mist.fills.air", "A fragrant mist fills the air...");
 				hp_player(k, 9999, FALSE, FALSE);
 				if (q_ptr->black_breath == 1 && magik(50)) {
-					msg_print(k, "The hold of the Black Breath on you is broken!");
+					msg_colored(k, "msg.world.bldg.hold.black.breath.broken", "The hold of the Black Breath on you is broken!");
 					q_ptr->black_breath = FALSE;
 				}
 			}
@@ -2276,13 +2274,13 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 						m_ptr->clone = 100;
 				}
 			}
-			msg_print(Ind, "You feel very despondent..");
+			msg_colored(Ind, "msg.world.traps.feel.very.despondent", "You feel very despondent..");
 			break;
 
 		case TRAP_OF_DESPAIR: { /* AHAH jir well done ;) */
 			object_type forge, *o_ptr = &forge;
 
-			msg_print(Ind, "You are driven to despair.");
+			msg_colored(Ind, "msg.world.traps.driven.despair", "You are driven to despair.");
 			//ident |= dec_stat(Ind, A_DEX, 25, TRUE);	// TRUE..!?
 			ident |= dec_stat(Ind, A_DEX, 10, STAT_DEC_PERMANENT);
 			ident |= dec_stat(Ind, A_WIS, 10, STAT_DEC_PERMANENT);
@@ -2312,7 +2310,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 		case TRAP_OF_RARE_BOOKS: {
 			object_type forge, *o_ptr = &forge;
 
-			msg_print(Ind, "Suddenly you felt something really splendid just happened to you!");
+			msg_colored(Ind, "msg.world.traps.suddenly.felt.splendid.just.happened", "Suddenly you felt something really splendid just happened to you!");
 
 			/* 0 - 17 = Tomes */
 			invcopy(o_ptr, lookup_kind(TV_BOOK, rand_range(0, 17)));
@@ -2383,7 +2381,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				if (true_artifact_p(o_ptr)) { /* && !object_known_p(o_ptr)*/
 					if (a_info[o_ptr->name1].flags4 & TR4_SPECIAL_GENE)
 						continue;
-					msg_print(Ind, "You have an accute feeling of loss!");
+					msg_colored(Ind, "msg.world.traps.accute.feeling.loss", "You have an accute feeling of loss!");
 				}
 
 				if (!p_ptr->blind && player_has_los_bold(Ind, iy, ix)) {
@@ -2392,7 +2390,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 					ident = TRUE;
 					object_desc(Ind, o_name, o_ptr, FALSE, 0);
 
-					msg_format(Ind, "You suddenly don't see the %s anymore!", o_name);
+					msg_item(Ind, "msg.world.traps.suddenly.don.t.see.anymore", o_ptr, o_name, 0, format("You suddenly don't see the %s anymore!", o_name));
 				}
 
 				//if (zcave) zcave[iy][ix].o_idx = 0;
@@ -2424,7 +2422,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 				if (magik(dlev)) place_trap(wpos, o_ptr->iy, o_ptr->ix, 0);
 			}
-			msg_print(Ind, "You feel uneasy.");
+			msg_colored(Ind, "msg.world.traps.feel.uneasy", "You feel uneasy.");
 			break;
 
 		case TRAP_OF_MOAT_I:
@@ -2435,11 +2433,11 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				break;
 			}
 			if (!c_ptr) break;
-			if (!p_ptr->blind) msg_print(Ind, "A pool of water appears under you!");
+			if (!p_ptr->blind) msg_colored(Ind, "msg.world.traps.pool.water.appears.under", "A pool of water appears under you!");
 			break;
 
 		case TRAP_OF_MOAT_II:
-			msg_print(Ind, "As you touch the trap, the ground starts to shake.");
+			msg_colored(Ind, "msg.world.traps.as.touch.trap.ground.starts.shake", "As you touch the trap, the ground starts to shake.");
 			ruin_chest(i_ptr);
 			destroy_area(wpos, y, x, 10, TRUE, FEAT_DEEP_WATER, 30);
 			if (c_ptr) cave_set_feat_live(wpos, y, x, FEAT_DEEP_WATER);
@@ -2456,7 +2454,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			for (k = 0; k < randint(3); k++) ident |= summon_specific(wpos, y, x, dlev, 0, SUMMON_ALL_U98, 1, 0);
 			summon_override_checks = SO_NONE;
 			if (ident) {
-				msg_print(Ind, "You hear drums of battle!");
+				msg_colored(Ind, "msg.world.traps.hear.drums.battle", "You hear drums of battle!");
 #ifdef USE_SOUND_2010
 				//sound_near_site(y, x, wpos, 0, "summon", NULL, SFX_TYPE_MON_SPELL, FALSE);
 #endif
@@ -2482,7 +2480,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				    FALSE, FALSE, FALSE, FALSE, 0) == 0 &&
 				    player_has_los_bold(Ind, cy, cx));
 			}
-			if (ident) msg_print(Ind, "You suddenly see a siege of malice!");
+			if (ident) msg_colored(Ind, "msg.world.traps.suddenly.see.siege.malice", "You suddenly see a siege of malice!");
 			break;
 
 		case TRAP_OF_UNLIGHT: {
@@ -2501,7 +2499,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			if (!(f4 & TR4_FUEL_LITE)) break;
 
 			if (artifact_p(o_ptr)) {
-				if (!p_ptr->blind) msg_print(Ind, "Your light resists the effects!");
+				if (!p_ptr->blind) msg_colored(Ind, "msg.world.traps.light.resists.effects", "Your light resists the effects!");
 				break;
 			}
 
@@ -2577,7 +2575,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			}
 
 			//if (ident)
-			msg_print(Ind, "Your backpack makes a clattering noise.");
+			msg_colored(Ind, "msg.world.traps.backpack.makes.clattering.noise", "Your backpack makes a clattering noise.");
 #ifdef USE_SOUND_2010
 			sound(Ind, "quaff_potion", NULL, SFX_TYPE_COMMAND, FALSE);
 #endif
@@ -2586,11 +2584,11 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		/* Cannibal chest trap */
 		case TRAP_OF_FINGER_CATCHING:
-			msg_print(Ind, "Ouch! You get your finger caught!");
+			msg_colored(Ind, "msg.world.traps.ouch.get.finger.caught", "Ouch! You get your finger caught!");
 			trap_hit(Ind, trap);
 			(void)set_cut(Ind, p_ptr->cut + randint(dlev) + 5, 0, FALSE);
 			if (magik(50)) {
-				msg_print(Ind, "Your dominant hand gets hurt!");
+				msg_colored(Ind, "msg.world.traps.dominant.hand.gets.hurt", "Your dominant hand gets hurt!");
 				do_dec_stat(Ind, A_DEX, STAT_DEC_TEMPORARY);
 			}
 			ident = TRUE;
@@ -2618,14 +2616,14 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 			summon_override_checks = SO_NONE;
 
 			if (ident) {
-				msg_print(Ind, "Your purse suddenly squirms!");
+				msg_colored(Ind, "msg.world.traps.purse.suddenly.squirms", "Your purse suddenly squirms!");
 				p_ptr->redraw |= PR_GOLD;
 				ruin_chest(i_ptr);
 #ifdef USE_SOUND_2010
 				//sound_near_site(y, x, wpos, 0, "summon", NULL, SFX_TYPE_MON_SPELL, FALSE);
 #endif
 			}
-			else msg_print(Ind, "Your purse tickles.");
+			else msg_colored(Ind, "msg.world.traps.purse.tickles", "Your purse tickles.");
 
 			break; }
 
@@ -2668,14 +2666,14 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				/* hack: prevent s32b overflow */
 				if (!(PY_MAX_GOLD - amt < q_ptr->au)) {
 					q_ptr->au += amt;
-					msg_print(k, "Your purse feels heavier.");
+					msg_colored(k, "msg.world.traps.purse.feels.heavier", "Your purse feels heavier.");
 					q_ptr->redraw |= PR_GOLD;
 				}
 				ident = TRUE;
 			}
 
 			if (ident) {
-				msg_print(Ind, "You feel very generous!");
+				msg_colored(Ind, "msg.world.traps.feel.very.generous", "You feel very generous!");
 				p_ptr->redraw |= PR_GOLD;
 			}
 
@@ -2703,7 +2701,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 					everyone_lite_spot(wpos, ny, nx);
 				}
 			}
-			if (ident) msg_print(Ind, "The floor vibrates in a strange way.");
+			if (ident) msg_colored(Ind, "msg.world.traps.floor.vibrates.strange.way", "The floor vibrates in a strange way.");
 			ident = FALSE;	// naturally.
 			break; }
 
@@ -2719,7 +2717,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 					else (void)wild_add_monster(&p_ptr->wpos, MAX_SIGHT + 20);
 				}
 			}
-			msg_print(Ind, "You feel uneasy.");
+			msg_colored(Ind, "msg.world.traps.feel.uneasy", "You feel uneasy.");
 			ident = FALSE;	// always out of LOS (cept ESP..)
 			break; }
 
@@ -2769,7 +2767,7 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 				summon_override_checks = SO_NONE;
 			}
 			if (ident) {
-				msg_print(Ind, "There's something strange in the neighbourhood.");
+				msg_colored(Ind, "msg.world.traps.there.s.something.strange.neighbourhood", "There's something strange in the neighbourhood.");
 #ifdef USE_SOUND_2010
 				sound_near_site(y, x, wpos, 0, "summon", NULL, SFX_TYPE_MON_SPELL, FALSE);
 #endif
@@ -2801,8 +2799,8 @@ bool player_activate_trap_type(int Ind, s16b y, s16b x, object_type *i_ptr, int 
 
 		ident = FALSE;
 	} else if (!p_ptr->warning_trap) {
-		msg_print(Ind, "\374\377yHINT: You triggered a trap! Traps can be nasty, but if you successfully disarm");
-		msg_print(Ind, "\374\377y      one you gain experience from that. To try, step aside and press \377oSHIFT+d\377y.");
+		msg_colored(Ind, "msg.world.traps.hint.triggered.if.successfully.disarm", "\374\377yHINT: You triggered a trap! Traps can be nasty, but if you successfully disarm");
+		msg_colored(Ind, "msg.world.traps.one.gain.press.shift.d", "\374\377y      one you gain experience from that. To try, step aside and press \377oSHIFT+d\377y.");
 		s_printf("warning_trap: %s\n", p_ptr->name);
 		p_ptr->warning_trap = 1;
 	}
@@ -3503,7 +3501,7 @@ void player_activate_door_trap(int Ind, s16b y, s16b x) {
 
 	/* Message */
 	//msg_print(Ind, "You found a trap!");
-	msg_print(Ind, "You triggered a trap!");
+	msg_colored(Ind, "msg.world.traps.triggered.trap", "You triggered a trap!");
 
 	/* Mark trap as found */
 	trap_found(&p_ptr->wpos, y, x);
@@ -3512,7 +3510,7 @@ void player_activate_door_trap(int Ind, s16b y, s16b x) {
 	ident = player_activate_trap_type(Ind, y, x, NULL, -1);
 	if (ident && !p_ptr->trap_ident[t_idx]) {
 		p_ptr->trap_ident[t_idx] = TRUE;
-		msg_format(Ind, "You identified that trap as %s.", t_name + t_info[t_idx].name);
+		msg_composed(Ind, "msg.world.cmd2.identified.that.trap", (struct locale_args){.name = trap_display_ru(t_name + t_info[t_idx].name)}, format("You identified that trap as %s.", t_name + t_info[t_idx].name));
 	}
 }
 
@@ -3999,13 +3997,13 @@ void do_cmd_set_trap(int Ind, int item_kit, int item_load) {
 	c_ptr = &zcave[py][px];
 
 	if (!get_skill(p_ptr, SKILL_TRAPPING)) {
-		msg_print(Ind, "\377yYou aren't proficient in trapping.");
+		msg_colored(Ind, "msg.world.traps.aren.t.proficient.trapping", "\377yYou aren't proficient in trapping.");
 		return;
 	}
 
 	/* Check some conditions */
 	if (p_ptr->blind) {
-		msg_print(Ind, "\377oYou can't see anything.");
+		msg_colored(Ind, "msg.world.traps.can.t.see.anything", "\377oYou can't see anything.");
 		return;
 	}
 #if 0 //hmmm
@@ -4015,12 +4013,12 @@ void do_cmd_set_trap(int Ind, int item_kit, int item_load) {
 	}
 #endif
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377oYou are too confused!");
+		msg_colored(Ind, "msg.world.traps.too.confused", "\377oYou are too confused!");
 		return;
 	}
 
 	if (l_ptr && (l_ptr->flags2 & LF2_NO_TRAPS)) {
-		msg_print(Ind, "\377yThis whole floor is not suitable for setting monster traps.");
+		msg_colored(Ind, "msg.world.traps.whole.floor.setting.monster.traps", "\377yThis whole floor is not suitable for setting monster traps.");
 		return;
 	}
 
@@ -4030,7 +4028,7 @@ void do_cmd_set_trap(int Ind, int item_kit, int item_load) {
 	    (f_info[c_ptr->feat].flags2 & FF2_NO_TFORM) || (c_ptr->info & CAVE_NO_TFORM) ||
 	    !cave_set_feat_live_ok(&p_ptr->wpos, py, px, FEAT_MON_TRAP) ||
 	    c_ptr->special) {
-		msg_print(Ind, "\377yYou cannot set a trap here.");
+		msg_colored(Ind, "msg.world.traps.cannot.set.trap.here", "\377yYou cannot set a trap here.");
 		return;
 	}
 
@@ -4038,7 +4036,7 @@ void do_cmd_set_trap(int Ind, int item_kit, int item_load) {
 	if (!verify_inven_item(Ind, item_kit)) return;
 #ifdef ENABLE_SUBINVEN
 	if (item_kit >= SUBINVEN_INVEN_MUL && p_ptr->inventory[item_kit / SUBINVEN_INVEN_MUL - 1].sval != SV_SI_TRAPKIT_BAG) {
-		msg_print(Ind, "\377yTrap Kit Bags are the only eligible sub-containers for using trap kits.");
+		msg_colored(Ind, "msg.world.traps.trap.kit.using.trap.kits", "\377yTrap Kit Bags are the only eligible sub-containers for using trap kits.");
 		return;
 	}
 #endif
@@ -4048,7 +4046,7 @@ void do_cmd_set_trap(int Ind, int item_kit, int item_load) {
 	if (!verify_inven_item(Ind, item_load)) return;
 #ifdef ENABLE_SUBINVEN
 	if (item_load >= SUBINVEN_INVEN_MUL && p_ptr->inventory[item_load / SUBINVEN_INVEN_MUL - 1].sval != SV_SI_POTION_BELT) { /* Allow using potions from potion belt for fumes traps */
-		msg_print(Ind, "\377yTrap Kit payload must be readily held in normal inventory, not in a container.");
+		msg_colored(Ind, "msg.world.traps.trap.kit.inventory.not.container", "\377yTrap Kit payload must be readily held in normal inventory, not in a container.");
 		return;
 	}
 #endif
@@ -4076,7 +4074,7 @@ void do_cmd_set_trap(int Ind, int item_kit, int item_load) {
 		if (!item_tester_hook_device_charge(j_ptr)) return; //ENABLE_DEMOLITIONIST
 		break;
 	default:
-		msg_print(Ind, "Unknown trapping kit type!");
+		msg_colored(Ind, "msg.world.traps.unknown.trapping.kit.type", "Unknown trapping kit type!");
 		break;
 	}
 
@@ -4251,7 +4249,7 @@ void do_cmd_disarm_mon_trap_aux(int Ind, worldpos *wpos, int y, int x) {
 				//note: 'pick_one' is not implemented here!
 				slot = INVEN_AMMO, num = q_ptr->number;
 
-				msg_print(Ind, "You add the ammo to your quiver.");
+				msg_colored(Ind, "msg.world.traps.add.ammo.quiver", "You add the ammo to your quiver.");
 
 				/* Check whether this item was requested by an item-retrieval quest */
 				if (p_ptr->quest_any_r_within_target) quest_check_goal_r(Ind, q_ptr);
@@ -4266,7 +4264,7 @@ void do_cmd_disarm_mon_trap_aux(int Ind, worldpos *wpos, int y, int x) {
 				object_desc(Ind, o_name, q_ptr, TRUE, 3);
 				q_ptr->marked = 0;
 				q_ptr->marked2 = ITEM_REMOVAL_NORMAL;
-				msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+				msg_inventory(Ind, "You have", q_ptr, o_name, index_to_label(slot), 0);
 				p_ptr->window |= PW_EQUIP;
 			} else {
 				/* Try to just place it into the inventory, or drop it to the floor if full */
@@ -4281,7 +4279,7 @@ void do_cmd_disarm_mon_trap_aux(int Ind, worldpos *wpos, int y, int x) {
 					q_ptr->marked = 0;
 					q_ptr->marked2 = ITEM_REMOVAL_NORMAL;
 					object_desc(Ind, o_name, &p_ptr->inventory[slot], TRUE, 3);
-					msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+					msg_inventory(Ind, "You have", &p_ptr->inventory[slot], o_name, index_to_label(slot), 0);
 				} else if (drop_near(TRUE, 0, q_ptr, -1, wpos, y, x) < 0) //paranoia
 					s_printf("Montrap disarm -> item '%s' couldn't drop.\n", o_name);
 			}
@@ -4850,7 +4848,7 @@ static bool mon_hit_trap_aux_scroll(int who, int m_idx, object_type *o_ptr) {
 #ifdef USE_SOUND_2010
 			sound_mon_trap_aux("shriek");
 #endif
-			msg_print(who, "\377RYou hear a high-pitched humming noise echoing through the dungeons.");
+			msg_colored(who, "msg.world.traps.hear.high.echoing.through.dungeons", "\377RYou hear a high-pitched humming noise echoing through the dungeons.");
 			msg_print_near(who, "\377RYou hear a high-pitched humming noise echoing through the dungeons.");
 		} else
 		return(FALSE);
@@ -5940,14 +5938,14 @@ bool mon_hit_trap(int m_idx) {
 							dead = TRUE;
 						}
 						/* Damaged monster */
-						else msg_print_near_monster(m_idx, format("sets off a missile trap for %d damage.", dam));
+						else monster_trap_nearby(m_idx, dam);
 					}
 					/* Hit the monster, check for death */
 					else if (mon_take_hit(who, m_idx, dam, &fear, note_dies)) dead = TRUE;
 					/* No death */
 					else {
 						if (who > 0 && p_ptr->mon_vis[m_idx]) {
-							msg_format(who, "%^s sets off a missile trap.", m_name);
+							monster_message(who, m_ptr, m_name, "monster.trap.hit", 0, format("%^s sets off a missile trap.", m_name));
 							message_pain(who, m_idx, dam);
 							if (fear) mon_fear_note(who, m_idx, FALSE);
 						}

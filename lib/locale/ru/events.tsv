@@ -1,0 +1,680 @@
+ammo.add	Вы добавляете боеприпасы в колчан.
+ammo.ready	Вы кладёте боеприпасы в колчан.
+berserk.end	Бешенство берсерка утихает.
+berserk.replace	Ярость сменяется бешенством берсерка!
+berserk.start	Вы чувствуете себя машиной для убийства!
+berserk.strong	Вы чувствуете себя *машиной для убийства*!
+blind.end	Вы снова видите.
+blind.start	Вы ослепли!
+bree.money	В Бри брать чужое золото можно с уровня {n}.
+charm.end	Ваши чары рассеялись!
+chest.disarm	Вы обезвредили ловушку на сундуке.
+chest.disarm.fail	Вам не удалось обезвредить ловушку на сундуке.
+chest.disarm.xp	Вы обезвредили ловушку на сундуке. Опыт +{n}.
+combat.critical.best	*ПРЕВОСХОДНОЕ* попадание!
+combat.critical.good	Удачное попадание!
+combat.critical.great	Отличное попадание!
+combat.critical.greatest	*ОТЛИЧНОЕ* попадание!
+combat.critical.superb	Превосходное попадание!
+combat.sweep	Вы наносите мощный круговой удар!
+confusion.end	Смятение проходит.
+confusion.start	Вы в замешательстве!
+courage.end	Отвага покидает вас.
+courage.start	Вас наполняет отвага.
+disease.end	Болезнь отступила.
+evade.traps	Вы можете избежать любых ловушек!
+evade.traps.end	Вам снова стоит остерегаться ловушек.
+fear.end	К вам возвращается смелость.
+fear.start	Вы в ужасе!
+feather.end	Вы внезапно тяжелеете.
+feather.start	Вы чувствуете необычайную лёгкость.
+find.chest.trap	Вы обнаружили ловушку на сундуке!
+find.door	Вы нашли потайную дверь.
+find.trap	Вы нашли ловушку.
+flight.end	Вы внезапно становитесь гораздо тяжелее.
+flight.start	Вы чувствуете лёгкость и отрываетесь от земли.
+focus.end	Вы теряете концентрацию.
+focus.start	Вы сосредотачиваетесь.
+form.change	Ваш облик меняется!
+form.normal	Вы возвращаетесь в свой обычный облик.
+fury.end	Вы снова спокойны.
+fury.start	Вас охватывает ярость!
+hallucination.end	Вы снова видите всё ясно.
+hallucination.start	Вы словно под действием дурмана!
+haste.end	Вы замедляетесь.
+haste.start	Вы движетесь быстрее!
+heroism.end	Прилив героизма проходит.
+heroism.start	Вы чувствуете себя героем!
+home.expand	Вы расширяете дом за {n} золота.
+house.buy	Вы покупаете дом за {n} золота.
+house.level	Для покупки дома требуется уровень {n} или выше!
+house.sell	Вы продаёте дом за {n} золота.
+hunger.faint	Вы теряете сознание от голода.
+hunger.full	Вы сыты!
+hunger.less	Вы уже не так сыты.
+hunger.normal	Тяжесть в желудке прошла.
+hunger.sated	Вы больше не голодны.
+hunger.start	Вы начинаете чувствовать голод.
+hunger.still.hungry	Вы всё ещё голодны.
+hunger.still.weak	Вы всё ещё обессилены.
+hunger.weak	Вы слабеете от голода!
+item.cursed	Ой! От предмета веет могильным холодом!
+lamp.empty	Ой, топливо закончилось!
+lamp.faint	Ваш свет тускнеет.
+lamp.flint	Вы готовите огниво...
+lamp.full	Лампа заправлена полностью.
+lamp.out	Ваш свет погас!
+lamp.refill	Вы заправляете лампу.
+lock.fail	Вам не удалось вскрыть замок.
+lock.pick	Вы открыли замок отмычкой.
+meditation.end	Вы прекращаете медитацию.
+meditation.start	Вы погружаетесь в медитацию!
+paralysis.end	Вы снова можете двигаться.
+paralysis.start	Вы парализованы!
+pickup.artifact.level	Чтобы поднять этот артефакт, нужен уровень {n} или выше!
+pickup.higher.level	Чтобы подбирать вещи выше своего уровня, достигните уровня {n}.
+pickup.item.level	Чтобы поднять этот предмет, нужен уровень {n} или выше!
+poison.end	Действие яда прекратилось.
+poison.start	Вы отравлены!
+prayer.end	Действие молитвы закончилось.
+prayer.start	Вы ощущаете свою праведность!
+protection.evil	Вы чувствуете себя под защитой от зла!
+protection.evil.end	Вы больше не чувствуете защиты от зла.
+quest.remaining	Осталось ещё {n}!
+regen.end	Скорость восстановления тела пришла в норму.
+regen.faster	Ваше тело восстанавливается быстрее!
+regen.minor	Ваше тело восстанавливается чуть быстрее!
+regen.rapid	Ваше тело восстанавливается гораздо быстрее!
+resist.acid	Вы чувствуете защиту от кислоты!
+resist.cold	Вы чувствуете защиту от холода!
+resist.electricity	Вы чувствуете защиту от электричества!
+resist.fire	Вы чувствуете защиту от огня!
+resist.poison	Вы чувствуете защиту от яда!
+rune.bound	Руна приковывает вас к месту!
+rune.free	Руна больше не удерживает вас.
+shadow.hide	Вы растворяетесь в тени!
+shadow.reveal	Окутывавшие вас тени рассеиваются.
+shield.fire	Вас защищает пылающий огонь!
+shield.ice	Вас защищают кружащиеся льдины!
+shield.magic	Вокруг вас возникает магический щит!
+shield.plasma	Вас защищает обжигающая плазма!
+shield.rock	Вас защищают парящие осколки камня!
+slip.ice	Вы поскользнулись на льду.
+slip.oil	Вы поскользнулись на разлитом масле.
+slow.end	Вы ускоряетесь.
+slow.start	Вы движетесь медленнее!
+sprint.end	Вы сбавляете темп.
+sprint.start	Вы срываетесь на бег!
+stairs.down	Вы спускаетесь по лестнице.
+stairs.up	Вы поднимаетесь по лестнице.
+stamina.low	Не хватает выносливости!
+steal.gold	Вы крадёте {n} золота.
+temple.revival	Жрец храма даёт вам {n} золота на воскрешение!
+throw.level	Метать предметы можно с уровня {n}.
+torch.bright	Ваш факел горит ярче.
+torch.combine	Вы соединяете факелы.
+torch.full	Факел полностью пропитан топливом.
+trap.avoid	Вы осторожно обходите ловушку.
+trap.trigger	Вы угодили в ловушку!
+world.sunrise	Солнце взошло.
+world.sunset	Солнце зашло.
+wound.bad	У вас серьёзный порез.
+wound.bandage	Рана, похоже, зажила. Вы снимаете повязку.
+wound.deep	У вас глубокая рана.
+wound.graze	У вас царапина.
+wound.light	У вас лёгкий порез.
+wound.mortal	У вас смертельная рана.
+wound.nasty	У вас рваная рана.
+wound.severe	У вас тяжёлая рана.
+wound.stop	Кровотечение остановилось.
+wraith.end	Вы теряете силу призрака.
+wraith.start	Вы превращаетесь в призрака!
+inventory.action.0	У вас
+inventory.action.1	На продажу
+inventory.action.2	Снято
+inventory.action.3	Прежнее оружие
+inventory.action.4	Прежнее стрелковое оружие
+inventory.action.5	Прежний источник света
+inventory.action.6	Раньше в колчане
+inventory.action.7	Прежний инструмент
+inventory.action.8	Снято
+inventory.action.9	Выброшено
+inventory.action.10	Прежнее оружие
+inventory.action.11	Прежнее стрелковое оружие
+inventory.action.12	Снято
+inventory.action.13	Оружие в руках
+inventory.action.14	Стрелковое оружие
+inventory.action.15	Источник света
+inventory.action.16	В колчане
+inventory.action.17	Инструмент
+inventory.action.18	Надето
+place.0	Дикие земли
+place.1	Лихолесье
+place.2	Мордор
+place.3	Ангбанд
+place.4	Могильники
+place.5	Роковая гора
+place.6	Преисподняя
+place.7	Затопленные руины
+place.8	Чертоги Мандоса
+place.9	Кирит Унгол
+place.10	Сердце Земли
+place.16	Тропы мёртвых
+place.17	Призрачный замок
+place.18	Лабиринт
+place.19	Пещера орков
+place.20	Эребор
+place.21	Старый лес
+place.22	Копи Мории
+place.23	Дол Гулдур
+place.24	Малая водяная пещера
+place.25	Священная земля гор
+place.26	Земли Руна
+place.27	Логово песчаного червя
+place.28	Роковая судьба
+place.29	Хэлкараксэ
+place.30	Учебная башня
+place.31	Берега Валинора
+place.32	Облачные равнины
+place.33	Пепельные горы
+pvp.ranged.breathes.cold.for	выдыхает холод
+pvp.ranged.breathes.mana.for	выдыхает ману
+pvp.ranged.breathes.poison.for	выдыхает яд
+pvp.ranged.breathes.the.elements.for	выдыхает силу стихий
+pvp.ranged.breathes.venom.for	выдыхает ядовитые пары
+pvp.ranged.cackles.evilly	злобно хохочет
+pvp.ranged.casts.a.cold.ball.for	создаёт шар холода
+pvp.ranged.casts.a.darkness.storm.for	вызывает бурю тьмы
+pvp.ranged.casts.a.disenchantment.ball	создаёт шар развоплощения
+pvp.ranged.casts.a.disenchantment.bolt.for	выпускает луч развоплощения
+pvp.ranged.casts.a.fire.ball.for	создаёт огненный шар
+pvp.ranged.casts.a.fire.bolt.for	выпускает огненную стрелу
+pvp.ranged.casts.a.fireball.for	создаёт огненный шар
+pvp.ranged.casts.a.force.bolt.for	выпускает силовую стрелу
+pvp.ranged.casts.a.frost.ball.for	создаёт шар мороза
+pvp.ranged.casts.a.frost.bolt.for	выпускает ледяную стрелу
+pvp.ranged.casts.a.lightning.ball.for	создаёт шаровую молнию
+pvp.ranged.casts.a.lightning.bolt.for	бьёт молнией
+pvp.ranged.casts.a.mana.bolt.for	выпускает стрелу маны
+pvp.ranged.casts.a.nether.ball.for	создаёт шар преисподней
+pvp.ranged.casts.a.nether.bolt.for	выпускает стрелу преисподней
+pvp.ranged.casts.a.plasma.ball	создаёт шар плазмы
+pvp.ranged.casts.a.plasma.bolt.for	выпускает плазменную стрелу
+pvp.ranged.casts.a.poison.bolt.for	выпускает ядовитую стрелу
+pvp.ranged.casts.a.time.bolt.for	выпускает стрелу времени
+pvp.ranged.casts.a.water.ball.for	создаёт водяной шар
+pvp.ranged.casts.a.water.bolt.for	выпускает водяную стрелу
+pvp.ranged.casts.an.acid.ball.for	создаёт шар кислоты
+pvp.ranged.casts.an.acid.bolt.for	выпускает кислотную стрелу
+pvp.ranged.casts.an.ice.bolt.for	выпускает ледяную стрелу
+pvp.ranged.causes.wounds.for	наносит раны
+pvp.ranged.commands.you.to.return	приказывает вам вернуться
+pvp.ranged.concentrates.on.your.body	сосредоточивается на вашем теле
+pvp.ranged.conjures.up.hellfire.for	призывает адское пламя
+pvp.ranged.enveloped.by.frost.for	покрывается инеем
+pvp.ranged.eradiates.a.wave.of.ice.for	испускает ледяную волну
+pvp.ranged.eradiates.a.wave.of.plasma.for	испускает волну плазмы
+pvp.ranged.fires.a.ball.of.acid.for	выпускает шар кислоты
+pvp.ranged.fires.a.ball.of.electricity.for	выпускает шаровую молнию
+pvp.ranged.fires.a.fire.ball.for	выпускает огненный шар
+pvp.ranged.fires.a.fire.bolt.for	выпускает огненную стрелу
+pvp.ranged.fires.a.frost.ball.for	выпускает шар мороза
+pvp.ranged.fires.a.frost.bolt.for	выпускает ледяную стрелу
+pvp.ranged.fires.a.lightning.ball.for	выпускает шаровую молнию
+pvp.ranged.fires.a.lightning.bolt.for	бьёт молнией
+pvp.ranged.fires.a.magic.missile.for	выпускает магическую стрелу
+pvp.ranged.fires.a.mana.bolt.for	выпускает стрелу маны
+pvp.ranged.fires.a.plasma.bolt.for	выпускает плазменную стрелу
+pvp.ranged.fires.a.stinking.cloud.for	выпускает зловонное облако
+pvp.ranged.fires.an.acid.ball.for	выпускает шар кислоты
+pvp.ranged.fires.an.acid.bolt.for	выпускает кислотную стрелу
+pvp.ranged.focusses.on.your.mind	сосредоточивается на вашем разуме
+pvp.ranged.focusses.on.your.mind.for	сосредоточивается на вашем разуме
+pvp.ranged.invokes.a.teleportation.spell	произносит заклинание телепортации
+pvp.ranged.invokes.havoc.for	сеет разрушение
+pvp.ranged.invokes.radiation.for	вызывает всплеск радиации
+pvp.ranged.invokes.the.hand.of.doom.for	призывает длань рока
+pvp.ranged.is.enveloped.by.fire.for	вспыхивает пламенем
+pvp.ranged.is.enveloped.by.raw.chaos.for	окутывается первозданным хаосом
+pvp.ranged.is.enveloped.in.ice.for	покрывается льдом
+pvp.ranged.is.enveloped.in.plasma.for	окутывается плазмой
+pvp.ranged.launches.a.rocket.for	запускает ракету
+pvp.ranged.shoots.dragon.acid.for	выстреливает драконьей кислотой
+pvp.ranged.shoots.dragon.fire.for	извергает драконье пламя
+pvp.ranged.shoots.dragon.frost.for	извергает драконий холод
+pvp.ranged.shoots.dragon.lightning.for	бьёт драконьей молнией
+pvp.ranged.shoots.dragon.poison.for	выстреливает драконьим ядом
+pvp.ranged.shoots.dragonfire.for	извергает драконье пламя
+pvp.ranged.shoots.dragonfrost.for	извергает драконий холод
+pvp.ranged.tries.to.blank.your.mind	пытается стереть вашу память
+pvp.ranged.tries.to.blast.your.mind.for	пытается сокрушить ваш разум
+pvp.ranged.s.horn.emits.a.loud.sound.for	громко трубит в рог
+trap.name.0	Неизвестная ловушка
+trap.name.1	Ловушка слабости
+trap.name.4	Ловушка снижения интеллекта
+trap.name.7	Ловушка потери мудрости
+trap.name.10	Ловушка неуклюжести
+trap.name.13	Ловушка истощения
+trap.name.16	Ловушка потери красоты
+trap.name.20	Ловушка проклятия оружия
+trap.name.21	Ловушка проклятия брони
+trap.name.22	Ловушка землетрясения
+trap.name.23	Отравленная игла
+trap.name.24	Ловушка призыва монстра
+trap.name.25	Ловушка призыва нежити
+trap.name.26	Ловушка призыва высшей нежити
+trap.name.27	Ловушка телепортации
+trap.name.28	Ловушка паралича
+trap.name.29	Взрывное устройство
+trap.name.30	Ловушка телепортации предмета
+trap.name.31	Ловушка потери памяти
+trap.name.32	Ловушка горького сожаления
+trap.name.33	Ловушка колик
+trap.name.34	Ловушка слепоты и замешательства
+trap.name.35	Ловушка озлобления
+trap.name.36	Ловушка размножения
+trap.name.37	Ловушка кражи предмета
+trap.name.38	Ловушка призыва быстрых квилтульгов
+trap.name.39	Ловушка провала
+trap.name.40	Ловушка вытягивания маны
+trap.name.41	Ловушка пропажи денег
+trap.name.42	Ловушка невозврата
+trap.name.43	Ловушка тайной подмены
+trap.name.44	Ловушка стен
+trap.name.45	Ловушка зова
+trap.name.46	Ловушка скольжения
+trap.name.47	Ловушка поглощения зарядов
+trap.name.48	Ловушка перемещения лестниц
+trap.name.49	Ловушка создания ловушки
+trap.name.50	Ловушка рассеивания вещей
+trap.name.51	Ловушка тления
+trap.name.52	Ловушка порчи палочек
+trap.name.53	Ловушка наполнения
+trap.name.54	Ловушка замедления
+trap.name.60	Ловушка со снарядом молнии
+trap.name.61	Ловушка со снарядом яда
+trap.name.62	Ловушка со снарядом кислоты
+trap.name.63	Ловушка со снарядом холода
+trap.name.64	Ловушка со снарядом огня
+trap.name.65	Ловушка со снарядом плазмы
+trap.name.66	Ловушка со снарядом воды
+trap.name.67	Ловушка со снарядом света
+trap.name.68	Ловушка со снарядом тьмы
+trap.name.69	Ловушка со снарядом осколков
+trap.name.70	Ловушка со снарядом звука
+trap.name.71	Ловушка со снарядом замешательства
+trap.name.72	Ловушка со снарядом силы
+trap.name.73	Ловушка со снарядом инерции
+trap.name.74	Ловушка со снарядом маны
+trap.name.75	Ловушка со снарядом льда
+trap.name.76	Ловушка со снарядом хаоса
+trap.name.77	Ловушка со снарядом преисподней
+trap.name.78	Ловушка со снарядом рассеивания чар
+trap.name.79	Ловушка со снарядом нексуса
+trap.name.80	Ловушка со снарядом времени
+trap.name.81	Ловушка со снарядом гравитации
+trap.name.82	Ловушка со сферой молнии
+trap.name.83	Ловушка со сферой яда
+trap.name.84	Ловушка со сферой кислоты
+trap.name.85	Ловушка со сферой холода
+trap.name.86	Ловушка со сферой огня
+trap.name.87	Ловушка со сферой плазмы
+trap.name.88	Ловушка со сферой воды
+trap.name.89	Ловушка со сферой света
+trap.name.90	Ловушка со сферой тьмы
+trap.name.91	Ловушка со сферой осколков
+trap.name.92	Ловушка со сферой звука
+trap.name.93	Ловушка со сферой замешательства
+trap.name.94	Ловушка со сферой силы
+trap.name.95	Ловушка со сферой инерции
+trap.name.96	Ловушка со сферой маны
+trap.name.97	Ловушка со сферой льда
+trap.name.98	Ловушка со сферой хаоса
+trap.name.99	Ловушка со сферой преисподней
+trap.name.100	Ловушка со сферой рассеивания чар
+trap.name.101	Ловушка со сферой нексуса
+trap.name.102	Ловушка со сферой времени
+trap.name.103	Ловушка со сферой гравитации
+trap.name.110	Ловушка со стрелой
+trap.name.111	Ловушка с болтом
+trap.name.112	Ловушка с самонаводящейся стрелой
+trap.name.113	Ловушка с самонаводящимся болтом
+trap.name.114	Ловушка с отравленной стрелой
+trap.name.116	Ловушка с ядовитой самонаводящейся стрелой
+trap.name.117	Ловушка с ядовитым самонаводящимся болтом
+trap.name.118	Ловушка со сломанным кинжалом
+trap.name.119	Ловушка с кинжалом
+trap.name.120	Ловушка со сломанным отравленным кинжалом
+trap.name.121	Ловушка с отравленным кинжалом
+trap.name.122	Ловушка со стрелами
+trap.name.123	Ловушка с болтами
+trap.name.126	Ловушка с отравленными стрелами
+trap.name.128	Ловушка с ядовитыми самонаводящимися стрелами
+trap.name.129	Ловушка с ядовитыми самонаводящимися болтами
+trap.name.130	Ловушка со сломанными кинжалами
+trap.name.132	Ловушка со сломанными отравленными кинжалами
+trap.name.133	Ловушка с отравленными кинжалами
+trap.name.140	Ловушка потери предмета
+trap.name.141	Ловушка потери вещей
+trap.name.142	Ловушка потери всего
+trap.name.150	Ловушка женственности
+trap.name.151	Ловушка мужественности
+trap.name.152	Ловушка нейтральности
+trap.name.153	Ловушка старения
+trap.name.154	Ловушка роста
+trap.name.155	Ловушка уменьшения
+trap.name.156	Ловушка потустороннего ужаса
+trap.name.157	Ловушка опустошения фляг
+trap.name.158	Ловушка божественного гнева
+trap.name.159	Ловушка божественной кары
+trap.name.160	Ловушка галлюцинаций
+trap.name.161	Ракетная ловушка
+trap.name.162	Ловушка с ядерным снарядом
+trap.name.164	Ловушка священного огня
+trap.name.165	Ловушка адского огня
+trap.name.166	Ловушка с пси-снарядом
+trap.name.168	Ловушка с ядерной сферой
+trap.name.170	Ловушка обретения
+trap.name.171	Продавец эля
+trap.name.172	Мусорная ловушка
+trap.name.173	Ловушка раздора
+trap.name.174	Ловушка обильного угощения
+trap.name.175	Ловушка снятия чар
+trap.name.176	Ловушка с вредителями
+trap.name.177	Ловушка разных вкусов
+trap.name.178	Ловушка амнезии
+trap.name.179	Ловушка глупости
+trap.name.180	Прощай, Чарли
+trap.name.181	Ловушка обмена подарками
+trap.name.182	Ловушка заполнения мусором
+trap.name.183	Расщелина
+trap.name.184	Яма
+trap.name.185	Ловушка бывалого путника
+trap.name.186	Ловушка каракулей
+trap.name.187	Ловушка упадка
+trap.name.188	Ловушка Змееносца
+trap.name.189	Ловушка напрасного труда
+trap.name.190	Ловушка отчаяния
+trap.name.191	Ловушка редких книг
+trap.name.192	Ловушка ложной цели
+trap.name.193	Ловушка уборки
+trap.name.194	Ловушка подготовки
+trap.name.195	Ловушка со рвом
+trap.name.197	Ловушка со сферой распада
+trap.name.199	Ловушка поля боя
+trap.name.200	Ловушка призыва смертельной плесени
+trap.name.201	Ловушка призыва меча смерти
+trap.name.202	Ловушка угасания света
+trap.name.203	Ловушка жажды
+trap.name.204	Ловушка для пальцев
+trap.name.205	Ловушка оживления монет
+trap.name.206	Ловушка денежного перевода
+trap.name.207	Ловушка сокрытия ловушек
+trap.name.208	Ловушка возрождения
+trap.name.209	Чёртик из табакерки
+trap.name.210	Ловушка веерного выстрела
+trap.name.211	Лазерная ловушка
+trap.name.212	Ловушка с ракетами
+trap.name.213	Ловушка исцеления
+trap.name.214	Жуткая ловушка
+rank.rookie	Новобранец
+rank.mercenary	Наёмник
+rank.soldier	Солдат
+rank.veteran	Ветеран
+rank.captain	Капитан
+rank.champion	Чемпион
+rank.hero	Герой
+rank.heroine	Героиня
+rank.general	Генерал
+rank.baron	Барон
+rank.baroness	Баронесса
+rank.duke	Герцог
+rank.duchess	Герцогиня
+rank.lord	Лорд
+rank.lady	Леди
+rank.novice	Новичок
+rank.apprentice	Ученик
+rank.trickster	Ловкач
+rank.illusionist	Иллюзионист
+rank.spellbinder	Заклинатель
+rank.spellweaver	Ткач чар
+rank.evoker	Призыватель
+rank.conjurer	Кудесник
+rank.sorcerer	Чародей
+rank.sorceress	Чародейка
+rank.warlock	Чернокнижник
+rank.archmage	Архимаг
+rank.acolyte	Послушник
+rank.adept	Адепт
+rank.curate	Викарий
+rank.canon	Каноник
+rank.priest	Жрец
+rank.priestess	Жрица
+rank.exorcist	Экзорцист
+rank.bishop	Епископ
+rank.arch_bishop	Архиепископ
+rank.cardinal	Кардинал
+rank.high_priest	Верх. жрец
+rank.h_priestess	Верх. жрица
+rank.patriarch	Патриарх
+rank.matriarch	Матриарх
+rank.vagabond	Бродяга
+rank.cutpurse	Карманник
+rank.robber	Грабитель
+rank.burglar	Взломщик
+rank.filcher	Воришка
+rank.sharper	Шулер
+rank.thief	Вор
+rank.master_thief	Мастер воров
+rank.infiltrator	Лазутчик
+rank.gm_thief	Король воров
+rank.assassin	Убийца
+rank.pretender	Притворщик
+rank.modifier	Изменяющий
+rank.elastic	Гибкий
+rank.copier	Подражатель
+rank.multiple_i	Двойник I
+rank.multiple_ii	Двойник II
+rank.metamorph	Метаморф
+rank.many_faced	Многоликий
+rank.changer	Оборотень
+rank.m_changer	Мастер форм
+rank.gm_changer	Владыка форм
+rank.rock_thrower	Камнемёт
+rank.slinger	Пращник
+rank.gr_slinger	Мастер пращи
+rank.bowman	Лучник
+rank.bowmaiden	Лучница
+rank.marksman	Снайпер
+rank.archer	Стрелок
+rank.sharpshooter	Меткий глаз
+rank.vet_archer	Опыт. лучник
+rank.m_archer	Мастер лука
+rank.gm_archer	Владыка лука
+rank.deadeye	Зоркий глаз
+rank.page	Паж
+rank.squire	Оруженосец
+rank.faithful	Правоверный
+rank.zealot	Ревнитель
+rank.chaplain	Капеллан
+rank.defender	Защитник
+rank.crusader	Крестоносец
+rank.knight	Рыцарь
+rank.banneret	Знаменосец
+rank.paladin	Паладин
+rank.knight_cmdr	Командор
+rank.path_finder	Следопыт
+rank.scout	Разведчик
+rank.guard	Страж
+rank.sentry	Часовой
+rank.ranger	Рейнджер
+rank.deputy	Помощник
+rank.sheriff	Шериф
+rank.marshall	Маршал
+rank.supervisor	Надзиратель
+rank.high_ranger	Ст. рейнджер
+rank.ranger_chief	Вождь егерей
+rank.rambler	Бродяга
+rank.walker	Путник
+rank.tripper	Скиталец
+rank.tourist	Турист
+rank.strider	Странник
+rank.traveller	Путешествен.
+rank.discoverer	Открыватель
+rank.spelunker	Спелеолог
+rank.voyager	Мореход
+rank.navigator	Штурман
+rank.explorer	Исследов.
+rank.green	Росток
+rank.tree_hugger	Друг леса
+rank.flower_boy	Цветочник
+rank.flower_girl	Цветочница
+rank.herbalist	Травник
+rank.spiritualist	Спирит
+rank.elder	Старейшина
+rank.druid	Друид
+rank.high_druid	Ст. друид
+rank.master_druid	Друид-маг
+rank.wl_preserver	Хранитель
+rank.arch_druid	Архидруид
+rank.smoker	Дымник
+rank.nov_walker	Юный путник
+rank.spiritwalker	Ходок духов
+rank.bonecaster	Гадатель
+rank.bonefletchr	Костодел
+rank.cursed	Проклятый
+rank.chanter	Певец
+rank.chantress	Певица
+rank.eld_chanter	Ст. певец
+rank.el_chantress	Ст. певица
+rank.shaman	Шаман
+rank.elder_shaman	Ст. шаман
+rank.digger	Землекоп
+rank.rune_tracer	Рунописец
+rank.r_collector	Камневед
+rank.fire_starter	Поджигатель
+rank.tr_hunter	Искатель
+rank.archaelgst	Археолог
+rank.earth_guard	Страж земли
+rank.rune_knight	Рыцарь рун
+rank.rune_keeper	Страж рун
+rank.runemaster	Мастер рун
+rank.runemistress	Хозяйка рун
+rank.grrunemaster	Владыка рун
+rank.grrunemstrss	Владыч. рун
+rank.wary	Осторожный
+rank.fathomer	Постигающий
+rank.thinker	Мыслитель
+rank.biaser	Внушающий
+rank.convincer	Оратор
+rank.warper	Искривитель
+rank.psychic	Экстрасенс
+rank.telepath	Телепат
+rank.manipulator	Манипулятор
+rank.controller	Кукловод
+rank.master_mdcr	Мастер мысли
+rank.faithless	Отступник
+rank.forfeit	Отверженный
+rank.unresting	Неупокоенный
+rank.hungering	Голодный
+rank.tainted	Запятнанный
+rank.unhallowed	Нечестивый
+rank.dark_adept	Тёмный адепт
+rank.crypt_keeper	Страж склепа
+rank.fal_champion	Падший герой
+rank.antipaladin	Антипаладин
+rank.death_knight	Рыц. смерти
+rank.traitor	Предатель
+rank.fanatic	Фанатик
+rank.cultist	Культист
+rank.heretic	Еретик
+rank.chosen	Избранный
+rank.unh_zealot	Мракобес
+rank.hell_knight	Рыцарь ада
+rank.execrator	Проклинатель
+rank.highlord	Владыка
+rank.overlord	Повелитель
+rank.destroyer	Разрушитель
+rank.annihilator	Истребитель
+rank.titan	Титан
+rank.savant	Учёный
+rank.gr_wizard	Великий маг
+rank.dragon_lord	Лорд дракон.
+rank.dragon_lady	Леди дракон.
+rank.dimension	Маг миров
+rank.omniscient	Всеведущий
+rank.protonotary	Протонотарий
+rank.saint	Святой
+rank.ascended	Вознесённый
+rank.demi	Полубог
+rank.divine	Божество
+rank.phantom	Фантом
+rank.myth	Миф
+rank.nightmare	Кошмар
+rank.terror	Ужас
+rank.death_s_hand	Длань смерти
+rank.faker	Самозванец
+rank.doppelganger	Двойник
+rank.transformer	Перевёртыш
+rank.replicator	Репликатор
+rank.limitless	Безграничный
+rank.elite_archer	Элит. лучник
+rank.ge_archer	Ас стрельбы
+rank.legd_archer	Легенда лука
+rank.sirrg_death	Свист смерти
+rank.golden_eye	Златоглаз
+rank.s_defender	Св. защитник
+rank.v_templar	Храмовник
+rank.holy_avenger	Св. мститель
+rank.holy_king	Св. король
+rank.holy_queen	Св. королева
+rank.god_s_hand	Длань бога
+rank.elite_ranger	Элит. егерь
+rank.champ_of_law	Страж закона
+rank.lord_of_law	Лорд закона
+rank.lady_of_law	Леди закона
+rank.legend	Легенда
+rank.justice	Правосудие
+rank.seasoned_adv	Бывалый
+rank.famous_adv	Знаменитость
+rank.grand_advntr	Покоритель
+rank.legend_adv	Герой легенд
+rank.mythic_adv	Герой мифов
+rank.forest_guard	Страж леса
+rank.wind_evoker	Маг ветра
+rank.forest_kpr	Хозяин леса
+rank.autumn	Осень
+rank.evergreen	Вечнозелёный
+rank.sprt_keeper	Страж духов
+rank.sprt_master	Мастер духов
+rank.spt_mistress	Жрица духов
+rank.grand_sage	Вел. мудрец
+rank.realm_keeper	Страж мира
+rank.presence	Присутствие
+rank.runescribe	Писец рун
+rank.elemental_m	Маг стихий
+rank.force_master	Мастер силы
+rank.force_mstrss	Хозяйка силы
+rank.g_channelist	Проводник
+rank.vortex	Вихрь
+rank.m_manipultr	Внушитель
+rank.m_controllr	Властитель
+rank.real_shifter	Ткач миров
+rank.alterator	Преобразов.
+rank.truth	Истина
+rank.crypt_lord	Лорд склепа
+rank.crypt_lady	Леди склепа
+rank.herald_o_r	Вестник бед
+rank.dark_legate	Тёмный легат
+rank.unholy_king	Царь тьмы
+rank.unholy_queen	Царица тьмы
+rank.nemesis	Немезида
+rank.pl_bringer	Чумоносец
+rank.gr_tormentor	Истязатель
+rank.vizier_o_c	Визирь хаоса
+rank.demon_prince	Принц ада
+rank.dmn_princess	Княжна ада
+rank.demon_king	Король ада
+rank.demon_queen	Королева ада
+rank.gr_deceiver	Архилжец
+rank.chaos_god	Бог хаоса

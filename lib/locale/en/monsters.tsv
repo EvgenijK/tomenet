@@ -1,0 +1,2907 @@
+monster.bash	You bash {name} for {n} damage.
+monster.block	{name} blocks your attack.
+monster.blow.1	{name} hits you for {n} damage.
+monster.blow.10	{name} crushes you for {n} damage.
+monster.blow.11	{name} engulfs you for {n} damage.
+monster.blow.12	{name} crawls on you for {n} damage.
+monster.blow.13	{name} drools on you for {n} damage.
+monster.blow.14	{name} spits on you for {n} damage.
+monster.blow.15	{name} explodes for {n} damage.
+monster.blow.16	{name} gazes at you for {n} damage.
+monster.blow.17	{name} wails at you for {n} damage.
+monster.blow.18	{name} releases spores at you for {n} damage.
+monster.blow.2	{name} punches you for {n} damage.
+monster.blow.3	{name} kicks you for {n} damage.
+monster.blow.4	{name} charges you for {n} damage.
+monster.blow.5	{name} touches you for {n} damage.
+monster.blow.6	{name} claws you for {n} damage.
+monster.blow.7	{name} bites you for {n} damage.
+monster.blow.8	{name} stings you for {n} damage.
+monster.blow.9	{name} butts you for {n} damage.
+monster.clone	, clone
+monster.confused	{name} appears confused.
+monster.disappear	{name} disappears!
+monster.dodge	{name} misses you.
+monster.ego.after.10	Archer
+monster.ego.after.11	Rogue
+monster.ego.after.13	Veteran Archer
+monster.ego.after.15	Drunk
+monster.ego.after.23	Master Archer
+monster.ego.after.26	Archpriest
+monster.ego.after.27	Warrior
+monster.ego.after.28	Thief
+monster.ego.after.29	(mimic)
+monster.ego.after.30	Sorcerer
+monster.ego.after.31	Telepath
+monster.ego.after.33	Master Thief
+monster.ego.after.35	Unbeliever
+monster.ego.after.39	Master Unbeliever
+monster.ego.after.40	Monk
+monster.ego.after.46	Mutant
+monster.ego.after.47	Druid
+monster.ego.after.49	of Living Stone
+monster.ego.after.5	Captain
+monster.ego.after.50	Spirit Guardian
+monster.ego.after.51	Pack Leader
+monster.ego.after.52	of Devilry
+monster.ego.after.57	Prince
+monster.ego.after.59	Wolf Rider
+monster.ego.after.6	Chieftain
+monster.ego.after.60	King
+monster.ego.after.61	Queen
+monster.ego.after.62	Runemaster
+monster.ego.after.63	Ranger
+monster.ego.after.7	Shaman
+monster.ego.after.8	Priest
+monster.ego.after.9	Mage
+monster.ego.before.1	Skeleton
+monster.ego.before.16	Possessed
+monster.ego.before.17	Projector
+monster.ego.before.18	Mana-charged
+monster.ego.before.19	Sparkling
+monster.ego.before.2	Zombie
+monster.ego.before.20	Fallen
+monster.ego.before.21	Corrupted
+monster.ego.before.22	Blink
+monster.ego.before.24	Tactical
+monster.ego.before.25	Holy
+monster.ego.before.3	Lich
+monster.ego.before.32	Purified
+monster.ego.before.34	Sentinel
+monster.ego.before.36	Tactical
+monster.ego.before.37	Demented
+monster.ego.before.38	Holy
+monster.ego.before.4	Spectral
+monster.ego.before.41	Serious
+monster.ego.before.42	Solemn
+monster.ego.before.43	Tolkien-based
+monster.ego.before.44	Vigorous
+monster.ego.before.45	Shadowed
+monster.ego.before.48	Rabid
+monster.ego.before.54	Reckless
+monster.ego.before.55	Everburning
+monster.ego.before.56	Fierce
+monster.ego.before.58	Demonic
+monster.fear	{name} appears afraid.
+monster.health.broken	badly damaged
+monster.health.damaged	damaged
+monster.health.dazed	dazed
+monster.health.destroyed	almost destroyed
+monster.health.dying	almost dead
+monster.health.heavy	heavily dazed
+monster.health.light	somewhat wounded
+monster.health.scratch	somewhat damaged
+monster.health.serious	badly wounded
+monster.health.sleep	asleep
+monster.health.stun	knocked out
+monster.health.undamaged	undamaged
+monster.health.unhurt	unhurt
+monster.health.wounded	wounded
+monster.hidden	it
+monster.hit	You hit {name} for {n} damage.
+monster.hit.acc	You hit {acc} for {n} damage.
+monster.immune	{name} is unaffected.
+monster.level	Lv
+monster.lore.1	He looks squalid and thoroughly revolting.
+monster.lore.10	Ugly doesn't begin to describe him.
+monster.lore.100	It is a very ugly green ghost with a voracious appetite.
+monster.lore.1000	A novice in the arts of mind over matter.
+monster.lore.1001	No ordinary cyclops, but the son of a sea-god: he wields the powers of elemental water as well as the considerable strength of a cyclops.
+monster.lore.1002	A dragon of great size and power. Its polished bronze scales reflect the light in strange and confusing patterns, and you find it hard to keep your mind on the job of fighting for your life.
+monster.lore.1003	"They are lean and athirst!... All the evil in the universe was concentrated in their lean, hungry bodies. Or had they bodies? I saw them only for a moment, I cannot be certain."
+monster.lore.1004	A dragon of gigantic proportions, with destructive abilities to match. The sheer loudness of its roar leaves you stunned and unable to think clearly enough to defend yourself adequately.
+monster.lore.1005	It is about three feet long with large teeth. As the light of your lamp falls on it, it seems to grow stronger.
+monster.lore.1006	A massive rat. He's the leader of the pack.
+monster.lore.1007	Where Mughash is the strongest of his kind, his consort Vort is the wisest: she is her tribe's chief shamaness.
+monster.lore.1008	It is six inches long.
+monster.lore.1009	He's back from the grave for vengeance on those who burnt him. He has no mercy for those in his way.
+monster.lore.101	It is a large pile of pulsing green flesh.
+monster.lore.1010	Once a powerful adventurer, this poor fighter has seen a few too many software bugs in his time. Any shred of lucidity is long gone, but he still remains dangerous.
+monster.lore.1011	Drop dead gorgeous - literally.
+monster.lore.1012	An amorphous shape that looks like wet grey clay with two pale eyes. It is totally silent as it oozes towards you.
+monster.lore.1013	A skeletal form, black as night, constructed from the bones of its previous victims.
+monster.lore.1014	It is a giant snake that drips with poison.
+monster.lore.1015	A gigantic four-armed animated bronze statue, glowing with great heat.
+monster.lore.1016	A shabby humanoid with a wrinkled skin. It seems to shift in and out of existence as you watch.
+monster.lore.1017	A robed humanoid dedicated to a demonic outer god.
+monster.lore.1018	An evil priest, dressed all in black and devoted to one of the netherworld demons that call themselves "the outer gods".
+monster.lore.1019	"Toad-like creatures which seemed constantly to be changing shape and appearance, and from whom emanated, by some means I could not distinguish, a ghostly ululation, a piping." August Derleth - "The Lurker at The Threshold".
+monster.lore.102	It is a man-sized figure with the all too recognizable face of a kobold.
+monster.lore.1020	The Crawling Chaos with a thousand forms. Nyarlathotep is amused at your puny attempts to kill him, and will keep coming back for another go until he gets bored with the game.
+monster.lore.1021	Thiazi is the greatest of all the Storm Giants: when travelling, he takes the form of a giant eagle. It was he who succeeded in kidnapping Iduna and her apples of youth from Asgard itself.
+monster.lore.1022	"Young with the youth that is outside time, and with a handsome bearded face, curved, smiling lips, Olympian brow; and dense locks waving and poppy-crowned."
+monster.lore.1023	You thought dragons used eggs, but this worm has the scales, and the bad breath, and the fiery eyes, of a real Dragon. Sparks fly from its jaws.
+monster.lore.1024	You thought dragons used eggs, but this worm has the scales, and the bad breath, and the fiery eyes, of a real Dragon. Its breath condenses in the air.
+monster.lore.1025	You thought dragons used eggs, but this worm has the scales, and the bad breath, and the fiery eyes, of a real Dragon. You can smell foul gases on its breath.
+monster.lore.1026	You thought dragons used eggs, but this worm has the scales, and the bad breath, and the fiery eyes, of a real Dragon. Acidic drool drips from its jaws.
+monster.lore.1027	You thought dragons used eggs, but this worm has the scales, and the bad breath, and the fiery eyes, of a real Dragon. Smoke comes from its mouth.
+monster.lore.1028	You thought dragons used eggs, but this worm has the scales, and the bad breath, and the fiery eyes, of a real Dragon. Its scales shimmer different colours as you watch.
+monster.lore.1029	It is a cross between a human and a bull.
+monster.lore.103	It is a smallish, slimy, icky, nasty creature.
+monster.lore.1030	Queen and Mother of the sandworms, fear her and her prolific children.
+monster.lore.1031	Offbreed of the Sandworm Queen, they are harmless alone...
+monster.lore.1032	A disembodied and barely sentient mind, Tik'srvzllat floated through the void for eons before being awakened by sorcery, pulled into the nether realm, and shaped into the being you see before you.
+monster.lore.1033	One of the last creations of the petty dwarves of Ludarin, its existence explains their destruction. A creation of finest glass, the body of this creature bends and amplifies light in a way that makes you unsure of its position.
+monster.lore.1034	It is a massive humanoid demon wreathed in frost, wielding a cruel looking pike in its hands.
+monster.lore.1035	Deep in the heart of the earth, even the rock itself is sentient and has learned to despise intruders.
+monster.lore.1036	The strongest of all the Titans. Legend has it that he once held the sky on his shoulders; and the mountain range that now does so is named after him.
+monster.lore.1037	The lord of the Titans, he has broken loose from his confinement in the nether hells to seek revenge on the world.
+monster.lore.1038	The sound of a hundred waterfalls rushes through your ears as a huge wave of water, vaguely hound-shaped, rushes towards you.
+monster.lore.1039	An assistant to Dark God, Improv has chosen the form of a dense purple smog for his incarnation into Middle Earth. It travels the dungeons, killing software bugs and creating random artifacts for guests to find.
+monster.lore.104	A disembodied eye, crackling with magic.
+monster.lore.1040	A strange creature that disguises itself as an object to lure unsuspecting adventurers within reach of its venomous claws.
+monster.lore.1041	She seems to seek someone, you may help...
+monster.lore.1042	He must have suffered horrible tortures...
+monster.lore.1043	You just can't help feeling sorry for him.
+monster.lore.1044	This guy tends to look at everything with suspicion.
+monster.lore.1045	Yum! It looks quite tasty. It seems to glow with an unusual light.
+monster.lore.1046	It was left here to be used against intruders.
+monster.lore.1047	A scarred warrior who moves with strange confidence.
+monster.lore.1048	A scarred warrior who moves with strange confidence.
+monster.lore.105	It is a large slimy mass of worms.
+monster.lore.1050	True master of unbelievers, genuine master of weaponry with his Dark Sword, no one dares utter a so-called 'mystic' word in front of him.
+monster.lore.1051	Small winged jolly annoying chatterbox, actually he is a descendant of dispersed minimite race.
+monster.lore.1054	Beautiful red fish in ponds.
+monster.lore.1055	Beautiful and expensive fish for ponds.
+monster.lore.1056	A fish that hunts with jet of water.
+monster.lore.1057	A half-humanoid, half-bird spirit of the ocean, whose song charms mortals into her bed... under the water.
+monster.lore.1058	A warrior of considerable skill.
+monster.lore.1059	A warrior of considerable skill. Really considerable.
+monster.lore.106	It has a copper head and sharp venomous fangs.
+monster.lore.1060	A daemon with a form of handsome man, he visits you while asleep and...
+monster.lore.1061	A daemon with a form of beautiful woman, she visits you while asleep and...
+monster.lore.1062	A poisonous plant like a branched carrot, but it has a face similar to man and it screams a deadly scream when one tries to pull it out.
+monster.lore.1063	The omnipotent God of the Gods, resides in the Parnassus and rules the world - but 'it' is also known for its vigor and lasciviousness.
+monster.lore.1064	A pitch-dark cloud of evil, sentient mist.
+monster.lore.1065	A crackling ball of illusion, zooming about seemingly at random.
+monster.lore.1066	Usually found guarding the first plane of Hell, Tiamat is a formidable opponent, her five heads breathing death to all who stand against her.
+monster.lore.1067	A remotely humanoid creature with four arms ending in claws and a demonic head with its facial features unchanging, making it seem much like a golem. Awakened on the hell forge, the body is gleaming in tones of dark red as heated iron.
+monster.lore.1068	Bound to guard the nether realm that no being that does not belong here would ever set foot in it.
+monster.lore.1069	A large reptile in black scales, tainted with corruption. It seems impossible to impede it and its sight chills you to the bone.
+monster.lore.107	A bloodthirsty blade lurking for prey. Beware!
+monster.lore.1070	A terrifying, large reptile in black scales, burning the earth with the touch of hell where it steps. It seems impossible to impede it.
+monster.lore.1071	An undeviable presence, designated to watch the skies and maintain their balance. Its aura is pure beyond expression, its eyes reflect supreme laws beyond comprehension, daring to look at it will drive you insane, let alone fighting it!
+monster.lore.1072	An undeviable presence, designated to watch sun, earth and moon and maintain their balance.
+monster.lore.1073	An undeviable presence, designated to watch the stars and the void and maintain their balance.
+monster.lore.1074	Through many succeeding cycles of time, as ray after ray provided the pathway for the descent of new spirits, lord Michael has remained as the guardian overlord of the angelic host, the elemental kingdom and humanity.
+monster.lore.1075	Founder of the Yagyu school, maybe the greatest swordsman ever. His left eye is covered by a patch, but there is no sign of any weakness on this fighter.
+monster.lore.1076	Direct descendant of Lucifer, mother of Glaryssa, all angels seeking to destroy her fell to her serpent kiss.
+monster.lore.1077	The coder who keeps balancing this game like there is no tomorrow. Make sure you have downloaded the latest scripts, or he will drive you to despair!
+monster.lore.1078	A huge disembodied eye. As you stare into the black nothingness of its pupil, you feel your will and vitality draining away, and are unable to do anything except approach it in horrified fascination.
+monster.lore.1079	A giant ant covered in shaggy fur. Its lightning-quick jaws start clapping excitedly as it spots you, causing quite some noise.
+monster.lore.108	Yuk! It doesn't look so tasty.
+monster.lore.1080	A spirit soldier of a vast army of corrupted souls who will raid the world when the apocalypse begins.
+monster.lore.1081	A small humanoid that radiates hellish power.
+monster.lore.1082	A strange creature that disguises itself as a void gate to lure unsuspecting adventurers within reach of its venomous claws.
+monster.lore.1083	An artificial bird completely made of hardened iron, kept in the air by magical forces. Rather than a weapon it is a drone to scout intruders and render their powers useless, making them easy prey.
+monster.lore.1084	A whirling maelstrom of force that will unleash powerful impact on you.
+monster.lore.1085	This golem beholder is a perfect sentry and won't let anything come close. White mouldy flesh covered by metal plating holds a black lidless eye, slowly turning around and around forever.
+monster.lore.1086	On Halloween night, the Great Pumpkin rises out of its pumpkin patch and flies through the air with its bag of loot for all the adventurers!
+monster.lore.1087	On Halloween night, the Great Pumpkin rises out of its pumpkin patch and flies through the air with its bag of loot for all the adventurers!
+monster.lore.1088	On Halloween night, the Great Pumpkin rises out of its pumpkin patch and flies through the air with its bag of loot for all the adventurers!
+monster.lore.1089	A ghastly appearance breaking out of the nearby woods!
+monster.lore.109	He is tripping over his priestly robes.
+monster.lore.1090	Did it just float out of that wall behind you?
+monster.lore.1091	Digging itself out of the earth it is not finding any rest.
+monster.lore.1092	It's baring its teeth at you!
+monster.lore.1093	This one seems oddly far away from the orc caves.
+monster.lore.1094	With rattling noises it unsteadily moves towards you!
+monster.lore.1095	Shut the windows and bar the doors!
+monster.lore.1096	Behold, a nightmare on Greenway!
+monster.lore.1097	Guarding the border between outer dimensions and the mundane cosmos this being has a clear mission.
+monster.lore.1098	The hunter might be the first to spot you on the shores of valinor. How about returning his spear at the opportunity.
+monster.lore.1099	A disembodied eye, floating a few feet above the ground, lightning cracking around the metallic surface, the tearless retina tracing everything you do.
+monster.lore.11	Drooling and comical, but then, what do you expect?
+monster.lore.110	He looks inexperienced but tough.
+monster.lore.1100	An undeviable presence, designated to watch the entrance gate of Valinor. Its aura is pure beyond expression, its eyes reflect supreme laws beyond comprehension, daring to look at it will drive you insane, let alone fighting it!
+monster.lore.1101	This thing seems to take infinite punishment just fine, assisting you without complaining in assessing your combat prowess.
+monster.lore.1102	A fat and jolly otherworldly being, hoarder of many loot. He challenges other travellers to take what he managed to pilfer throughout the Middle-earth.
+monster.lore.1103	When your meridian points have been struck in the shape of the big dipper, you are already dead.
+monster.lore.1104	Lesser herald of light, which must be slain to walk the path of corruption.
+monster.lore.1105	Lesser herald of darkness, which must be slain to walk the path of enlightenment.
+monster.lore.1106	This hatchling dragon is still soft, its eyes unaccustomed to light and its scales a pale silver.
+monster.lore.1107	It has a form that legends are made of. Its still-tender scales are a shining silvery gleam, and its shape masks its true form.
+monster.lore.1108	A large dragon with scales of radiating silver.
+monster.lore.1109	A huge draconic form wreathed in a radiance of silver. The emanating cold air makes it unusually hard for you to move.
+monster.lore.111	Night dwarves collecting riches.
+monster.lore.1110	A dragon of great size and power. Its polished silver scales reflect the light in blinding brightness, and you find it hard to keep your mind on the job of fighting for your life.
+monster.lore.1111	A milky shape is visible before you, its canine form strikes you with an almost physical force. The dungeon floor buckles as if struck by a powerful blow as it stalks towards you.
+monster.lore.1112	A huge and very powerful dragon. Great steaming pools of acid drip from its form onto the ground. You shudder when you see the acid eating away the very stones of the dungeon - what could it do to you?
+monster.lore.1113	A huge and very powerful dragon. Great steaming pools of acid drip from its form onto the ground. You shudder when you see the acid eating away the very stones of the dungeon - what could it do to you?
+monster.lore.1114	A slate and insanely speedy bat of large size, conjured from great malevolence. Acid drips off its claws while this nightmare shoots straight at you like lightning.
+monster.lore.1115	For testing
+monster.lore.1116	For blob war game.
+monster.lore.1117	For blob war game.
+monster.lore.1118	For blob war game.
+monster.lore.1119	For blob war game.
+monster.lore.112	Even today, nobody knows where it lurks...
+monster.lore.1120	For blob war game.
+monster.lore.1121	For blob war game.
+monster.lore.1122	For blob war game.
+monster.lore.1123	For blob war game.
+monster.lore.1124	For blob war game.
+monster.lore.1125	For blob war game.
+monster.lore.1126	This thing seems to take infinite punishment just fine, assisting you without complaining in assessing your combat prowess.
+monster.lore.1127	A large glowing eagle bathed in flames. The searing heat chars your skin and melts your armour.
+monster.lore.1128	A huge snake-like reptile with green scales that inhabits swamps.
+monster.lore.1129	A huge snake-like reptile with red and brown scales that inhabits mountain regions.
+monster.lore.113	A strange brown growth on the dungeon floor.
+monster.lore.1130	A huge snake-like reptile with scales coloured like the sea in which it dwells.
+monster.lore.1131	A huge snake-like reptile with redish scales and horns, rarely encountered it inhabits swamps, mountains and caves.
+monster.lore.1132	Just a dummy placeholder for making grids inaccessible to means such as teleport.
+monster.lore.1133	For testing
+monster.lore.1134	A tiny young wolf from the northern wastes. Its breath is cold and icy and its fur coated in frost.
+monster.lore.1135	A black and white spotted bear that doesn't seem overly agressive.
+monster.lore.1136	A domesticated black horse.
+monster.lore.1137	A domesticated grullo horse.
+monster.lore.1138	A domesticated grey horse.
+monster.lore.1139	A domesticated chestnut horse.
+monster.lore.114	It screeches as it attacks.
+monster.lore.1140	A domesticated palomino horse.
+monster.lore.1141	For testing
+monster.lore.1142	A grey-brown bird with orange-red breast feathers.
+monster.lore.1143	A whirling anomaly of nether mists that will drain your life force.
+monster.lore.1144	This thing seems to take infinite punishment just fine, assisting you without complaining in assessing your combat prowess.
+monster.lore.1145	This thing seems to take infinite punishment just fine, assisting you without complaining in assessing your combat prowess.
+monster.lore.1146	This revered dragon deity has a long, sinuous shape covered in silver-white scales that sparkle and gleam even in the dimmest light. Bahamut's catlike eyes are deep blue, as azure as a midsummer sky, some say.
+monster.lore.1147	On the top-most shreds of the highest clouds in the bright seas of sky there is an untamed, huge, crackling ball of energy, zapping around at blinding speed, showing no signs of depletion...
+monster.lore.1148	For testing
+monster.lore.1149	For testing
+monster.lore.115	A ratlike creature with a humanlike face.
+monster.lore.1150	For testing
+monster.lore.1151	"Do not ask which creature screams in the night. Do not question who waits for you in the shadow. It is my cry that wakes you in the night, and my body that crouches in the shadow."
+monster.lore.1152	A strange guy in blue clothes, speaking with an unknown foreign accent. He looks around with an odd mixture of annoyance, surprise and impatience and mutters unintelligibly about 'fixing' bugs of some sort, a collector maybe.
+monster.lore.1153	Upon shattering the grand mirror, the adventurer's image suddenly came to life! Showing no hesitation, empathy or doubt it attacked immediately!
+monster.lore.1154	A giant humanoid demon wielding a massive, heavy and sharp scythe. Feared by foes and friends alike when it flies into one of its berserk rages, the Horned Reaper will cut down anything in its path between it and you.
+monster.lore.1155	Daughter of Shelob, the legendary Spider-Queen, Saenathra has built her own empire deep within the shadows of Mirkwood. With legions of ghastly giant spiders at her command, she has accumulated an untold fortune of treasure.
+monster.lore.1156	For testing
+monster.lore.1157	For testing
+monster.lore.1158	For testing
+monster.lore.1159	For testing
+monster.lore.116	A rather shifty individual.
+monster.lore.1160	For testing
+monster.lore.1161	For testing
+monster.lore.1162	For testing
+monster.lore.1163	For testing
+monster.lore.1164	For testing
+monster.lore.1165	For testing
+monster.lore.1168	For testing
+monster.lore.117	It appears to be a pile of silver coins, until it starts crawling towards you on tiny legs.
+monster.lore.118	He is one of the many weaker 'slave' orcs, often mistakenly known as a goblin.
+monster.lore.119	It is recognized by the hard-scaled end of its body that is often rattled to frighten its prey.
+monster.lore.12	You just can't help feeling sorry for him.
+monster.lore.120	It is slowly making its way towards you, eating everything in its path...
+monster.lore.121	It looks poisonous.
+monster.lore.122	An elven figure with jet black skin and white hair, his eyes are large and twisted with evil.
+monster.lore.123	It is an animated kobold corpse. Flesh falls off in large chunks as it shambles forward.
+monster.lore.124	A frightening skeletal figure in a black robe.
+monster.lore.125	Corpses awakened from their sleep by dark sorcery.
+monster.lore.126	He is often found in huge numbers in deep caves.
+monster.lore.127	It scuttles towards you.
+monster.lore.128	It is a minor but aggressive demon.
+monster.lore.129	A disembodied eye, bloodshot and nasty.
+monster.lore.13	You feel it isn't safe to touch him.
+monster.lore.130	A large red snake with a woman's torso.
+monster.lore.131	It is a large pulsating mound of red flesh.
+monster.lore.132	It is a smallish, slimy, icky, acidic creature.
+monster.lore.133	It is almost insubstantial.
+monster.lore.134	It is a black lizard with overlapping scales and a powerful jaw.
+monster.lore.135	Strong and powerful, for a kobold.
+monster.lore.136	It is an animated orc skeleton.
+monster.lore.137	He's been spying for Saruman. He is a snivelling wretch with no morals.
+monster.lore.138	The legendary archer steals from the rich (you qualify).
+monster.lore.139	It is a minor demon servitor of Nurgle. It looks like a hairless teddy bear, with twisted eyes and rotting, ghoulish skin.
+monster.lore.14	He 'finds' new wares for the Black Market. From unwary adventurers...
+monster.lore.140	A captain of a regiment of weaker orcs, Lagduf keeps his troop in order with displays of excessive violence.
+monster.lore.141	It is a strange small humanoid.
+monster.lore.142	An agile hunter, ready and relaxed.
+monster.lore.143	A large black and yellow lizard. You'd better run away!
+monster.lore.144	A black hole in the fabric of reality.
+monster.lore.145	It looks fantastic, yet frightening.
+monster.lore.146	It is a strange growth on the dungeon floor.
+monster.lore.147	He thinks you are an agent of the devil.
+monster.lore.148	It is the larval form of a major demon.
+monster.lore.149	He is a hardy well-weathered survivor.
+monster.lore.15	He makes you glad to be sober.
+monster.lore.150	He is after your cash!
+monster.lore.151	Trained to hunt and kill without fear.
+monster.lore.152	Spectral creatures that are half real, half illusion.
+monster.lore.153	Don't feed them after midnight!
+monster.lore.154	A large white figure covered in shaggy fur.
+monster.lore.155	It is a strange, slimy, icky creature.
+monster.lore.156	It is a rodent of unusual size.
+monster.lore.157	A woman's face on the body of a vicious black bird.
+monster.lore.158	A mutated rat-creature from the great waste, it is vaguely humanoid in appearance and walks on its hind legs. This race serves chaos fervently and is greatly feared by others.
+monster.lore.159	A wounded bear, who has occasionally attacked humans.
+monster.lore.16	The typical ponce around town, with purse jingling, and looking for more amulets of adornment to buy.
+monster.lore.160	A large bear appears to have made its home in this cave. It is hungry, and you are trespassing in its territory.
+monster.lore.161	Despite its unimpressive size, this mole creature has fangs powerful enough to bore through solid rock.
+monster.lore.162	A master of the mental arts, able to damage or dominate the minds of others.
+monster.lore.163	This hatchling dragon is still soft, its eyes unaccustomed to light and its scales a pale blue.
+monster.lore.164	This hatchling dragon is still soft, its eyes unaccustomed to light and its scales a pale white.
+monster.lore.165	This hatchling dragon is still soft, its eyes unaccustomed to light and its scales a sickly green.
+monster.lore.166	This hatchling dragon is still soft, its eyes unaccustomed to light and its scales a dull black.
+monster.lore.167	This hatchling dragon is still soft, its eyes unaccustomed to light and its scales a pale red.
+monster.lore.168	It is large and has venomous mandibles.
+monster.lore.169	A nasty piece of work, Brodda picks on defenseless women and children.
+monster.lore.17	No job is too low for him.
+monster.lore.170	It has been terrorizing the nearby villages.
+monster.lore.171	It is a large snake with a hooded face.
+monster.lore.172	A magnificent huge predatory bird.
+monster.lore.173	Bears with tusks, trained to kill.
+monster.lore.174	It is poisonous and aggressive.
+monster.lore.175	It is a vast spider whose bulbous body is bloated with poison.
+monster.lore.176	It is moving slowly towards you.
+monster.lore.177	Pallid and twisted, this creature hates the very sight of you. "It looked like something that had started out to be a man but had never quite made it."
+monster.lore.178	A dark elven figure, dressed all in black, hurling spells at you.
+monster.lore.179	The evil wizard Bruce has trained them to be living weapons.
+monster.lore.18	He doesn't take to strangers kindly.
+monster.lore.180	He's just like his daddy! He knows mighty spells, but fortunately he is a yeek.
+monster.lore.181	"...the hand of a corpse -- bloodless and skeletal, and with impossibly long, cracked nails."
+monster.lore.182	A dark elven figure in armour, ready with his sword.
+monster.lore.183	"Rough-skinned, large-eyed, large-eared, with a horrible, distorted resemblance to the koala bear facially, though his body had an appearance of emaciation."
+monster.lore.184	Yum! It smells quite tasty. If you could only see it...
+monster.lore.185	What looks like the remains of a quiver dropped by a past adventurer has become overgrown with a strange mold intent on using the contents of the quiver to grab prey.
+monster.lore.186	He is a cunning and devious orc with a chaotic nature.
+monster.lore.187	A giant bat, the beating of whose wings produces a strangely unnerving noise.
+monster.lore.188	A bizarre bear-creature with the claws and the face of an owl.
+monster.lore.189	An ugly screaming little demon servant of Tzeentch.
+monster.lore.19	He weighs 127 kg. He is the president of some remote country.
+monster.lore.190	It is a strange hairy growth on the dungeon floor.
+monster.lore.191	A huge, beastly bear, more savage than most of its kind.
+monster.lore.192	It is a strange glowing growth on the dungeon floor.
+monster.lore.193	A small relative of the dragon that inhabits dark caves.
+monster.lore.194	It is a fast-moving demon with some remotely bird-like features that blinks quickly in and out of existence; no other demon matches its teleporting mastery.
+monster.lore.195	It appears to be a pile of gold coins, until it starts crawling towards you on tiny legs.
+monster.lore.196	It howls and snaps at you.
+monster.lore.197	A fast-breeding, annoying pest.
+monster.lore.198	A large black cat, stalking you with intent. It thinks you're its next meal.
+monster.lore.199	He is eyeing your backpack.
+monster.lore.2	A skinny little furball with sharp claws and a menacing look.
+monster.lore.20	A small strange growth.
+monster.lore.200	Fast-moving, with a taste for tuna sandwiches.
+monster.lore.201	"There was something unusual about their appearance... For one thing, all had uniformly bloodshot eyes. Very, very bloodshot eyes. With them, though, the condition seemed normal."
+monster.lore.202	A sickening mound of decaying flesh, bones, hands and so on. It seems to be growing.
+monster.lore.203	A vaguely humanoid form constantly changing its appearance.
+monster.lore.204	This hatchling dragon is still soft, its eyes unaccustomed to light and its scales shimmering with a hint of colour.
+monster.lore.205	It looks very cute, except for the razor sharp teeth. It moans ominously as it jumps at your throat!
+monster.lore.206	The ancient grey willow tree, ruler of the Old Forest. He despises trespassers in his territory. "...a huge willow-tree, old and hoary."
+monster.lore.207	A truly strange hybrid of a horse and a fish.
+monster.lore.208	It is a shambling orcish corpse leaving behind a trail of flesh.
+monster.lore.209	A strange hybrid of eagle and horse. It looks weird.
+monster.lore.21	It is about eight feet long.
+monster.lore.210	It has glistening black skin, a sleek body, and highly venomous fangs.
+monster.lore.211	A large and muscled wolf from the northern wastes. Its breath is cold and icy and its fur coated in frost.
+monster.lore.212	Yum! It looks quite tasty. It is a pulsing mound of glowing flesh.
+monster.lore.213	It is a disgusting mass of dark worms, eating each other, the floor, the air, you...
+monster.lore.214	Even more disgusting dark worms, their essence that of unbeing.
+monster.lore.215	A leader of a band of raiding orcs, he picks on hobbits.
+monster.lore.216	A warrior of considerable skill.
+monster.lore.217	The shaman of a skaven tribe gets his powers from a mystic stone corrupted by chaos, called a Warp Stone.
+monster.lore.218	This hatchling dragon is still soft, its eyes unaccustomed to light and its scales a dull bronze.
+monster.lore.219	This hatchling dragon is still soft, its eyes unaccustomed to light and its scales a pale gold.
+monster.lore.22	Yum! It looks quite tasty.
+monster.lore.220	A huge disembodied eye. As you stare into the black nothingness of its pupil, you feel your will and vitality draining away, and are unable to do anything except approach it in horrified fascination.
+monster.lore.221	An explosive charge has been attached to this poor animal, who has been trained to search for its target and detonate.
+monster.lore.222	It is as large as a tiger, and its yellow eyes are pupilless.
+monster.lore.223	"Great greyish-white slippery things which could expand and contract at will, and whose principle shape... was that of a sort of toad without any eyes..."
+monster.lore.224	A small humanoid that radiates some power.
+monster.lore.225	A robed man dedicated to his god.
+monster.lore.226	A dark elven figure, dressed all in black, chanting curses and waiting to deliver your soul to hell.
+monster.lore.227	A whirlwind of sentient air.
+monster.lore.228	It is an animated human skeleton.
+monster.lore.229	It is a shambling human corpse dropping chunks of flesh behind it.
+monster.lore.23	A small, harmless lizard.
+monster.lore.230	One of the largest of its species, a sleek orange and black shape creeps towards you, ready to pounce.
+monster.lore.231	A ghostly apparition that shrieks horribly.
+monster.lore.232	It is a vast armoured centipede with massive mandibles and a spiked tail.
+monster.lore.233	A strange jelly thing, covered in discoloured blotches.
+monster.lore.234	A dark elven torso merged with the bloated form of a giant spider.
+monster.lore.235	Devil-bats, notoriously difficult to kill.
+monster.lore.236	It is a vicious insect with a tough carapace.
+monster.lore.237	A great yeek, powerful in magic and sorcery, but a yeek all the same.
+monster.lore.238	A hideous, smallish giant that is often found near or with orcs.
+monster.lore.239	It appears to be a pile of sentient mithril coins that doesn't like being picked up.
+monster.lore.24	It is about four feet long and carnivorous.
+monster.lore.240	A deceptive spell caster.
+monster.lore.241	A priest devoted to Nature.
+monster.lore.242	An ugly screaming little demon servant of Tzeentch.
+monster.lore.243	It resembles a normal cloak until some poor fool ventures too close!
+monster.lore.244	He is a large orc with powerful arms and deep black skin.
+monster.lore.245	A fast moving highly acidic jelly thing, that is eating away the floor it rests on.
+monster.lore.246	Oh no! They are everywhere!
+monster.lore.247	A strange creature that merges with the dungeon floor, trapping its victims by enveloping them within its perfectly disguised form.
+monster.lore.248	A mass of vegetation. As you pass near it, it reaches out tendrils to ensnare you. You can just make out skeletons of its previous victims deep within the thickets.
+monster.lore.249	This strange creature looks like a miniature tyrannosaur. It has empty, pale eyes and a sharp beak, which it aims at your eyes as it jumps at you!
+monster.lore.25	It is a smallish, slimy, icky creature.
+monster.lore.250	It is a large fly that drips frost.
+monster.lore.251	He is one of the many weaker 'slave' orcs, often mistakenly known as a goblin. He is equipped with an explosive charge.
+monster.lore.252	It is a strange, slimy, icky creature, with rudimentary intelligence, but evil cunning. It hungers for food, and you look tasty.
+monster.lore.253	A chaotic mass of pulsating flesh, mouths and eyes.
+monster.lore.254	Well-trained watchdogs, obedient to death.
+monster.lore.255	A ten foot tall humanoid with powerful muscles.
+monster.lore.256	A shambling humanoid monster with long scars.
+monster.lore.257	It is a large wolf with eyes full of cunning.
+monster.lore.258	A merry little gnome.
+monster.lore.259	It makes you itch just to look at it.
+monster.lore.26	It is a smallish, slimy, icky, blobby creature.
+monster.lore.260	A strong orc guarding the pass of Cirith Ungol. He is mortally afraid of spiders: he was captured by Shelob once, but escaped when she forgot completely about him.
+monster.lore.261	It is a massive animated statue made out of hardened clay.
+monster.lore.262	A massive orc-like figure with black skin and powerful arms.
+monster.lore.263	A gorilla-shaped arcane guardian with an appetite for mages.
+monster.lore.264	He is a hideous deformed cross-breed with man and orc, combining man's strength and cunning with orcish evil. The traitorous wizard Saruman is generally believed to be responsible for this abomination.
+monster.lore.265	A giant snake-like figure with a woman's torso, talented in magic.
+monster.lore.266	A mass of vegetation. It seems to be growing...
+monster.lore.267	Yum! It looks quite tasty. It seems to glow with an unusual light.
+monster.lore.268	An unfortunate individual, who was killed by the incurable disease known as Nurgle's Rot, and was transformed into a rotting demon zombie. It has but one eye, and a single pale horn in its forehead.
+monster.lore.269	A giant snake-like figure with a woman's torso.
+monster.lore.27	It is about three feet long with large teeth.
+monster.lore.270	A large rat with glowing red eyes, which can also assume human form. The wererat is a disgusting creature, relishing in filth and disease.
+monster.lore.271	A brilliant canine form whose light hurts your eyes, even at this distance.
+monster.lore.272	A hole in the air in the shape of a huge hound. No light falls upon its form.
+monster.lore.273	A pack of skulls animated by necromantic spells.
+monster.lore.274	"They were pinkish things about five feet long; with crustaceous bodies bearing vast pairs of dorsal fins or membranous wings and several sets of articulate limbs..."
+monster.lore.275	A giant spider with hairy black and red legs.
+monster.lore.276	It is about four feet long and carnivorous.
+monster.lore.277	A strong and powerful spider from Mirkwood forest. Cunning and evil, it seeks to taste your juicy insides.
+monster.lore.278	A twelve foot tall giant covered in furs.
+monster.lore.279	It is half lion, half eagle. It flies menacingly towards you.
+monster.lore.28	It is about eight feet long.
+monster.lore.280	It is a small demonic spirit full of malevolence.
+monster.lore.281	A mage of short stature.
+monster.lore.282	A faint sense of motion in the air, hound shaped, stands before you.
+monster.lore.283	This bizarre creature has glaring eyes and large mandibles capable of slicing through rock.
+monster.lore.284	It is a weird, small animal with two antennae popping forth from its forehead. It looks hungry.
+monster.lore.285	An unholy hybrid of ogre and orc.
+monster.lore.286	It is a strange, vast gelatinous structure that assumes cubic proportions as it lines all four walls of the corridors it patrols. Through its transparent jelly structure you can see treasures it has engulfed, and a few corpses as well.
+monster.lore.287	A vast, foul-smelling dragonfly.
+monster.lore.288	A glowing fourteen foot tall giant. Flames drip from its red skin.
+monster.lore.289	A giant buzzing wasp, its stinger drips venom.
+monster.lore.29	It is a small, dog-headed humanoid figure.
+monster.lore.290	Intelligent lizard beings from the depths.
+monster.lore.291	A short and swarthy Easterling.
+monster.lore.292	A type of crow, specially bred by the forces of evil as spies; their rudimentary intelligence guided by an evil mind has tracked you down, and now they seek to alert other evil creatures to your presence.
+monster.lore.293	Even the strongest of normal human warriors fears the Berserker - the one who can drive himself into such a terrible battle-frenzy that he can survive blows which should kill him, and still apparently feel no pain.
+monster.lore.294	The chaotic evil master's favourite pet.
+monster.lore.295	It will eat you if you cannot answer its riddle.
+monster.lore.296	The lawful evil master's favourite pet.
+monster.lore.297	He is green-skinned and ugly.
+monster.lore.298	A semi-sentient snowball, hurling itself at targets at random.
+monster.lore.299	A semi-sentient fireball that moves around randomly.
+monster.lore.3	Utterly harmless, except when angry.
+monster.lore.30	It is a squat and ugly dog-headed humanoid.
+monster.lore.300	A crackling ball of energy, zooming about seemingly at random.
+monster.lore.301	A strange reptilian creature with two heads, guarding its hoard.
+monster.lore.302	A creature that was once human, but is now as green as moss.
+monster.lore.303	A whirlpool of sentient liquid.
+monster.lore.304	It is fast and poisonous.
+monster.lore.305	A whirling form of sentient rock.
+monster.lore.306	A whirlwind of sentient flame.
+monster.lore.307	Flames lick at its feet and its tongue is a blade of fire. You can feel a furnace heat radiating from the creature.
+monster.lore.308	A hound as tall as a man, this creature appears to be composed of angular planes of ice. Cold radiates from it and freezes your breath in the air.
+monster.lore.309	Saint Elmo's Fire forms a ghostly halo around this hound, and sparks sting your fingers as energy builds up in the air around you.
+monster.lore.31	It is a large slimy mass of worms.
+monster.lore.310	A strange creature that disguises itself as some object to lure unsuspecting adventurers within reach of its venomous claws.
+monster.lore.311	A strange creature that disguises itself as a door to lure unsuspecting adventurers within reach of its venomous claws.
+monster.lore.312	A strange magical member of the canine race, its form seems to shimmer and fade in front of your very eyes.
+monster.lore.313	It is a cunning orc of power, as tall as a man, and stronger. It fears little.
+monster.lore.314	He is an orc of power and great cunning, leader of the garrison at Cirith Ungol.
+monster.lore.315	He is an orc of power and great cunning, leader of the garrison at Minas Morgul.
+monster.lore.316	A pile of rotting vegetation that slides towards you with a disgusting stench, waking all it nears.
+monster.lore.317	A carnivorous plant that is difficult to detect, until it suddenly snaps shut around its prey and releases paralyzing enzymes to stop its struggles.
+monster.lore.318	A truly loathsome thing, twisted by chaos, it is a mixture of several different kinds of creature.
+monster.lore.319	It is minor female demon, vaguely human-like, but with crab-like pincers instead of hands. She wears a rather indecent skimpy leather bikini, moves quickly and casts deadly spells!
+monster.lore.32	A disembodied eye, floating a few feet above the ground.
+monster.lore.320	This vast gleaming bronze fly has wings which beat mesmerically fast.
+monster.lore.321	It is eighteen feet tall and looking at you.
+monster.lore.322	The size of a large bird, this fly drips caustic acid.
+monster.lore.323	It is a massive animated statue.
+monster.lore.324	It is a strange red growth on the dungeon floor; it seems to burn with flame.
+monster.lore.325	Large beating wings support this dazzling insect. A loud buzzing noise pervades the air.
+monster.lore.326	A sentient section of wall.
+monster.lore.327	This vile abomination is a relative of ghouls, and often leads packs of them. It smells foul, and its bite carries a rotting disease.
+monster.lore.328	Believed to be an evil relative of the cricket, this creature gets its name from its incessant squeaking, which can best be described as "neek-breek, neek-breek".
+monster.lore.329	A very strong near-sentient tree, which has become hostile to other living things.
+monster.lore.33	It is a small lizard with a hardened hide.
+monster.lore.330	A large and powerful orc, he looks just like his father. He is tall and fast, but fortunately blessed with orcish brains.
+monster.lore.331	A spider that never seems quite there. Everywhere you look it is just half-seen in the corner of one eye.
+monster.lore.332	A lizardman leader.
+monster.lore.333	It was left here to be used against intruders.
+monster.lore.334	A fast-moving and deadly draconian animal. Beware its poisonous sting!
+monster.lore.335	Greater and more intelligent than most of its kind, this great eagle is a messenger between the forces of good.
+monster.lore.336	A sentient section of wall.
+monster.lore.337	A beautiful crystalline shape does not disguise the danger this hound clearly presents. Your flesh tingles as it approaches.
+monster.lore.338	Swirling vapours surround this beast as it floats towards you, seemingly walking on air. Noxious gases sting your throat.
+monster.lore.339	A fierce and dangerous cat, its huge tusks and sharp claws would lacerate even the strongest armour.
+monster.lore.34	A strange electric bug.
+monster.lore.340	Footprints are burned in the ground behind this hound as it pads around the dungeon. An acrid smell of acid rises from the dog's pelt.
+monster.lore.341	It is a strange concoction of goat, lion and dragon, with the heads of all three beasts.
+monster.lore.342	It is a strange pulsing mound of flesh.
+monster.lore.343	A tall shaggy, furry humanoid, it could call the yeti brother.
+monster.lore.344	It is a tracker; half human, half beast.
+monster.lore.345	A warrior who is at one with nature. A master of both bow and sword, with minor spellcasting skills.
+monster.lore.346	A warrior for a holy cause. Unfortunately, his god is not yours, and there is rivalry even between the various gods of Good, so he is your enemy.
+monster.lore.347	It is a huge wolf with eyes that glow with manly intelligence.
+monster.lore.348	A dark elven figure in armour and radiating evil power.
+monster.lore.349	It is a twenty foot tall giant wreathed in clouds.
+monster.lore.35	It is a yapping snarling dog, dangerous when in a pack.
+monster.lore.350	A strong and cunning orc warrior, the commander of Saruman's orcish horde.
+monster.lore.351	It is a glowing blue bat with a sharp tail.
+monster.lore.352	A strange creature that disguises itself as an object to lure unsuspecting adventurers within reach of its venomous claws.
+monster.lore.353	A strange creature that disguises itself as an object to lure unsuspecting adventurers within reach of its venomous claws.
+monster.lore.354	A whirling maelstrom of fire.
+monster.lore.355	A caustic spinning whirlpool of foaming, steaming water.
+monster.lore.356	A large and powerful orc, captain of one of Saruman's orcish regiments.
+monster.lore.357	A pale, corpse-like lesser demon, who moves very fast and spawns evil everywhere.
+monster.lore.358	A twisting whirlpool of frost.
+monster.lore.359	A shimmering tornado of air, sparks crackle along its length.
+monster.lore.36	A large ant with powerful mandibles.
+monster.lore.360	This fish is among the most poisonous creatures there are.
+monster.lore.361	Clouds of these monsters light up the dungeon - so brightly that you can barely see through them.
+monster.lore.362	It is an orcish figure covered in wrappings.
+monster.lore.363	A great wolf-chieftain whose pack is in the service of the Dark Lord, and whose howls strike fear into even the boldest heart.
+monster.lore.364	"They walked lithely and sinnously erect on pre-mammalian members, their pied and hairless bodies bending with great suppleness. There was a loud hissing of formulae as they went to and fro."
+monster.lore.365	A cloud of evil, sentient mist.
+monster.lore.366	It is a giant beetle with vicious claws.
+monster.lore.367	It is a massive metal statue that moves steadily towards you.
+monster.lore.368	It looks like a huge spiked roller, moving on its own towards you.
+monster.lore.369	It is a giant scorpion with a sharp stinger.
+monster.lore.37	A fast-moving pest.
+monster.lore.370	A monk trained in martial arts.
+monster.lore.371	It is a strangely moving puddle.
+monster.lore.372	A scarred warrior who moves with confidence.
+monster.lore.373	He is also known as the King of Khazad-dum. His ego is renowned to be bigger than his head.
+monster.lore.374	A revolting canine creature, a huge demon hound with a somewhat reptilian head.
+monster.lore.375	A dark elven mage with spells of frightening destructive power.
+monster.lore.376	A thief of great power and shifty speed.
+monster.lore.377	It is a sharp-tailed bat, wreathed in fire.
+monster.lore.378	It is looking for prey.
+monster.lore.379	It is a skeleton covered in frost.
+monster.lore.38	A lone insect may be harmless, but there's a whole swarm of them here!
+monster.lore.380	A Black Numenorean who hates the men of the west.
+monster.lore.381	It is a ghostly apparition with a humanoid form.
+monster.lore.382	One of the last of the Petty-Dwarves. Khim is a tricky sorcerous little being, full of mischief.
+monster.lore.383	One of the last of the Petty-Dwarves. Ibun is a tricky sorcerous little being, full of mischief.
+monster.lore.384	Among all the eagles of Middle-earth he is the swiftest, and in his time has borne messages between all of the Wise. It was Meneldor who bore the Ring-bearer away from the destruction of Mount Doom.
+monster.lore.385	A creature that is half real, half illusion.
+monster.lore.386	A giant silver ant with a caustic bite.
+monster.lore.387	A strange reptilian creature with four heads, guarding its hoard.
+monster.lore.388	This creature just might crush you.
+monster.lore.389	A horror from prehistory, reawakened by chaos.
+monster.lore.39	This unholy abomination will crush you. Flee while you can!
+monster.lore.390	It is a human form encased in mouldy wrappings.
+monster.lore.391	A blood-sucking bat that flies at your neck hungrily.
+monster.lore.392	A Black Numenorean with a blacker heart.
+monster.lore.393	Nobody has ever seen It.
+monster.lore.394	It is a ghostly woman's form that wails mournfully.
+monster.lore.395	A hideous centipede covered in slime and with glowing tentacles around its head.
+monster.lore.396	"...a metallically grey tree... about sixteen feet high with very thick cylindrical branches... cylinders further divided into six flat circular extensions... and from the top of what I had taken for a trunk rose a featureless oval..."
+monster.lore.397	A figure carved from stone, with three vulture faces whose eyes glow with a malevolent light. None escape its vigilance.
+monster.lore.398	A stumpy figure carved from stone, with glittering eyes.
+monster.lore.399	It looks like an anteater, and there is a static feeling crackling around its long trunk.
+monster.lore.4	Utterly harmless, except when angry.
+monster.lore.40	Yum! It looks quite tasty. It doesn't sound so nice, though...
+monster.lore.400	A powerful dark elf, with mighty nature-controlling enchantments.
+monster.lore.401	He is a giant troll with scabrous black skin.
+monster.lore.402	The eldritch blood of Yibb-Tstll is know only as "the Black": it is an amorphous substance, which will suck your life and deliver it to Yibb-Tstll.
+monster.lore.403	A large troll with an extremely tough and warty hide.
+monster.lore.404	A huge wormlike shape dripping acid, twisted by evil sorcery into a foul monster that breeds on death.
+monster.lore.405	A giant beetle with poisonous mandibles.
+monster.lore.406	A giant bat which feeds on raw magical energy.
+monster.lore.407	A creature with a sharp horn: "the hairy myth-thing of the Greenland ice, that walked sometimes on two legs, sometimes on four, and sometimes on six."
+monster.lore.408	It is an ant encased in shaggy grey fur.
+monster.lore.409	He is out to have revenge on those who have desecrated his tomb.
+monster.lore.41	It is a smallish, slimy, icky, hungry creature.
+monster.lore.410	The greatest of eagles in the Third Age of Middle-earth, Gwaihir rescued Gandalf the Wizard from Orthanc, and has twice brought his flock to the aid of Sauron's enemies in battle...
+monster.lore.411	It is smoking and burning with great heat.
+monster.lore.412	It is a huge black panther, clubbed tentacles sprouting from its shoulders.
+monster.lore.413	A short and swarthy Easterling.
+monster.lore.414	In the eyes of this bear, there glimmers the faintest light of intelligence. And then its form begins to change...
+monster.lore.415	A giant orc-like figure with an awesomely muscled frame.
+monster.lore.416	It is a tangible but ghostly form made of white fog.
+monster.lore.417	Who knows why you are now facing an angel as an enemy?
+monster.lore.418	Flesh is falling off in chunks from this decaying abomination.
+monster.lore.419	The last of his race, Mim is a Petty-Dwarf. Petty-Dwarves are strange creatures, powerful in sorcery and originating in the East. They have been hunted nearly to extinction by the High Elves.
+monster.lore.42	It is about four feet long and carnivorous.
+monster.lore.420	A deadly blade of chaos, moving of its own volition.
+monster.lore.421	It is a giant beetle wreathed in flames.
+monster.lore.422	It walks on four legs, but mostly resembles a slug-shaped jelly. It even has two disgusting antennae in its head. Yecch!
+monster.lore.423	It appears to be a pile of coins made of precious adamant, slithering toward you on lots of tiny legs.
+monster.lore.424	A powerful troll form. Venom drips from its needlelike claws.
+monster.lore.425	It looks like an inverted mushroom, with two flexible arms.
+monster.lore.426	This creature look like a pillar of rock. However, a closer inspection reveals a glaring eye and powerful tentacles, which crush its prey and feed it to the creature's hungry mouth.
+monster.lore.427	Headless humanoid abominations created by a magical mutation.
+monster.lore.428	A blurry canine form which seems to be moving as fast as the eye can follow. You can feel the earth resonating beneath your feet.
+monster.lore.429	A locus of conflicting points coalesce to form the vague shape of a huge hound. Or is it just your imagination?
+monster.lore.43	He looks inexperienced but tough.
+monster.lore.430	A giant, brutish figure, as ugly as an orc, but with some of the intelligence of his half-human ancestry.
+monster.lore.431	An ogre renowned for acts of surprising cruelty, Lokkak is the leader of a large band of violent ogres.
+monster.lore.432	It is a humanoid with an aura of power. You notice a sharp set of front teeth.
+monster.lore.433	The result of evil experiments, this travesty of nature should never be alive. It has three heads - goat, dragon and gorgon - all attached to a lion's body.
+monster.lore.434	A scaly bird larger than an elephant, with a horse-like head.
+monster.lore.435	A man-shaped form of living lightning, sparks and shocks crackle all over this madly capering figure, as it leaps and whirls around and about you.
+monster.lore.436	A wraithly snake-like form with the torso of a beautiful woman, it is the most powerful of its kind.
+monster.lore.437	A creature who lives underground and eats surface dwellers that it catches with its poisonous tentacle, which is the only part of the creature that is ever seen. Perhaps it is better not to see the part which remains underground...
+monster.lore.438	Slaanesh's pet, a large scorpion-like creature with a human face and reptile skin.
+monster.lore.439	Often found in graveyards.
+monster.lore.44	A rather shifty individual.
+monster.lore.440	A strange reptilian creature with five heads dripping venom.
+monster.lore.441	The lovable purple reptile is making a guest appearance here.
+monster.lore.442	He is a figure encased in deep black plate armour; he looks at you menacingly.
+monster.lore.443	Your mind is filled with admiration as you view this wondrous, magical seahorse.
+monster.lore.444	A gigantic humanoid with but one eye.
+monster.lore.445	He is using his supernatural talents to bring about your destruction.
+monster.lore.446	It is a massive worm form, many feet in length. Its vast maw drips acid and poison.
+monster.lore.447	A strange ox-like form with a huge head but a thin, weak neck, it looks like the creation of some deranged alchemist.
+monster.lore.448	A sentient, moving section of wall.
+monster.lore.449	A fat mage with glasses. And considerable power, too - as you can tell from the size of his hat.
+monster.lore.45	He is tripping over his priestly robes.
+monster.lore.450	A humanoid form with a gruesome head, tentacular mouth, and piercing eyes. Claws reach out for you and you feel a presence invade your mind.
+monster.lore.451	It looks like a huge spiked roller. It was designed to keep this dungeon clean, and you are the biggest spot of dirt in sight.
+monster.lore.452	"I thought their predominant color was a greyish-green, though they had white bellies. They were mostly shiny and slippery, but the ridges of their backs were scaly."
+monster.lore.453	An evil reptile that preys on unsuspecting travellers. Its eyes stare deeply at you and your soul starts to wilt!
+monster.lore.454	He is a white troll with powerfully clawed hands.
+monster.lore.455	A gigantic worm dripping with acid. "...even as he looked, one reared up several hundred feet and leveled a bleached, viscous end at him."
+monster.lore.456	A lesser angel protected by an aura of holiness. Its muscular form looks extremely powerful next to your own frail body.
+monster.lore.457	A strange creature that disguises itself as an object to lure unsuspecting adventurers within reach of its venomous claws.
+monster.lore.458	It is a floor tile corrupted by chaos.
+monster.lore.459	It has a form that legends are made of. Its still-tender scales are a deep blue in hue. Sparks crackle along its length.
+monster.lore.46	He is leaving behind a trail of dropped spell components.
+monster.lore.460	It has a form that legends are made of. Its still-tender scales are a frosty white in hue. Icy blasts of cold air come from it as it breathes.
+monster.lore.461	It has a form that legends are made of. Its still-tender scales are a deep green in hue. Foul gas seeps through its scales.
+monster.lore.462	It has a form that legends are made of. Its still-tender scales are a rich bronze hue, and its shape masks its true form.
+monster.lore.463	Pale, bald, fat, hairless troll creatures. Ugly beyond description. Not to mention how bad their breath smells...
+monster.lore.464	It is a massive statue of purest mithril. It looks expensive!
+monster.lore.465	It is a troll skeleton animated by dark dweomers.
+monster.lore.466	It is the skeleton of a tyrannosaur, animated by dark dweomers.
+monster.lore.467	Beorn is only occasionally seen in human form these days, preferring to appear in the shape of a giant black bear: he also prefers the company of beasts to that of humans.
+monster.lore.468	Among the mightiest of birds, Thorondor is the messenger the Valar, and brings news of Middle-earth to Valinor itself. Nothing that can be seen from the airs of the world is hidden from him.
+monster.lore.469	It is a giant ant that crackles with energy.
+monster.lore.47	Yum! It looks quite tasty.
+monster.lore.470	It is a ghostly form with eyes that haunt you.
+monster.lore.471	It is a dragon-like form wrapped in shadow. Glowing red eyes shine out in the dark, and it is surrounded by an aura of unearthly cold that chills the soul rather than the body.
+monster.lore.472	It is a winged lion's body with a human torso and a tail covered in vicious spikes.
+monster.lore.473	An armoured form moving with purpose. Powerful on its own, flee when hordes of them march.
+monster.lore.474	It is a beetle with deadly sharp cutting mandibles and a rock-hard carapace.
+monster.lore.475	A bull-like creature whose skin is made of steel plates. Watch out for its deadly breath!
+monster.lore.476	A hideous, beastly, four-armed unclean giant: "...large as a barrel... The eyes jutted two inches from each side, shaded by bony protuberances overgrown of the mouth. That mouth had great yellow fangs and ran from the top to the tally."
+monster.lore.477	You don't believe in them.
+monster.lore.478	It is a giant beetle that produces a chilling sound.
+monster.lore.479	The largest breed of ogre, he is awesomely strong and awesomly ugly.
+monster.lore.48	It's a large pile of white flesh.
+monster.lore.480	It is a very unstable, strange pulsing mound of flesh.
+monster.lore.481	Shelob is an enormous bloated spider, the last daughter of Ungoliant the Unlight. Her poison is legendary, as is her ego.
+monster.lore.482	Besides being capable of dragging whole ships underwater, this creature can also harm you with ranged attacks.
+monster.lore.483	Flesh is falling off in chunks from this decaying abomination.
+monster.lore.484	It is a fast moving creature of chaos, a gigantic black bat surrounded by flickering bright red flames.
+monster.lore.485	A humanoid clothed in black who moves with blinding speed.
+monster.lore.486	A mass of vegetation. You don't remember seeing anything like it before.
+monster.lore.487	It is a twenty-five foot tall giant wreathed in lightning.
+monster.lore.488	A lesser relative of the beholder: a globular body with a large toothy mouth, a large central eye, and four smaller eyes on stalks protruding from the top of its body.
+monster.lore.489	A lizard-like Great Old One worshipped by the men of Sarnath.
+monster.lore.49	It is about three feet long.
+monster.lore.490	Oh, no! Aaargh! It is the most unnatural, most disgusting creature imaginable: a two-eyed cyclops! This perversion of nature must be exterminated!
+monster.lore.491	A huge, ugly, half-human in search of plunder.
+monster.lore.492	A monk trained in the most lethal martial arts.
+monster.lore.493	Big, brawny, powerful and with a taste for hobbit. He has friends called Bill and Tom.
+monster.lore.494	Big, brawny, powerful and with a taste for hobbit. He has friends called Bert and Tom.
+monster.lore.495	Big, brawny, powerful and with a taste for hobbit. He has friends called Bert and Bill.
+monster.lore.496	He is a vicious monster, feared for his ferocity.
+monster.lore.497	An embodiment of all the cardinal vices, he beholds you scornfully.
+monster.lore.498	An adept of chaos, feared for his skill of invoking raw Chaos.
+monster.lore.499	It is a ghostly nightmare of an entity.
+monster.lore.5	It is not a carnivore, but will defend itself if you stray too close.
+monster.lore.50	A small black and orange lizard.
+monster.lore.500	It is the animated skeleton of a massive two-headed troll.
+monster.lore.501	A dragon twisted by the forces of chaos. It seems first ugly, then fair, as its form shimmers and changes in front of your eyes.
+monster.lore.502	This dragon is clever and cunning. It laughs at your puny efforts to disturb it.
+monster.lore.503	A mighty dragon, the balance drake seeks to maintain the Cosmic Balance, and despises your feeble efforts to destroy evil.
+monster.lore.504	A dragon of great power with control over light and dark, the ethereal drake's eyes glare with white hatred from the shadows.
+monster.lore.505	He who laughs at Groo's brains will find there is nothing to laugh about... erm, nobody laughs at Groo and lives.
+monster.lore.506	Big, brawny, powerful and with a greed for gold.
+monster.lore.507	A shadowy form clutches at you from the darkness. A powerful undead with a deadly touch.
+monster.lore.508	A phantasmal shrieking spirit. Its wail drives the intense cold of pure evil deep within your body.
+monster.lore.509	He is a troll that reeks of brackish water and mud.
+monster.lore.51	A flying, screeching bird with a woman's face.
+monster.lore.510	It is a towering inferno of flames.
+monster.lore.511	It is an angel moving very quickly, wielding a holy war hammer and casting a volley of powerful spells in your direction.
+monster.lore.512	It is a towering tempest of water.
+monster.lore.513	Shimmering in rainbow hues, this hound is beautiful and deadly.
+monster.lore.514	It is impossible to define its form but its violence is legendary.
+monster.lore.515	A hideous centipede covered in slime and with glowing tentacles around its head.
+monster.lore.516	Cool and confident, fast and lithe; protect your possessions quickly!
+monster.lore.517	A vile creature which seems to consist mostly of tentacles, it seeks to drag people to their doom in the water. Few have ever escaped its grasp.
+monster.lore.518	It is a skeletal form dressed in robes. It radiates vastly evil power.
+monster.lore.519	From a distance, this creature is often mistaken for the much more dangerous beholder.
+monster.lore.52	A small humanoid figure.
+monster.lore.520	It is a humanoid form dressed in robes. Power emanates from its chilling frame.
+monster.lore.521	The oriental vampire can transform into a mist at will.
+monster.lore.522	Once a powerful ruler, now an even more powerful undead menace.
+monster.lore.523	Slender, red-skinned demons twisting in nightmarish shapes. They are armed with hellblades, which will suck the life from your body.
+monster.lore.524	It is a giant grey scorpion. It looks poisonous.
+monster.lore.525	It is a towering form composed of rock with fists of awesome power.
+monster.lore.526	It is a towering tornado of winds.
+monster.lore.527	It is a strange growth on the dungeon floor, glowing and crackling with sparks.
+monster.lore.528	A weird demon creature with a stone-like skin.
+monster.lore.529	This little creature has a fiendish gleam in its eyes.
+monster.lore.53	A rather vicious dog belonging to Farmer Maggot. It thinks you are stealing mushrooms.
+monster.lore.530	It is a massive deep brown statue, striding towards you with an all-too-familiar purpose. Your magic surprisingly feels much less powerful now.
+monster.lore.531	A shining machine of death and destruction.
+monster.lore.532	A human warrior, moving with lightning speed.
+monster.lore.533	A phantasmal apparition with no head.
+monster.lore.534	It is a form that screams its presence against the eye. Death incarnate, its hideous black body seems to struggle against reality as the universe itself struggles to banish it.
+monster.lore.535	Bloated purple spiders with long, bristly legs.
+monster.lore.536	Another lesser relative of the beholder, this six-eyed creature feeds on magic.
+monster.lore.537	It is a towering blackened form, crackling with heat.
+monster.lore.538	It is a massive troll, more intelligent than most of its kind, with needle- sharp fangs.
+monster.lore.539	A rebel halfling who has rejected the halfling tradition of archery.
+monster.lore.54	A rather vicious dog belonging to Farmer Maggot. It thinks you are stealing mushrooms.
+monster.lore.540	Unfettered by the usual constraints of gravity, these unnatural creatures are walking on the walls and even the ceiling! The earth suddenly feels rather less solid as you see gravity warp all round these monsters.
+monster.lore.541	A disgusting animated blob of destruction. Flee its gruesome hunger!
+monster.lore.542	Bizarrely, this hound seems to be hardly moving at all, yet it approaches you with deadly menace. It makes you tired just to look at it.
+monster.lore.543	A milky shape is visible before you, its canine form strikes you with an almost physical force. The dungeon floor buckles as if struck by a powerful blow as it stalks towards you.
+monster.lore.544	A howling blast of razor-sharp mountain fragments, kept intact by perilous magics.
+monster.lore.545	It is a towering mass of filth, an eyesore of ooze.
+monster.lore.546	It has a form that legends are made of. Its still-tender scales are a darkest black hue. Acid drips from its body.
+monster.lore.547	A massive elephantine form with eyes twisted by madness.
+monster.lore.548	A giant ant covered in shaggy fur. Its powerful jaws glow with heat.
+monster.lore.549	A large dragon, scales gleaming bright white.
+monster.lore.55	A rather vicious dog belonging to Farmer Maggot. It thinks you are stealing mushrooms.
+monster.lore.550	A huge creature of the element Earth. Able to merge with its element, it has four huge arms protruding from its enormous torso.
+monster.lore.551	A massive and cruel troll of great power, drool slides caustically down his muscular frame. Despite his bulk, he strikes with stunning speed.
+monster.lore.552	"Two eyes, the colour of a thin, yellow wine, were set high in the thing's body; though it had no separate head. A mouthing, obscene slit, filled with fangs lay just beneath the eyes. It had no nose or ears..."
+monster.lore.553	An unholy creature of darkness, the aura emanating from this evil being saps your very soul.
+monster.lore.554	A tangible but ghostly form, made of grey fog. The air around it feels deathly cold.
+monster.lore.555	Back from the grave, to wreak vengeance upon the living. A skeletal figure wearing a black robe, with eyes that burn with undying hatred.
+monster.lore.556	It has a form that legends are made of. Beautiful scales of shimmering and magical colours cover it.
+monster.lore.557	A sentient arcane tome casting spells with malevolent intent.
+monster.lore.558	An enormous construct resembling a titan made from stone. It strides purposefully towards you, swinging its slow fists with earth-shattering power.
+monster.lore.559	It has a form that legends are made of. Its still-tender scales are a tarnished gold hue, and light is reflected from its form.
+monster.lore.56	It is as big as a wolf.
+monster.lore.560	A large dragon, scales tinted deep blue.
+monster.lore.561	A large dragon, scales tinted deep green.
+monster.lore.562	A large dragon with scales of rich bronze.
+monster.lore.563	It has a form that legends are made of. Its still-tender scales are a deepest red hue. Heat radiates from its form.
+monster.lore.564	A dark elven assassin, so stealthy that he is almost impossible to see.
+monster.lore.565	This creature traps unsuspecting victims and paralyzes them, to be slowly digested later.
+monster.lore.566	It is a humanoid form composed of flames and hatred.
+monster.lore.567	It was left here to be used against intruders.
+monster.lore.568	An ugly demon with insect-like extremities and large bulbous eyes.
+monster.lore.569	"...some ridged barrel-shaped objects with thin horizontal arms radiating spoke-like from a central ring and with vertical knobs or bulbs projecting from the head and base of the barrel."
+monster.lore.57	A striped housecat who enjoys hunting.
+monster.lore.570	It is a towering glacier of ice.
+monster.lore.571	A gaunt figure, clothed in black robes.
+monster.lore.572	This unholy abomination will crush you too. Flee while you can!
+monster.lore.573	A mighty warrior from the east, Lorgan hates everything that he cannot control.
+monster.lore.574	It has two eyestalks and a large central eye. Its gaze can kill.
+monster.lore.575	It is a massive figure clothed in wrappings. You are wary of its massive fists.
+monster.lore.576	Howling through the disintegrating dungeon, this awesome whirlpool of Unmagic rips the enchantments from everything it touches.
+monster.lore.577	It is a skeletal form dressed in robes. It looks evil and devious...
+monster.lore.578	With fractal patterns on its wings, it is clearly one of those butterflies that mathematicians keep talking about - the ones that flap their wings on the other side of the world to cause storms here. Now's your chance to stop it...
+monster.lore.579	You have not seen it yet.
+monster.lore.58	It is a large slimy mass of worms.
+monster.lore.580	"They were only partly material and had the power of aerial motion, despite the absence of wings... Suggestions of monstrous plasticity and of temporary lapses of visibility..."
+monster.lore.581	She's upset because you hurt her children.
+monster.lore.582	A strange ball of glowing light. It disappears and reappears and seems to draw you to it. You seem somehow compelled to stand still and watch its strange dancing motion.
+monster.lore.583	"Those huge lidless eyes which stared with hate at me, the jointed tendrils which seemed to twist from the head in cosmic rhythms..."
+monster.lore.584	It is a towering glowing form of molten rock.
+monster.lore.585	A lump of rotting black flesh that slurrrrrrrps across the dungeon floor.
+monster.lore.586	It is a giant beetle, whose carapace shimmers with vibrant energies.
+monster.lore.587	A maelstrom of potent magical energy.
+monster.lore.588	A whirlpool of intense flame, charring the stones at your feet.
+monster.lore.589	A large dragon, scales tinted deep red.
+monster.lore.59	It is about ten feet long.
+monster.lore.590	A large dragon with scales of gleaming gold.
+monster.lore.591	A dragon of strange crystalline form. Light shines through it, dazzling your eyes with spectrums of colour.
+monster.lore.592	A large dragon, with scales of deepest black.
+monster.lore.593	A large dragon, scales shimmering many colours.
+monster.lore.594	A vastly intelligent whale-like being from the stars.
+monster.lore.595	An intensely irritating git of a monster.
+monster.lore.596	The queen of the deep ones. "Vast, Polyphemus-like, and loathsome, it darted like a stupendous monster of nightmares..."
+monster.lore.597	It is a humanoid figure dressed in armour of an ancient form. From beneath its helmet, eyes glow a baleful red and seem to pierce you like lances of fire.
+monster.lore.598	A Black Numenorean who usurped the throne of Gondor, he is treacherous and evil.
+monster.lore.599	You haven't seen it yet.
+monster.lore.6	He has a strong axe with a sharp edge.
+monster.lore.60	It is a black spider that moves in fits and starts.
+monster.lore.600	A strange pillar of shining light that hurts your eyes. Its shape changes constantly as it cuts through the air towards you. It is like a beacon, waking monsters from their slumber.
+monster.lore.601	A huge draconic form. Lightning crackles along its length.
+monster.lore.602	A huge draconic form enveloped in a cascade of colour.
+monster.lore.603	A vile creature with one huge central eye, twelve smaller eyes on stalks, and a huge mouth filled with sharp teeth.
+monster.lore.604	Your life force is torn from your body as this powerful unearthly being approaches.
+monster.lore.605	It is an angel, fast and strong. You are stunned by its extreme holiness and try to resist all desires to obey it.
+monster.lore.606	A towering fire elemental, Vargo burns everything beyond recognition.
+monster.lore.607	A figure that seems made of void, its strangely human shape is cloaked in shadow. It reaches out at you.
+monster.lore.608	It is a black, horned humanoid with wings.
+monster.lore.609	A minor demon lord with a goat's head, tough to kill.
+monster.lore.61	It is a hooded crow, gray except for the black wings and head.
+monster.lore.610	A many-headed sea-monster, this foul creature preys on all those who escape the clutches of Charybdis.
+monster.lore.611	A skeletal form wrapped in priestly robes. Before its un-death, it was a monk in an evil order.
+monster.lore.612	A form that hurts the eye, death permeates the air around it. As it nears you, a coldness saps your soul.
+monster.lore.613	It is a giant dog that glows with heat. Flames pour from its nostrils.
+monster.lore.614	A strange reptilian creature with seven heads dripping venom.
+monster.lore.615	A towering water elemental, Waldern is master of all things liquid. Wave after wave drowns your frail body.
+monster.lore.616	A large dragon with a selection of heads, all shouting and arguing as they look for prey, but each with its own deadly breath weapon.
+monster.lore.617	A huge draconic form. Frost covers it from head to tail.
+monster.lore.618	A huge draconic form enveloped in clouds of poisonous vapour.
+monster.lore.619	"Flowing tentacles and a pulpy gray-black elongated sack of a body... no distinguishing features at all other than the reaching, groping tentacles. Or was there -- yes! -- a lump in the upper body of the thing..."
+monster.lore.62	A larger than normal feline, hissing loudly. Its velvet paws conceal a fistful of needles.
+monster.lore.620	A massive troll of huge strength. Eldraks are extremely stupid and extremely violent.
+monster.lore.621	A massive two-headed troll, larger and stronger than many men together. Fortunately, ettins are solitary creatures. They are also living proof that two heads are not necessarily more intelligent than one...
+monster.lore.622	A fearsome skeletal horse with glowing eyes that watch you with little more than a hatred of all that lives. Its flying hooves do not touch the ground.
+monster.lore.623	A foul wind chills your bones as this ghastly figure approaches.
+monster.lore.624	A huge draconic form. Pools of acid melt the floor around it.
+monster.lore.625	A swirling spiral of mist, constantly changing its appearance.
+monster.lore.626	Weird, jelly like creatures. No two look the same.
+monster.lore.627	A shining machine of death and destruction.
+monster.lore.628	One of the oldest and most powerful dark elves, Malekith is a master sorcerer devoted to evil. The left side of his face is pale, the other one is dark. His hair is long and white.
+monster.lore.629	Shadowfax is the chief of the "Mearas", the greatest of all horses that are bred in the fields of Rohan.
+monster.lore.63	Usually known as Gollum. He's been sneaking, and he wants his 'precious'.
+monster.lore.630	A weird ghostly troll-like being from the ethereal plane.
+monster.lore.631	A massive troll, equipped with a scimitar and heavy armour.
+monster.lore.632	It is a strange mass of squirming worms. Magical energy crackles around its disgusting form.
+monster.lore.633	It is a pulsing flesh mound that reeks of death and putrefaction.
+monster.lore.634	It is a humanoid figure thirty feet tall that gives off an aura of power and hate.
+monster.lore.635	A strange reptilian creature with nine smouldering heads.
+monster.lore.636	This elusive female spellcaster has a special affinity for dragons, whom she rarely fights without.
+monster.lore.637	A chieftain among the Rangers. His understanding of nature gives him powerful elemental spells to use against you, in addition to his skills as an archer and a warrior.
+monster.lore.638	A human figure in robes, he moves with magically improved speed, and his hands are ablur with spell casting.
+monster.lore.639	It is a tougher relative of the Xorn. Its hide glitters with metal ores.
+monster.lore.64	It's green and it's oozing.
+monster.lore.640	A vast legendary bird, its iron talons rake the most impenetrable of surfaces and its screech echoes through the many winding dungeon corridors.
+monster.lore.641	It is a cross between a human and a bull.
+monster.lore.642	One of the original three ugly sisters. Her face could sink a thousand ships. Her scales rattle as she slithers towards you, venom dripping from her ghastly mouth.
+monster.lore.643	It is a dragon-like form wrapped in darkness. You cannot make out its true form but you sense its evil.
+monster.lore.644	A huge draconic form. Wisps of smoke steam from its nostrils and the extreme heat surrounding it makes you gasp for breath.
+monster.lore.645	A huge draconic form wreathed in a nimbus of light. Its roar stuns and deafens you.
+monster.lore.646	A huge crystalline dragon. Its claws could cut you to shreds and its teeth are razor sharp. Strange colours ripple through it as it moves in the light.
+monster.lore.647	This old crone is rumoured to be a witch of chaos... but you don't really believe in witches, do you?
+monster.lore.648	It is a demon with a long neck and raking claws.
+monster.lore.649	It is a demon of small stature, but its armoured frame moves with lightning speed and its powers make it a tornado of death and destruction.
+monster.lore.65	It is a ghastly, ghostly form.
+monster.lore.650	A gargantuan mutant whale, who has grown legs that enable it to walk on dry land as well.
+monster.lore.651	"it was well over six feet in height, with great branches of antlers growing out of its forehead. Nude, its flesh was a uniform ash-gray in color. It appeared to be sexless, and it had gray, leathery wings extending far out behind it."
+monster.lore.652	An angelic being, who was mighty once, but dared defy its Creator.
+monster.lore.653	Giant headless humanoid abominations created by a magical mutation.
+monster.lore.654	One of the Dark Judges, he has come to punish your crime of living. He looks like a skeleton enveloped in flames.
+monster.lore.655	"There, in the gray beginning of Earth, the formless mass that was Ubbo-Sathla reposed amid the slime and the vapors. Headless, without organs or members..."
+monster.lore.656	Another Dark Judge, he is a rotting humanoid with a cow's skull as his head.
+monster.lore.657	A dark elven figure, dressed in deepest black. Power seems to crackle from his slender frame.
+monster.lore.658	A skeletal form wrapped in robes. Powerful magic crackles along its bony fingers.
+monster.lore.659	"There flapped rhythmically a horde of tame, trained, hybrid winged things... not altogether crows, nor moles, nor buzzards, nor ants, nor decomposed human beings, but something I cannot and must not recall."
+monster.lore.66	It's a large pile of yellow flesh.
+monster.lore.660	A lord of the Teleri, Eol is a mighty metalsmith, the first one to ever forge weapons of meteorite iron. His dark countenance glares at you in disdain.
+monster.lore.661	Never a more heavenly being have you seen. The very holiness of its presence makes you deeply respect it. Few creatures can match the powers of an Archon; fewer still live to tell the tale after attacking one.
+monster.lore.662	"...living things that oozed along stone channels... But they were not toads like Tsathoggua himself. Far worse -- they were amorphous lumps of viscous black slime that took temporary shapes for various purposes."
+monster.lore.663	"And in the air there were great viperine creatures, which had curiously distorted heads, and grotesquely great clawed appendages, supporting themselves with ease by the aid of black rubbery wings of singularly monstrous dimensions."
+monster.lore.664	A beholder which has cheated death. Black nether storms rage around the bloodshot pupil of its central giant eye, and light seems to bend as it sucks its power from the very air around it.
+monster.lore.665	A mighty spirit of darkness of vaguely humanoid form. Razor-edged claws reach out to end your life as it glides towards you, seeking to suck the energy from your soul to feed its power.
+monster.lore.666	It is a huge, twisted grey skull floating through the air. Its cold eyes burn with hatred towards all who live.
+monster.lore.667	It is a form that screams its presence against the eye. Death incarnate, its hideous black body seems to struggle against reality as the universe itself struggles to banish it.
+monster.lore.668	A large basilisk, whose shape resembles that of a great wyrm.
+monster.lore.669	A monstrous dweller of the depths; its hungry maw has been the doom of innumerable sailors!
+monster.lore.67	It is about four feet long and carnivorous.
+monster.lore.670	Deriving his strength from the shadows, this king of thieves steals only for the challenge.
+monster.lore.671	An undead master of the vicious Zephyr hounds.
+monster.lore.672	A great, vicious beast whose flesh is made of steel and whose blood is fire. It charges at you ignoring everything else.
+monster.lore.673	A massive elephantine form with eyes twisted by madness.
+monster.lore.674	A Dark Judge, reputedly so frightening that his gaze can kill.
+monster.lore.675	A huge draconic form. Many colours ripple down its massive frame. Few live to see another.
+monster.lore.676	A huge dragon emanating from the ethereal plane, this terrible dragon is a master of light and dark. Its form disappears from sight as it cloaks itself in unearthly shadows.
+monster.lore.677	"Something black in the road, something that wasn't a tree. Something big and black and ropy, just squatting there, waiting, with ropy arms squirming and reaching... It came crawling up the hillside..."
+monster.lore.678	"The shaft of phosphorescence from the well... was no longer shining out, it was pouring out; and as the shapeless stream of unplaceable colour left the well it seemed to flow directly into the sky."
+monster.lore.679	A towering stone elemental stands before you. The walls and ceiling are reduced to rubble as Quaker advances.
+monster.lore.68	Larger than a crow, and pitch black.
+monster.lore.680	Nasty undead little creatures. They are chanting the name of the sinister wizard who created them: 'Bruce! Bruce..!'
+monster.lore.681	"The ears were webbed and tentacled, the trunk terminated in a huge flaring disk at least a foot in diameter... Its forelimbs were bent stiffly at the elbow, and its hands... rested palms upward on its lap."
+monster.lore.682	"Invisible ones from the stars... They sometimes took forms... but existed as vortices of power in their natural state."
+monster.lore.683	A frost giant chieftain, unusually smart for a giant.
+monster.lore.684	"It was a figure no larger than a young child, but severe and shriveled as some millenial mummy. Its hairless head, its unfeatured face, borne on a neck of skeleton thinness, were lined with a thousand reticulated wrinkles."
+monster.lore.685	"The nightmare, plastic column of fetid, black iridescence oozed tightly onward..."
+monster.lore.686	The most powerful Dark Judge, whose touch means death.
+monster.lore.687	A towering air elemental, Ariel the sorceress avoids your blows with her extreme speed.
+monster.lore.688	A strange reptilian hybrid with eleven smouldering heads.
+monster.lore.689	An evil priest, dressed all in black. Deadly spells hit you at an alarming rate as his black spiked mace rains down blow after blow on your pitiful frame.
+monster.lore.69	It is six inches long.
+monster.lore.690	It is an unlife of power almost unequalled. An affront to existence, its very touch abuses and disrupts the flow of life, and its unearthly limbs, of purest black, crush rock and flesh with ease.
+monster.lore.691	A constructed dragon, the drolem has massive strength. Powerful spells weaved during its creation make it a fearsome adversary. Its eyes show little intelligence, but it has been instructed to destroy all it meets.
+monster.lore.692	An ancient and wise Dragon. Scatha has grown clever over the long years. His scales are covered with frost, and his breath sends a shower of ice into the air.
+monster.lore.693	Fierce, barbaric warriors, armed with great spiked clubs, and surrounded in an aura of scarlet. Whenever one of them is slain, another appears out of nowhere to take his place.
+monster.lore.694	A humanoid form, black as night, advancing steadily and unstoppably.
+monster.lore.695	"A body shaped like a road-based, truncated cone. A flat, blunt, wedge-shaped, vaguely reptilian head surmounts this conical torso, and the head is almost entirely hidden behind swirling tresses."
+monster.lore.696	A class of its own: you are already too late to protect your possessions - and he seems to have studied magic too, and is a master of setting traps.
+monster.lore.697	Smaug is one of the Uruloki that still survive, a fire-drake of immense cunning and intelligence.
+monster.lore.698	The mightiest of hellblades, a black runesword which thirsts for your soul.
+monster.lore.699	It seems that the more devout the person, the more likely they are to cross the boundary between piety and sanctimoniousness.
+monster.lore.7	A thin flea-ridden mutt, growling as you get close.
+monster.lore.70	It is about four feet long and carnivorous.
+monster.lore.700	These leprechauns are not afraid to die for their cause. They are carrying explosives and making terrorist strikes...
+monster.lore.701	The skeletal form of a once-great dragon, enchanted by magic most perilous. Its animated form strikes with speed and drains life from its prey to satisfy its hunger.
+monster.lore.702	A forty foot tall humanoid that shakes the ground as it walks. The power radiating from its frame shakes your courage, its hatred inspired by your defiance.
+monster.lore.703	A mixture of dragon and basilisk, the dracolisk stares at you with deep piercing eyes, its evil breath burning the ground where it stands.
+monster.lore.704	A terrifying sight: a winged creature greater than any bird you have ever seen, and with no feathers on its horrid black leathery wings.
+monster.lore.705	A deadly undead horror which looks like a skeletal tyrannosaur surrounded by a sickly green glow.
+monster.lore.706	"There, about the pulsating body of the Ancient One, hugely winged reptilian creatures without faces cluttered and clutched at a multitude of blackly writhing, pendulous breasts!"
+monster.lore.707	The chief among the creatures known as Lloigor.
+monster.lore.708	A tree-herd: a sentient, moving tree. Its wrath is fearsome, and it could split stones and even the very rock of Isengard with its roots.
+monster.lore.709	A rock giant, a being made of living stone.
+monster.lore.71	A large black serpent's body with a female torso.
+monster.lore.710	A mighty ancient dragon, Itangast's form scorches your flesh. Wisps of smoke curl up from his nostrils as he regards you with disdain.
+monster.lore.711	It is the epitome of all that is evil, in a mold. Its lifeless form draws power from sucking the souls of those that approach it, a nimbus of pure evil surrounds it. Luckily for you, it can't move...
+monster.lore.712	The mighty dragon of myth, Fafner was a giant who slew his brother to win a treasure hoard, and then transformed himself into a dragon, greedily watching over his gold.
+monster.lore.713	The ferryman across the river Styx to the land of the dead. He wishes to receive payment for your entry.
+monster.lore.714	Unusually hasty, for an ent. Quickbeam hates evil creatures, and orcs in particular, since the destruction of his beloved rowan-trees to feed the fires of Orthanc.
+monster.lore.715	Glaurung is the father of all dragons, and was for a long time the most powerful. Though this is no longer so, he still has full command over his brood and can command them to appear whenever he so wishes.
+monster.lore.716	A great water-beast, with an almost unpenetrable skin.
+monster.lore.717	Garm is a gigantic hound, whose job is to guard that none escapes the tortures of Hel, the place of punishment for the wicked and cowardly dead.
+monster.lore.718	A sentient, moving section of wall.
+monster.lore.719	A loathsome, sturdy, winged, horned demon, with talons that could tear a stone wall down.
+monster.lore.72	Yum! It looks quite tasty.
+monster.lore.720	A foul, humanoid creature with a long tail, clawed hands and feet, and a disgusting, wiry, snaky beard. They are the elite shock troops of the hells, capable of a terrifying berserk fury.
+monster.lore.721	It is a demonic creature from the lowest hell, vaguely resembling a large black he-goat.
+monster.lore.722	Everywhere colours seem paler and the air chiller. At the centre of the cold stands a mighty figure. Its wings envelop you in the chill of death as the nightwing reaches out to draw you into oblivion.
+monster.lore.723	It is a belligerent minotaur with a destructive magical arsenal, armed with a hammer.
+monster.lore.724	You feel a soul-tearing chill upon viewing this beast, a ghostly form of darkness in the shape of a large dog.
+monster.lore.725	You get a terrible sense of deja vu, or is it a premonition? All at once you see a little puppy and a toothless old dog. Perhaps you should give up and go to bed.
+monster.lore.726	The very air warps as pure elemental energy stalks towards you in the shape of a giant hound. Your hair stands on end and your palms itch as you sense trouble.
+monster.lore.727	A pile of pulsing flesh that glows with an inner hellish fire. The world itself seems to cry out against it.
+monster.lore.728	A vast dragon of power. Storms and lightning crash around its titanic form. Deep blue scales reflect the flashes and highlight the creature's great muscles. It regards you with contempt.
+monster.lore.729	Ulik is the strongest troll who has ever lived. He could challenge the immortals and pound them to dust with his great strength.
+monster.lore.73	It is a large pile of silver flesh that sucks all light from its surroundings.
+monster.lore.730	A fearsome bull-headed monster, Baphomet swings a mighty axe as he curses all that defy him.
+monster.lore.731	It is a humanoid form dressed in armour of ancient style. From beneath its helmet, eyes glow with hellfire.
+monster.lore.732	He may not code worth a dime, but he certainly knows how to make money.
+monster.lore.733	Why would anybody want to kill Santa Claus? To get all the presents, of course!
+monster.lore.734	"Then came pale movement in the well, and something clambered up from the dark, a bloated blanched oval supported on myriad fleshless legs. Eyes formed in the gelatinous oval and stared at him."
+monster.lore.735	The King in Yellow is an Avatar of Hastur: "He has no face, and is twice as tall as a man. He wears pointed shoes under his tattered, fantastically colored robes, and a streamer of silk appears to fall from the pointed tip of his hood."
+monster.lore.736	This disgusting demon resembles a shambling pile of rotting green flesh, with dozens of mouths drooling and leaving a trail of foul-smelling goo behind. Nurgle must be proud of himself to have created this atrocity!
+monster.lore.737	He is one of the few true masters of the art, being extremely skillful in all forms of unarmed combat and controlling the Chaos with disdainful ease.
+monster.lore.738	A human figure in robes, he moves with magically improved speed, and his hands are ablur with spell casting. You stagger at the mighty sound of his spells as they echo hollowly through the dungeon.
+monster.lore.739	A pale green hound. Pulsing red lines and strange fluorescent light hints at internal organs best left to the imagination.
+monster.lore.74	A short little guy, in bedraggled clothes. He appears to be looking for a good tavern.
+monster.lore.740	An enormously fearsome and powerful inhabitant of the depths. It resembles a gargantuan octopus and its evil is almost tangible.
+monster.lore.741	An immense dragon capable of awesome destruction. You have never felt such extreme cold, or witnessed such an icy stare. Begone quickly or feel its wrath!
+monster.lore.742	A lich who is partially immaterial, on its way to a new, ethereal form.
+monster.lore.743	A massive glowing eagle bathed in flames. The searing heat chars your skin and melts your armour.
+monster.lore.744	This intensely evil creature bears the form of a gargantuan black worm. Its gaping maw is a void of blackness, acid drips from its steely hide.
+monster.lore.745	The most powerful of Tzeentch's servitors. This demon looks like a huge bird-creature, with the head of a predatory bird and fantastically multi-coloured wings.
+monster.lore.746	This demonic keeper of forbidden secrets looks like a hairless minotaur with extra arms, decorated with tattoos and nose rings. It is the embodiment of Slaanesh's perverted magic.
+monster.lore.747	The most powerful and most evil of all Chthonians. "A great gray thing a mile long chanting and exuding strange acids... charging through the depths of the earth at a fantastic speed, in a dreadful fury..."
+monster.lore.748	A skeletal hand floating in the air, motionless except for its flexing fingers.
+monster.lore.749	A bloodshot eyeball floating in the air, you'd be forgiven for assuming it harmless.
+monster.lore.75	It is about two feet long and has sharp pincers.
+monster.lore.750	A glowing skull possessed by sorcerous power. It need not move, but merely blast you with mighty magic.
+monster.lore.751	Void, nothingness, spinning destructively.
+monster.lore.752	An awesome vortex of pure magic, power radiates from its frame.
+monster.lore.753	In the bowels of Hel, the dread Nidhogg, a dragon blacker than the night, feasts on the essences of the dead.
+monster.lore.754	A massive legendary hydra. It has twelve powerful heads. Its many eyes stare at you as clouds of smoke and poisonous vapour rise from its seething form. It grows new heads as fast as you chop them off.
+monster.lore.755	Chief messenger between Sauron and Morgoth, she is the most deadly of her vampire race on Middle-earth. At first she is charming to meet, but her wings and eyes give away her true form.
+monster.lore.756	A vast dragon of immense power. Fire leaps continuously from its huge form. The air around it scalds you. Its slightest glance burns you, and you realize how truly insignificant you are.
+monster.lore.757	Its form is partially that of a reptile, partially that of a gigantic octopus. It will destroy you.
+monster.lore.758	Khorne's mightiest servant, a winged hound-demon walking on two paws and wielding a mighty axe and a whip in the other two. Intelligent, bloodthirsty eyes leer at you from inside the blood-soaked demon armour.
+monster.lore.759	It looks like it was once a dragon corpse, now deeply infected with magical bacteria that make it pulse in a foul and degrading way.
+monster.lore.76	It is a strange growth on the dungeon floor.
+monster.lore.760	"...a little finger of blackness crept out from beneath its edge a great wave of iridescent blackness, neither liquid nor solid, a frightful gelatinous mass."
+monster.lore.761	"Higher already than the giants of the forest ringing it, the fifty-foot-thick column... sprouted a ring of tendrils, ruddy and golden and glittering overall with inclusions of quartz."
+monster.lore.762	He is one of the greatest dwarven priests to walk the earth. Fundin has earned a high position in the church, and his skill with both weapon and spell only justify his position further.
+monster.lore.763	It's big. It's fat. It's red. It's ugly. It's got a severe attack of highly poisonous flatulence. And its insides are corrosive. All of which go together to make the single most repulsive sight - and smell - you have ever experienced.
+monster.lore.764	A creature of godly appearance, you dare not challenge Uriel's supremacy. Those who stood against him before are but a memory, cremated by his mastery of elemental fire.
+monster.lore.765	Azriel commands awesome power, his visage holy enough to shrivel your soul. You shriek with disbelief as his mastery of death draws you to your grave. It is truly beyond all but the mightiest of warriors to stand against him and live.
+monster.lore.766	"Rushing Jaws" is his name, and death is his game; the greatest and most terrible of all dragonkind, his power dismayed even the Valar for a time.
+monster.lore.767	"Not shapeless, but so complex that the eye could recognize no describable shape. There were hemispheres and shining metal, coupled by long plastic rods."
+monster.lore.768	A huge giant garbed in black, more massive than a titan and stronger than a dragon. With terrible blows, it breaks your armour from your back, leaving you defenseless against its evil wrath.
+monster.lore.769	Commanding a legion of angels, Gabriel will destroy you for your sins. He will crush you like the pitiful insignificant being he sees you to be.
+monster.lore.77	It is about four feet long and carnivorous.
+monster.lore.770	He is one of the greatest warriors of chaos to walk the earth. His bloody blade has slain thousands and tens of thousands, and still hungers for more.
+monster.lore.771	Originally known as the White, Saruman fell prey to Sauron's wiles. He searches forever for the One Ring, to become a mighty Sorcerer-King of the world.
+monster.lore.772	He is a master of disguise, an expert of stealth, a genius at traps, and moves with blinding speed. Check your pockets!
+monster.lore.773	It is a demon made almost entirely out of bones. It is humanoid, but with a large tail similar to that of a giant scorpion, and emits a foul smell of decay and rot. They are despised even in the hells.
+monster.lore.774	It is a massive form of animated death, its colour deeper than black. It drinks in light, and space around it is twisted and torn by the weight of its evil.
+monster.lore.775	An enormously fearsome and powerful inhabitant of the depths. It resembles a gargantuan octopus and its evil is almost tangible.
+monster.lore.776	A lich who has reached its ultimate evolutionary stage: a completely immaterial state.
+monster.lore.777	Master of all things feline, the Cat Lord moves with catlike stealth.
+monster.lore.778	"Beware the Jabberwock, my son! The jaws that bite, the claws that catch!" Run and run quickly, for death incarnate chases behind you!
+monster.lore.779	A constantly changing canine form, this hound rushes towards you as if expecting mayhem and chaos ahead. It appears to have an almost kamikaze relish for combat. You suspect all may not be as it seems.
+monster.lore.78	It is a large slimy mass of worms.
+monster.lore.780	The most feared of all vampires, the Prince of Darkness himself.
+monster.lore.781	A hive mother of the race of beholders, she can summon her brood to her aid whenever she wishes.
+monster.lore.782	An enormous, terrible sea-monster, the true master of the ocean.
+monster.lore.783	A massive dragon of changing form. As you watch, it appears first fair and then foul. Its body is twisted by chaotic forces as it strives to stay real. Its very existence distorts the universe around it.
+monster.lore.784	A massive dragon of powerful intellect. It seeks to dominate the universe and despises all other life. It sees all who do not obey it as mere insects to be crushed underfoot.
+monster.lore.785	A massive dragon, it is thousands of years old and seeks to maintain the Cosmic Balance. It sees you as an upstart troublemaker without the wisdom to control your actions.
+monster.lore.786	This elemental creature is power incarnate; it looks like a huge polar bear with a huge gaping maw instead of a head.
+monster.lore.787	This demon from the ice planes is a truly terrifying sight. It has an extremely large, insect-like body towering a full twelve feet tall, with great claws on its hands and pincers on its mouth...
+monster.lore.788	"From an oval body protruded countless thin, pointed spines of multi-colored metal; at the more rounded end of the oval a circular, thick-lipped mouth formed the center of a spongy face..."
+monster.lore.789	As the Dragonriders came from Pern to help the elves, T'ron and his rebel Dragonwing came to defend Morgoth! He is an evil and powerful Dragonrider.
+monster.lore.79	It is a disgusting mass of poisonous worms.
+monster.lore.790	A huge dragon whose scales shimmer in myriad hues.
+monster.lore.791	Former Weyrwomand of Fort Weyr, she and T'ron have fallen under the control of Morgoth. Loranth, her dragon, can summon Dragonriders to her aid.
+monster.lore.792	This huge affront to existence twists and tears at the fabric of space. Darkness itself recoils from the touch of Tselakus as he leaves a trail of death and destruction.
+monster.lore.793	The mightiest elemental dragon of air, it can destroy you with ease.
+monster.lore.794	In life, she was the wife of Gorlim. In death, her shade was entrapped by Morgoth and used to trick her husband into betraying Barahir. Now she is totally entrapped by Morgoth's power, and uses her magic to do his bidding.
+monster.lore.795	A giant humanoid demon wielding a massive, heavy and sharp scythe.
+monster.lore.796	An elephantine horror with five trunks, each capable of breathing destructive blasts. It is said that it is better to face the fury of a thousand raging lions than the Norsa!
+monster.lore.797	"An almost globular torso, with six long, sinuous limbs terminating in crab-like claws."
+monster.lore.798	A humanoid form, black as night, advancing steadily and unstoppably, even the very rock of the dungeon cannot prevent it reaching you.
+monster.lore.799	A mindcrafter of the highest order. Powerful and evil, and a dangerous enemy: a master of mind over matter, of his own mind, and of the minds of others, who slavishly follow him into battle when he calls them.
+monster.lore.8	He's lost his dogs. He's had his mushrooms stolen. He's not a happy hobbit!
+monster.lore.80	A disembodied eye, crackling with energy.
+monster.lore.800	A massive pulsating mound of flesh, glowing with an inner hellish light.
+monster.lore.801	A massive mound of scaled flesh, throbbing and pulsating with multi-hued light.
+monster.lore.802	A massive pile of rotting flesh. A disgusting stench fills the air as it throbs and writhes.
+monster.lore.803	A black hole in the fabric of reality. It simply is not there.
+monster.lore.804	A stench of corruption and decay surrounds this sorcerer, who has clearly risen from the dead to continue his foul plots and schemes.
+monster.lore.805	A beholder of great size and age, floating in the air. His gaze seems to shred your soul and his spells crush your will. He is ancient, his history steeped in forgotten evils, his atrocities numerous and sickening.
+monster.lore.806	"...the formless bulking of a couchant mass. And the mass stirred a little... and put forth with infinite slothfulness a huge and toad-shaped head."
+monster.lore.807	Originally of the semi-divine Maiar, this evil spirit swore allegiance to Morgoth at the beginning of time and is now one of his most terrible demonic servants. With its flaming whip and sword it seeks to destroy you.
+monster.lore.808	This enormous, hideous spirit of void is in the form of a spider of immense proportions. She is surrounded by a cloud of Unlight as she sucks in all living light into her bloated body, and breathes out the blackest of darkness.
+monster.lore.809	"...there was a kind of face on the squat ebon body, low down amid the several-jointed legs. The face peered up with a weird expression of doubt and inquiry..."
+monster.lore.81	A fast-moving bright light, apparently totally random in its movement.
+monster.lore.810	"He saw why the shadow on the frosted pane yesterday had been headless and he screamed... but before he could scream out his protest his breath was cut off, as the hands descended on his face and the wed ret mouths opened in their palms."
+monster.lore.811	A shifting, swirling form. It seems to be all colours and sizes and shapes, though the dominant form is that of a huge dog. You feel very uncertain all of a sudden.
+monster.lore.812	Appearing as a giant, clawed and winged humanoid with a scaly red body and massive fangs dripping a foul green liquid, the Pit Fiend is a dreadful enemy from the lowest depths of the hells.
+monster.lore.813	Writhing coil upon coil, this mighty spawn of Chaos constantly disintegrates and reforms before your dazzled eyes. It gazes balefully upon you with its one remaining eye, and seeks to destroy you utterly.
+monster.lore.814	"The half-human father of serpents... the snake-god of the central plains tribes -- presumably the primal source of the more southerly Quetzalcoatl or Kukulcan -- was odd, half-anthropomorphic devil."
+monster.lore.815	Spawned from the Pits of the Abyss, it is a mass of sentient Chaos, spreading uncontrollably and destroying everything in its path.
+monster.lore.816	Reverbrant metal steps announce the arrival of this huge creature, half demon half machine. It has an unsurpassable firepower.
+monster.lore.817	The Norse ruler of Hel is a merciless queen, who ever hunts for more souls to add to her collection of tortured spirits.
+monster.lore.818	The Mouth of Sauron is a mighty spell caster. So old that even he cannot remember his own name, his power and evil are undeniable. He believes unshakeably that he is unbeatable and laughs as he weaves his awesome spells.
+monster.lore.819	The dark master of the terrible fortress of southern Mirkwood.
+monster.lore.82	It is an armoured lizard with a powerful bite.
+monster.lore.820	The Weyrwomand of the Weyr of Benden, she came to help you.
+monster.lore.821	A giant seething mass of flesh, overwhelming you with monster after monster.
+monster.lore.822	A gigantic seething mass of flesh, Qlzqqlzuup changes colours in front of your eyes. Pulsating first one colour then the next, it knows only it must bring help to protect itself.
+monster.lore.823	"But even though we had shielded our eyes, it was impossible not to see the great amorphous shpaes streaming skyward from the accursed place, nor the equally great being hovering like a cloud of living fire above the trees."
+monster.lore.824	The Weyrleader of Benden Weyr on Pern, he has come with Lessa to help you in your battle. Having already saved Pern, he now wants to save Arda!
+monster.lore.825	The son of Eol the Dark-Elf, Maeglin is every bit as evil as his father and more. His greed for gold led him to betray the Hidden Kingdom of Gondolin to Morgoth's forces.
+monster.lore.826	"...it was a gigantic eye staring down at them. Around the eye, the sky split; deep clefts opened through which the darkness began to ooze, a darkness blacker than the night..."
+monster.lore.827	A winged humanoid demon from the Planes of Hell, Pazuzu grins inhumanely at you as he decides your fate.
+monster.lore.828	The Wendigo, moving so fast that you can see little except two glowing eyes burning with hatred.
+monster.lore.829	It is a giant nocturnal spectre, a portent of death, with large glowing eyes.
+monster.lore.83	An agile hunter, ready and relaxed.
+monster.lore.830	A legion of evil undead druj animating the skeleton of a once mighty sorcerer. His power is devastating and his speed unmatched in the underworld. Flee his wrath!
+monster.lore.831	A duke of hell, in the flesh.
+monster.lore.832	Godzilla rose from the contaminated sea. This terrible creature could level whole cities in anger.
+monster.lore.833	"...in the pool [there was] a grayish, horrid mass that nearly choked it from rim to rim. Here, it seemed, was the ultimate source of all miscreation and abomination."
+monster.lore.834	Ymir is one of the oldest beings in existence. He looks like a giant humanoid made of ice.
+monster.lore.835	Loki, the god of mischief, is a nasty person. He will use every dirty trick in the book, and then some.
+monster.lore.836	The last remnants of sanity threaten to leave your brain as you behold this titanic bat-winged, octopus-headed unholy abomination.
+monster.lore.837	Surtur is another of the most ancient of all creatures. He is a demonic giant of fire, who is destined to set the nine worlds afire with his accursed sword of doom on the day of Ragnarok.
+monster.lore.838	The Tarrasque is a massive reptile of legend, rumoured to be unkillable and immune to magic. Fear its anger, for its devastation is unmatched!
+monster.lore.839	A massive form cloaked in flame. Lungorthin stares balefully at you with eyes that smoulder red. The dungeon floor where he stands is scorched by the heat of his body.
+monster.lore.84	It's a large pile of pulsing blue flesh.
+monster.lore.840	Draugluin provides Sauron with a fearsome personal guard. He is an enormous wolf inhabited by a human spirit. He is chief of all his kind.
+monster.lore.841	Shuma-Gorath is one of the immortal lords of chaos. The true form of this blasphemous horror is a huge, all-seeing eye surrounded by tentacles.
+monster.lore.842	"A belching column of sick greenish flame... spouting volcanically from the depths profound and inconceivable, casting no shadows as healthy flame should, and coating the nitrous stone with a nasty, venomous verdigris."
+monster.lore.843	The mightiest of Cyberdemons, their lord and ruler.
+monster.lore.844	The greatest of all undead sorcerers, even the gods once feared him. This ancient shadow of death wilts every living thing it passes.
+monster.lore.845	"Great globes of light massing towards the opening... the breaking apart of the nearest globes, and the protoplasmic flesh that flowed blackly outward to join together and form that eldritch, hideous horror from outer space..."
+monster.lore.846	The immensely huge wolf who would swallow the sun to satisfy its hunger - and leave the gods for dessert.
+monster.lore.847	The mightiest of all dragonkind, a great wyrm of power is seldom encountered in our world. It can crush stars with its might.
+monster.lore.848	This horrendous outer god looks like a writhing cloudy mass filled with mouths and tentacles.
+monster.lore.849	The hoary Lord of the Great Abyss seems a wizened man, but appearances can be deceiving.
+monster.lore.85	It appears to be a pile of copper coins, until it starts crawling towards you on tiny legs.
+monster.lore.850	The first guard of Angband, Carcharoth, also known as 'The Red Maw', is the largest wolf to ever walk the earth. He is highly intelligent and a deadly opponent in combat.
+monster.lore.851	Nyarlathothep is the messenger, the heart and the soul of the outer gods. He is a shapechanger capable of assuming thousands of nightmarish forms.
+monster.lore.852	"That last amorphous blight of nethermost confusion which blasphemes and bubbles at the centre of all infinity..."
+monster.lore.853	The wolfhound of the Valar, Huan has served many masters in his time, from Celegorm son of Feanor to Beren son of Barahir: but now he runs wild and acknowledges no master save himself...
+monster.lore.854	The Midgard Serpent is so huge that its body surrounds the world of mortal men. It could grind even the gods into lifeless pulp.
+monster.lore.855	The Destroyer was built by the Norse deities to be their ultimate weapon against the space gods who had arrived to judge the world. Unfortunately, the Destroyer has gone berserk and is destroying everything it sees.
+monster.lore.856	Gothmog is the Chief Balrog in Morgoth's personal guard. He is renowned for slaying three High Kings of the Noldor Elves, and he has never been defeated in combat.
+monster.lore.857	This creature is death incarnate. "A monster of vaguely anthropoid outline, but with an octopus-like head whose face was a mass of feelers, a scaly, rubbery-looking body, prodigious claws on hind fore feet, and long, narrow wings..."
+monster.lore.858	Faranth is the first Dragonrider queen, and Sorka the first to discover the Fire-lizards, the ancestor of the Dragons of Pern. She will try to help you!
+monster.lore.859	The Unicorn of Order, who once stole an eye from the great Serpent of Chaos, regards you as a mortal meddling in the affairs of immortals, and thus is attempting to eliminate you.
+monster.lore.86	It is a very vicious rodent.
+monster.lore.860	Mighty in spells and enchantments, he created the One Ring. His eyes glow with power and with his gaze he seeks to destroy your soul. He has many servants, and rarely fights without them.
+monster.lore.861	He is the master of coding; none can match his skill. He created the Variant Maintainer, the RNGs, and the software bugs. Bull Gates is nothing next to him. Do not think that since he loves the novels of Pern he is to be ignored!
+monster.lore.862	He was the most powerful of the Valar, the equal of Manwe. He is the Master of the Pits of Angband. His figure is like a black mountain crowned with Lightning.
+monster.lore.863	They are used as the main assault force of the human kings. They will help you in some quests.
+monster.lore.864	They are used as the main assault force of the elven kings. They will help you in some quests.
+monster.lore.865	They are used as the main assault force of the dwarven kings. They will help you in some quests.
+monster.lore.866	It is a cunning orc of power, taller than a man, and stronger. It fears little.
+monster.lore.867	She is a feared teacher, mistress of chaos and strangely minded. She wants to take your mind. Fear her and flee while you can.
+monster.lore.868	A deranged programmer, scattering bizarre ideas and bad code everywhere.
+monster.lore.869	A feared creation of the Variant Maintainer, it tries to generate Morgoth in the town and the One Ring in the magic shop.
+monster.lore.87	Immature Orclings, running wild and screaming all the time.
+monster.lore.870	It was left here to be used against intruders.
+monster.lore.871	It was left here to be used against intruders.
+monster.lore.872	A huge Balrog surrounded by raging pillars of fire, this is indeed a terrible opponent. Wielding a great whip of fire and a blazing sword, his fury blisters your skin and melts your flesh!
+monster.lore.873	And you thought her offspring were icky!
+monster.lore.874	It is a large pile of rotting flesh, whose touch spoils your food. The terrible smell it exudes is also very hard to get rid of...
+monster.lore.875	The leader of the horsemen of the apocalypse, before you lies Death. A bony skeleton in a huge dark robe wielding a great scythe, Death rides a horse of purest black and comes to bring your death.
+monster.lore.876	One of the horsemen of the apocalypse, before you lies Famine. A figure so gaunt that the shape of the bones beneath are revealed, Famine rides a pale grey mare that appears near death.
+monster.lore.877	One of the horsemen of the apocalypse, before you lies Pestilence. At first, it looks like a human, but then you notice ants, worms, and worse peeking out of the flesh.
+monster.lore.878	One of the horsemen of the apocalypse, before you lies War. A healthy and hearty warrior, War grins a little too wide at you as he prepares for combat.
+monster.lore.879	It's a common fresh-water predatory fish.
+monster.lore.88	A fish with a swordlike "beak".
+monster.lore.880	This serpentine creature can create a deadly voltage. Better watch out!
+monster.lore.881	A man-sized, heavily armoured fresh-water relative of the lobster.
+monster.lore.882	A green-skinned humanoid with a fishtail. Beware - there are rumours of adventures losing their minds under the fearsome charms of mermaids.
+monster.lore.883	A strange water creature, whose touch can be deadly.
+monster.lore.884	A very large and bloodthirsty fish.
+monster.lore.885	Bloodthirsty fish who can smell your blood from a great distance.
+monster.lore.886	A vaguely humanoid creature, it looks like a cross between a hobbit and a frog.
+monster.lore.887	A member of the frog-people clan. He is wielding a long, sharp shark tooth.
+monster.lore.888	A leader of a clan of frog-people, he is cloaked in a cloak made of shark skin.
+monster.lore.889	Although it looks like a fish and lives in water, it is in fact a mammal. And it is huge!
+monster.lore.89	It is a large slimy mass of worms.
+monster.lore.890	A relative of crabs and shrimp, this is a tiny creature that inhabits sandy bottoms. It has a pair of dangerous-looking claws.
+monster.lore.891	It doesn't move very fast, but when it does - watch out!
+monster.lore.892	A cunning and dangerous undersea opponent.
+monster.lore.893	A beholder that inhabits the depths of the sea, sleeping and pondering alien thoughts for centuries. Occasionally, it will float to the surface to wreck the lives of surface dwellers.
+monster.lore.894	A gigantic aquatic monster, somewhat resembling a cross between a lobster and a spider. It is coated in poisonous slime and noxious parasites. This foul creature hides in the silt of the deep ocean floor, waiting to trap unsuspecting prey.
+monster.lore.895	A ghastly victim of drowning, forever doomed to wander the ocean waters looking for revenge.
+monster.lore.896	A small species of shark, although the teeth are still as deadly.
+monster.lore.897	A hungry shark with a strange head.
+monster.lore.898	A very large carnivorous fish.
+monster.lore.899	An ingenious gnomish invention -- a golem designed for underwater usage.
+monster.lore.9	He tends to blubber a lot.
+monster.lore.90	It is about ten feet long.
+monster.lore.900	Yes, your favourite denizen of evil also comes in an aquatic variety.
+monster.lore.901	A fast-moving hunter of the depths. When this creature moves, everybody in the water is in danger!
+monster.lore.902	A troll of the sea, he reeks of brine.
+monster.lore.903	The biggest white shark who has ever lived, it is hunting for you now!
+monster.lore.904	A sleek form vaguely shaped like a dolphin, except with a humanoid head and arms. The facial features are decidedly elven.
+monster.lore.905	An aquatic elf trained in all forms of combat.
+monster.lore.906	A wizened aquatic elf skilled in the magical arts. You can see an irridescent film coating the water around him.
+monster.lore.907	A giant fish shaped like a flounder. There are two enormous eyes occupying half of the creature's body.
+monster.lore.908	A stargazer a bit larger than average, covered with barnacles.
+monster.lore.909	A flattened fish which is able to change body coloring for camouflage.
+monster.lore.91	It is a small animated kobold skeleton.
+monster.lore.910	A giant turtle with flippers, adapted for life in the ocean.
+monster.lore.911	A newly-hatched dragon turtle. It still hasn't grown a proper shell.
+monster.lore.912	A dragon-like creature inhabiting lightless reaches of ocean caves. It has a long neck with a tiny head, and four massive flippers. It has a soft and flexible shell.
+monster.lore.913	A large dragon turtle, covered with a tough white shell.
+monster.lore.914	A huge dragon turtle. You can see many barnacles covering its body.
+monster.lore.915	A huge aquatic dragon-turtle, its shell is as large as a small island.
+monster.lore.916	A stargazer brought back from the dead under control of some unholy sorcerer.
+monster.lore.917	An almost beautiful, deadly beast.
+monster.lore.918	A great ogre of the sea, it is violent and stupid.
+monster.lore.919	A naga adapted to underwater life. She has a fish-like tail and a pair of gills.
+monster.lore.92	A cute little bear, full of merchandising potential.
+monster.lore.920	A disgusting fish, it has a large gaping mouth and a small lantern dangling from an outgrowth on its head.
+monster.lore.921	A devilfish brought back from the dead.
+monster.lore.922	The mightiest whale of the seas, he has sunk many ships in his time. With a mere flick of his tail he can create a mighty whirlpool, to the ruin of all who would travel the ocean.
+monster.lore.923	A dog with a finned tail and large, muscular flippers for hind legs. It has a rubbery skin instead of fur.
+monster.lore.924	A hideous scaled demon, it is a sleek form with many fins but no visible arms or legs. It has a toothed gaping maw, reminiscent of a caricature of a shark's jaws.
+monster.lore.925	An intelligent devil ray of the depths.
+monster.lore.926	A devil-ray of the depths, with priestly magic.
+monster.lore.927	A devil ray of the depths, with vampiric powers.
+monster.lore.928	She loves joking, and she's constantly giggling. A very happy girl. Beware, it is rumored that Dark God has put a mighty curse on her.
+monster.lore.929	A helpful spirit from beyond the grave.
+monster.lore.93	He is leaving behind a trail of dropped spell components.
+monster.lore.930	A helpful spirit from beyond the grave.
+monster.lore.931	A helpful spirit from beyond the grave.
+monster.lore.932	A helpful spirit from beyond the grave.
+monster.lore.933	A helpful spirit from beyond the grave.
+monster.lore.934	The first being to awoke on Arda, apart from the Valar themselves. He is the first, oldest, greatest and most respected of all the Ents: and though he is slow to anger, he is a terrible foe when roused.
+monster.lore.935	The wizard who opposed Sauron and, in the end, was the only one of the Istari to succeed in his task. Gandalf is very wise and specializes in fire magic.
+monster.lore.936	The friend and companion of the dwarven king Thror, he went mad with grief after Thror's death at the hands of Azog the Orc. With torn beard and ragged clothes, he seems to have fixed on you as a convenient target to vent his anger.
+monster.lore.937	A novice in the arts of mind over matter.
+monster.lore.938	A truly enormous dragon with great powers. The foul gases issuing from the beast nearly make you vomit; and while you may try to hold your breath as you fight it, it sees no reason to do likewise.
+monster.lore.939	A huge and very powerful dragon. Great steaming pools of acid drip from its form onto the ground. You shudder when you see the acid eating away the very stones of the dungeon - what could it do to you?
+monster.lore.94	A large green serpent with a female torso. Her green skin glistens with acid.
+monster.lore.940	The ancestors of the Dragons of the Dragonriders, these are friendly funny flying creatures with the powers of the dragons.
+monster.lore.941	The ancestors of the Dragons of the Dragonriders, these are friendly funny flying creatures with the powers of the dragons.
+monster.lore.942	The ancestors of the Dragons of the Dragonriders, these are friendly funny flying creatures with the powers of the dragons.
+monster.lore.943	The ancestors of the Dragons of the Dragonriders, these are friendly funny flying creatures with the powers of the dragons.
+monster.lore.944	The ancestors of the Dragons of the Dragonriders, these are friendly funny flying creatures with the powers of the dragons.
+monster.lore.945	An elf cloaked in green wielding a longbow.
+monster.lore.946	A tall black Ringwraith, he is a master of horsemanship. He longs to taste your blood.
+monster.lore.947	A sorceress in life, Adunaphel quickly fell under Sauron's sway and the power of the rings.
+monster.lore.948	A mighty sorcerer king, Akhorahil was blind in life. With powerful enchantments, he created jewelled eyes that enabled him to see better than any ordinary man ever could.
+monster.lore.949	Ren was an insane eastern king who believed himself to be the son of a volcano god. At an early age his sanity was destroyed by a plague that wiped out his family, and he never recovered.
+monster.lore.95	Yech! The disgusting thing only wants your blood!
+monster.lore.950	This Ringwraith was a weak-minded sorcerer-king who fell easily under Sauron's power.
+monster.lore.951	Dwar had a special affinity for dogs in life, and can still command them at will. He howls manically as he reaches out to destroy you.
+monster.lore.952	A Ringwraith powerful in fell sorcery, he yearns for the life he has exchanged for an unlife of everlasting torment.
+monster.lore.953	A warrior-king of the East. Khamul is a powerful opponent, his skill in combat awesome and his form twisted by evil cunning.
+monster.lore.954	The Chief of the Ringwraiths. A fell being of devastating power. His spells are lethal and his combat blows crushingly hard. He moves at speed, and commands legions of evil to do his bidding.
+monster.lore.955	A Dragonrider of Pern. Among the weaker breeds, but still dangerous.
+monster.lore.956	A Dragonrider of Pern. Among the weaker breeds, but still dangerous.
+monster.lore.957	A Dragonrider of Pern. Beware its flame.
+monster.lore.958	A Dragonrider of Pern, mightiest among the males.
+monster.lore.959	A Dragonrider of Pern, among the queens of their kind.
+monster.lore.96	A predatory fish with razor-sharp teeth.
+monster.lore.960	A kind of carnivorous giant mycorrhiza: Originally from the far system of Rukbat in which orbits the planet Pern, home of the Dragonriders.
+monster.lore.961	This sad creature - once a mighty warrior - betrayed his former friends to Morgoth's army in return for, he thought, safety for himself and his wife.
+monster.lore.962	He tends to blubber a lot, he was a simple blubbering idiot before he lost himself in the dungeon and fell under Morgoth's will. Now he is a mindless servant of Morgoth. Destroy him - if you can...
+monster.lore.963	A red arachnid with legs weaving spells in the air.
+monster.lore.964	A vast, bloated arachnid, master of its brood: among the more terrible of Ungoliant's descendants, this is a monster such as those who haunted the dread valley of Nan Dungortheb long ago.
+monster.lore.965	It is moving slowly towards you.
+monster.lore.966	The Dolphiners came with the Dragonriders from the far planet Pern. These friendly beings ride their dolphins into combat to assist you.
+monster.lore.967	It does not look that powerful.
+monster.lore.968	Fed with horrid meats and grown to enormous size, this slavering creature seeks livelier prey.
+monster.lore.969	The princess of an unknown kingdom, you need to save her!
+monster.lore.97	An adventurer both devoutly religious and skilful in combat. He seems to consider you an agent of the devil.
+monster.lore.970	The poor hobbit got lost in the dreadful maze!
+monster.lore.971	He has lived in the Barrow-Downs for centuries after his first death at the hands of the Witch-King of Angmar.
+monster.lore.972	A great warrior.
+monster.lore.973	It does not look that powerful.
+monster.lore.974	It does not look that powerful.
+monster.lore.975	A small, apparently unassuming orb which spawns death and destruction.
+monster.lore.976	You thought dragons used eggs, but this worm has the scales, and the bad breath, and the fiery eyes, of a real Dragon. Its scales glitter in a multitude of perplexing and distracting ways.
+monster.lore.977	You thought dragons used eggs, but this worm has the scales, and the bad breath, and the fiery eyes, of a real Dragon. You can feel the air itself vibrating as you near it.
+monster.lore.978	A small strange growth. It seems to be defenceless...
+monster.lore.979	A keeper of forbidden wisdom, this Teacher bombards you with his mastery over elements of matter.
+monster.lore.98	Drooling, insectoid aliens with disgusting habits.
+monster.lore.980	Last and proudest king of ancient Numenor. Corrupted by power and avarice, he fell victim to Sauron's wiles, tried to fight the immortals themselves, and condemned Numenor to oblivion.
+monster.lore.982	A woman of mind-shattering beauty, none can match her beauty. She is perfect, and totally evil. She loves nothing but herself and her evilness is as great as her beauty. No one can stand against her, even DarkGod.
+monster.lore.983	It is even worse than the RNG, coming from Mangband, it seeks to crush you to pulp... and surely can.
+monster.lore.984	Hrungnir is the strongest of all the Stone Giants: one who would even dare to challenge Thor himself to single combat.
+monster.lore.985	He is a sturdy hobbit who is renowned for his unusual strength and vigour. He can prove a troublesome opponent.
+monster.lore.986	A strange reptilian creature with three heads, guarding its hoard.
+monster.lore.987	An evil and cunning man from the East. Having once sworn allegiance to the sons of Feanor, it was Uldor's treachery that turned the tide of the Battle of Unnumbered Tears in Morgoth's favour.
+monster.lore.988	An adept at unarmed combat, the mystic strikes with stunning power. He can summon help from nature and is able to focus his power to ease any pain.
+monster.lore.989	A terrible robed undead figure, this creature has existed in its unlife for many centuries by stealing the life of others. It can summon the very shades of its victims from beyond the grave to come enslaved to its aid.
+monster.lore.99	It's blue and it's oozing.
+monster.lore.990	A short and swarthy Easterling dressed in black. He and his three sons once openly swore allegiance to the High Elves, but were secretly in the pay of Morgoth.
+monster.lore.991	A figure twisted by evil standing in robes of deepest crimson.
+monster.lore.992	It is a demon of lizard form with cruel-looking jaws.
+monster.lore.993	It is a demon with arms and pincers, its form a true mockery of life.
+monster.lore.994	It is a large demon with the head of a giant boar. Flames run up and down its length.
+monster.lore.995	She is a demon of female form with many arms, each bearing deadly weapons.
+monster.lore.996	It is a massive humanoid demon wreathed in flames.
+monster.lore.997	A lord of all that is natural, skilled in the mystic ways. He is a master of martial arts and is at one with nature, able to summon help from the wild if need be.
+monster.lore.998	He is one of the few true masters of the art, being extremely skillful in all forms of unarmed combat and controlling the world's natural creatures with disdainful ease.
+monster.lore.999	It is a lesser demon of female form; however, she takes little time to show her true colours.
+monster.martial.0	You damage {name} with a punch for {n} damage.
+monster.martial.1	You damage {name} with a kick for {n} damage.
+monster.martial.10	You damage {name} with a jump kick for {n} damage.
+monster.martial.11	You strike {name} with an Eagle's Claw for {n} damage.
+monster.martial.12	You damage {name} with a circle kick for {n} damage.
+monster.martial.13	You pummel {name} with an Iron Fist for {n} damage.
+monster.martial.14	You damage {name} with a flying kick for {n} damage.
+monster.martial.15	You pummel {name} with a Dragon Fist for {n} damage.
+monster.martial.16	You damage {name} with a Crushing Blow for {n} damage.
+monster.martial.17	You pummel {name} with a Titan's Fist for {n} damage.
+monster.martial.18	You strike {name} with a Phoenix Claw for {n} damage.
+monster.martial.2	You damage {name} with a strike for {n} damage.
+monster.martial.3	You damage {name} with your knee for {n} damage.
+monster.martial.4	You strike {name} with your elbow for {n} damage.
+monster.martial.5	You damage {name} with a thrust for {n} damage.
+monster.martial.6	You damage {name} with a kick for {n} damage.
+monster.martial.7	You strike {name} with an uppercut for {n} damage.
+monster.martial.8	You damage {name} with a double-kick for {n} damage.
+monster.martial.9	You strike {name} with a Cat's Claw for {n} damage.
+monster.miss	You miss {name}.
+monster.moan	{name} moans in agony!
+monster.name.0	Player
+monster.name.1	Filthy street urchin
+monster.name.10	Boil-covered wretch
+monster.name.100	Green glutton ghost
+monster.name.1000	Novice mindcrafter
+monster.name.1001	Polyphemus, the Blind Cyclops
+monster.name.1002	Great wyrm of perplexity
+monster.name.1003	Hound of Tindalos
+monster.name.1004	Great wyrm of thunder
+monster.name.1005	Silver mouse
+monster.name.1006	The Rat King
+monster.name.1007	Vort the Kobold Queen
+monster.name.1008	Giant black louse
+monster.name.1009	Fire Phantom
+monster.name.101	Green jelly
+monster.name.1010	The Insane Player
+monster.name.1011	Glaryssa, Succubus Queen
+monster.name.1012	Vermicious Knid
+monster.name.1013	Bone golem
+monster.name.1014	Snake of Yig
+monster.name.1015	Bronze golem
+monster.name.1016	Dimensional shambler
+monster.name.1017	Cultist
+monster.name.1018	Cult leader
+monster.name.1019	Servitor of the outer gods
+monster.name.102	Large kobold
+monster.name.1020	Avatar of Nyarlathotep
+monster.name.1021	Thiazi, the Storm Giant
+monster.name.1022	Hypnos, Lord of Sleep
+monster.name.1023	Blue dragon worm
+monster.name.1024	White dragon worm
+monster.name.1025	Green dragon worm
+monster.name.1026	Black dragon worm
+monster.name.1027	Red dragon worm
+monster.name.1028	Multi-hued dragon worm
+monster.name.1029	The Minotaur of the Labyrinth
+monster.name.103	Grey icky thing
+monster.name.1030	The Sandworm Queen
+monster.name.1031	Sandworm
+monster.name.1032	Tik'srvzllat
+monster.name.1033	The Glass Golem
+monster.name.1034	The White Balrog
+monster.name.1035	Golgarach, the Living Rock
+monster.name.1036	Atlas, the Titan
+monster.name.1037	Kronos, Lord of the Titans
+monster.name.1038	Water hound
+monster.name.1039	Improv, the mighty MoLD
+monster.name.104	Disenchanter eye
+monster.name.1040	Emperor Mimic
+monster.name.1041	Melinda Proudfoot
+monster.name.1042	Thrain, the King Under the Mountain
+monster.name.1043	Pitiful-looking Cheezer
+monster.name.1044	Positivist
+monster.name.1045	Unmagic mushroom patch
+monster.name.1046	Landmine
+monster.name.1047	Unbeliever
+monster.name.1048	Unbeliever
+monster.name.1049	Master unbeliever
+monster.name.105	Red worm mass
+monster.name.1050	True believer
+monster.name.1051	Jan, the Minimite
+monster.name.1054	Goldfish
+monster.name.1055	Carp
+monster.name.1056	Gunfish
+monster.name.1057	Sirene
+monster.name.1058	Swordsmaster
+monster.name.1059	Grand swordsmaster
+monster.name.106	Copperhead snake
+monster.name.1060	Incubus
+monster.name.1061	Succubus
+monster.name.1062	Mandragora
+monster.name.1063	Zeus, the Omnipotent
+monster.name.1064	Dark mist
+monster.name.1065	Psychedelic ball
+monster.name.1066	Tiamat, Celestial Dragon of Evil
+monster.name.1067	The Hellraiser
+monster.name.1068	Nether guard
+monster.name.1069	Gorm
+monster.name.107	Death sword
+monster.name.1070	Cave gorm
+monster.name.1071	Sky blade
+monster.name.1072	Solar blade
+monster.name.1073	Star blade
+monster.name.1074	Michael, the Guardian Overlord
+monster.name.1075	Lord Jubei, the Legendary Swordsmaster
+monster.name.1076	Pirotessa, Succubus Empress
+monster.name.1077	The Mad Balancer
+monster.name.1078	The Evil Administrator from Hell
+monster.name.1079	Gold ant
+monster.name.108	Purple mushroom patch
+monster.name.1080	Minion of Doom
+monster.name.1081	The Kung-Fu Yeek from Hell
+monster.name.1082	Void jumpgate mimic
+monster.name.1083	Ironwing
+monster.name.1084	Force vortex
+monster.name.1085	Dor
+monster.name.1086	The Great Pumpkin
+monster.name.1087	The Great Pumpkin
+monster.name.1088	The Great Pumpkin
+monster.name.1089	Forest ghoul
+monster.name.109	Novice priest
+monster.name.1090	Spook
+monster.name.1091	Rampant zombie
+monster.name.1092	Vampire apparition
+monster.name.1093	Lost goblin
+monster.name.1094	Moving bones
+monster.name.1095	Frankenstein's Monster
+monster.name.1096	Freddy Krueger
+monster.name.1097	Zu-Aon, the Cosmic Border Guard
+monster.name.1098	Orome, the Hunter
+monster.name.1099	Electric eye
+monster.name.11	Village idiot
+monster.name.110	Novice warrior
+monster.name.1100	Brightlance
+monster.name.1101	Target dummy
+monster.name.1102	Santa Claus
+monster.name.1103	Lord Ken, Fist of the North Star
+monster.name.1104	Candlebearer
+monster.name.1105	Darkling
+monster.name.1106	Baby silver dragon
+monster.name.1107	Young silver dragon
+monster.name.1108	Mature silver dragon
+monster.name.1109	Ancient silver dragon
+monster.name.111	Nibelung
+monster.name.1110	Great wyrm of radiance
+monster.name.1111	Impact hound
+monster.name.1112	Dragon of Bad Luck
+monster.name.1113	Great dragon of bad luck
+monster.name.1114	Bad luck bat from hell
+monster.name.1115	Test blob
+monster.name.1116	Healthy blob A
+monster.name.1117	Mostly healthy blob A
+monster.name.1118	Wounded blob A
+monster.name.1119	Badly wounded blob A
+monster.name.112	The disembodied hand that strangled people
+monster.name.1120	Mortally wounded blob A
+monster.name.1121	Healthy blob B
+monster.name.1122	Mostly healthy blob B
+monster.name.1123	Wounded blob B
+monster.name.1124	Badly wounded blob B
+monster.name.1125	Mortally wounded blob B
+monster.name.1126	Snow-covered target dummy
+monster.name.1127	Firebird
+monster.name.1128	Swamp serpent
+monster.name.1129	Mountain serpent
+monster.name.113	Brown mold
+monster.name.1130	Sea serpent
+monster.name.1131	Horned serpent
+monster.name.1132	Invisible dummy
+monster.name.1133	Susceptible test blob
+monster.name.1134	White wolf cub
+monster.name.1135	Panda
+monster.name.1136	Black horse
+monster.name.1137	Grullo
+monster.name.1138	Grey horse
+monster.name.1139	Chestnut horse
+monster.name.114	Giant brown bat
+monster.name.1140	Palomino
+monster.name.1141	Charged test blob
+monster.name.1142	Robin
+monster.name.1143	Nether vortex
+monster.name.1144	Armoured target dummy
+monster.name.1145	Snow-covered armoured target dummy
+monster.name.1146	Bahamut, the Platinum King
+monster.name.1147	The Living Lightning
+monster.name.1148	Star test blob
+monster.name.1149	Blinky star test blob
+monster.name.115	Rat-thing
+monster.name.1150	Loot test blob
+monster.name.1151	Tzeentch, the Changer of Ways
+monster.name.1152	guy in blue robes
+monster.name.1153	mirror image
+monster.name.1154	Horned reaper
+monster.name.1155	Saenathra, Daughter of Shelob
+monster.name.1156	Annoying test blob
+monster.name.1157	Annoying immune test blob
+monster.name.1158	Arrowing test blob
+monster.name.1159	Shooting test blob
+monster.name.116	Novice rogue
+monster.name.1160	Bolting test blob
+monster.name.1161	Missiling test blob
+monster.name.1162	Shrieking test blob
+monster.name.1163	Disintegrating test blob
+monster.name.1164	Summoning test blob
+monster.name.1165	Everliving test blob
+monster.name.1168	Everliving target dummy
+monster.name.117	Creeping silver coins
+monster.name.118	Snaga
+monster.name.119	Rattlesnake
+monster.name.12	Pitiful-looking beggar
+monster.name.120	Giant slug
+monster.name.121	Giant pink frog
+monster.name.122	Dark-elf
+monster.name.123	Zombified kobold
+monster.name.124	Crypt creep
+monster.name.125	Rotting corpse
+monster.name.126	Cave orc
+monster.name.127	Wood spider
+monster.name.128	Manes
+monster.name.129	Bloodshot eye
+monster.name.13	Mangy-looking leper
+monster.name.130	Red naga
+monster.name.131	Red jelly
+monster.name.132	Green icky thing
+monster.name.133	Lost soul
+monster.name.134	Night lizard
+monster.name.135	Mughash, the Kobold Lord
+monster.name.136	Skeleton orc
+monster.name.137	Wormtongue, Agent of Saruman
+monster.name.138	Robin Hood, the Outlaw
+monster.name.139	Nurgling
+monster.name.14	Agent of the black market
+monster.name.140	Lagduf, the Snaga
+monster.name.141	Brown yeek
+monster.name.142	Novice ranger
+monster.name.143	Giant salamander
+monster.name.144	Space monster
+monster.name.145	Carnivorous flying monkey
+monster.name.146	Green mold
+monster.name.147	Novice paladin
+monster.name.148	Lemure
+monster.name.149	Hill orc
+monster.name.15	Singing, happy drunk
+monster.name.150	Bandit
+monster.name.151	Hunting hawk
+monster.name.152	Phantom warrior
+monster.name.153	Gremlin
+monster.name.154	Yeti
+monster.name.155	Bloodshot icky thing
+monster.name.156	Giant grey rat
+monster.name.157	Black harpy
+monster.name.158	Skaven
+monster.name.159	The wounded bear
+monster.name.16	Aimless-looking merchant
+monster.name.160	Cave bear
+monster.name.161	Rock mole
+monster.name.162	Mindcrafter
+monster.name.163	Baby blue dragon
+monster.name.164	Baby white dragon
+monster.name.165	Baby green dragon
+monster.name.166	Baby black dragon
+monster.name.167	Baby red dragon
+monster.name.168	Giant red ant
+monster.name.169	Brodda, the Easterling
+monster.name.17	Mean-looking mercenary
+monster.name.170	Bloodfang, the Wolf
+monster.name.171	King cobra
+monster.name.172	Eagle
+monster.name.173	War bear
+monster.name.174	Killer bee
+monster.name.175	Giant spider
+monster.name.176	Giant white tick
+monster.name.177	The Borshin
+monster.name.178	Dark-elven mage
+monster.name.179	Kamikaze yeek
+monster.name.18	Battle-scarred veteran
+monster.name.180	Orfax, Son of Boldor
+monster.name.181	Servant of Glaaki
+monster.name.182	Dark-elven warrior
+monster.name.183	Sand-dweller
+monster.name.184	Clear mushroom patch
+monster.name.185	Quiver slot
+monster.name.186	Grishnakh, the Hill Orc
+monster.name.187	Giant tan bat
+monster.name.188	Owlbear
+monster.name.189	Blue horror
+monster.name.19	Martti Ihrasaari
+monster.name.190	Hairy mold
+monster.name.191	Grizzly bear
+monster.name.192	Disenchanter mold
+monster.name.193	Pseudo dragon
+monster.name.194	Tengu
+monster.name.195	Creeping gold coins
+monster.name.196	Wolf
+monster.name.197	Giant fruit fly
+monster.name.198	Panther
+monster.name.199	Brigand
+monster.name.2	Scrawny cat
+monster.name.20	Grey mold
+monster.name.200	Hobbes the Tiger
+monster.name.201	Shadow creature of Fiona
+monster.name.202	Undead mass
+monster.name.203	Chaos shapechanger
+monster.name.204	Baby multi-hued dragon
+monster.name.205	Vorpal bunny
+monster.name.206	Old Man Willow
+monster.name.207	Hippocampus
+monster.name.208	Zombified orc
+monster.name.209	Hippogriff
+monster.name.21	Large white snake
+monster.name.210	Black mamba
+monster.name.211	White wolf
+monster.name.212	Grape jelly
+monster.name.213	Nether worm mass
+monster.name.214	Abyss worm mass
+monster.name.215	Golfimbul, the Hill Orc Chief
+monster.name.216	Swordsman
+monster.name.217	Skaven shaman
+monster.name.218	Baby bronze dragon
+monster.name.219	Baby gold dragon
+monster.name.22	Grey mushroom patch
+monster.name.220	Evil eye
+monster.name.221	Mine-dog
+monster.name.222	Hellcat
+monster.name.223	Moon beast
+monster.name.224	Master yeek
+monster.name.225	Priest
+monster.name.226	Dark-elven priest
+monster.name.227	Air spirit
+monster.name.228	Skeleton human
+monster.name.229	Zombified human
+monster.name.23	Newt
+monster.name.230	Tiger
+monster.name.231	Moaning spirit
+monster.name.232	Stegocentipede
+monster.name.233	Spotted jelly
+monster.name.234	Drider
+monster.name.235	Mongbat
+monster.name.236	Killer brown beetle
+monster.name.237	Boldor, King of the Yeeks
+monster.name.238	Ogre
+monster.name.239	Creeping mithril coins
+monster.name.24	Giant white centipede
+monster.name.240	Illusionist
+monster.name.241	Druid
+monster.name.242	Pink horror
+monster.name.243	Cloaker
+monster.name.244	Black orc
+monster.name.245	Ochre jelly
+monster.name.246	Software bug
+monster.name.247	Lurker
+monster.name.248	Tangleweed
+monster.name.249	Vlasta
+monster.name.25	White icky thing
+monster.name.250	Giant white dragon fly
+monster.name.251	Snaga sapper
+monster.name.252	Blue icky thing
+monster.name.253	Gibbering mouther
+monster.name.254	Wolfhound of Flora
+monster.name.255	Hill giant
+monster.name.256	Flesh golem
+monster.name.257	Warg
+monster.name.258	Cheerful leprechaun
+monster.name.259	Giant flea
+monster.name.26	Clear icky thing
+monster.name.260	Ufthak of Cirith Ungol
+monster.name.261	Clay golem
+monster.name.262	Black ogre
+monster.name.263	Dweller on the threshold
+monster.name.264	Half-orc
+monster.name.265	Dark naga
+monster.name.266	Poison ivy
+monster.name.267	Magic mushroom patch
+monster.name.268	Plaguebearer of Nurgle
+monster.name.269	Guardian naga
+monster.name.27	Giant white mouse
+monster.name.270	Wererat
+monster.name.271	Light hound
+monster.name.272	Dark hound
+monster.name.273	Flying skull
+monster.name.274	Mi-Go
+monster.name.275	Giant tarantula
+monster.name.276	Giant clear centipede
+monster.name.277	Mirkwood spider
+monster.name.278	Frost giant
+monster.name.279	Griffon
+monster.name.28	Large brown snake
+monster.name.280	Homunculus
+monster.name.281	Gnome mage
+monster.name.282	Clear hound
+monster.name.283	Umber hulk
+monster.name.284	Rust monster
+monster.name.285	Ogrillon
+monster.name.286	Gelatinous cube
+monster.name.287	Giant green dragon fly
+monster.name.288	Fire giant
+monster.name.289	Hummerhorn
+monster.name.29	Small kobold
+monster.name.290	Lizard man
+monster.name.291	Ulfast, Son of Ulfang
+monster.name.292	Crebain
+monster.name.293	Berserker
+monster.name.294	Quasit
+monster.name.295	Sphinx
+monster.name.296	Imp
+monster.name.297	Forest troll
+monster.name.298	Freezing sphere
+monster.name.299	Jumping fireball
+monster.name.3	Sparrow
+monster.name.30	Kobold
+monster.name.300	Ball lightning
+monster.name.301	2-headed hydra
+monster.name.302	Swamp thing
+monster.name.303	Water spirit
+monster.name.304	Giant red scorpion
+monster.name.305	Earth spirit
+monster.name.306	Fire spirit
+monster.name.307	Fire hound
+monster.name.308	Cold hound
+monster.name.309	Energy hound
+monster.name.31	White worm mass
+monster.name.310	Lesser mimic
+monster.name.311	Door mimic
+monster.name.312	Blink dog
+monster.name.313	Uruk
+monster.name.314	Shagrat, the Orc Captain
+monster.name.315	Gorbag, the Orc Captain
+monster.name.316	Shambling mound
+monster.name.317	Giant Venus flytrap
+monster.name.318	Chaos beastman
+monster.name.319	Daemonette of Slaanesh
+monster.name.32	Floating eye
+monster.name.320	Giant bronze dragon fly
+monster.name.321	Stone giant
+monster.name.322	Giant black dragon fly
+monster.name.323	Stone golem
+monster.name.324	Red mold
+monster.name.325	Giant gold dragon fly
+monster.name.326	Stunwall
+monster.name.327	Ghast
+monster.name.328	Neekerbreeker
+monster.name.329	Huorn
+monster.name.33	Rock lizard
+monster.name.330	Bolg, Son of Azog
+monster.name.331	Phase spider
+monster.name.332	Lizard king
+monster.name.333	Landmine
+monster.name.334	Wyvern
+monster.name.335	Great eagle
+monster.name.336	Livingstone
+monster.name.337	Earth hound
+monster.name.338	Air hound
+monster.name.339	Sabre-tooth tiger
+monster.name.34	Grid bug
+monster.name.340	Acid hound
+monster.name.341	Chimaera
+monster.name.342	Quylthulg
+monster.name.343	Sasquatch
+monster.name.344	Weir
+monster.name.345	Ranger
+monster.name.346	Paladin
+monster.name.347	Werewolf
+monster.name.348	Dark-elven lord
+monster.name.349	Cloud giant
+monster.name.35	Jackal
+monster.name.350	Ugluk, the Uruk
+monster.name.351	Blue dragon bat
+monster.name.352	Mimic
+monster.name.353	Ultimate mimic
+monster.name.354	Fire vortex
+monster.name.355	Acid vortex
+monster.name.356	Lugdush, the Uruk
+monster.name.357	Arch-vile
+monster.name.358	Cold vortex
+monster.name.359	Energy vortex
+monster.name.36	Soldier ant
+monster.name.360	Globefish
+monster.name.361	Giant firefly
+monster.name.362	Mummified orc
+monster.name.363	Wolf chieftain
+monster.name.364	Serpent man
+monster.name.365	Vampiric mist
+monster.name.366	Killer stag beetle
+monster.name.367	Iron golem
+monster.name.368	Auto-roller
+monster.name.369	Giant yellow scorpion
+monster.name.37	Fruit bat
+monster.name.370	Jade monk
+monster.name.371	Black ooze
+monster.name.372	Hardened warrior
+monster.name.373	Azog, King of the Uruk-Hai
+monster.name.374	Fleshhound of Khorne
+monster.name.375	Dark-elven warlock
+monster.name.376	Master rogue
+monster.name.377	Red dragon bat
+monster.name.378	Killer white beetle
+monster.name.379	Ice skeleton
+monster.name.38	Insect swarm
+monster.name.380	Angamaite of Umbar
+monster.name.381	Forest wight
+monster.name.382	Khim, Son of Mim
+monster.name.383	Ibun, Son of Mim
+monster.name.384	Meneldor the Swift
+monster.name.385	Phantom beast
+monster.name.386	Giant silver ant
+monster.name.387	4-headed hydra
+monster.name.388	Lesser hell-beast
+monster.name.389	Tyrannosaur
+monster.name.39	The Geater Hell-Beast
+monster.name.390	Mummified human
+monster.name.391	Vampire bat
+monster.name.392	Sangahyando of Umbar
+monster.name.393	It
+monster.name.394	Banshee
+monster.name.395	Carrion crawler
+monster.name.396	Xiclotlan
+monster.name.397	Silent watcher
+monster.name.398	Pukelman
+monster.name.399	Disenchanter beast
+monster.name.4	Chaffinch
+monster.name.40	Shrieker mushroom patch
+monster.name.400	Dark-elven druid
+monster.name.401	Stone troll
+monster.name.402	Black
+monster.name.403	Hill troll
+monster.name.404	Wereworm
+monster.name.405	Killer red beetle
+monster.name.406	Disenchanter bat
+monster.name.407	Gnoph-Keh
+monster.name.408	Giant grey ant
+monster.name.409	Khufu, the Mummified King
+monster.name.41	Blubbering icky thing
+monster.name.410	Gwaihir the Windlord
+monster.name.411	Giant fire tick
+monster.name.412	Displacer beast
+monster.name.413	Ulwarth, Son of Ulfang
+monster.name.414	Werebear
+monster.name.415	Cave ogre
+monster.name.416	White wraith
+monster.name.417	Angel
+monster.name.418	Ghoul
+monster.name.419	Mim, Betrayer of Turin
+monster.name.42	Metallic green centipede
+monster.name.420	Hellblade
+monster.name.421	Killer fire beetle
+monster.name.422	Beast of Nurgle
+monster.name.423	Creeping adamantite coins
+monster.name.424	Algroth
+monster.name.425	Flamer of Tzeentch
+monster.name.426	Roper
+monster.name.427	Headless
+monster.name.428	Vibration hound
+monster.name.429	Nexus hound
+monster.name.43	Novice warrior
+monster.name.430	Half-ogre
+monster.name.431	Lokkak, the Ogre Chieftain
+monster.name.432	Vampire
+monster.name.433	Gorgimaera
+monster.name.434	Shantak
+monster.name.435	Colbran
+monster.name.436	Spirit naga
+monster.name.437	Corpser
+monster.name.438	Fiend of Slaanesh
+monster.name.439	Stairway to Hell
+monster.name.44	Novice rogue
+monster.name.440	5-headed hydra
+monster.name.441	Barney the Dinosaur
+monster.name.442	Black knight
+monster.name.443	Seahorse
+monster.name.444	Cyclops
+monster.name.445	Clairvoyant
+monster.name.446	Purple worm
+monster.name.447	Catoblepas
+monster.name.448	Lesser wall monster
+monster.name.449	Mage
+monster.name.45	Novice priest
+monster.name.450	Mind flayer
+monster.name.451	The Ultimate Dungeon Cleaner
+monster.name.452	Deep one
+monster.name.453	Basilisk
+monster.name.454	Ice troll
+monster.name.455	Dhole
+monster.name.456	Archangel
+monster.name.457	Greater mimic
+monster.name.458	Chaos tile
+monster.name.459	Young blue dragon
+monster.name.46	Novice mage
+monster.name.460	Young white dragon
+monster.name.461	Young green dragon
+monster.name.462	Young bronze dragon
+monster.name.463	Aklash
+monster.name.464	Mithril golem
+monster.name.465	Skeleton troll
+monster.name.466	Skeletal tyrannosaur
+monster.name.467	Beorn, the Shape-Changer
+monster.name.468	Thorondor, Lord of Eagles
+monster.name.469	Giant blue ant
+monster.name.47	Yellow mushroom patch
+monster.name.470	Grave wight
+monster.name.471	Shadow drake
+monster.name.472	Manticore
+monster.name.473	Giant army ant
+monster.name.474	Killer slicer beetle
+monster.name.475	Gorgon
+monster.name.476	Gug
+monster.name.477	Ghost
+monster.name.478	Death watch beetle
+monster.name.479	Mountain ogre
+monster.name.48	White jelly
+monster.name.480	Nexus quylthulg
+monster.name.481	Shelob, Spider of Darkness
+monster.name.482	Giant squid
+monster.name.483	Ghoulking
+monster.name.484	Doombat
+monster.name.485	Ninja
+monster.name.486	Memory moss
+monster.name.487	Storm giant
+monster.name.488	Spectator
+monster.name.489	Bokrug
+monster.name.49	Giant black ant
+monster.name.490	Biclops
+monster.name.491	Half-troll
+monster.name.492	Ivory monk
+monster.name.493	Bert the Stone Troll
+monster.name.494	Bill the Stone Troll
+monster.name.495	Tom the Stone Troll
+monster.name.496	Cave troll
+monster.name.497	Anti-paladin
+monster.name.498	Chaos master
+monster.name.499	Barrow wight
+monster.name.5	Wild rabbit
+monster.name.50	Salamander
+monster.name.500	Skeleton ettin
+monster.name.501	Chaos drake
+monster.name.502	Law drake
+monster.name.503	Balance drake
+monster.name.504	Ethereal drake
+monster.name.505	Groo, the Wanderer
+monster.name.506	Fasolt the Giant
+monster.name.507	Shade
+monster.name.508	Spectre
+monster.name.509	Water troll
+monster.name.51	White harpy
+monster.name.510	Fire elemental
+monster.name.511	Cherub
+monster.name.512	Water elemental
+monster.name.513	Multi-hued hound
+monster.name.514	Invisible stalker
+monster.name.515	Carrion crawler
+monster.name.516	Master thief
+monster.name.517	The Watcher in the Water
+monster.name.518	Lich
+monster.name.519	Gas spore
+monster.name.52	Blue yeek
+monster.name.520	Master vampire
+monster.name.521	Oriental vampire
+monster.name.522	Greater mummy
+monster.name.523	Bloodletter of Khorne
+monster.name.524	Giant grey scorpion
+monster.name.525	Earth elemental
+monster.name.526	Air elemental
+monster.name.527	Shimmering mold
+monster.name.528	Gargoyle
+monster.name.529	Malicious leprechaun
+monster.name.53	Grip, Farmer Maggot's dog
+monster.name.530	Eog golem
+monster.name.531	Little Boy
+monster.name.532	Dagashi
+monster.name.533	Headless ghost
+monster.name.534	Dread
+monster.name.535	Leng spider
+monster.name.536	Gauth
+monster.name.537	Smoke elemental
+monster.name.538	Olog
+monster.name.539	Halfling slinger
+monster.name.54	Wolf, Farmer Maggot's dog
+monster.name.540	Gravity hound
+monster.name.541	Acidic cytoplasm
+monster.name.542	Inertia hound
+monster.name.543	Impact hound
+monster.name.544	Shardstorm
+monster.name.545	Ooze elemental
+monster.name.546	Young black dragon
+monster.name.547	Mumak
+monster.name.548	Giant fire ant
+monster.name.549	Mature white dragon
+monster.name.55	Fang, Farmer Maggot's dog
+monster.name.550	Xorn
+monster.name.551	Rogrog the Black Troll
+monster.name.552	Mist giant
+monster.name.553	Phantom
+monster.name.554	Grey wraith
+monster.name.555	Revenant
+monster.name.556	Young multi-hued dragon
+monster.name.557	Raal's Tome of Destruction
+monster.name.558	Colossus
+monster.name.559	Young gold dragon
+monster.name.56	Giant green frog
+monster.name.560	Mature blue dragon
+monster.name.561	Mature green dragon
+monster.name.562	Mature bronze dragon
+monster.name.563	Young red dragon
+monster.name.564	Nightblade
+monster.name.565	Trapper
+monster.name.566	Bodak
+monster.name.567	Time bomb
+monster.name.568	Mezzodaemon
+monster.name.569	Elder thing
+monster.name.57	Freesia
+monster.name.570	Ice elemental
+monster.name.571	Necromancer
+monster.name.572	The Greater Hell Magic Mushroom Were-Quylthulg
+monster.name.573	Lorgan, Chief of the Easterlings
+monster.name.574	Chaos spawn
+monster.name.575	Mummified troll
+monster.name.576	Storm of Unmagic
+monster.name.577	Crypt thing
+monster.name.578	Chaos butterfly
+monster.name.579	Time elemental
+monster.name.58	Green worm mass
+monster.name.580	Flying polyp
+monster.name.581	The Queen Ant
+monster.name.582	Will o' the wisp
+monster.name.583	Shan
+monster.name.584	Magma elemental
+monster.name.585	Black pudding
+monster.name.586	Killer iridescent beetle
+monster.name.587	Nexus vortex
+monster.name.588	Plasma vortex
+monster.name.589	Mature red dragon
+monster.name.59	Large yellow snake
+monster.name.590	Mature gold dragon
+monster.name.591	Crystal drake
+monster.name.592	Mature black dragon
+monster.name.593	Mature multi-hued dragon
+monster.name.594	Sky whale
+monster.name.595	Draebor, the Imp
+monster.name.596	Mother Hydra
+monster.name.597	Death knight
+monster.name.598	Castamir the Usurper
+monster.name.599	Time vortex
+monster.name.6	Woodsman
+monster.name.60	Cave spider
+monster.name.600	Shimmering vortex
+monster.name.601	Ancient blue dragon
+monster.name.602	Ancient bronze dragon
+monster.name.603	Beholder
+monster.name.604	Emperor wight
+monster.name.605	Seraph
+monster.name.606	Vargo, Tyrant of Fire
+monster.name.607	Black wraith
+monster.name.608	Nightgaunt
+monster.name.609	Baron of hell
+monster.name.61	Crow
+monster.name.610	Scylla
+monster.name.611	Monastic lich
+monster.name.612	Nether wraith
+monster.name.613	Hellhound
+monster.name.614	7-headed hydra
+monster.name.615	Waldern, King of Water
+monster.name.616	Kavlax the Many-Headed
+monster.name.617	Ancient white dragon
+monster.name.618	Ancient green dragon
+monster.name.619	Chthonian
+monster.name.62	Wild cat
+monster.name.620	Eldrak
+monster.name.621	Ettin
+monster.name.622	Night mare
+monster.name.623	Vampire lord
+monster.name.624	Ancient black dragon
+monster.name.625	Weird fume
+monster.name.626	Spawn of Ubbo-Sathla
+monster.name.627	Fat Man
+monster.name.628	Malekith the Accursed
+monster.name.629	Shadowfax, steed of Gandalf
+monster.name.63	Smeagol
+monster.name.630	Spirit troll
+monster.name.631	War troll
+monster.name.632	Disenchanter worm mass
+monster.name.633	Rotting quylthulg
+monster.name.634	Lesser titan
+monster.name.635	9-headed hydra
+monster.name.636	Enchantress
+monster.name.637	Ranger chieftain
+monster.name.638	Sorcerer
+monster.name.639	Xaren
+monster.name.64	Green ooze
+monster.name.640	Giant roc
+monster.name.641	Minotaur
+monster.name.642	Medusa, the Gorgon
+monster.name.643	Death drake
+monster.name.644	Ancient red dragon
+monster.name.645	Ancient gold dragon
+monster.name.646	Great crystal drake
+monster.name.647	Wyrd sister
+monster.name.648	Vrock
+monster.name.649	Death quasit
+monster.name.65	Poltergeist
+monster.name.650	Giganto, the Gargantuan
+monster.name.651	Strygalldwir
+monster.name.652	Fallen angel
+monster.name.653	Giant headless
+monster.name.654	Judge Fire
+monster.name.655	Ubbo-Sathla, the Unbegotten Source
+monster.name.656	Judge Mortis
+monster.name.657	Dark-elven sorcerer
+monster.name.658	Master lich
+monster.name.659	Byakhee
+monster.name.66	Yellow jelly
+monster.name.660	Eol, the Dark-Elf
+monster.name.661	Archon
+monster.name.662	Formless spawn of Tsathoggua
+monster.name.663	Hunting horror
+monster.name.664	Undead beholder
+monster.name.665	Shadow
+monster.name.666	Iron lich
+monster.name.667	Dread
+monster.name.668	Greater basilisk
+monster.name.669	Charybdis
+monster.name.67	Metallic blue centipede
+monster.name.670	Jack of Shadows
+monster.name.671	Zephyr lord
+monster.name.672	Juggernaut of Khorne
+monster.name.673	Mumak
+monster.name.674	Judge Fear
+monster.name.675	Ancient multi-hued dragon
+monster.name.676	Ethereal dragon
+monster.name.677	Dark young of Shub-Niggurath
+monster.name.678	Colour out of space
+monster.name.679	Quaker, Master of Earth
+monster.name.68	Raven
+monster.name.680	Death leprechaun
+monster.name.681	Chaugnar Faugn, Horror from the Hills
+monster.name.682	Lloigor
+monster.name.683	Utgard-Loke
+monster.name.684	Quachil Uttaus, Treader of the Dust
+monster.name.685	Shoggoth
+monster.name.686	Judge Death
+monster.name.687	Ariel, Queen of Air
+monster.name.688	11-headed hydra
+monster.name.689	Patriarch
+monster.name.69	Giant white louse
+monster.name.690	Dreadmaster
+monster.name.691	Drolem
+monster.name.692	Scatha the Worm
+monster.name.693	Warrior of the Dawn
+monster.name.694	Lesser black reaver
+monster.name.695	Zoth-Ommog
+monster.name.696	Grand master thief
+monster.name.697	Smaug the Golden
+monster.name.698	The Stormbringer
+monster.name.699	Knight Templar
+monster.name.7	Scruffy little dog
+monster.name.70	Giant yellow centipede
+monster.name.700	Leprechaun fanatic
+monster.name.701	Dracolich
+monster.name.702	Greater titan
+monster.name.703	Dracolisk
+monster.name.704	Winged horror
+monster.name.705	Spectral tyrannosaur
+monster.name.706	Yibb-Tstll, the Patient One
+monster.name.707	Ghatanothoa
+monster.name.708	Ent
+monster.name.709	Hru
+monster.name.71	Black naga
+monster.name.710	Itangast the Fire Drake
+monster.name.711	Death mold
+monster.name.712	Fafner the Dragon
+monster.name.713	Charon, Boatman of the Styx
+monster.name.714	Quickbeam, the Ent
+monster.name.715	Glaurung, Father of the Dragons
+monster.name.716	Behemoth
+monster.name.717	Garm, Guardian of Hel
+monster.name.718	Greater wall monster
+monster.name.719	Nycadaemon
+monster.name.72	Spotted mushroom patch
+monster.name.720	Barbazu
+monster.name.721	Goat of Mendes
+monster.name.722	Nightwing
+monster.name.723	Maulotaur
+monster.name.724	Nether hound
+monster.name.725	Time hound
+monster.name.726	Plasma hound
+monster.name.727	Demonic quylthulg
+monster.name.728	Great storm wyrm
+monster.name.729	Ulik the Troll
+monster.name.73	Silver jelly
+monster.name.730	Baphomet the Minotaur Lord
+monster.name.731	Hell knight
+monster.name.732	Bull Gates
+monster.name.733	Santa Claus
+monster.name.734	Eihort, the Thing in the Labyrinth
+monster.name.735	The King in Yellow
+monster.name.736	Great unclean one
+monster.name.737	Lord of Chaos
+monster.name.738	Old sorcerer
+monster.name.739	Ethereal hound
+monster.name.74	Scruffy-looking hobbit
+monster.name.740	Lesser kraken
+monster.name.741	Great ice wyrm
+monster.name.742	Demilich
+monster.name.743	The Phoenix
+monster.name.744	Nightcrawler
+monster.name.745	Lord of Change
+monster.name.746	Keeper of Secrets
+monster.name.747	Shudde M'ell
+monster.name.748	Hand druj
+monster.name.749	Eye druj
+monster.name.75	Giant white ant
+monster.name.750	Skull druj
+monster.name.751	Chaos vortex
+monster.name.752	Aether vortex
+monster.name.753	Nidhogg, the Hel-Drake
+monster.name.754	The Lernaean Hydra
+monster.name.755	Thuringwethil, the Vampire Messenger
+monster.name.756	Great hell wyrm
+monster.name.757	Hastur the Unspeakable
+monster.name.758	Bloodthirster
+monster.name.759	Draconic quylthulg
+monster.name.76	Yellow mold
+monster.name.760	Nyogtha, the Thing that Should not Be
+monster.name.761	Ahtu, Avatar of Nyarlathotep
+monster.name.762	Fundin Bluecloak
+monster.name.763	Bile demon
+monster.name.764	Uriel, Angel of Fire
+monster.name.765	Azriel, Angel of Death
+monster.name.766	Ancalagon the Black
+monster.name.767	Daoloth, the Render of the Veils
+monster.name.768	Nightwalker
+monster.name.769	Gabriel, the Messenger
+monster.name.77	Metallic red centipede
+monster.name.770	Artsi, the Champion of Chaos
+monster.name.771	Saruman of Many Colours
+monster.name.772	Harowen the Black Hand
+monster.name.773	Osyluth
+monster.name.774	Dreadlord
+monster.name.775	Greater kraken
+monster.name.776	Archlich
+monster.name.777	The Cat Lord
+monster.name.778	Jabberwock
+monster.name.779	Chaos hound
+monster.name.78	Yellow worm mass
+monster.name.780	Vlad Dracula, Prince of Darkness
+monster.name.781	Beholder hive-mother
+monster.name.782	Leviathan
+monster.name.783	Great wyrm of chaos
+monster.name.784	Great wyrm of law
+monster.name.785	Great wyrm of balance
+monster.name.786	Shambler
+monster.name.787	Gelugon
+monster.name.788	Glaaki
+monster.name.789	T'ron, the Rebel Dragonrider
+monster.name.79	Clear worm mass
+monster.name.790	Great wyrm of many colours
+monster.name.791	Mardra, rider of the Gold Loranth
+monster.name.792	Tselakus, the Dreadlord
+monster.name.793	Sky drake
+monster.name.794	Eilinel the Entrapped
+monster.name.795	Horned reaper
+monster.name.796	The Norsa
+monster.name.797	Rhan-Tegoth
+monster.name.798	Black reaver
+monster.name.799	Master mindcrafter
+monster.name.8	Farmer Maggot
+monster.name.80	Radiation eye
+monster.name.800	Greater demonic quylthulg
+monster.name.801	Greater draconic quylthulg
+monster.name.802	Greater rotting quylthulg
+monster.name.803	Null, the Living Void
+monster.name.804	Feagwath, the Undead Sorcerer
+monster.name.805	Omarax the Eye Tyrant
+monster.name.806	Tsathoggua, the Sleeper of N'kai
+monster.name.807	Greater balrog
+monster.name.808	Ungoliant, the Unlight
+monster.name.809	Atlach-Nacha, the Spider God
+monster.name.81	Yellow light
+monster.name.810	Y'golonac
+monster.name.811	Aether hound
+monster.name.812	Pit fiend
+monster.name.813	The Serpent of Chaos
+monster.name.814	Yig, Father of Serpents
+monster.name.815	Unmaker
+monster.name.816	Cyberdemon
+monster.name.817	Hela, Queen of the Dead
+monster.name.818	The Mouth of Sauron
+monster.name.819	The Shadow of Dol Guldur
+monster.name.82	Cave lizard
+monster.name.820	Lessa, rider of the Gold Ramoth
+monster.name.821	Master quylthulg
+monster.name.822	Qlzqqlzuup, the Lord of Flesh
+monster.name.823	Cthugha, the Living Flame
+monster.name.824	F'lar, rider of the Bronze Mnementh
+monster.name.825	Maeglin, the Traitor of Gondolin
+monster.name.826	Cyaegha
+monster.name.827	Pazuzu, Lord of Air
+monster.name.828	Ithaqua the Windwalker
+monster.name.829	Black dog
+monster.name.83	Novice ranger
+monster.name.830	Cantoras, the Skeletal Lord
+monster.name.831	Mephistopheles, Lord of Hell
+monster.name.832	Godzilla
+monster.name.833	Abhoth, Source of Uncleanness
+monster.name.834	Ymir, the Ice Giant
+monster.name.835	Loki, the Trickster
+monster.name.836	Star-spawn of Cthulhu
+monster.name.837	Surtur, the Fire Giant
+monster.name.838	The Tarrasque
+monster.name.839	Lungorthin, the Balrog of White Fire
+monster.name.84	Blue jelly
+monster.name.840	Draugluin, Sire of All Werewolves
+monster.name.841	Shuma-Gorath
+monster.name.842	Tulzscha, the Green Flame
+monster.name.843	Oremorj, the Cyberdemon Lord
+monster.name.844	Vecna, the Emperor Lich
+monster.name.845	Yog-Sothoth, the All-in-One
+monster.name.846	Fenris Wolf
+monster.name.847	Great wyrm of power
+monster.name.848	Shub-Niggurath, Black Goat of the Woods
+monster.name.849	Nodens, Lord of the Great Abyss
+monster.name.85	Creeping copper coins
+monster.name.850	Carcharoth, the Jaws of Thirst
+monster.name.851	Nyarlathotep, the Crawling Chaos
+monster.name.852	Azathoth, the Daemon Sultan
+monster.name.853	Huan, Wolfhound of the Valar
+monster.name.854	Jormungand the Midgard Serpent
+monster.name.855	The Destroyer
+monster.name.856	Gothmog, the High Captain of Balrogs
+monster.name.857	Great Cthulhu
+monster.name.858	Sorka, rider of the Gold Faranth
+monster.name.859	The Unicorn of Order
+monster.name.86	Giant white rat
+monster.name.860	Sauron, the Sorcerer
+monster.name.861	DarkGod, the Mighty Coder of Hell
+monster.name.862	Morgoth, Lord of Darkness
+monster.name.863	Human warrior
+monster.name.864	Elven archer
+monster.name.865	Dwarven warrior
+monster.name.866	Elite uruk
+monster.name.867	The Philosophy Teacher
+monster.name.868	The Variant Maintainer
+monster.name.869	Random number generator
+monster.name.87	Snotling
+monster.name.870	Rocket mine
+monster.name.871	Bouncing mine
+monster.name.872	The Balrog of Moria
+monster.name.873	The Icky Queen
+monster.name.874	Rot jelly
+monster.name.875	Death
+monster.name.876	Famine
+monster.name.877	Pestilence
+monster.name.878	War
+monster.name.879	Pike
+monster.name.88	Swordfish
+monster.name.880	Electric eel
+monster.name.881	Giant crayfish
+monster.name.882	Mermaid
+monster.name.883	Box jellyfish
+monster.name.884	Giant piranha
+monster.name.885	Piranha
+monster.name.886	Bullywug
+monster.name.887	Bullywug warrior
+monster.name.888	Bullywug shaman
+monster.name.889	Whale
+monster.name.89	Blue worm mass
+monster.name.890	Sand mite
+monster.name.891	Octopus
+monster.name.892	Giant octopus
+monster.name.893	Eye of the deep
+monster.name.894	Murk dweller
+monster.name.895	Drowned soul
+monster.name.896	Tiger shark
+monster.name.897	Hammerhead shark
+monster.name.898	Great white shark
+monster.name.899	Aquatic golem
+monster.name.9	Blubbering idiot
+monster.name.90	Large grey snake
+monster.name.900	Aquatic kobold
+monster.name.901	White shark
+monster.name.902	Scrag
+monster.name.903	Jaws
+monster.name.904	Aquatic elf
+monster.name.905	Aquatic elven warrior
+monster.name.906	Aquatic elven shaman
+monster.name.907	Stargazer
+monster.name.908	Elder stargazer
+monster.name.909	Flounder
+monster.name.91	Skeleton kobold
+monster.name.910	Giant turtle
+monster.name.911	Baby dragon turtle
+monster.name.912	Young dragon turtle
+monster.name.913	Mature dragon turtle
+monster.name.914	Ancient dragon turtle
+monster.name.915	Fastitocalon
+monster.name.916	Undead stargazer
+monster.name.917	Killer whale
+monster.name.918	Merrow
+monster.name.919	Water naga
+monster.name.92	Ewok
+monster.name.920	Devilfish
+monster.name.921	Undead devilfish
+monster.name.922	Moby Dick, the White Whale
+monster.name.923	Aquatic hound
+monster.name.924	Water demon
+monster.name.925	Ixitxachitl
+monster.name.926	Ixitxachitl priest
+monster.name.927	Vampiric ixitxachitl
+monster.name.928	Mathilde, the Science Student
+monster.name.929	Child spirit
+monster.name.93	Novice mage
+monster.name.930	Young spirit
+monster.name.931	Mature spirit
+monster.name.932	Experienced spirit
+monster.name.933	Wise spirit
+monster.name.934	Fangorn the Treebeard, Lord of the Ents
+monster.name.935	Gandalf the Grey
+monster.name.936	Nar, the Dwarf
+monster.name.937	Novice mindcrafter
+monster.name.938	Great swamp wyrm
+monster.name.939	Great bile wyrm
+monster.name.94	Green naga
+monster.name.940	Blue firelizard
+monster.name.941	Green firelizard
+monster.name.942	Brown firelizard
+monster.name.943	Bronze firelizard
+monster.name.944	Gold firelizard
+monster.name.945	High-elven ranger
+monster.name.946	Uvatha the Horseman
+monster.name.947	Adunaphel the Quiet
+monster.name.948	Akhorahil the Blind
+monster.name.949	Ren the Unclean
+monster.name.95	Giant leech
+monster.name.950	Ji Indur Dawndeath
+monster.name.951	Dwar, Dog Lord of Waw
+monster.name.952	Hoarmurath of Dir
+monster.name.953	Khamul, the Black Easterling
+monster.name.954	The Witch-King of Angmar
+monster.name.955	Green dragonrider
+monster.name.956	Blue dragonrider
+monster.name.957	Brown dragonrider
+monster.name.958	Bronze dragonrider
+monster.name.959	Gold dragonrider
+monster.name.96	Barracuda
+monster.name.960	Thread
+monster.name.961	Gorlim, Betrayer of Barahir
+monster.name.962	The Blubbering idiot, agent of black market, Simon the weak
+monster.name.963	Aranea
+monster.name.964	Elder aranea
+monster.name.965	Giant brown tick
+monster.name.966	Dolphiner
+monster.name.967	Novice possessor (soul)
+monster.name.968	Bat of Gorgoroth
+monster.name.969	The Princess
+monster.name.97	Novice paladin
+monster.name.970	Merton Proudfoot, the lost hobbit
+monster.name.971	The Wight-King of the Barrow-downs
+monster.name.972	Hurin Thalion, the Last Lord of Dor-Lomin
+monster.name.973	Experienced possessor (soul)
+monster.name.974	Old possessor (soul)
+monster.name.975	Death orb
+monster.name.976	Bronze dragon worm
+monster.name.977	Gold dragon worm
+monster.name.978	Moldoux, the Defenceless Mold
+monster.name.979	The Physics Teacher
+monster.name.98	Zog
+monster.name.980	Ar-Pharazon the Golden
+monster.name.982	Marylene, Heartbreakeress of the Netherworld
+monster.name.983	The Greater Lag Monster
+monster.name.984	Hrungnir, the Stone Giant
+monster.name.985	Bullroarer the Hobbit
+monster.name.986	3-headed hydra
+monster.name.987	Uldor the Accursed
+monster.name.988	Mystic
+monster.name.989	Elder vampire
+monster.name.99	Blue ooze
+monster.name.990	Ulfang the Black
+monster.name.991	Demonologist
+monster.name.992	Hezrou
+monster.name.993	Glabrezu
+monster.name.994	Nalfeshnee
+monster.name.995	Marilith
+monster.name.996	Lesser balrog
+monster.name.997	Master mystic
+monster.name.998	Grand master mystic
+monster.name.999	Erinyes
+monster.parry	{name} parries your attack.
+monster.resist	{name} resists the effect.
+monster.swap	You swap positions with {name}.
+monster.pain.0	{name} reels from {n} damage.
+monster.pain.1	{name} remains unmoving and takes {n} damage.
+monster.pain.2	{name} takes {n} damage.
+monster.pain.3	{name} barely notices the {n} damage.
+monster.pain.4	{name} flinches from {n} damage.
+monster.pain.5	{name} squelches from {n} damage.
+monster.pain.6	{name} quivers in pain from {n} damage.
+monster.pain.7	{name} writhes about from {n} damage.
+monster.pain.8	{name} writhes in agony from {n} damage.
+monster.pain.9	{name} jerks limply from {n} damage.
+monster.pain.10	{name} shrugs off the attack of {n} damage.
+monster.pain.11	{name} snarls with pain from {n} damage.
+monster.pain.12	{name} yelps in pain from {n} damage.
+monster.pain.13	{name} howls in pain from {n} damage.
+monster.pain.14	{name} howls in agony from {n} damage.
+monster.pain.15	{name} yelps feebly from {n} damage.
+monster.pain.16	{name} ignores the attack of {n} damage.
+monster.pain.17	{name} grunts with pain from {n} damage.
+monster.pain.18	{name} squeals in pain from {n} damage.
+monster.pain.19	{name} shrieks in pain from {n} damage.
+monster.pain.20	{name} shrieks in agony from {n} damage.
+monster.pain.21	{name} cries out feebly from {n} damage.
+monster.pain.22	{name} cries out in pain from {n} damage.
+monster.pain.23	{name} screams in pain from {n} damage.
+monster.pain.24	{name} screams in agony from {n} damage.
+monster.unharmed	{name} is unharmed.
+monster.note.0	dies
+monster.note.1	is destroyed
+monster.note.2	collapses, a mindless husk,
+monster.note.3	loses their future to you
+monster.note.4	evaporates into thin air
+monster.note.5	dissolves
+monster.note.6	shrivels away in the light
+monster.note.7	evaporates
+monster.note.8	sets off a missile trap and dies
+monster.note.9	sets off a missile trap and is destroyed
+monster.note.10	resists
+monster.note.11	is unaffected
+monster.note.12	is immune
+monster.note.13	is hit hard
+monster.note.14	resists somewhat
+monster.note.15	starts moving less fast again
+monster.note.16	resists a lot
+monster.note.17	starts moving slower
+monster.note.18	resists the effect
+monster.note.19	shudders
+monster.note.20	is hit
+monster.note.21	resists easily
+monster.note.22	cringes from the light
+monster.note.23	loses some skin
+monster.note.24	loses precious seconds to you
+monster.note.25	looks more confused
+monster.note.26	looks healthier
+monster.note.27	is more dazed
+monster.note.28	is dazed
+monster.note.29	changes
+monster.note.30	starts moving faster
+monster.note.31	starts following you
+monster.note.32	spawns
+monster.note.33	shivers in the light
+monster.note.34	seems too agitated to be charmed
+monster.note.35	seems to forget you were an enemy
+monster.note.36	resists lightning
+monster.note.37	resists cold
+monster.note.38	loses psychic energy
+monster.note.39	looks confused
+monster.note.40	is suspended
+monster.note.41	is paralyzed
+monster.note.42	is knocked out
+monster.note.43	is immune to lightning
+monster.note.44	is immune to cold
+monster.note.45	is hit hard by lightning
+monster.note.46	is hit hard by cold
+monster.note.47	is heavily dazed
+monster.note.48	is frozen to the ground
+monster.note.49	has been subjugated
+monster.note.50	gropes around blindly
+monster.note.51	falls into trance
+monster.note.52	falls asleep
+monster.note.53	disappears
+monster.note.54	crackles in the light
+monster.note.55	becomes courageous again
+monster.note.stat.0	appears clumsy.
+monster.note.stat.1	appears cured.
+monster.note.stat.2	appears healthier!
+monster.note.stat.3	appears less healthy
+monster.note.stat.4	appears less healthy.
+monster.note.stat.5	appears less powerful
+monster.note.stat.6	appears more convincing.
+monster.note.stat.7	appears more dextrous!
+monster.note.stat.8	appears more experienced!
+monster.note.stat.9	appears more powerful!
+monster.note.stat.10	appears naive.
+monster.note.stat.11	appears smarter.
+monster.note.stat.12	appears stronger!
+monster.note.stat.13	appears stupid.
+monster.note.stat.14	appears ugly.
+monster.note.stat.15	appears weaker
+monster.note.stat.16	appears weaker.
+monster.note.stat.17	appears wiser.
+monster.note.stat.18	is restored to full ability.
+monster.note.stat.19	appears less weak.
+monster.note.stat.20	appears less clumsy.
+monster.note.stat.21	appears less sick.
+monster.note.stat.22	appears less stupid.
+monster.note.stat.23	appears less naive.
+monster.note.stat.24	appears less ugly.
+monster.note.stat.25	appears less weak and clumsy.
+monster.note.stat.26	appears less weak and sick.
+monster.note.stat.27	appears less clumsy and sick.
+monster.note.stat.28	appears less weak, clumsy and sick.
+monster.note.stat.29	appears less weak and stupid.
+monster.note.stat.30	appears less clumsy and stupid.
+monster.note.stat.31	appears less weak, clumsy and stupid.
+monster.note.stat.32	appears less sick and stupid.
+monster.note.stat.33	appears less weak, sick and stupid.
+monster.note.stat.34	appears less clumsy, sick and stupid.
+monster.note.stat.35	appears less weak, clumsy, sick and stupid.
+monster.note.stat.36	appears less weak and naive.
+monster.note.stat.37	appears less clumsy and naive.
+monster.note.stat.38	appears less weak, clumsy and naive.
+monster.note.stat.39	appears less sick and naive.
+monster.note.stat.40	appears less weak, sick and naive.
+monster.note.stat.41	appears less clumsy, sick and naive.
+monster.note.stat.42	appears less weak, clumsy, sick and naive.
+monster.note.stat.43	appears less vain.
+monster.note.stat.44	appears less weak and vain.
+monster.note.stat.45	appears less clumsy and vain.
+monster.note.stat.46	appears less weak, clumsy and vain.
+monster.note.stat.47	appears less sick and vain.
+monster.note.stat.48	appears less weak, sick and vain.
+monster.note.stat.49	appears less clumsy, sick and vain.
+monster.note.stat.50	appears less weak, clumsy ,sick and vain.
+monster.note.stat.51	appears less silly.
+monster.note.stat.52	appears less weak and silly.
+monster.note.stat.53	appears less clumsy and silly.
+monster.note.stat.54	appears less weak, clumsy and silly.
+monster.note.stat.55	appears less sick and silly.
+monster.note.stat.56	appears less weak, sick and silly.
+monster.note.stat.57	appears less clumsy, sick and silly.
+monster.note.stat.58	appears less weak, clumsy, sick and silly.
+monster.cast.away	{name} teleports you away.
+monster.cast.away_failed	{name} fails to teleport you away.
+monster.cast.away_resisted	{name} tries to teleport you away in vain.
+monster.cast.blind	{name} casts a spell, burning your eyes!
+monster.cast.blink	{name} blinks away.
+monster.cast.blink_failed	{name} fails to blink.
+monster.cast.breath	{name} breathes.
+monster.cast.cold	{name} mumbles coldly.
+monster.cast.curse	{name} points at you and curses.
+monster.cast.curse_strong	{name} points at you and curses horribly.
+monster.cast.demons	{name} magically summons greater demons!
+monster.cast.die	{name} screams the word 'DIE!'
+monster.cast.doom	{name} invokes the Hand of Doom!
+monster.cast.drain	{name} draws psychic energy from you!
+monster.cast.fail	{name} tries to cast a spell, but fails.
+monster.cast.feet	{name} gestures at your feet.
+monster.cast.forget	{name} tries to blank your mind.
+monster.cast.full_health	{name} looks REALLY healthy!
+monster.cast.gaze	{name} gazes deep into your eyes.
+monster.cast.gesture	{name} gestures fluidly.
+monster.cast.gulp	{name} makes a gulping noise.
+monster.cast.haste	{name} starts moving faster.
+monster.cast.health	{name} appears healthier.
+monster.cast.healthier	{name} looks healthier.
+monster.cast.illusion	{name} casts a fearful illusion.
+monster.cast.incant	{name} points at you, incanting terribly!
+monster.cast.laugh	{name} cackles evilly.
+monster.cast.look	{name} looks deep into your eyes.
+monster.cast.loud	{name} mumbles loudly.
+monster.cast.mesmerise	{name} creates a mesmerising illusion.
+monster.cast.mumble	{name} mumbles.
+monster.cast.mumble_laugh	{name} mumbles and cackles evilly.
+monster.cast.noises	{name} mumbles, and you hear puzzling noises.
+monster.cast.point_die	{name} points at you, screaming the word 'DIE'!
+monster.cast.potion	{name} quaffs a potion.
+monster.cast.powerful	{name} mumbles powerfully.
+monster.cast.return	{name} commands you to return.
+monster.cast.return_failed	{name} fails to command you to return.
+monster.cast.return_ignored	{name} commands you to return, but you don't care.
+monster.cast.scary	{name} mumbles frighteningly.
+monster.cast.shadow	{name} gestures in shadow.
+monster.cast.shriek	{name} makes a high-pitched shriek.
+monster.cast.spell_laugh	{name} casts a spell and cackles evilly.
+monster.cast.stare	{name} stares deep into your eyes!
+monster.cast.strange	{name} mumbles strangely.
+monster.cast.stun_end	{name} no longer looks stunned!
+monster.cast.teleport	{name} teleports away.
+monster.cast.teleport_failed	{name} fails to teleport.
+monster.cast.weaken	{name} drains power from your muscles!
+monster.cast.wires	{name} pulls some wires and cackles evilly.
+monster.ranged.breath.acid	breathes acid for
+monster.ranged.breath.chaos	breathes chaos for
+monster.ranged.breath.confusion	breathes confusion for
+monster.ranged.breath.darkness	breathes darkness for
+monster.ranged.breath.disenchantment	breathes disenchantment for
+monster.ranged.breath.disintegration	breathes disintegration for
+monster.ranged.breath.fire	breathes fire for
+monster.ranged.breath.force	breathes force for
+monster.ranged.breath.frost	breathes frost for
+monster.ranged.breath.gas	breathes gas for
+monster.ranged.breath.gravity	breathes gravity for
+monster.ranged.breath.ice	breathes ice for
+monster.ranged.breath.inertia	breathes inertia for
+monster.ranged.breath.light	breathes light for
+monster.ranged.breath.lightning	breathes lightning for
+monster.ranged.breath.magical_energy	breathes magical energy for
+monster.ranged.breath.nether	breathes nether for
+monster.ranged.breath.nexus	breathes nexus for
+monster.ranged.breath.plasma	breathes plasma for
+monster.ranged.breath.shards	breathes shards for
+monster.ranged.breath.sound	breathes sound for
+monster.ranged.breath.time	breathes time for
+monster.ranged.breath.toxic_waste	breathes toxic waste for
+monster.ranged.breath.water	breathes water for
+monster.ranged.0	casts a ball of radiation of
+monster.ranged.1	casts a bolt of light of
+monster.ranged.2	casts a bolt of rune code of
+monster.ranged.3	casts a chaos bolt of
+monster.ranged.4	casts a darkness bolt of
+monster.ranged.5	casts a disenchantment ball of
+monster.ranged.6	casts a disenchantment bolt of
+monster.ranged.7	casts a fire ball of
+monster.ranged.8	casts a fire bolt of
+monster.ranged.9	casts a force bolt of
+monster.ranged.10	casts a frost ball of
+monster.ranged.11	casts a frost bolt of
+monster.ranged.12	casts a light ball of
+monster.ranged.13	casts a lightning ball of
+monster.ranged.14	casts a lightning bolt of
+monster.ranged.15	casts a magic missile of
+monster.ranged.16	casts a mana bolt of
+monster.ranged.17	casts a nether bolt of
+monster.ranged.18	casts a plasma ball of
+monster.ranged.19	casts a plasma bolt of
+monster.ranged.20	casts a poison bolt of
+monster.ranged.21	casts a psi bolt of
+monster.ranged.22	casts a stinking cloud for
+monster.ranged.23	casts a time ball of
+monster.ranged.24	casts a time bolt of
+monster.ranged.25	casts a water bolt of
+monster.ranged.26	casts an acid ball of
+monster.ranged.27	casts an acid bolt of
+monster.ranged.28	casts an ice bolt of
+monster.ranged.29	casts an nether ball of
+monster.ranged.30	casts hellfire of
+monster.ranged.31	casts icy toxic moisture for
+monster.ranged.32	casts toxic moisture for
+monster.ranged.33	dispels you for
+monster.ranged.34	drains your life you for
+monster.ranged.35	fires a bolt for
+monster.ranged.36	fires a missile for
+monster.ranged.37	fires a rocket for
+monster.ranged.38	fires a shot for
+monster.ranged.39	fires an arrow for
+monster.ranged.40	hurls a boulder at you for
+monster.ranged.41	invokes a darkness storm for
+monster.ranged.42	invokes a mana storm for
+monster.ranged.43	invokes raw chaos for
+monster.melee.afraid	You are too afraid to attack {name}!
+monster.melee.cut	Your weapon cuts deep into {name}!
+monster.melee.clone	Your weapon clones {name}!
+monster.melee.twist.sleep	You twist the neck of the sleeping {name} for {n} damage.
+monster.melee.twist	You twist the neck of the {name} for {n} damage.
+monster.melee.stab.sleep	You stab the sleeping {name} for {n} damage.
+monster.melee.stab	You stab {name} for {n} damage.
+monster.melee.back	You strike the back of {name} for {n} damage.
+monster.melee.flee	You backstab the fleeing {name} for {n} damage.
+monster.melee.out	{name} is knocked out.
+monster.melee.heavy	{name} is heavily stunned.
+monster.melee.stun	{name} is stunned.
+monster.melee.limp	{name} starts limping slower.
+monster.melee.daze	{name} appears stunned.
+monster.melee.daze_more	{name} appears more stunned.
+monster.melee.drain	Your hits drain {n} life from {name}!
+monster.melee.drain_hidden	Your hits drain life from {name}!
+monster.melee.leech	Your weapon drains {n} life from {name}!
+monster.melee.leech_hidden	Your weapon drains life from {name}!
+monster.melee.change	{name} changes!
+monster.melee.resist	{name} resists the effect!
+monster.melee.disperse	You disperse around {name}'s attack!
+monster.melee.repel	{name} is repelled.
+monster.melee.dodge	You dodge {name}'s attack!
+monster.melee.block	You block {name}'s attack.
+monster.melee.parry	You parry {name}'s attack.
+monster.melee.arms	{name} cuts deep in your arms and hands
+monster.melee.disarm	{name} tries to disarm you.
+monster.melee.burn	{name} gets burned for {n} damage!
+monster.melee.frost	{name} freezes for {n} damage!
+monster.melee.zap	{name} gets zapped for {n} damage!
+monster.melee.power	{name} breaches your aura of power!
+monster.melee.mystic	Your mystic shield bashes {name} for {n} damage!
+monster.melee.fire_shield	Your fiery shield burns {name} for {n} damage!
+monster.melee.shock_shield	Your lightning shield zaps {name} for {n} damage!
+monster.melee.flee_fear	{name} gets scared away!
+monster.melee.fear	{name} breaches your aura of fear and appears afraid.
+monster.melee.frozen	{name} breaches your shivering aura and appears frozen.
+monster.melee.shiver_heavy	{name} breaches your shivering aura and shivers heavily.
+monster.melee.shiver	{name} breaches your shivering aura and shivers.
+monster.melee.plasma	{name} breaches your death aura, causing a plasma outburst!
+monster.melee.ice	{name} breaches your death aura, causing an ice explosion!
+monster.melee.touch.1	{name} hits you.
+monster.melee.touch.2	{name} punches you.
+monster.melee.touch.3	{name} kicks you.
+monster.melee.touch.4	{name} charges you.
+monster.melee.touch.5	{name} touches you.
+monster.melee.touch.6	{name} claws you.
+monster.melee.touch.7	{name} bites you.
+monster.melee.touch.8	{name} stings you.
+monster.melee.touch.9	{name} butts you.
+monster.melee.touch.10	{name} crushes you.
+monster.melee.touch.11	{name} engulfs you.
+monster.melee.touch.12	{name} crawls on you.
+monster.melee.touch.13	{name} drools on you.
+monster.melee.touch.14	{name} spits on you.
+monster.melee.touch.15	{name} explodes.
+monster.melee.touch.16	{name} gazes at you.
+monster.melee.touch.17	{name} wails at you.
+monster.melee.touch.18	{name} releases spores at you.
+monster.melee.touch.19	{name} begs you for money.
+monster.cast.body	{name} concentrates on its body.
+monster.cast.courage	{name} recovers its courage.
+monster.cast.hear.aura	You feel a hellish aura appear nearby.
+monster.cast.hear.auras	You feel hellish auras appear nearby.
+monster.cast.hear.creepy	You hear many creepy things appear nearby.
+monster.cast.hear.entity	You feel a powerful entity appear nearby.
+monster.cast.hear.many	You hear many things appear nearby.
+monster.cast.hear.one	You hear something appear nearby.
+monster.cast.hear.powerful	You hear many powerful things appear nearby.
+monster.cast.summon.ancient	{name} magically summons ancient dragon!
+monster.cast.summon.angel	{name} magically summons an angel!
+monster.cast.summon.animal	{name} magically summons an animal!
+monster.cast.summon.animals	{name} magically summons some animals!
+monster.cast.summon.ants	{name} magically summons ants!
+monster.cast.summon.bugs	{name} magically summons some software bugs!
+monster.cast.summon.demon	{name} magically summons greater demon!
+monster.cast.summon.dragon	{name} magically summons a dragon!
+monster.cast.summon.dragons	{name} magically summons ancient dragons!
+monster.cast.summon.hell	{name} magically summons a hellish adversary!
+monster.cast.summon.help	{name} magically summons help!
+monster.cast.summon.her_kin	{name} magically summons her kin!
+monster.cast.summon.her_minions	{name} magically summons her minions!
+monster.cast.summon.higher_undead	{name} magically summons greater undead!
+monster.cast.summon.his_kin	{name} magically summons his kin!
+monster.cast.summon.his_minions	{name} magically summons his minions!
+monster.cast.summon.hounds	{name} magically summons hounds!
+monster.cast.summon.hydras	{name} magically summons hydras!
+monster.cast.summon.its_kin	{name} magically summons its kin!
+monster.cast.summon.its_minions	{name} magically summons its minions!
+monster.cast.summon.mighty	{name} magically summons mighty undead opponents!
+monster.cast.summon.monsters	{name} magically summons monsters!
+monster.cast.summon.rider	{name} magically summons a dragonrider!
+monster.cast.summon.rng	{name} magically summons some RNGs!
+monster.cast.summon.special	{name} magically summons special opponents!
+monster.cast.summon.spiders	{name} magically summons spiders!
+monster.cast.summon.undead	{name} magically summons an undead adversary!
+monster.cast.wounds	{name} concentrates on its wounds.
+monster.note.ashes	turns into a pile of ashes
+monster.note.frozen	freezes and shatters
+monster.note.cinder	turns into a pile of cinder
+monster.note.shield	got bashed by your mystc shield
+monster.note.sky	dies from a bolt from the blue
+monster.defense.disperse	You disperse around {name} projectile!
+monster.defense.dodge	You dodge {name} projectile!
+monster.defense.deflect	You deflect {name} attack!
+monster.defense.cover	You cover before {name} attack!
+monster.defense.bounce	{name} attack bounces!
+monster.act.insult.1	{name} insults you!
+monster.act.insult.2	{name} insults your mother!
+monster.act.insult.3	{name} gives you the finger!
+monster.act.insult.4	{name} humiliates you!
+monster.act.insult.5	{name} defiles you!
+monster.act.insult.6	{name} dances around you!
+monster.act.insult.7	{name} makes obscene gestures!
+monster.act.insult.8	{name} moons you!!!
+monster.act.moan.1	{name} seems sad about something.
+monster.act.moan.2	{name} asks if you have seen his dogs.
+monster.act.moan.3	{name} tells you to get off his land.
+monster.act.moan.4	{name} mumbles something about mushrooms.
+monster.act.pumpkin.1	{name} screams: Trick or treat!
+monster.act.pumpkin.2	{name} says: Happy Halloween!
+monster.act.pumpkin.3	{name} moans loudly.
+monster.act.pumpkin.4	{name} says: Have you seen The Great Pumpkin?
+monster.act.xmas.1	{name} wishes you a Merry Christmas!
+monster.act.xmas.2	{name} hopes that you will be less naughty next year!
+monster.act.xmas.3	{name} cheers "Ho Ho ho!"
+monster.act.xmas.4	{name} has a present for you!
+monster.act.xmas.5	{name} checks you against his cheeze list.
+monster.act.whisper.1	{name} whispers something in your ear.
+monster.act.whisper.2	{name} asks if you have time to spare.
+monster.act.whisper.3	{name} gives you a charming wink.
+monster.act.whisper.4	{name} murmurs you sweetly.
+monster.act.whisper.5	{name} murmurs something about the night.
+monster.act.whisper.6	{name} woos you.
+monster.act.whisper.7	{name} courts you.
+monster.act.show.1	{name} sings 'We are a happy family'.
+monster.act.show.2	{name} sings 'I love you, you love me'.
+monster.act.wake	{name} wakes up.
+monster.act.stun	{name} is no longer stunned.
+monster.act.confusion	{name} is no longer confused.
+monster.act.courage	{name} becomes courageous again.
+monster.act.stand	{name} gets back up on its feet.
+monster.act.thaw	{name} is no longer frozen to the ground.
+monster.act.oil	{name} slips on the oily floor.
+monster.act.ice	{name} slips on the icy floor.
+monster.act.turn	{name} turns to fight!
+monster.act.confused	{name} looks more confused
+monster.act.blind	{name} gropes around blindly
+monster.act.leave	{name} calls it a day..
+monster.act.mist	{name} waves a hand, casting a veil of blue mist around himself..
+monster.act.terror	{name} flees in terror!
+monster.act.retreat	{name} retreats!
+monster.act.strength	{name} becomes stronger!
+monster.act.weakness	{name} becomes weaker!
+monster.act.trap	{name} disarms a trap!
+monster.act.fumes	{name} is hit by fumes.
+monster.act.spell	{name} activates a spell!
+monster.site.door	You hear a door burst open!
+monster.site.rune	The rune of protection is broken!
+monster.site.glyph	The glyph of warding is broken!
+monster.site.humming	You hear a high-pitched humming noise echoing through the dungeons.
+monster.site.echo	You hear a hollow noise echoing through the dungeons.
+monster.site.vibration	The floor vibrates in a strange way.
+monster.pet.kill	Your pet killed {name}.
+monster.pet.xp	Your pet killed {name}. ({n} XP)
+monster.charm.yield	You yield yourself to {name}...
+monster.cloak.reveal	{name} reveals your presence!
+monster.cloak.spot	{name} spots your actions!
+monster.attack.curse	{name} points at you and curses for {n} damage.
+monster.attack.curse_strong	{name} points at you and curses horribly for {n} damage.
+monster.attack.incant	{name} points at you, incanting terribly for {n} damage!
+monster.attack.die	{name} points at you, screaming the word 'DIE' for {n} damage!
+monster.attack.dispel	{name} dispels you for {n} damage.
+monster.attack.drain	{name} drains your life for {n} damage.
+monster.intercept.cast	You intercept {name}'s attempt to cast!
+monster.intercept.run	You intercept {name}'s attempt to run!
+monster.intercept.teleport	You intercept {name}'s attempt to teleport!
+monster.intercept.fire	You intercept {name}'s attempt to fire!
+monster.intercept.magic	Your anti-magic field disrupts {name}'s attempts.
+monster.direction.n	north
+monster.direction.e	east
+monster.direction.s	south
+monster.direction.w	west
+monster.direction.ne	north-east
+monster.direction.nw	north-west
+monster.direction.se	south-east
+monster.direction.sw	south-west
+monster.act.pumpkin.vanish	{name} The Great Pumpkin wails and suddenly vanishes into thin air!
+monster.act.pumpkin.fade	{name} The Great Pumpkin wails and seems to fade..
+monster.act.panda.arrive	{name} A wild panda appeared!
+monster.act.panda.leave	{name} The panda suddenly runs away.
+monster.trap.hit	{name} sets off a missile trap.
+monster.trap.damage	{name} sets off a missile trap for {n} damage.

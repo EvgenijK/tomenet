@@ -14,6 +14,7 @@
 #define SERVER
 
 #include "angband.h"
+#include "monster-locale.h"
 
 
 /* Allow fruit bats to wear body armour? [experimental, disabled] */
@@ -72,7 +73,7 @@ s16b inven_takeoff(int Ind, int item, int amt, bool called_from_wield, bool forc
 	if (amt <= 0) return(-1);
 
 	if (!force && check_guard_inscription(o_ptr->note, 't')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return(-1);
 	}
 
@@ -84,7 +85,7 @@ s16b inven_takeoff(int Ind, int item, int amt, bool called_from_wield, bool forc
 		if (true_artifact_p(o2_ptr) &&
 		    ((inside_house(&p_ptr->wpos, p_ptr->px, p_ptr->py) && undepositable_artifact_p(o2_ptr) && cfg.anti_arts_house) ||
 		    (!is_admin(p_ptr) && ((cfg.anti_arts_hoard && undepositable_artifact_p(o2_ptr)) || (p_ptr->total_winner && !winner_artifact_p(o2_ptr) && cfg.kings_etiquette))))) {
-			msg_print(Ind, "\374\377yYour inventory is full and a true artifact would overflow and disappear here!");
+			msg_colored(Ind, "msg.world.cmd3.inventory.full.overflow.disappear.here", "\374\377yYour inventory is full and a true artifact would overflow and disappear here!");
 			return(-1);
 		}
 	}
@@ -103,7 +104,7 @@ s16b inven_takeoff(int Ind, int item, int amt, bool called_from_wield, bool forc
 
 	/* Sigil (reset it) */
 	if (o_ptr->sigil) {
-		msg_print(Ind, "The sigil fades away.");
+		msg_localized(Ind, "sigil.end", "The sigil fades away.");
 		o_ptr->sigil = 0;
 		o_ptr->sseed = 0;
 	}
@@ -151,7 +152,7 @@ s16b inven_takeoff(int Ind, int item, int amt, bool called_from_wield, bool forc
 		    ((p_ptr->r_mimicry[p_ptr->body_monster] < r_info[p_ptr->body_monster].level) ||
 		    (get_skill_scale(p_ptr, SKILL_MIMIC, 100) < r_info[p_ptr->body_monster].level))) {
 			/* If player hasn't got high enough kill count anymore now, poly back to player form! */
-			msg_print(Ind, "You polymorph back to your normal form.");
+			msg_event(Ind, "form.normal", "You polymorph back to your normal form.");
 			do_mimic_change(Ind, 0, TRUE);
 		}
 	}
@@ -187,10 +188,10 @@ s16b inven_takeoff(int Ind, int item, int amt, bool called_from_wield, bool forc
 		object_desc(Ind, o_name, &tmp_obj, TRUE, 3);
 	else
 		object_desc(Ind, o_name, o_ptr, TRUE, 3);
-	msg_format(Ind, "%^s %s (%c).", act, o_name, index_to_label(posn));
+	msg_inventory(Ind, act, amt < o_ptr->number ? &tmp_obj : o_ptr, o_name, index_to_label(posn), 0);
 
 	if (!called_from_wield && p_ptr->prace == RACE_HOBBIT && o_ptr->tval == TV_BOOTS)
-		msg_print(Ind, "\377gYou feel more dextrous now, being barefeet.");
+		msg_colored(Ind, "barefoot.start", "\377gYou feel more dextrous now, being barefeet.");
 
 	/* Delete (part of) it */
 	inven_item_increase(Ind, item, -amt);
@@ -207,7 +208,7 @@ s16b inven_takeoff(int Ind, int item, int amt, bool called_from_wield, bool forc
 	    (item == INVEN_WIELD && (
 	    !p_ptr->inventory[INVEN_ARM].k_idx || p_ptr->combat_stance == 2)))) {
  #endif
-		msg_print(Ind, "\377sYou return to balanced combat stance.");
+		msg_colored(Ind, "stance.reset", "\377sYou return to balanced combat stance.");
 		p_ptr->combat_stance = 0;
 		p_ptr->update |= (PU_BONUS);
 		p_ptr->redraw |= (PR_PLUSSES | PR_STATE);
@@ -304,7 +305,7 @@ void equip_thrown(int Ind, int slot, object_type *o_ptr, int original_number) {
 		    ((p_ptr->r_mimicry[p_ptr->body_monster] < r_info[p_ptr->body_monster].level) ||
 		    (get_skill_scale(p_ptr, SKILL_MIMIC, 100) < r_info[p_ptr->body_monster].level))) {
 			/* If player hasn't got high enough kill count anymore now, poly back to player form! */
-			msg_print(Ind, "You polymorph back to your normal form.");
+			msg_event(Ind, "form.normal", "You polymorph back to your normal form.");
 			do_mimic_change(Ind, 0, TRUE);
 		}
 	}
@@ -329,11 +330,11 @@ void equip_thrown(int Ind, int slot, object_type *o_ptr, int original_number) {
 #ifndef NO_ACT_MSG
 	/* Describe the result */
 	object_desc(Ind, o_name, o_ptr, TRUE, 3);
-	msg_format(Ind, "%^s %s (%c).", act, o_name, index_to_label(slot));
+	msg_inventory(Ind, act, o_ptr, o_name, index_to_label(slot), 0);
 #endif
 
 	if (p_ptr->prace == RACE_HOBBIT && o_ptr->tval == TV_BOOTS)
-		msg_print(Ind, "\377gYou feel more dextrous now, being barefeet.");
+		msg_colored(Ind, "barefoot.start", "\377gYou feel more dextrous now, being barefeet.");
 
 #ifdef ENABLE_STANCES
 	/* take care of combat stances */
@@ -346,7 +347,7 @@ void equip_thrown(int Ind, int slot, object_type *o_ptr, int original_number) {
 	    (slot == INVEN_WIELD && (
 	    !p_ptr->inventory[INVEN_ARM].k_idx || p_ptr->combat_stance == 2)))) {
  #endif
-		msg_print(Ind, "\377sYou return to balanced combat stance.");
+		msg_colored(Ind, "stance.reset", "\377sYou return to balanced combat stance.");
 		p_ptr->combat_stance = 0;
 		p_ptr->update |= (PU_BONUS);
 		p_ptr->redraw |= (PR_PLUSSES | PR_STATE);
@@ -396,7 +397,7 @@ int inven_drop(bool handle_d, int Ind, int item, int amt, bool force) {
 
 	/* check for !d  or !* in inscriptions */
 	if (!force && check_guard_inscription(o_ptr->note, 'd')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return(-1);
 	}
 
@@ -484,7 +485,7 @@ int inven_drop(bool handle_d, int Ind, int item, int amt, bool force) {
 		{
 			/* If player hasn't got high enough kill count anymore now, poly back to player form! */
  #if 1
-			msg_print(Ind, "You polymorph back to your normal form.");
+			msg_event(Ind, "form.normal", "You polymorph back to your normal form.");
 			do_mimic_change(Ind, 0, TRUE);
  #endif
 			s_printf("DROP_EXPLOIT (poly): %s dropped %s\n", p_ptr->name, o_name);
@@ -538,7 +539,7 @@ int inven_drop(bool handle_d, int Ind, int item, int amt, bool force) {
 	    (item == INVEN_WIELD && (
 	    !p_ptr->inventory[INVEN_ARM].k_idx || p_ptr->combat_stance == 2)))) {
  #endif
-		msg_print(Ind, "\377sYou return to balanced combat stance.");
+		msg_colored(Ind, "stance.reset", "\377sYou return to balanced combat stance.");
 		p_ptr->combat_stance = 0;
 		p_ptr->update |= (PU_BONUS);
 		p_ptr->redraw |= (PR_PLUSSES | PR_STATE);
@@ -546,13 +547,13 @@ int inven_drop(bool handle_d, int Ind, int item, int amt, bool force) {
 #endif
 
 	/* Message */
-	msg_format(Ind, "%^s %s (%c).", act, o_name, index_to_label(item));
+	msg_inventory(Ind, act, &tmp_obj, o_name, index_to_label(item), 0);
 
 	clear_comboset(o_ptr);
 
 	/* Sigil (reset it) */
 	if (o_ptr->sigil) {
-		msg_print(Ind, "The sigil fades away.");
+		msg_localized(Ind, "sigil.end", "The sigil fades away.");
 		o_ptr->sigil = 0;
 		o_ptr->sseed = 0;
 	}
@@ -805,20 +806,20 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 	if ((alt_slots & 0x8) != 0) {
 		/* Prevent chaos for now >_< */
 		if (p_ptr->inventory[INVEN_WIELD].tval == TV_SPECIAL || p_ptr->inventory[INVEN_ARM].tval == TV_SPECIAL) {
-			msg_print(Ind, "\377yCannot quick-swap special objects. Please use wear/wield and take-off commands.");
+			msg_colored(Ind, "msg.world.cmd3.cannot.quick.take.off.commands", "\377yCannot quick-swap special objects. Please use wear/wield and take-off commands.");
 			return(-1);
 		}
 
 		/* paranoia? could probably be caused by bad timing, disarming, etc */
 		if (!(slot1 && slot2)) {
-			msg_print(Ind, "\377ySwapping weapons failed, as you no longer wield two weapons.");
+			msg_colored(Ind, "swap.fail", "\377ySwapping weapons failed, as you no longer wield two weapons.");
 			Send_confirm(Ind, PKT_WIELD3);
 			return(-1);
 		}
 
 		/* Cannot swap a shield into main hand slot */
 		if (slot2 && p_ptr->inventory[INVEN_ARM].tval == TV_SHIELD) {
-			msg_print(Ind, "\377yShields must remain in the secondary weapon slot.");
+			msg_colored(Ind, "shield.slot", "\377yShields must remain in the secondary weapon slot.");
 			Send_confirm(Ind, PKT_WIELD3);
 			return(-1);
 		}
@@ -835,7 +836,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 		}
 		if (num == 2) { //num abused as marker: anything cursed?
 			if (all_cursed)
-				msg_format(Ind, "\377yBoth items you are wielding appear to be cursed.");
+				msg_colored(Ind, "cursed.both", "\377yBoth items you are wielding appear to be cursed.");
 			else {
 				object_desc(Ind, o_name, &(p_ptr->inventory[slot]), FALSE, 0);
 				msg_format(Ind, "The %s you are %s appears to be cursed.", o_name, describe_use(Ind, slot));
@@ -846,7 +847,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 			return(-1);
 		}
 
-		msg_print(Ind, "You swap hands of two weapons.");
+		msg_localized(Ind, "wield.swap", "You swap hands of two weapons.");
 
 		/* ---- copy-paste from normal 'wield' code further below ---- */
 		/* Take a turn */
@@ -878,7 +879,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 #endif
 			if (cursed_p(o_ptr)) { //in case INVERSE_CURSED_RANDARTS triggered
 				o_ptr->ident |= ID_SENSE | ID_SENSED_ONCE;
-				msg_print(Ind, "\377DOops! It feels deathly cold!");
+				msg_colored(Ind, "color.item.cursed", "\377DOops! It feels deathly cold!");
 				note_toggle_cursed(o_ptr, TRUE);
 				/* Force dual-hand mode if wielding cursed weapon(s) */
 				if (get_skill(p_ptr, SKILL_DUAL)) {
@@ -907,7 +908,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 #endif
 			if (cursed_p(o_ptr)) { //in case INVERSE_CURSED_RANDARTS triggered
 				o_ptr->ident |= ID_SENSE | ID_SENSED_ONCE;
-				msg_print(Ind, "Oops! It feels deathly cold!");
+				msg_event(Ind, "item.cursed", "Oops! It feels deathly cold!");
 				note_toggle_cursed(o_ptr, TRUE);
 				/* Force dual-hand mode if wielding cursed weapon(s) */
 				if (get_skill(p_ptr, SKILL_DUAL)) {
@@ -961,7 +962,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'w')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 		return(-1);
 	}
@@ -973,7 +974,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 #endif
 
 	if (!item_tester_hook_wear(Ind, slot)) {
-		msg_print(Ind, "\377yYou may not wield that item.");
+		msg_colored(Ind, "wear.denied", "\377yYou may not wield that item.");
 		Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 		return(-1);
 	}
@@ -986,7 +987,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 	/* Costumes allowed during halloween and xmas */
 	if (!season_halloween && !season_xmas) {
 		if ((o_ptr->tval == TV_SOFT_ARMOR) && (o_ptr->sval == SV_COSTUME)) {
-			msg_print(Ind, "\377yIt's not that time of the year anymore.");
+			msg_colored(Ind, "msg.world.cmd3.s.not.time.year.anymore", "\377yIt's not that time of the year anymore.");
 			Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 			return(-1);
 		}
@@ -1010,7 +1011,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 	    !p_ptr->total_winner
  #endif
 	    ) {
-		msg_print(Ind, "\377yOnly royalties are powerful enough to use that item!");
+		msg_colored(Ind, "wear.royal", "\377yOnly royalties are powerful enough to use that item!");
 		if (!is_admin(p_ptr)) return(-1);
 	}
 #endif
@@ -1056,7 +1057,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 
 	if ((alt_slots & 0x4) && p_ptr->inventory[slot].k_idx) {
 		object_desc(Ind, o_name, &(p_ptr->inventory[slot]), FALSE, 0);
-		msg_format(Ind, "\377yTake off your %s first.", o_name);
+		msg_item(Ind, "msg.takeoff", &(p_ptr->inventory[slot]), o_name, 0, format("\377yTake off your %s first.", o_name));
 		Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 		return(-1);
 	}
@@ -1092,19 +1093,19 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 #if 0 /* a) either give error msg, or.. */
 		object_desc(Ind, o_name, o_ptr, FALSE, 0);
 		if (get_skill(p_ptr, SKILL_DUAL))
-			msg_format(Ind, "\377yYou cannot wield your %s with a shield or a secondary weapon.", o_name);
+			msg_item(Ind, "msg.shield.secondary", o_ptr, o_name, 0, format("\377yYou cannot wield your %s with a shield or a secondary weapon.", o_name));
 		else
-			msg_format(Ind, "\377yYou cannot wield your %s with a shield.", o_name);
+			msg_item(Ind, "msg.shield", o_ptr, o_name, 0, format("\377yYou cannot wield your %s with a shield.", o_name));
 		Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 		return(-1);
 #else /* b) take off the left-hand item too */
 		if (check_guard_inscription(p_ptr->inventory[INVEN_ARM].note, 't')) {
-			msg_print(Ind, "\377yYour secondary item's inscription prevents taking it off.");
+			msg_colored(Ind, "wear.offhand.note", "\377yYour secondary item's inscription prevents taking it off.");
 			Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 			return(-1);
 		};
 		if (cursed_p(&p_ptr->inventory[INVEN_ARM]) && !is_admin(p_ptr)) {
-			msg_print(Ind, "\377oHmmm, the secondary item you're wielding seems to be cursed.");
+			msg_colored(Ind, "wear.offhand.curse", "\377oHmmm, the secondary item you're wielding seems to be cursed.");
 			Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 			return(-1);
 		}
@@ -1129,17 +1130,17 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 	    (p_ptr->inventory[INVEN_ARM].k_idx && p_ptr->inventory[INVEN_ARM].tval != TV_SHIELD)) {
 #if 0 /* a) either give error msg, or.. */
 		object_desc(Ind, o_name, o_ptr, FALSE, 0);
-		msg_format(Ind, "\377yYou cannot wield your %s with a secondary weapon.", o_name);
+		msg_item(Ind, "msg.secondary", o_ptr, o_name, 0, format("\377yYou cannot wield your %s with a secondary weapon.", o_name));
 		Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 		return(-1);
 #else /* b) take off the secondary weapon */
 		if (check_guard_inscription(p_ptr->inventory[INVEN_ARM].note, 't')) {
-			msg_print(Ind, "\377yYour secondary weapon's inscription prevents taking it off.");
+			msg_colored(Ind, "wear.second.note", "\377yYour secondary weapon's inscription prevents taking it off.");
 			Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 			return(-1);
 		};
 		if (cursed_p(&p_ptr->inventory[INVEN_ARM]) && !is_admin(p_ptr)) {
-			msg_print(Ind, "\377yHmmm, the secondary weapon you're wielding seems to be cursed.");
+			msg_colored(Ind, "wear.second.curse", "\377yHmmm, the secondary weapon you're wielding seems to be cursed.");
 			Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 			return(-1);
 		}
@@ -1167,17 +1168,17 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 		if ((f4 & TR4_MUST2H) && (x_ptr->k_idx)) {
 #if 0 /* Prevent shield from being put on if wielding 2H */
 			object_desc(Ind, o_name, o_ptr, FALSE, 0);
-			msg_format(Ind, "\377yYou cannot wield your %s with a two-handed weapon.", o_name);
+			msg_item(Ind, "msg.twohand", o_ptr, o_name, 0, format("\377yYou cannot wield your %s with a two-handed weapon.", o_name));
 			Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 			return(-1);
 #else /* Take off 2h weapon when equipping a shield */
 			if (check_guard_inscription(p_ptr->inventory[INVEN_WIELD].note, 't')) {
-				msg_print(Ind, "\377yYour weapon's inscription prevents taking it off.");
+				msg_colored(Ind, "wear.weapon.note", "\377yYour weapon's inscription prevents taking it off.");
 				Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 				return(-1);
 			};
 			if (cursed_p(&p_ptr->inventory[INVEN_WIELD]) && !is_admin(p_ptr)) {
-				msg_print(Ind, "\377yHmmm, the weapon you're wielding seems to be cursed.");
+				msg_colored(Ind, "wear.weapon.curse", "\377yHmmm, the weapon you're wielding seems to be cursed.");
 				Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 				return(-1);
 			}
@@ -1222,7 +1223,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 		highlander = FALSE;
 
 	if (check_guard_inscription(x_ptr->note, 't') && !highlander) {
-		msg_print(Ind, "\377yThe inscription of your equipped item prevents it.");
+		msg_colored(Ind, "wear.note", "\377yThe inscription of your equipped item prevents it.");
 		Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 		return(-1);
 	};
@@ -1251,7 +1252,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 		 * to do.
 		 */
 		if (o_ptr->name1 == ART_MORGOTH) {
-			msg_print(Ind, "You are blasted by the Crown's power!");
+			msg_colored(Ind, "msg.world.cmd3.blasted.crown.s.power", "You are blasted by the Crown's power!");
 			/* This should pierce invulnerability */
 			bypass_invuln = TRUE;
 			take_hit(Ind, 10000, "the Massive Iron Crown of Morgoth", 0);
@@ -1261,7 +1262,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 		}
 		/* Attempting to wield Grond isn't so bad. */
 		if (o_ptr->name1 == ART_GROND) {
-			msg_print(Ind, "You are far too weak to wield the mighty Grond.");
+			msg_colored(Ind, "msg.world.cmd3.far.too.weak.wield.mighty.grond", "You are far too weak to wield the mighty Grond.");
 			Send_confirm(Ind, (alt_slots & 0x2) ? PKT_WIELD2 : PKT_WIELD);
 			return(-1);
 		}
@@ -1339,7 +1340,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 		o_ptr->to_a += tmp_obj.to_a;
 		o_ptr->bpval += tmp_obj.bpval; /* this is normal, when it is generated via invcopy() */
 		o_ptr->pval += tmp_obj.pval; /* unused, except if it was wished for */
-		msg_print(Ind, "\377GThe amulets merge into one!");
+		msg_colored(Ind, "amulet.merge", "\377GThe amulets merge into one!");
 	} else {
 		/* Hack for exchanging a 2h-weapon with a shield (or secondary weapon), while the primary wield slot is empty */
 		object_type *ot_ptr;
@@ -1421,12 +1422,12 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 		object_desc(Ind, o_name, o_ptr, TRUE, 3);
 
 		/* Message */
-		msg_format(Ind, "%^s %s (%c).", act, o_name, index_to_label(slot));
+		msg_inventory(Ind, act, o_ptr, o_name, index_to_label(slot), 0);
 
 		/* Cursed! */
 		if (cursed_p(o_ptr)) { //in case INVERSE_CURSED_RANDARTS triggered
 			/* Warn the player */
-			msg_print(Ind, "Oops! It feels deathly cold!");
+			msg_event(Ind, "item.cursed", "Oops! It feels deathly cold!");
 			/* Note the curse */
 			o_ptr->ident |= ID_SENSE | ID_SENSED_ONCE;
 
@@ -1442,7 +1443,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 
 		/* For priests, easy recognition of easily usable BLESSED weapons */
 		if (p_ptr->pclass == CLASS_PRIEST && is_melee_weapon(o_ptr->tval) && (f3 & TR3_BLESSED) && !(o_ptr->ident & ID_KNOWN))
-			msg_print(Ind, "This weapon appears to be blessed by the gods.");
+			msg_colored(Ind, "msg.world.cmd3.weapon.appears.be.blessed.gods", "This weapon appears to be blessed by the gods.");
 	}
 
 	/* already done elsewhere */
@@ -1451,7 +1452,7 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 #ifdef ENABLE_STANCES
 	/* take care of combat stances */
 	if (slot == INVEN_ARM && p_ptr->combat_stance == 2) {
-		msg_print(Ind, "\377sYou return to balanced combat stance.");
+		msg_colored(Ind, "stance.reset", "\377sYou return to balanced combat stance.");
 		p_ptr->combat_stance = 0;
 		p_ptr->update |= (PU_BONUS);
 		p_ptr->redraw |= (PR_PLUSSES | PR_STATE);
@@ -1464,17 +1465,17 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 		switch (o_ptr->tval) {
 		case TV_SHOT:
 			if (p_ptr->inventory[INVEN_BOW].sval != SV_SLING)
-				msg_print(Ind, "\377yYou need a sling to fire pebbles or shots.");
+				msg_colored(Ind, "wear.sling", "\377yYou need a sling to fire pebbles or shots.");
 			break;
 		case TV_ARROW:
 			if (p_ptr->inventory[INVEN_BOW].sval != SV_SHORT_BOW &&
 			    p_ptr->inventory[INVEN_BOW].sval != SV_LONG_BOW)
-				msg_print(Ind, "\377yYou need a bow to fire arrows.");
+				msg_colored(Ind, "wear.bow", "\377yYou need a bow to fire arrows.");
 			break;
 		case TV_BOLT:
 			if (p_ptr->inventory[INVEN_BOW].sval != SV_LIGHT_XBOW &&
 			    p_ptr->inventory[INVEN_BOW].sval != SV_HEAVY_XBOW)
-				msg_print(Ind, "\377yYou need a crossbow to fire bolts.");
+				msg_colored(Ind, "wear.crossbow", "\377yYou need a crossbow to fire bolts.");
 			break;
 		}
 	}
@@ -1482,34 +1483,34 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 	/* Give additional warning messages if item prevents a certain ability */
 	if (slot_base == INVEN_ARM) {
 		if (get_skill(p_ptr, SKILL_DODGE))
-			msg_print(Ind, "\377yYou cannot dodge attacks while wielding a shield.");
+			msg_colored(Ind, "shield.dodge", "\377yYou cannot dodge attacks while wielding a shield.");
 		if (get_skill(p_ptr, SKILL_MARTIAL_ARTS))
-			msg_print(Ind, "\377yYou cannot use special martial art styles with a shield.");
+			msg_colored(Ind, "shield.martial", "\377yYou cannot use special martial art styles with a shield.");
 		/* cannot use ranged techniques with a shield equipped */
 		if (p_ptr->ranged_flare) {
 			p_ptr->ranged_flare = 0;
-			msg_print(Ind, "You dispose of the flare missile.");
+			msg_colored(Ind, "msg.world.cmd3.dispose.flare.missile", "You dispose of the flare missile.");
 		}
 		if (p_ptr->ranged_precision) {
 			p_ptr->ranged_precision = 0;
-			msg_print(Ind, "You stop aiming overly precisely.");
+			msg_colored(Ind, "msg.world.cmd3.stop.aiming.overly.precisely", "You stop aiming overly precisely.");
 		}
 		if (p_ptr->ranged_double) {
 			p_ptr->ranged_double = 0;
-			msg_print(Ind, "You stop using double shots.");
+			msg_colored(Ind, "msg.world.cmd3.stop.using.double.shots", "You stop using double shots.");
 		}
 		if (p_ptr->ranged_barrage) {
 			p_ptr->ranged_barrage = 0;
-			msg_print(Ind, "You stop preparations for barrage.");
+			msg_colored(Ind, "msg.world.cmd3.stop.preparations.barrage", "You stop preparations for barrage.");
 		}
 	}
 
 	/* display warnings, possibly */
 	if (ma_warning_weapon && p_ptr->warning_ma_weapon == 0) {
 #ifndef ENABLE_MA_BOOMERANG
-		msg_print(Ind, "\374\377RWarning: Using any sort of weapon renders Martial Arts skill effectless.");
+		msg_colored(Ind, "msg.world.cmd3.warning.using.arts.skill.effectless", "\374\377RWarning: Using any sort of weapon renders Martial Arts skill effectless.");
 #else
-		msg_print(Ind, "\374\377RWarning: Using any melee weapon or bow renders Martial Arts skill effectless.");
+		msg_colored(Ind, "msg.world.cmd3.warning.melee.bow.martial.arts", "\374\377RWarning: Using any melee weapon or bow renders Martial Arts skill effectless.");
 #endif
 		warn_takeoff = TRUE;
 
@@ -1518,16 +1519,16 @@ int do_cmd_wield(int Ind, int item, u16b alt_slots) {
 		s_printf("warning_ma_weapon: %s\n", p_ptr->name);
 	}
 	if (ma_warning_shield && p_ptr->warning_ma_shield == 0) {
-		msg_print(Ind, "\374\377RWarning: Using a shield will prevent Martial Arts combat styles.");
+		msg_colored(Ind, "msg.world.cmd3.warning.using.arts.combat.styles", "\374\377RWarning: Using a shield will prevent Martial Arts combat styles.");
 		warn_takeoff = TRUE;
 
 		/* might find esp-shield at non-low levels, so stop spamming this warning then */
 		if (p_ptr->lev >= 15) p_ptr->warning_ma_shield = 1;
 		s_printf("warning_ma_shield: %s\n", p_ptr->name);
 	}
-	if (warn_takeoff) msg_print(Ind, "\374\377R         Press 't' key to take off your weapons or shield.");
+	if (warn_takeoff) msg_colored(Ind, "msg.world.cmd3.press.t.key.take.off.weapons.or.shield", "\374\377R         Press 't' key to take off your weapons or shield.");
 
-	if (hobbit_warning) msg_print(Ind, "\377yYou feel somewhat less dextrous than when barefeet.");
+	if (hobbit_warning) msg_colored(Ind, "barefoot.end", "\377yYou feel somewhat less dextrous than when barefeet.");
 
 	/* Recalculate boni */
 	p_ptr->update |= (PU_BONUS);
@@ -1587,7 +1588,7 @@ void do_cmd_takeoff(int Ind, int item, int amt) {
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'T')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		Send_confirm(Ind, PKT_TAKE_OFF); //+PKT_TAKE_OFF_AMT
 		return;
 	}
@@ -1609,8 +1610,8 @@ void do_cmd_takeoff(int Ind, int item, int amt) {
 #endif
 		    )) {
 			/* Oops */
-			if (o_ptr->number == 1) msg_print(Ind, "\377yHmmm, it seems to be cursed.");
-			else msg_print(Ind, "\377yHmmm, they seem to be cursed.");
+			if (o_ptr->number == 1) msg_colored(Ind, "msg.world.cmd3.hmmm.seems.be.cursed", "\377yHmmm, it seems to be cursed.");
+			else msg_colored(Ind, "cursed.stack", "\377yHmmm, they seem to be cursed.");
 			/* Nope */
 			Send_confirm(Ind, PKT_TAKE_OFF); //+PKT_TAKE_OFF_AMT
 			return;
@@ -1624,9 +1625,9 @@ void do_cmd_takeoff(int Ind, int item, int amt) {
 				object_desc(Ind, o_name, &tmp_obj, TRUE, 3);
 			} else object_desc(Ind, o_name, o_ptr, TRUE, 3);
 
-			if (is_armour(o_ptr->tval)) msg_format(Ind, "You tear off %s.", o_name);
-			else if (o_ptr->tval == TV_RING || o_ptr->tval == TV_AMULET) msg_format(Ind, "You rip off %s.", o_name);
-			else msg_format(Ind, "You force off %s.", o_name);
+			if (is_armour(o_ptr->tval)) msg_item(Ind, "msg.tear", o_ptr, o_name, 0, format("You tear off %s.", o_name));
+			else if (o_ptr->tval == TV_RING || o_ptr->tval == TV_AMULET) msg_item(Ind, "msg.rip", o_ptr, o_name, 0, format("You rip off %s.", o_name));
+			else msg_item(Ind, "msg.forced", o_ptr, o_name, 0, format("You force off %s.", o_name));
 		}
 	}
 
@@ -1656,30 +1657,30 @@ void do_cmd_drop(int Ind, int item, int quantity) {
 
 #ifdef IDDC_NO_TRADE_CHEEZE /* new anti-cheeze hack: abuse NR_tradable for this */
 	if (in_irondeepdive(&p_ptr->wpos) && o_ptr->NR_tradable) {
-		msg_format(Ind, "\377yYou may not drop items you brought from outside this dungeon until you reach at least floor %d.", IDDC_NO_TRADE_CHEEZE);
+		msg_colored_int(Ind, "msg.world.cmd3.may.not.at.least.floor", IDDC_NO_TRADE_CHEEZE, "\377yYou may not drop items you brought from outside this dungeon until you reach at least floor {n}.");
 		return;
 	}
 #endif
 
 	/* For now maybe.. (ensure consistent inventory+equipment for mirror's scan) */
 	if (in_deathfate(&p_ptr->wpos)) {
-		msg_print(Ind, "\377yYou may not drop items here. Use 'k' to destroy an item if you want to get rid of it.");
+		msg_colored(Ind, "msg.world.cmd3.may.not.want.get.rid", "\377yYou may not drop items here. Use 'k' to destroy an item if you want to get rid of it.");
 		return;
 	}
 
 	if (o_ptr->questor) {
 		if (p_ptr->rogue_like_commands)
-			msg_print(Ind, "\377yYou can't drop this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.cmd2.can.t.might.abandon.quest", "\377yYou can't drop this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
 		else
-			msg_print(Ind, "\377yYou cannot drop this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.cmd2.cannot.drop.might.abandon.quest", "\377yYou cannot drop this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
 		return;
 	}
 
 	if (p_ptr->inval) {
 		if (p_ptr->rogue_like_commands)
-			msg_print(Ind, "\377yYou may not drop items, wait for an admin to validate your account. (Destroy it with '\377oCTRL+d\377y' or sell it instead.)");
+			msg_colored(Ind, "msg.drop.ctrl", "\377yYou may not drop items, wait for an admin to validate your account. (Destroy it with '\377oCTRL+d\377y' or sell it instead.)");
 		else
-			msg_print(Ind, "\377yYou may not drop items, wait for an admin to validate your account. (Destroy it with '\377ok\377y' or sell it instead.)");
+			msg_colored(Ind, "msg.drop.k", "\377yYou may not drop items, wait for an admin to validate your account. (Destroy it with '\377ok\377y' or sell it instead.)");
 		return;
 	}
 
@@ -1688,15 +1689,15 @@ void do_cmd_drop(int Ind, int item, int quantity) {
 	if (p_ptr->max_plv < cfg.newbies_cannot_drop && !is_admin(p_ptr) &&
 	    o_ptr->tval != TV_GAME && o_ptr->tval != TV_KEY && o_ptr->tval != TV_SPECIAL) {
 		if (p_ptr->rogue_like_commands)
-			msg_print(Ind, "\377yYou are not experienced enough to drop items. (Destroy it with '\377oCTRL+d\377y' or sell it instead.)");
+			msg_colored(Ind, "msg.world.cmd3.drop.novice.ctrl.d", "\377yYou are not experienced enough to drop items. (Destroy it with '\377oCTRL+d\377y' or sell it instead.)");
 		else
-			msg_print(Ind, "\377yYou are not experienced enough to drop items. (Destroy it with '\377ok\377y' or sell it instead.)");
+			msg_colored(Ind, "msg.world.cmd3.drop.novice.k", "\377yYou are not experienced enough to drop items. (Destroy it with '\377ok\377y' or sell it instead.)");
 		return;
 	}
 #endif
 
 	if (check_guard_inscription(o_ptr->note, 'd')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	};
 
@@ -1722,7 +1723,7 @@ void do_cmd_drop(int Ind, int item, int quantity) {
 			if (override) override = 2;
 			else {
 				/* Oops */
-				msg_print(Ind, "\377yHmmm, it seems to be cursed.");
+				msg_colored(Ind, "msg.world.cmd3.hmmm.seems.be.cursed", "\377yHmmm, it seems to be cursed.");
 				/* Nope */
 				return;
 			}
@@ -1730,7 +1731,7 @@ void do_cmd_drop(int Ind, int item, int quantity) {
 			if (override) override = 2;
 			else {
 				/* Oops */
-				msg_print(Ind, "\377yHmmm, you seem to be unable to drop it.");
+				msg_colored(Ind, "msg.world.cmd3.hmmm.seem.be.unable.drop", "\377yHmmm, you seem to be unable to drop it.");
 				/* Nope */
 				return;
 			}
@@ -1751,11 +1752,11 @@ void do_cmd_drop(int Ind, int item, int quantity) {
 	    istown(&p_ptr->wpos) &&
 	    !exceptionally_shareable_item(o_ptr) && o_ptr->tval != TV_GAME &&
 	    !(o_ptr->tval == TV_PARCHMENT && (o_ptr->sval == SV_DEED_HIGHLANDER || o_ptr->sval == SV_DEED_DUNGEONKEEPER))) {
-		msg_print(Ind, "\377yPlease don't litter the town with level 0 items which are unusable");
+		msg_colored(Ind, "msg.world.cmd3.please.don.items.which.unusable", "\377yPlease don't litter the town with level 0 items which are unusable");
 		if (p_ptr->rogue_like_commands)
-			msg_print(Ind, "\377y by other players. Use '\377oCTRL+d\377y' to destroy an item instead.");
+			msg_colored(Ind, "msg.world.cmd3.other.players.destroy.item.instead", "\377y by other players. Use '\377oCTRL+d\377y' to destroy an item instead.");
 		else
-			msg_print(Ind, "\377y by other players. Use '\377ok\377y' to destroy an item instead.");
+			msg_colored(Ind, "msg.world.cmd3.other.players.use.k.destroy.item.instead", "\377y by other players. Use '\377ok\377y' to destroy an item instead.");
 		if (!is_admin(p_ptr)) return;
 	}
 	/* Stop littering inns */
@@ -1765,20 +1766,20 @@ void do_cmd_drop(int Ind, int item, int quantity) {
 		    //((f4 & TR4_CURSE_NO_DROP) && (f3 & (TR3_HEAVY_CURSE | TR3_PERMA_CURSE | TR3_AUTO_CURSE)))
 		    (f4 & TR4_CURSE_NO_DROP)
 		    ) {
-			msg_print(Ind, "\377yYou may not drop this dangerously cursed item here.");
+			msg_colored(Ind, "drop.curse", "\377yYou may not drop this dangerously cursed item here.");
 			if (!is_admin(p_ptr)) return;
 		}
 		/* No other items that people might not be able to pick up and that hence block space */
 		if (o_ptr->questor) {
-			msg_print(Ind, "\377yYou may not drop a questor item inside an inn.");
+			msg_colored(Ind, "drop.quest", "\377yYou may not drop a questor item inside an inn.");
 			if (!is_admin(p_ptr)) return;
 		}
 		if (true_artifact_p(o_ptr) && cfg.anti_arts_pickup) {
-			msg_print(Ind, "\377yYou may not drop a true artifact inside an inn.");
+			msg_colored(Ind, "drop.inn", "\377yYou may not drop a true artifact inside an inn.");
 			if (!is_admin(p_ptr)) return;
 		}
 		if (k_info[o_ptr->k_idx].flags5 & TR5_WINNERS_ONLY) {
-			msg_print(Ind, "\377yYou may not drop an item inside an inn that can only be picked up by royalties.");
+			msg_colored(Ind, "msg.world.cmd3.may.not.picked.up.royalties", "\377yYou may not drop an item inside an inn that can only be picked up by royalties.");
 			if (!is_admin(p_ptr)) return;
 		}
 	}
@@ -1788,7 +1789,7 @@ void do_cmd_drop(int Ind, int item, int quantity) {
 #if 0 /* would prevent ppl from getting rid of unsellable artifacts */
 		if (true_artifact_p(o_ptr) && !is_admin(p_ptr) &&
 		    ((cfg.anti_arts_hoard && undepositable_artifact_p(o_ptr)) || (p_ptr->total_winner && !winner_artifact_p(o_ptr) && cfg.kings_etiquette))) {
-			msg_print(Ind, "\377yThis item is a true artifact and cannot be dropped!");
+			msg_colored(Ind, "drop.artifact", "\377yThis item is a true artifact and cannot be dropped!");
 			return;
 		}
 #endif
@@ -1796,19 +1797,19 @@ void do_cmd_drop(int Ind, int item, int quantity) {
 		    undepositable_artifact_p(o_ptr)) {
 			if (inside_house(&p_ptr->wpos, p_ptr->px, p_ptr->py)) {
 				if (cfg.anti_arts_house) {
-					msg_print(Ind, "\377yThis item is a true artifact and cannot be dropped in a house!");
+					msg_colored(Ind, "drop.artifact.house", "\377yThis item is a true artifact and cannot be dropped in a house!");
 					return;
 				}
 			} else { //if (!istown(&p_ptr->wpos))
 			    //cfg.anti_arts_wild only?
-				msg_print(Ind, "\377RWarning! If you leave this map sector, the artifact will likely disappear!");
+				msg_colored(Ind, "drop.warning", "\377RWarning! If you leave this map sector, the artifact will likely disappear!");
 				Send_warning_beep(Ind);
 			}
 		}
 	}
 
 	if (!p_ptr->warning_drop_town && istown(&p_ptr->wpos) && !(zcave && inside_inn(p_ptr, &zcave[p_ptr->py][p_ptr->px]))) {
-		msg_print(Ind, "\374\377oWARNING: Items dropped in town outside of the inn might disappear quickly!");
+		msg_colored(Ind, "msg.world.cmd3.warning.items.might.disappear.quickly", "\374\377oWARNING: Items dropped in town outside of the inn might disappear quickly!");
 		s_printf("warning_drop_town: %s\n", p_ptr->name);
 		p_ptr->warning_drop_town = 1;
 	}
@@ -1827,7 +1828,7 @@ void do_cmd_drop(int Ind, int item, int quantity) {
 			object_desc(Ind, o_name, &tmp_obj, TRUE, 3);
 		} else object_desc(Ind, o_name, o_ptr, TRUE, 3);
 
-		msg_format(Ind, "You force away %s.", o_name);
+		msg_item(Ind, "msg.away", o_ptr, o_name, 0, format("You force away %s.", o_name));
 	}
 
 #if (STARTEQ_TREATMENT > 1)
@@ -1872,12 +1873,12 @@ void do_cmd_drop_gold(int Ind, s32b amt) {
 
 	/* Handle the newbies_cannot_drop option */
 	if ((p_ptr->max_plv < cfg.newbies_cannot_drop) && !is_admin(p_ptr)) {
-		msg_print(Ind, "\377yYou are not experienced enough to drop gold.");
+		msg_colored(Ind, "drop.money", "\377yYou are not experienced enough to drop gold.");
 		return;
 	}
 
 	if (p_ptr->inval) {
-		msg_print(Ind, "\377yYou may not drop gold, wait for an admin to validate your account.");
+		msg_colored(Ind, "msg.admin.gold", "\377yYou may not drop gold, wait for an admin to validate your account.");
 		return;
 	}
 
@@ -1911,7 +1912,8 @@ void do_cmd_drop_gold(int Ind, s32b amt) {
 
 	/* Message */
 	//msg_format(Ind, "You drop %d pieces of gold.", amt);
-	msg_format(Ind, "You drop %d pieces of gold in %s.", amt, k_name + k_info[tmp_obj.k_idx].name);
+	msg_item(Ind, "msg.gold.drop", &tmp_obj, k_name + k_info[tmp_obj.k_idx].name, amt,
+	    format("You drop %d pieces of gold in %s.", amt, k_name + k_info[tmp_obj.k_idx].name));
 
 #ifdef USE_SOUND_2010
 	sound(Ind, "drop_gold", NULL, SFX_TYPE_COMMAND, FALSE);
@@ -1961,7 +1963,7 @@ bool do_cmd_destroy(int Ind, int item, int quantity) {
 	o_ptr->number = old_number;
 
 	if (check_guard_inscription(o_ptr->note, 'k')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return(FALSE);
 	};
 
@@ -1972,13 +1974,13 @@ bool do_cmd_destroy(int Ind, int item, int quantity) {
 
 	/* Certain questor objects cannot be destroyed */
 	if (o_ptr->questor && o_ptr->questor_invincible) {
-		msg_print(Ind, "\377yHmmm, you seem to be unable to destroy it.");
+		msg_colored(Ind, "destroy.fail", "\377yHmmm, you seem to be unable to destroy it.");
 		return(FALSE);
 	}
 	/* Keys cannot be destroyed */
 	if (o_ptr->tval == TV_KEY && !is_admin(p_ptr)) {
 		/* Message */
-		msg_format(Ind, "\377yYou cannot destroy %s.", o_name);
+		msg_item(Ind, "msg.forbidden", o_ptr, o_name, 0, format("\377yYou cannot destroy %s.", o_name));
 		/* Done */
 		return(FALSE);
 	}
@@ -2003,7 +2005,7 @@ bool do_cmd_destroy(int Ind, int item, int quantity) {
 		cptr feel = "special";
 
 		/* Message */
-		msg_format(Ind, "\377yYou cannot destroy %s.", o_name);
+		msg_item(Ind, "msg.forbidden", o_ptr, o_name, 0, format("\377yYou cannot destroy %s.", o_name));
 
 		/* Hack -- Handle icky artifacts */
 		if (cursed_p(o_ptr) || broken_p(o_ptr)) feel = "terrible";
@@ -2025,7 +2027,7 @@ bool do_cmd_destroy(int Ind, int item, int quantity) {
 		if (override) override = 2;
 		else {
 			/* Oops */
-			msg_print(Ind, "\377yHmmm, you seem to be unable to destroy it.");
+			msg_colored(Ind, "destroy.fail", "\377yHmmm, you seem to be unable to destroy it.");
 			/* Nope */
 			return(FALSE);
 		}
@@ -2036,7 +2038,7 @@ bool do_cmd_destroy(int Ind, int item, int quantity) {
 		if (override) override = 2;
 		else {
 			/* Message */
-			msg_print(Ind, "\377yHmm, that seems to be cursed.");
+			msg_colored(Ind, "cursed.one", "\377yHmm, that seems to be cursed.");
 			/* Done */
 			return(FALSE);
 		}
@@ -2052,7 +2054,7 @@ bool do_cmd_destroy(int Ind, int item, int quantity) {
 		{
 			/* If player hasn't got high enough kill count anymore now, poly back to player form! */
  #if 1
-			msg_print(Ind, "You polymorph back to your normal form.");
+			msg_event(Ind, "form.normal", "You polymorph back to your normal form.");
 			do_mimic_change(Ind, 0, TRUE);
  #endif
 			s_printf("DESTROY_EXPLOIT (poly): %s destroyed %s\n", p_ptr->name, o_name);
@@ -2069,8 +2071,8 @@ bool do_cmd_destroy(int Ind, int item, int quantity) {
 	}
 
 	/* Message */
-	if (override == 2) msg_format(Ind, "You crush %s.", o_name);
-	else msg_format(Ind, "You destroy %s.", o_name);
+	if (override == 2) msg_item(Ind, "msg.crush", o_ptr, o_name, 0, format("You crush %s.", o_name));
+	else msg_item(Ind, "msg.destroy", o_ptr, o_name, 0, format("You destroy %s.", o_name));
 
 	/* Reset temporary brands -- silently! By directly resetting the vars instead of calling the set_..() functions. */
 	if (p_ptr->ammo_brand && item == INVEN_AMMO) {
@@ -2169,7 +2171,7 @@ void do_cmd_observe(int Ind, int item) {
 		/* Require full knowledge */
 		if (!(o_ptr->ident & ID_MENTAL) && !is_admin(p_ptr)) observe_aux(Ind, o_ptr, item);
 		/* Describe it fully */
-		else if (!identify_fully_aux(Ind, o_ptr, FALSE, item, Ind_t)) msg_print(Ind, "You see nothing special.");
+		else if (!identify_fully_aux(Ind, o_ptr, FALSE, item, Ind_t)) msg_localized(Ind, "look.nothing", "You see nothing special.");
 
 		return;
 	}
@@ -2186,7 +2188,7 @@ void do_cmd_observe(int Ind, int item) {
 	/* Require full knowledge */
 	if (!(o_ptr->ident & ID_MENTAL) && !is_admin(p_ptr)) observe_aux(Ind, o_ptr, item);
 	/* Describe it fully */
-	else if (!identify_fully_aux(Ind, o_ptr, FALSE, item, Ind_t)) msg_print(Ind, "You see nothing special.");
+	else if (!identify_fully_aux(Ind, o_ptr, FALSE, item, Ind_t)) msg_localized(Ind, "look.nothing", "You see nothing special.");
 }
 
 
@@ -2588,7 +2590,7 @@ bool check_power_inscribe(int Ind, object_type *o_ptr, char *o_name_old, cptr in
 	if (!(pi_pos = strstr(inscription, "@@"))) return(FALSE);
 
 	if (maybe_hidden_powers(Ind, o_ptr, FALSE, NULL)) {
-		if (Ind) msg_print(Ind, "\377yThis item may have hidden powers. You must *identify* it first.");
+		if (Ind) msg_colored(Ind, "identify.more", "\377yThis item may have hidden powers. You must *identify* it first.");
 		return(TRUE); /* Still, we found the "@@" inscription, despite being unable to complete the request. */
 	}
 
@@ -2600,7 +2602,7 @@ bool check_power_inscribe(int Ind, object_type *o_ptr, char *o_name_old, cptr in
 	//reduxx = strstr(inscription, "@@@@");
 
 	if (Ind) {
-		msg_format(Ind, "Power-inscribing %s.", o_name_old);
+		msg_item(Ind, "msg.power", o_ptr, o_name_old, 0, format("Power-inscribing %s.", o_name_old));
 		msg_print(Ind, NULL);
 
 		Players[Ind]->warning_powins = 1;
@@ -2666,13 +2668,13 @@ void do_cmd_uninscribe(int Ind, int item) {
 
 	/* Nothing to remove */
 	if (!o_ptr->note) {
-		msg_print(Ind, "That item had no inscription to remove.");
+		msg_localized(Ind, "inscription.absent", "That item had no inscription to remove.");
 		return;
 	}
 
 	/* small hack, make shirt logos permanent */
 	if (o_ptr->tval == TV_SOFT_ARMOR && o_ptr->sval == SV_SHIRT && !is_admin(p_ptr)) {
-		msg_print(Ind, "Cannot uninscribe shirts.");
+		msg_colored(Ind, "msg.world.cmd3.cannot.uninscribe.shirts", "Cannot uninscribe shirts.");
 		return;
 	}
 
@@ -2680,7 +2682,7 @@ void do_cmd_uninscribe(int Ind, int item) {
 	if (((o_ptr->tval == TV_SPECIAL && (o_ptr->sval == SV_CUSTOM_OBJECT || o_ptr->sval == SV_SEAL)) ||
 	    (o_ptr->tval == TV_SCROLL && o_ptr->sval == SV_SCROLL_CHEQUE))
 	    && !is_admin(p_ptr)) {
-		msg_print(Ind, "Cannot uninscribe this item.");
+		msg_localized(Ind, "inscription.keep", "Cannot uninscribe this item.");
 		return;
 	}
 
@@ -2696,9 +2698,9 @@ void do_cmd_uninscribe(int Ind, int item) {
 		strcpy(tmp2, c + 2);
 		strcpy(c, tmp2);
 	}
-	msg_format(Ind, "Inscription '%s' removed.", tmp);
+	msg_composed(Ind, "msg.world.cmd3.inscription.removed", (struct locale_args){.name = tmp}, format("Inscription '%s' removed.", tmp));
 #else
-	msg_format(Ind, "Inscription '%s' removed.", quark_str(o_ptr->note));
+	msg_composed(Ind, "msg.world.cmd3.inscription.removed", (struct locale_args){.name = quark_str(o_ptr->note)}, format("Inscription '%s' removed.", quark_str(o_ptr->note)));
 #endif
 
 	/* Remove the incription */
@@ -2747,7 +2749,7 @@ void do_cmd_inscribe(int Ind, int item, cptr inscription) {
 
 	/* small hack, make shirt logos permanent */
 	if (o_ptr->tval == TV_SOFT_ARMOR && o_ptr->sval == SV_SHIRT && !is_admin(p_ptr)) {
-		msg_print(Ind, "Cannot inscribe shirts.");
+		msg_colored(Ind, "msg.world.cmd3.cannot.inscribe.shirts", "Cannot inscribe shirts.");
 		return;
 	}
 
@@ -2755,7 +2757,7 @@ void do_cmd_inscribe(int Ind, int item, cptr inscription) {
 	if (((o_ptr->tval == TV_SPECIAL && (o_ptr->sval == SV_CUSTOM_OBJECT || o_ptr->sval == SV_SEAL)) ||
 	    (o_ptr->tval == TV_SCROLL && o_ptr->sval == SV_SCROLL_CHEQUE))
 	    && !is_admin(p_ptr)) {
-		msg_print(Ind, "Cannot uninscribe this item.");
+		msg_localized(Ind, "inscription.keep", "Cannot uninscribe this item.");
 		return;
 	}
 
@@ -2763,7 +2765,7 @@ void do_cmd_inscribe(int Ind, int item, cptr inscription) {
 	strcpy(tmp, inscription);
 	if (handle_censor(tmp)) { // > 1 ?
 		s_printf("cmd_inscribe(): censored <%s>.\n", inscription);
-		msg_print(Ind, "Invalid inscription, check your wording please.");
+		msg_localized(Ind, "inscription.invalid", "Invalid inscription, check your wording please.");
 		return;
 	}
 
@@ -2781,7 +2783,7 @@ void do_cmd_inscribe(int Ind, int item, cptr inscription) {
 	/* Special inscriptions for dropping items in the inn that aren't meant to be sold to shops but to be actually used by others:
 	   This inscription does not actually change the item's current inscription, but only applies 100% discount. */
 	if (!strcmp(inscription, "!%")) {
-		msg_format(Ind, "Making %s unsalable.", o_name);
+		msg_item(Ind, "msg.unsalable", o_ptr, o_name, 0, format("Making %s unsalable.", o_name));
 		msg_print(Ind, NULL);
 		o_ptr->discount = 100;
 
@@ -2801,7 +2803,7 @@ void do_cmd_inscribe(int Ind, int item, cptr inscription) {
 	}
 
 	/* Message */
-	msg_format(Ind, "Inscribing %s.", o_name);
+	msg_item(Ind, "msg.inscribe", o_ptr, o_name, 0, format("Inscribing %s.", o_name));
 	msg_print(Ind, NULL);
 
 	/* Hack */
@@ -2851,7 +2853,7 @@ void do_cmd_inscribe(int Ind, int item, cptr inscription) {
 		if (o_ptr->note) strcpy(modins, quark_str(o_ptr->note));
 		else modins[0] = 0;
 		if (strlen(modins) + strlen(inscription) - 1 > MAX_CHARS) {
-			msg_print(Ind, "Inscription would become too long.");
+			msg_localized(Ind, "inscription.long", "Inscription would become too long.");
 			return;
 		}
 		strcat(modins, inscription);
@@ -3019,7 +3021,7 @@ void do_cmd_inscribe(int Ind, int item, cptr inscription) {
 	/* Warn about misspelling @O as @0 */
 	//if ((c = strstr(inscription, "@0")) && c[2] >= 'a' && c[2] <= 'z')
 	if (strstr(inscription, "@0"))
-		msg_print(Ind, "\377yNote: Retaliator-inscriptions are spelled with the letter O, not the number 0.");
+		msg_colored(Ind, "msg.world.cmd3.note.retaliator.not.number.0", "\377yNote: Retaliator-inscriptions are spelled with the letter O, not the number 0.");
 
 #ifdef ENABLE_SUBINVEN
 	/* Todo: PN_COMBINE aka combine_pack() for subinven */
@@ -3073,7 +3075,7 @@ void do_cmd_steal_from_monster(int Ind, int m_idx) {
 
 	/* Ghosts cannot steal ; not in WRAITHFORM */
 	if (CANNOT_OPERATE_SPECTRAL && ((r_ptr->flags2 & RF2_KILL_WALL) || !(r_ptr->flags2 & RF2_PASS_WALL)) && !is_admin(p_ptr)) {
-		msg_print(Ind, "You cannot steal from this monster in your immaterial form!");
+		msg_colored(Ind, "msg.world.cmd3.cannot.steal.from.monster.immaterial.form", "You cannot steal from this monster in your immaterial form!");
 		return;
 	}
 
@@ -3084,14 +3086,14 @@ void do_cmd_steal_from_monster(int Ind, int m_idx) {
 
 	/* There were no non-gold items */
 	if (!m_ptr->hold_o_idx) {
-		msg_print(Ind, "That monster has no objects!");
+		msg_colored(Ind, "msg.world.cmd3.monster.has.no.objects", "That monster has no objects!");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 2;
 		return;
 	}
 
 	/* The monster is immune */
 	if (r_ptr->flags7 & RF7_NO_THEFT) {
-		msg_print(Ind, "The monster is guarding the treasures.");
+		msg_colored(Ind, "msg.world.cmd3.monster.guarding.treasures", "The monster is guarding the treasures.");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 2;
 		return;
 	}
@@ -3100,25 +3102,25 @@ void do_cmd_steal_from_monster(int Ind, int m_idx) {
 
 
 	if (p_ptr->mode & MODE_SOLO) {
-		msg_print(Ind, "\377yYou cannot exchange goods or money with other players.");
+		msg_colored(Ind, "trade.forbidden", "\377yYou cannot exchange goods or money with other players.");
 		if (!is_admin(p_ptr)) return;
 	}
 #ifdef IDDC_IRON_COOP
 	if (in_irondeepdive(&p_ptr->wpos) && (!p_ptr->party || p_ptr->party != q_ptr->party)) {
-		msg_print(Ind, "\377yYou cannot take items from outsiders.");
+		msg_colored(Ind, "pickup.outside", "\377yYou cannot take items from outsiders.");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
 #ifdef IRON_IRON_TEAM
 	if (p_ptr->party && (parties[p_ptr->party].mode & PA_IRONTEAM) && p_ptr->party != q_ptr->party) {
-		msg_print(Ind, "\377yYou cannot take items from outsiders.");
+		msg_colored(Ind, "pickup.outside", "\377yYou cannot take items from outsiders.");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
 #ifdef IDDC_RESTRICTED_TRADING
 	if (in_irondeepdive(&p_ptr->wpos)) {
 		if (!p_ptr->party || p_ptr->party != q_ptr->party) {
-			msg_print(Ind, "\377yYou cannot take items from outsiders.");
+			msg_colored(Ind, "pickup.outside", "\377yYou cannot take items from outsiders.");
 			if (!is_admin(p_ptr)) return;
 		}
  #ifdef IDDC_NO_TRADE_CHEEZE
@@ -3284,7 +3286,7 @@ void do_cmd_steal_from_monster(int Ind, int m_idx) {
 				q_ptr->redraw |= (PR_GOLD);
 
 				/* Tell thief */
-				msg_format(Ind, "You steal %d gold.", amt);
+				msg_event_int(Ind, "steal.gold", amt, "You steal {n} gold.");
 				s_printf("StealingPvP: %s steals %d gold from %s (chance %d%%).\n", p_ptr->name, amt, q_ptr->name, success);
 			}
 
@@ -3376,7 +3378,7 @@ void do_cmd_steal_from_monster(int Ind, int m_idx) {
 				object_desc(0, o_name, &forge, TRUE, 3);
 				s_printf("StealingPvP: %s steals item %s from %s (chance %d%%).\n", p_ptr->name, o_name, q_ptr->name, success);
 				object_desc(Ind, o_name, &forge, TRUE, 3);
-				msg_format(Ind, "You stole %s.", o_name);
+				msg_item(Ind, "msg.steal", &forge, o_name, 0, format("You stole %s.", o_name));
 
 				if (true_artifact_p(o_ptr)) a_info[o_ptr->name1].carrier = p_ptr->id;
 
@@ -3413,7 +3415,7 @@ void do_cmd_steal_from_monster(int Ind, int m_idx) {
 			}
 		}
 	} else {
-		msg_print(Ind, "You fail to steal anything.");
+		msg_localized(Ind, "steal.failed", "You fail to steal anything.");
 		s_printf("StealingPvP: %s fails to steal from %s.\n", p_ptr->name, q_ptr->name);
 
 		/* Always small chance to be noticed */
@@ -3436,7 +3438,7 @@ void do_cmd_steal_from_monster(int Ind, int m_idx) {
 	    ) {
 		bool je = jails_enabled;
 
-		msg_print(Ind, "\377oYou have been seized by the guards!");
+		msg_colored(Ind, "steal.guard", "\377oYou have been seized by the guards!");
 		msg_format_near(Ind, "%s is seized by the guards and thrown into jail!", p_ptr->name);
 		jails_enabled = TRUE; //hack, in case it's disabled for swearing
 		imprison(Ind, JAIL_STEALING, "stealing");
@@ -3456,7 +3458,7 @@ void do_cmd_steal_from_monster(int Ind, int m_idx) {
 			p_ptr->party = 0;
 
 			/* Messages */
-			msg_print(Ind, "\377oYou have been purged from your party.");
+			msg_colored(Ind, "party.purge", "\377oYou have been purged from your party.");
 			party_msg_format(q_ptr->party, "\377R%s has betrayed your party!", p_ptr->name);
 
 			p_ptr->party = party;
@@ -3532,7 +3534,7 @@ void do_cmd_steal(int Ind, int dir) {
 
 	/* Make sure we have enough room */
 	if (p_ptr->inven_cnt >= INVEN_PACK) {
-		msg_print(Ind, "You have no room to steal anything.");
+		msg_localized(Ind, "steal.space", "You have no room to steal anything.");
 		return;
 	}
 
@@ -3541,7 +3543,7 @@ void do_cmd_steal(int Ind, int dir) {
 
 	/* >= 0 instead of ==0: May only steal from players */
 	if (c_ptr->m_idx >= 0) {
-		msg_print(Ind, "You see nothing there to steal from.");
+		msg_localized(Ind, "steal.nothing", "You see nothing there to steal from.");
 		return;
 	}
 	/* Steal from monster? */
@@ -3556,17 +3558,17 @@ void do_cmd_steal(int Ind, int dir) {
 	    && !in_hallsofmandos(&p_ptr->wpos)
 #endif
 	    ) {
-		msg_print(Ind, "\377yYou cannot steal from someone or your life would be forfeit.");
+		msg_colored(Ind, "msg.world.cmd3.cannot.steal.would.be.forfeit", "\377yYou cannot steal from someone or your life would be forfeit.");
 		return;
 	}
 
 	if (p_ptr->inval) {
-		msg_print(Ind, "\377yYou cannot steal from other players without a valid account.");
+		msg_colored(Ind, "msg.admin.steal", "\377yYou cannot steal from other players without a valid account.");
 		return;
 	}
 
 	if (p_ptr->max_plv < cfg.newbies_cannot_drop) {
-		msg_format(Ind, "\377yYou cannot steal from other players until you are level %d.", cfg.newbies_cannot_drop);
+		msg_colored_int(Ind, "msg.world.cmd3.cannot.steal.from.other.players.until.level", cfg.newbies_cannot_drop, "\377yYou cannot steal from other players until you are level {n}.");
 		return;
 	}
 
@@ -3592,41 +3594,41 @@ void do_cmd_steal(int Ind, int dir) {
 	/* Ghosts cannot steal */
 	/* not in WRAITHFORM either */
 	if (!q_ptr->tim_wraith && CANNOT_OPERATE_SPECTRAL && !is_admin(p_ptr)) {
-		msg_print(Ind, "You cannot steal from this player in your immaterial form!");
+		msg_colored(Ind, "msg.world.cmd3.cannot.steal.from.player.immaterial.form", "You cannot steal from this player in your immaterial form!");
 		return;
 	}
 
 	if (p_ptr->mode & MODE_SOLO) {
-		msg_print(Ind, "\377yYou cannot exchange goods or money with other players.");
+		msg_colored(Ind, "trade.forbidden", "\377yYou cannot exchange goods or money with other players.");
 		if (!is_admin(p_ptr)) return;
 	}
 #ifdef IDDC_IRON_COOP
 	if (in_irondeepdive(&p_ptr->wpos) && (!p_ptr->party || p_ptr->party != q_ptr->party)) {
-		msg_print(Ind, "\377yYou cannot take items from outsiders.");
+		msg_colored(Ind, "pickup.outside", "\377yYou cannot take items from outsiders.");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
 #ifdef IRON_IRON_TEAM
 	if (p_ptr->party && (parties[p_ptr->party].mode & PA_IRONTEAM) && p_ptr->party != q_ptr->party) {
-		msg_print(Ind, "\377yYou cannot take items from outsiders.");
+		msg_colored(Ind, "pickup.outside", "\377yYou cannot take items from outsiders.");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
 #ifdef IDDC_RESTRICTED_TRADING
 	if (in_irondeepdive(&p_ptr->wpos)) {
 		if (!p_ptr->party || p_ptr->party != q_ptr->party) {
-			msg_print(Ind, "\377yYou cannot take items from outsiders.");
+			msg_colored(Ind, "pickup.outside", "\377yYou cannot take items from outsiders.");
 			if (!is_admin(p_ptr)) return;
 		}
  #ifdef IDDC_NO_TRADE_CHEEZE
 		if (ABS(p_ptr->wpos.wz) < IDDC_NO_TRADE_CHEEZE) {
-			msg_print(Ind, "\377yYou cannot steal items on shallow floors.");
+			msg_colored(Ind, "msg.world.cmd3.cannot.steal.items.shallow.floors", "\377yYou cannot steal items on shallow floors.");
 			if (!is_admin(p_ptr)) return;
 		}
  #endif
 		//todo: DED_IDDC_MANDOS
 		if (p_ptr->IDDC_logscum) {
-			msg_print(Ind, "\377yYou cannot steal items on stale floors.");
+			msg_colored(Ind, "msg.world.cmd3.cannot.steal.items.stale.floors", "\377yYou cannot steal items on stale floors.");
 			if (!is_admin(p_ptr)) return;
 		}
 	}
@@ -3634,32 +3636,32 @@ void do_cmd_steal(int Ind, int dir) {
 
 	/* Small delay to prevent crazy steal-spam */
 	if (p_ptr->pstealing) {
-		msg_print(Ind, "You're still not calm enough to steal again..");
+		msg_colored(Ind, "msg.world.cmd3.re.still.not.calm.enough.steal.again", "You're still not calm enough to steal again..");
 		return;
 	}
 
 #ifdef TOWN_NO_STEALING
 	/* no stealing in town since town-pvp is diabled - except if in same party (for fun :-p) */
 	if (istown(&p_ptr->wpos) && !player_in_party(q_ptr->party, Ind)) {
-		msg_print(Ind, "\377oYou may not steal from strangers in town.");
+		msg_colored(Ind, "steal.town", "\377oYou may not steal from strangers in town.");
 		return;
 	}
 #endif
 #ifdef PROTECTED_NO_STEALING
 	if ((c_ptr->info & CAVE_PROT) || (f_info[c_ptr->feat].flags1 & FF1_PROTECTED)) {
-		msg_print(Ind, "\377oThis location is protected and does not allow stealing.");
+		msg_colored(Ind, "steal.protected", "\377oThis location is protected and does not allow stealing.");
 		return;
 	}
 #endif
 
 	/* May not steal from AFK players, sportsmanship ;) - C. Blue */
 	if (q_ptr->afk) {
-		msg_print(Ind, "You may not steal from players who are AFK.");
+		msg_colored(Ind, "msg.world.cmd3.may.not.steal.from.players.who.afk", "You may not steal from players who are AFK.");
 		return;
 	}
 
 	if (is_admin(q_ptr) && !is_admin(p_ptr)) {
-		msg_print(Ind, "Really? Darwin award protection prevents stealing from admins.");
+		msg_colored(Ind, "msg.admin.steal", "Really? Darwin award protection prevents stealing from admins.");
 		return;
 	}
 
@@ -3707,8 +3709,8 @@ void do_cmd_steal(int Ind, int dir) {
 	//notice -= q_ptr->skill_fos; /* perception */
 
 	if (get_skill_scale(p_ptr, SKILL_STEALING, 50) >= 1 && p_ptr->rogue_heavyarmor && !p_ptr->warning_stealing_rha) {
-		msg_print(Ind, "\374\377oWARNING: Your '\377yStealing\377y' skill is currently not applied to your success chance");
-		msg_print(Ind, "\374\377o because your armour is too heavy, straining your flexibility and awareness.");
+		msg_colored(Ind, "msg.world.cmd3.warning.stealing.applied.success.chance", "\374\377oWARNING: Your '\377yStealing\377y' skill is currently not applied to your success chance");
+		msg_colored(Ind, "msg.world.cmd3.because.armour.straining.flexibility.awareness", "\374\377o because your armour is too heavy, straining your flexibility and awareness.");
 		p_ptr->warning_stealing_rha = 1;
 		s_printf("warning_stealing_rha: %s\n", p_ptr->name);
 	}
@@ -3751,7 +3753,7 @@ void do_cmd_steal(int Ind, int dir) {
 #endif
 			    ) {
 				/* Saving throw message */
-				msg_print(Ind, "You couldn't find any money!");
+				msg_colored(Ind, "msg.world.cmd3.couldn.t.find.any.money", "You couldn't find any money!");
 				amt = 0;
 				if (!amt) s_printf("StealingPvP: %s fails to steal %d gold from %s (chance %d%%): broke.\n", p_ptr->name, amt, q_ptr->name, success);
 				else s_printf("StealingPvP: %s fails to steal %d gold from %s (chance %d%%): money belt.\n", p_ptr->name, amt, q_ptr->name, success);
@@ -3759,7 +3761,7 @@ void do_cmd_steal(int Ind, int dir) {
 
 #ifdef IDDC_RESTRICTED_TRADING
 			if (in_irondeepdive(&p_ptr->wpos)) {
-				msg_print(Ind, "\377yYou cannot steal money in the Ironman Deep Dive Challenge.");
+				msg_colored(Ind, "msg.world.cmd3.cannot.steal.deep.dive.challenge", "\377yYou cannot steal money in the Ironman Deep Dive Challenge.");
 				if (!is_admin(p_ptr)) amt = 0;
 			}
 #endif
@@ -3773,7 +3775,7 @@ void do_cmd_steal(int Ind, int dir) {
 				q_ptr->redraw |= (PR_GOLD);
 
 				/* Tell thief */
-				msg_format(Ind, "You steal %d gold.", amt);
+				msg_event_int(Ind, "steal.gold", amt, "You steal {n} gold.");
 				s_printf("StealingPvP: %s steals %d gold from %s (chance %d%%).\n", p_ptr->name, amt, q_ptr->name, success);
 			}
 
@@ -3786,8 +3788,8 @@ void do_cmd_steal(int Ind, int dir) {
 			/* Check for target noticing */
 			if (rand_int(100) < notice) {
 				/* Message */
-				if (!amt) msg_format(0 - c_ptr->m_idx, "\377rYou notice %s trying to steal gold!", p_ptr->name);
-				else msg_format(0 - c_ptr->m_idx, "\377rYou notice %s stealing %d gold!", p_ptr->name, amt);
+				if (!amt) msg_composed(0 - c_ptr->m_idx, "msg.world.cmd3.notice.trying.steal.gold", (struct locale_args){.name = p_ptr->name}, format("\377rYou notice %s trying to steal gold!", p_ptr->name));
+				else msg_composed(0 - c_ptr->m_idx, "msg.world.cmd3.notice.stealing.gold", (struct locale_args){.name = p_ptr->name, .number = amt}, format("\377rYou notice %s stealing %d gold!", p_ptr->name, amt));
 				caught = TRUE;
 			}
 		} else {
@@ -3808,14 +3810,14 @@ void do_cmd_steal(int Ind, int dir) {
 			if (TOOL_EQUIPPED(q_ptr) == SV_TOOL_THEFT_PREVENTION && magik(TOOL_SAFETY_CHANCE)) {
 #endif
 				/* Saving throw message */
-				msg_print(Ind, "Your attempt to steal failed due to a safety lock!");
+				msg_colored(Ind, "msg.world.cmd3.attempt.steal.failed.due.safety.lock", "Your attempt to steal failed due to a safety lock!");
 				notice += 50;
 				s_printf("StealingPvP: %s fails to steal from %s (chance %d%%): theft prevention.\n", p_ptr->name, q_ptr->name, success);
 			}
 			/* artifacts are HARD to steal. Cannot steal quest items or guild keys. */
 			else if ((o_ptr->name1 && (rand_int(500) > success || etiquette)) ||
 			    o_ptr->questor || o_ptr->quest || (o_ptr->tval == TV_KEY && o_ptr->sval == SV_GUILD_KEY)) {
-				msg_print(Ind, "The object itself seems to evade your hand!");
+				msg_colored(Ind, "msg.world.cmd3.object.itself.seems.evade.hand", "The object itself seems to evade your hand!");
 				s_printf("StealingPvP: %s fails to steal from %s (chance %d%%): restricted item (1).\n", p_ptr->name, q_ptr->name, success);
 			}
 			else if (((k_info[o_ptr->k_idx].flags5 & TR5_WINNERS_ONLY) &&
@@ -3834,25 +3836,25 @@ void do_cmd_steal(int Ind, int dir) {
 			    (cfg.anti_cheeze_pickup || (true_artifact_p(o_ptr) && cfg.anti_arts_pickup)))
 #endif
 			    ) {
-				msg_print(Ind, "The object itself seems to evade your hand!");
+				msg_colored(Ind, "msg.world.cmd3.object.itself.seems.evade.hand", "The object itself seems to evade your hand!");
 				s_printf("StealingPvP: %s fails to steal from %s (chance %d%%): restricted item (2).\n", p_ptr->name, q_ptr->name, success);
 #ifdef IDDC_RESTRICTED_TRADING
 			} else if (in_irondeepdive(&p_ptr->wpos) &&
 			    (o_ptr->iron_trade != p_ptr->iron_trade || o_ptr->iron_turn < p_ptr->iron_turn)) {
-				msg_print(Ind, "The object itself seems to evade your hand!");
+				msg_colored(Ind, "msg.world.cmd3.object.itself.seems.evade.hand", "The object itself seems to evade your hand!");
 				s_printf("StealingPvP: %s fails to steal from %s (chance %d%%): restricted item (3).\n", p_ptr->name, q_ptr->name, success);
 #endif
 			}
 			/* Actually ensure that there is at least one slot left in case we filled the whole inventory with CURSE_NO_DROP items */
 			else if (!inven_carry_cursed_okay(Ind, o_ptr, 0x0)) {
 				/* Give a somewhat misleading message, to not spoil him that he actually was protected */
-				msg_print(Ind, "The object itself seems to evade your hand!");
+				msg_colored(Ind, "msg.world.cmd3.object.itself.seems.evade.hand", "The object itself seems to evade your hand!");
 				s_printf("StealingPvP: %s fails to steal from %s (chance %d%%): restricted item (4).\n", p_ptr->name, q_ptr->name, success);
 			}
 #ifdef ENABLE_SUBINVEN
 			/* Don't allow stealing subinventories, too complicated implications */
 			else if (o_ptr->tval == TV_SUBINVEN) {
-				msg_print(Ind, "The object itself seems to evade your hand!");
+				msg_colored(Ind, "msg.world.cmd3.object.itself.seems.evade.hand", "The object itself seems to evade your hand!");
 				s_printf("StealingPvP: %s fails to steal from %s (chance %d%%): restricted item (5).\n", p_ptr->name, q_ptr->name, success);
 			}
 #endif
@@ -3876,13 +3878,13 @@ void do_cmd_steal(int Ind, int dir) {
 				object_desc(0, o_name, &forge, TRUE, 3);
 				s_printf("StealingPvP: %s steals item %s from %s (chance %d%%).\n", p_ptr->name, o_name, q_ptr->name, success);
 				object_desc(Ind, o_name, &forge, TRUE, 3);
-				msg_format(Ind, "You stole %s.", o_name);
+				msg_item(Ind, "msg.steal", &forge, o_name, 0, format("You stole %s.", o_name));
 
 				if (true_artifact_p(o_ptr)) a_info[o_ptr->name1].carrier = p_ptr->id;
 
 				/* Some events don't allow transactions before they begin */
 				if (!p_ptr->max_exp && !in_irondeepdive(&p_ptr->wpos) && !in_hallsofmandos(&p_ptr->wpos)) {
-					msg_print(Ind, "You gain a tiny bit of experience from trading an item.");
+					msg_colored(Ind, "msg.world.cmd1.gain.tiny.bit.experience.from.trading.item", "You gain a tiny bit of experience from trading an item.");
 					gain_exp(Ind, 1);
 				}
 
@@ -3913,7 +3915,7 @@ void do_cmd_steal(int Ind, int dir) {
 			}
 		}
 	} else {
-		msg_print(Ind, "You fail to steal anything.");
+		msg_localized(Ind, "steal.failed", "You fail to steal anything.");
 		s_printf("StealingPvP: %s fails to steal from %s.\n", p_ptr->name, q_ptr->name);
 
 		/* Always small chance to be noticed */
@@ -3921,7 +3923,7 @@ void do_cmd_steal(int Ind, int dir) {
 
 		/* Easier to notice a failed attempt */
 		if (rand_int(100) < notice + 30) {
-			msg_format(0 - c_ptr->m_idx, "\377rYou notice %s trying to steal from you!", p_ptr->name);
+			msg_composed(0 - c_ptr->m_idx, "msg.world.cmd3.notice.trying.steal.from", (struct locale_args){.name = p_ptr->name}, format("\377rYou notice %s trying to steal from you!", p_ptr->name));
 			caught = TRUE;
 		}
 	}
@@ -3936,7 +3938,7 @@ void do_cmd_steal(int Ind, int dir) {
 	    ) {
 		bool je = jails_enabled;
 
-		msg_print(Ind, "\377oYou have been seized by the guards!");
+		msg_colored(Ind, "steal.guard", "\377oYou have been seized by the guards!");
 		msg_format_near(Ind, "%s is seized by the guards and thrown into jail!", p_ptr->name);
 		jails_enabled = TRUE; //hack, in case it's disabled for swearing
 		imprison(Ind, JAIL_STEALING, "stealing");
@@ -3956,7 +3958,7 @@ void do_cmd_steal(int Ind, int dir) {
 			p_ptr->party = 0;
 
 			/* Messages */
-			msg_print(Ind, "\377oYou have been purged from your party.");
+			msg_colored(Ind, "party.purge", "\377oYou have been purged from your party.");
 			party_msg_format(q_ptr->party, "\377R%s has betrayed your party!", p_ptr->name);
 
 			p_ptr->party = party;
@@ -4062,24 +4064,24 @@ static void do_cmd_refill_lamp(int Ind, int item) {
 	}
 
 	if (!item_tester_hook(o_ptr)) {
-		msg_print(Ind, "You cannot refill with that!");
+		msg_localized(Ind, "fuel.wrong", "You cannot refill with that!");
 		return;
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'F') ||
 	    (o_ptr->tval == TV_FLASK && check_guard_inscription(o_ptr->note, 'k'))) { //can F from lanterns that have '!k'
-		msg_print(Ind, "The item's incription prevents it.");
+		msg_localized(Ind, "fuel.inscription", "The item's incription prevents it.");
 		return;
 	}
 
 	/* Too kind? :) */
 	if (artifact_p(o_ptr)) {
-		msg_print(Ind, "Your light seems to resist!");
+		msg_localized(Ind, "fuel.resist", "Your light seems to resist!");
 		return;
 	}
 
 	if (!(o_ptr->tval == TV_FLASK && o_ptr->sval == SV_FLASK_OIL) && o_ptr->timeout == 0) {
-		msg_print(Ind, "That item has no fuel left!");
+		msg_localized(Ind, "fuel.none", "That item has no fuel left!");
 		return;
 	}
 
@@ -4105,12 +4107,12 @@ static void do_cmd_refill_lamp(int Ind, int item) {
 	}
 
 	/* Message */
-	msg_print(Ind, "You fuel your lamp.");
+	msg_event(Ind, "lamp.refill", "You fuel your lamp.");
 
 	/* Comment */
 	if (j_ptr->timeout >= FUEL_LAMP) {
 		j_ptr->timeout = FUEL_LAMP;
-		msg_print(Ind, "Your lamp is full.");
+		msg_event(Ind, "lamp.full", "Your lamp is full.");
 	}
 	used_fuel = j_ptr->timeout - used_fuel;
 
@@ -4150,7 +4152,7 @@ static void do_cmd_refill_lamp(int Ind, int item) {
 			item = inven_carry(Ind, &tmp_obj);
 
 			/* Message */
-			msg_print(Ind, "You unstack your lanterns.");
+			msg_colored(Ind, "msg.world.cmd3.unstack.lanterns", "You unstack your lanterns.");
 		} else {
 			/* big numbers (*1000) to fix rounding errors: */
 			o_ptr->timeout -= ((used_fuel * 100000) / (100000 - ((100000 * spilled_fuel) / o_ptr->timeout)));
@@ -4190,8 +4192,8 @@ static void do_cmd_refill_lamp(int Ind, int item) {
 #endif
 			item = inven_carry(Ind, o_ptr);
 			if (!p_ptr->warning_limitbottles && p_ptr->inventory[item].number > 25) {
-				msg_print(Ind, "\374\377yHINT: You can inscribe your stack of empty bottles \377o!Kn\377y to limit their amount");
-				msg_print(Ind, "\374\377y      to at most n, eg \"!K20\". Useful if the bottles start weighing you down.");
+				msg_colored(Ind, "msg.world.cmd3.hint.can.limit.their.amount", "\374\377yHINT: You can inscribe your stack of empty bottles \377o!Kn\377y to limit their amount");
+				msg_colored(Ind, "msg.world.cmd3.at.most.start.weighing.down", "\374\377y      to at most n, eg \"!K20\". Useful if the bottles start weighing you down.");
 				s_printf("warning_limitbottles: %s\n", p_ptr->name);
 				p_ptr->warning_limitbottles = 1;
 			}
@@ -4246,18 +4248,18 @@ static void do_cmd_refill_torch(int Ind, int item) {
 	}
 
 	if (!item_tester_hook(o_ptr)) {
-		msg_print(Ind, "You cannot refill with that!");
+		msg_localized(Ind, "fuel.wrong", "You cannot refill with that!");
 		return;
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'F') || check_guard_inscription(o_ptr->note, 'k')) {
-		msg_print(Ind, "The item's incription prevents it.");
+		msg_localized(Ind, "fuel.inscription", "The item's incription prevents it.");
 		return;
 	}
 
 	/* Too kind? :) */
 	if (artifact_p(o_ptr)) {
-		msg_print(Ind, "Your light seems to resist!");
+		msg_localized(Ind, "fuel.resist", "Your light seems to resist!");
 		return;
 	}
 
@@ -4274,15 +4276,15 @@ static void do_cmd_refill_torch(int Ind, int item) {
 	else j_ptr->timeout -= o_ptr->timeout / (2 + rand_int(5));
 
 	/* Message */
-	msg_print(Ind, "You combine the torches.");
+	msg_event(Ind, "torch.combine", "You combine the torches.");
 
 	/* Over-fuel message */
 	if (j_ptr->timeout >= FUEL_TORCH) {
 		j_ptr->timeout = FUEL_TORCH;
-		msg_print(Ind, "Your torch is fully fueled.");
+		msg_event(Ind, "torch.full", "Your torch is fully fueled.");
 	}
 	/* Refuel message */
-	else msg_print(Ind, "Your torch glows more brightly.");
+	else msg_event(Ind, "torch.bright", "Your torch glows more brightly.");
 
 	/* Decrease the item (from the pack) */
 	if (item >= 0) {
@@ -4319,14 +4321,14 @@ void do_cmd_refill(int Ind, int item) {
 
 	/* It is nothing */
 	if (o_ptr->tval != TV_LITE || !o_ptr->k_idx) {
-		msg_print(Ind, "You are not wielding a light.");
+		msg_localized(Ind, "fuel.unequipped", "You are not wielding a light.");
 		return;
 	}
 
 	object_flags(o_ptr, &f1, &f2, &f3, &f4, &f5, &f6, &esp);
 
 	if (!(f4 & TR4_FUEL_LITE)) {
-		msg_print(Ind, "Your light cannot be refilled.");
+		msg_localized(Ind, "fuel.impossible", "Your light cannot be refilled.");
 		return;
 	}
 
@@ -4339,7 +4341,7 @@ void do_cmd_refill(int Ind, int item) {
 		do_cmd_refill_torch(Ind, item);
 
 	/* No torch to refill */
-	else msg_print(Ind, "Your light cannot be refilled.");
+	else msg_localized(Ind, "fuel.impossible", "Your light cannot be refilled.");
 }
 
 /*
@@ -4562,13 +4564,13 @@ void do_cmd_look(int Ind, int dir) {
 
 	/* Blind */
 	if (p_ptr->blind) {
-		msg_print(Ind, "You can't see a damn thing!");
+		msg_localized(Ind, "look.blind", "You can't see a damn thing!");
 		return;
 	}
 
 	/* Hallucinating */
 	if (p_ptr->image) {
-		msg_print(Ind, "You can't believe what you are seeing!");
+		msg_localized(Ind, "look.image", "You can't believe what you are seeing!");
 		return;
 	}
 
@@ -4599,7 +4601,7 @@ void do_cmd_look(int Ind, int dir) {
 
 		/* Paranoia */
 		if (!p_ptr->target_n) {
-			msg_print(Ind, "You see nothing special. [<dir>, p, q]");
+			msg_colored(Ind, "msg.world.cmd3.see.nothing.special.dir.p.q", "You see nothing special. [<dir>, p, q]");
 			return;
 		}
 
@@ -4830,6 +4832,8 @@ void do_cmd_look(int Ind, int dir) {
 			    look_mon_desc(c_ptr->m_idx, divi),
 			    divi_nd ? (m_ptr->clone ? "clone" : "") : (m_ptr->clone ? ", clone" : ""), ((!divi_nd || m_ptr->clone) && extrainfo[0]) ? ", " : "", extrainfo);
 #endif
+		if (!divi && !m_ptr->questor && m_ptr->r_idx != RI_BLUE && !is_admin(p_ptr))
+			localize_monster_look(Ind, m_ptr, out_val, m_name, m_ptr->level, look_mon_desc(c_ptr->m_idx, FALSE), done_unique, m_ptr->clone);
 	/* An object */
 	} else if (c_ptr->o_idx) {
 		char o_name[ONAME_LEN];
@@ -5424,7 +5428,7 @@ s16b subinven_stow_aux(int Ind, object_type *i_ptr, int sslot, bool quiet, bool 
 				       even if the item(s) to get absorbed did not have the inscription. */
 				    && !check_guard_inscription(o_ptr->note, 'Q')) {
 					object_desc(Ind, o_name, o_ptr, TRUE, 3);
-					msg_format(Ind, "You have %s (%c)(%c).", o_name, index_to_label(sslot), index_to_label(i));
+					msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(sslot), index_to_label(i));
 				}
  #ifdef USE_SOUND_2010
 				sound_item(Ind, o_ptr->tval, o_ptr->sval, "drop_");
@@ -5529,7 +5533,7 @@ s16b subinven_stow_aux(int Ind, object_type *i_ptr, int sslot, bool quiet, bool 
 			       even if the item(s) did not have the inscription originally. */
 			    && !check_guard_inscription(o_ptr->note, 'Q')) {
 				object_desc(Ind, o_name, o_ptr, TRUE, 3);
-				msg_format(Ind, "You have %s (%c)(%c).", o_name, index_to_label(sslot), index_to_label(i));
+				msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(sslot), index_to_label(i));
 			}
  #ifdef USE_SOUND_2010
 			sound_item(Ind, o_ptr->tval, o_ptr->sval, "drop_");
@@ -5600,7 +5604,7 @@ s16b subinven_stow_aux(int Ind, object_type *i_ptr, int sslot, bool quiet, bool 
 			       even if the item(s) did not have the inscription originally. */
 			    && !check_guard_inscription(o_ptr->note, 'Q')) {
 				object_desc(Ind, o_name, o_ptr, TRUE, 3);
-				msg_format(Ind, "You have %s (%c)(%c).", o_name, index_to_label(sslot), index_to_label(i));
+				msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(sslot), index_to_label(i));
 			}
  #ifdef USE_SOUND_2010
 			sound_item(Ind, o_ptr->tval, o_ptr->sval, "drop_");
@@ -5711,7 +5715,7 @@ s16b subinven_move_aux(int Ind, int islot, int sslot, int amt, bool quiet) {
 	/* Never put a subinven into another subinven!
 	   Might not cause issues with sliding inventory indices as chests are the top-most bags (are they?), but anyway... */
 	if (i_ptr->tval == TV_SUBINVEN) {
-		msg_print(Ind, "You cannot stow containers in other containers.");
+		msg_colored(Ind, "msg.world.cmd3.cannot.stow.containers.other.containers", "You cannot stow containers in other containers.");
 		return(FALSE);
 	}
 
@@ -5749,7 +5753,7 @@ s16b subinven_move_aux(int Ind, int islot, int sslot, int amt, bool quiet) {
 				       even if the item(s) to get absorbed did not have the inscription. */
 				    && !check_guard_inscription(o_ptr->note, 'Q')) {
 					object_desc(Ind, o_name, o_ptr, TRUE, 3);
-					msg_format(Ind, "You have %s (%c)(%c).", o_name, index_to_label(sslot), index_to_label(i));
+					msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(sslot), index_to_label(i));
 				}
 				final_slot = (sslot + 1) * SUBINVEN_INVEN_MUL + i;
  #ifdef USE_SOUND_2010
@@ -5780,7 +5784,7 @@ s16b subinven_move_aux(int Ind, int islot, int sslot, int amt, bool quiet) {
 			/* Describe the object */
 			if (!quiet) {
 				object_desc(Ind, o_name, o_ptr, TRUE, 3);
-				msg_format(Ind, "You have %s (%c)(%c).", o_name, index_to_label(sslot), index_to_label(i));
+				msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(sslot), index_to_label(i));
 			}
 			final_slot = (sslot + 1) * SUBINVEN_INVEN_MUL + i;
  #ifdef USE_SOUND_2010
@@ -5923,33 +5927,33 @@ void do_cmd_subinven_move(int Ind, int islot, int amt) {
 
 	/* Not eligible ever */
 	if (i_ptr->tval == TV_SUBINVEN) {
-		msg_print(Ind, "\377yYou cannot stow any type of container.");
+		msg_colored(Ind, "bag.container", "\377yYou cannot stow any type of container.");
 		return;
 	}
 	if (i_ptr->tval == TV_CHEST) {
-		msg_print(Ind, "\377yYou cannot stow a chest.");
+		msg_colored(Ind, "bag.chest", "\377yYou cannot stow a chest.");
 		return;
 	}
 	if (i_ptr->questor) {
-		msg_print(Ind, "\377yYou cannot stow a questor item.");
+		msg_colored(Ind, "bag.quest", "\377yYou cannot stow a questor item.");
 		return;
 	}
 	if (i_ptr->tval == TV_AMULET && (i_ptr->sval == SV_AMULET_HIGHLANDS || i_ptr->sval == SV_AMULET_HIGHLANDS2)) {
-		msg_print(Ind, "\377yYou cannot stow event items.");
+		msg_colored(Ind, "bag.event", "\377yYou cannot stow event items.");
 		return;
 	}
 	/* A bit annoying to handle maybe, just forbid for now */
 	if (true_artifact_p(i_ptr)) {
-		msg_print(Ind, "\377yYou cannot stow true artifacts.");
+		msg_colored(Ind, "bag.artifact", "\377yYou cannot stow true artifacts.");
 		return;
 	}
 	/* TODO: Implement mdev recharging and items melting/going bad for subinvens */
 	if (i_ptr->tval == TV_GAME && i_ptr->sval == SV_SNOWBALL) {
-		msg_print(Ind, "\377yYou cannot stow snowballs.");
+		msg_colored(Ind, "bag.snow", "\377yYou cannot stow snowballs.");
 		return;
 	}
 	if (i_ptr->tval == TV_POTION && i_ptr->sval == SV_POTION_BLOOD) {
-		msg_print(Ind, "\377yYou cannot stow blood potions.");
+		msg_colored(Ind, "bag.blood", "\377yYou cannot stow blood potions.");
 		return;
 	}
 
@@ -5989,11 +5993,11 @@ void do_cmd_subinven_move(int Ind, int islot, int amt) {
 			/* Extra hint for unidentified rods, instead of simply claiming that there is no bag space (as no chest is found and wrapping isn't eligible for unid'ed rods): */
 			if (i_ptr->tval == TV_ROD && !object_aware_p(Ind, i_ptr)) {
 				/* The reason is that rod_requires_direction() will always return(TRUE) for unknown rods anyway. */
-				msg_print(Ind, "Rod types must be known in order to stow it in your antistatic wrapping!");
+				msg_colored(Ind, "msg.world.cmd3.rod.types.stow.antistatic.wrapping", "Rod types must be known in order to stow it in your antistatic wrapping!");
 				continue;
 			}
 			if (i_ptr->tval == TV_ROD && object_aware_p(Ind, i_ptr) && rod_requires_direction(Ind, i_ptr)) {
-				msg_print(Ind, "Rods must be non-directional in order to stow it in your antistatic wrapping!");
+				msg_colored(Ind, "msg.world.cmd3.rods.must.stow.antistatic.wrapping", "Rods must be non-directional in order to stow it in your antistatic wrapping!");
 				continue;
 			}
 
@@ -6002,7 +6006,7 @@ void do_cmd_subinven_move(int Ind, int islot, int amt) {
 
  #ifdef SI_WRAPPING_SKILL
 			if (get_skill(p_ptr, SKILL_DEVICE) < SI_WRAPPING_SKILL && get_skill(p_ptr, SKILL_TRAPPING) < SI_WRAPPING_SKILL) {
-				msg_format(Ind, "You need %d in 'Magic Device' or 'Trapping' skill to use antistatic wrappings!", SI_WRAPPING_SKILL);
+				msg_colored_int(Ind, "msg.world.cmd3.need.magic.use.antistatic.wrappings", SI_WRAPPING_SKILL, "You need {n} in 'Magic Device' or 'Trapping' skill to use antistatic wrappings!");
 				continue;
 			}
  #endif
@@ -6055,13 +6059,13 @@ void do_cmd_subinven_move(int Ind, int islot, int amt) {
 		//break;  -- replaced by 'continue;' further above
  #endif
 	}
-	if (client_outdated) msg_print(Ind, "\377yYou need to use at least the \377RTEST client 4.9.1\377o or a higher client version to use your Potion Belt, or it won't be accessible!");
+	if (client_outdated) msg_colored(Ind, "msg.world.cmd3.need.use.t.be.accessible", "\377yYou need to use at least the \377RTEST client 4.9.1\377o or a higher client version to use your Potion Belt, or it won't be accessible!");
 	if (!any_bag) {
-		msg_print(Ind, "\377yYou don't have any bags to stow items.");
+		msg_colored(Ind, "bag.none", "\377yYou don't have any bags to stow items.");
 		return;
 	}
 	if (!eligible_bag) {
-		msg_print(Ind, "\377yNo eligible bag found to stow that type of item.");
+		msg_colored(Ind, "bag.wrong", "\377yNo eligible bag found to stow that type of item.");
 		return;
 	}
 
@@ -6070,9 +6074,9 @@ void do_cmd_subinven_move(int Ind, int islot, int amt) {
 	   So we cannot reference to it anymore in that case and use 'all' instead. */
 	if (all) ;//kind of spammy - msg_print(Ind, "You stow all of it.");
 	else if (max - i_ptr->number == 0) {
-		msg_print(Ind, "\377yNo free bag space to stow that item.");
+		msg_colored(Ind, "bag.full", "\377yNo free bag space to stow that item.");
 		return;
-	} else msg_print(Ind, "You have at least enough bag space to stow some of it.");
+	} else msg_colored(Ind, "msg.world.cmd3.at.least.enough.bag.space.stow.some", "You have at least enough bag space to stow some of it.");
 
 	//break_cloaking(Ind, 5);
 	//break_shadow_running(Ind);
@@ -6200,7 +6204,7 @@ bool do_cmd_subinven_fill(int Ind, int slot, bool quiet) {
 		/* We managed to stow something at least */
 		if (res != 0) nothing = FALSE;
 	}
-	if (client_outdated) msg_print(Ind, "\377yYou need to use at least the \377RTEST client 4.9.1\377o or a higher client version to use your Potion Belt, or it won't be accessible!");
+	if (client_outdated) msg_colored(Ind, "msg.world.cmd3.need.use.t.be.accessible", "\377yYou need to use at least the \377RTEST client 4.9.1\377o or a higher client version to use your Potion Belt, or it won't be accessible!");
 	if (!eligible_item) {
 		//msg_print(Ind, "\377yNo eligible item found to stow into that type of container.");
 		return(FALSE);
@@ -6215,7 +6219,7 @@ bool do_cmd_subinven_fill(int Ind, int slot, bool quiet) {
 	   So we cannot reference to it anymore in that case and use 'all' instead. */
 	if (all) ;//kind of spammy - msg_print(Ind, "You stow all of it.");
 	else if (nothing) {
-		msg_print(Ind, "\377yNo free bag space to stow that item.");
+		msg_colored(Ind, "bag.full", "\377yNo free bag space to stow that item.");
 		return(FALSE);
 	} else msg_print(Ind, "You have at least enough bag space to stow some of it.");
 #else
@@ -6260,7 +6264,7 @@ void subinven_remove_aux(int Ind, int islot, int slot, int amt) {
 	o_ptr->ident &= ~ID_NO_AUTOINSC;
 	if (i != -1) { /* Paranoia, as this function ASSUMES that there is free space. */
 		object_desc(Ind, o_name, &p_ptr->inventory[i], TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(i));
+		msg_inventory(Ind, "You have", &p_ptr->inventory[i], o_name, index_to_label(i), 0);
  #ifdef USE_SOUND_2010
 		sound_item(Ind, o_ptr->tval, o_ptr->sval, "pickup_");
  #endif
@@ -6360,12 +6364,12 @@ void do_cmd_split_stack(int Ind, int item, int amt) {
 	/* Note: Split-off item always lands in normal inventory, even if we're operating on ENABLE_SUBINVEN.
 	   inven_carry() call below may then auto-stow it again. */
 	if (p_ptr->inven_cnt >= INVEN_PACK) {
-		msg_print(Ind, "\377yCannot split up items, as your inventory is already full.");
+		msg_colored(Ind, "split.full", "\377yCannot split up items, as your inventory is already full.");
 		return;
 	}
 
 	if (!o_ptr->tval || o_ptr->number <= amt || o_ptr->number < 2 || !amt) {
-		msg_print(Ind, "Nothing to split.");
+		msg_localized(Ind, "split.nothing", "Nothing to split.");
 		return;
 	}
 
@@ -6395,7 +6399,7 @@ void do_cmd_split_stack(int Ind, int item, int amt) {
 	if (item >= 0) {
 		o_ptr = &p_ptr->inventory[item];
 		object_desc(Ind, o_name, o_ptr, TRUE, 3);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(item));
+		msg_inventory(Ind, "You have", o_ptr, o_name, index_to_label(item), 0);
 	} else { /* paranoia */
 		object_desc(0, o_name, o_ptr, TRUE, 3);
 		s_printf("ERROR: split failed for '%s': %s\n", p_ptr->name, o_name);

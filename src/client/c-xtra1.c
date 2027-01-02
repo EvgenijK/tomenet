@@ -4,6 +4,7 @@
 
 
 #include "angband.h"
+#include "../common/item-locale.h"
 
 
 /* make more room for potential new stuff in char dump,
@@ -130,6 +131,18 @@ static int reduce_stat(int val, int reduce) {
 	return(val + bonus);
 }
 
+/* Fixed-width HUD fields count cells, including the blanks clearing old values. */
+static cptr hud_label(cptr text, int width) {
+	cptr end = text;
+	int cells = 0;
+
+	while (*end && cells < width) {
+		utf8_next(&end);
+		cells++;
+	}
+	return format("%.*s%*s", (int)(end - text), text, width - cells, "");
+}
+
 /*
  * Print character stat in given row, column
  */
@@ -143,11 +156,11 @@ void prt_stat(int stat, bool boosted) {
 	Term_locate(&x, &y);
 
 	if (p_ptr->stat_use[stat] < p_ptr->stat_top[stat]) {
-		Term_putstr(0, ROW_STAT + stat, -1, TERM_WHITE, (char*)stat_names_reduced[stat]);
+		Term_putstr(0, ROW_STAT + stat, -1, TERM_WHITE, format("%s: ", ui_stat_name(stat, TRUE)));
 		cnv_stat(p_ptr->stat_use[stat], tmp);
 		Term_putstr(COL_STAT + 6, ROW_STAT + stat, -1, TERM_YELLOW, tmp);
 	} else {
-		Term_putstr(0, ROW_STAT + stat, -1, TERM_WHITE, (char*)stat_names[stat]);
+		Term_putstr(0, ROW_STAT + stat, -1, TERM_WHITE, format("%s: ", ui_stat_name(stat, FALSE)));
 		cnv_stat(p_ptr->stat_use[stat], tmp);
 		if (boosted)// && p_ptr->stat_use[stat] < 18 + 220)
 			Term_putstr(COL_STAT + 6, ROW_STAT + stat, -1, TERM_L_BLUE, tmp);
@@ -165,6 +178,17 @@ void prt_stat(int stat, bool boosted) {
  * Prints "title", including "wizard" or "winner" as needed.
  */
 void prt_title(cptr title) {
+	if (!strcmp(title, "\377rGhost (dead)"))
+		title = format("\377r%s", tr("ui.hud.ghost", "Ghost (dead)"));
+	else if (i18n_is_ru()) {
+		/* PKT_TITLE carries only a short class rank and an optional winner
+		 * colour. Resolve on each redraw, since the catalogue can change. */
+		bool winner = !strncmp(title, "\377v", 2);
+		cptr key = locale_key_for("rank.", title + (winner ? 2 : 0));
+		cptr rank = key ? locale_event(LANG_RU, key) : NULL;
+		if (rank && utf8_cells(rank) <= 12)
+			title = winner ? format("\377v%s", rank) : rank;
+	}
 	prt_field(title, ROW_TITLE, COL_TITLE);
 }
 
@@ -208,7 +232,7 @@ void prt_level(int level, int max_lev, int max_plv, s32b max, s32b cur, s32b adv
 	/* remember cursor position */
 	Term_locate(&x, &y);
 
-	Term_putstr(0, ROW_LEVEL, -1, TERM_WHITE, (level < max_lev) ? "Level " : "LEVEL ");
+	c_put_str(TERM_WHITE, (level < max_lev) ? tr("ui.hud.level_low", "Level") : tr("ui.hud.level", "LEVEL"), ROW_LEVEL, 0);
 	//Level 100 (admins): If we cut off LEVEL to LEVE, just cut it off 1 more to LEV to look better -_-
 	if (max_plv >= 100) sprintf(tmp, "%4d", level);
 	else sprintf(tmp, "%3d", level);
@@ -246,10 +270,10 @@ void prt_level(int level, int max_lev, int max_plv, s32b max, s32b cur, s32b adv
 		strcat(tmp, " "); //hack to correctly clear line after player disabled 'exp_bar' option (it's 1 char 'too long')
 
 		if (cur >= max) {
-			Term_putstr(0, ROW_EXP, -1, TERM_WHITE, "XP ");
+			c_put_str(TERM_WHITE, hud_label(tr("ui.hud.xp", "XP"), 3), ROW_EXP, 0);
 			Term_putstr(COL_EXP + 3, ROW_EXP, -1, colour, tmp);
 		} else {
-			Term_putstr(0, ROW_EXP, -1, TERM_WHITE, "Xp ");
+			c_put_str(TERM_WHITE, hud_label(tr("ui.hud.xp_low", "Xp"), 3), ROW_EXP, 0);
 			Term_putstr(COL_EXP + 3, ROW_EXP, -1, TERM_YELLOW, tmp);
 		}
 	} else { //c_cfg.exp_bar
@@ -279,16 +303,16 @@ void prt_level(int level, int max_lev, int max_plv, s32b max, s32b cur, s32b adv
 				scale = adv - adv_prev;
 
 				if (cur >= max) {
-					Term_putstr(0, ROW_EXP, -1, TERM_WHITE, "XP ");
+					c_put_str(TERM_WHITE, hud_label(tr("ui.hud.xp", "XP"), 3), ROW_EXP, 0);
 					Term_putstr(COL_EXP + 3, ROW_EXP, -1, EXP_BAR_HI, tmp);
 				} else {
-					Term_putstr(0, ROW_EXP, -1, TERM_WHITE, "Xp ");
+					c_put_str(TERM_WHITE, hud_label(tr("ui.hud.xp_low", "Xp"), 3), ROW_EXP, 0);
 					Term_putstr(COL_EXP + 3, ROW_EXP, -1, EXP_BAR_HI_DRAINED, tmp);
 				}
 			} else {
 				(void)sprintf(tmp, "      ***");
 
-				Term_putstr(0, ROW_EXP, -1, TERM_WHITE, "XP ");
+				c_put_str(TERM_WHITE, hud_label(tr("ui.hud.xp", "XP"), 3), ROW_EXP, 0);
 				Term_putstr(COL_EXP + 3, ROW_EXP, -1, TERM_L_UMBER, tmp);
 
 				/* restore cursor position */
@@ -389,7 +413,7 @@ void prt_level(int level, int max_lev, int max_plv, s32b max, s32b cur, s32b adv
 
 		/* Paint 'filled out' XP symbols for the XP we do have */
 		if (cur >= max) {
-			Term_putstr(0, ROW_EXP, -1, TERM_WHITE, "XP ");
+			c_put_str(TERM_WHITE, hud_label(tr("ui.hud.xp", "XP"), 3), ROW_EXP, 0);
 
 #ifndef EXP_BAR_FINESCALE
  #ifdef USE_GRAPHICS
@@ -420,7 +444,7 @@ void prt_level(int level, int max_lev, int max_plv, s32b max, s32b cur, s32b adv
 			}
 #endif
 		} else {
-			Term_putstr(0, ROW_EXP, -1, TERM_WHITE, "Xp ");
+			c_put_str(TERM_WHITE, hud_label(tr("ui.hud.xp_low", "Xp"), 3), ROW_EXP, 0);
 #ifndef EXP_BAR_FINESCALE
  #ifdef USE_GRAPHICS
 			if (gfx_char) {
@@ -471,7 +495,7 @@ void prt_gold(int gold) {
 
 		sprintf(tmp, "%10d", gold);
 		if (tmp[0] != ' ') put_str("$ ", ROW_GOLD, COL_GOLD);
-		else put_str("AU ", ROW_GOLD, COL_GOLD);
+		else put_str(hud_label(tr("ui.hud.gold", "AU"), 3), ROW_GOLD, COL_GOLD);
 
 		c_put_str(gold != PY_MAX_GOLD ? TERM_L_GREEN : TERM_L_UMBER, tmp, ROW_GOLD, COL_GOLD + 2);
 	} else {
@@ -485,7 +509,7 @@ void prt_gold(int gold) {
 
 		/* Very large gold amount? Reduce AU to just $ to make room for 1 more digit */
 		if (tmp[2] != ' ') put_str("$ ", ROW_GOLD, COL_GOLD);
-		else put_str("AU ", ROW_GOLD, COL_GOLD);
+		else put_str(hud_label(tr("ui.hud.gold", "AU"), 3), ROW_GOLD, COL_GOLD);
 
 		c_put_str(TERM_YELLOW, tmp, ROW_GOLD, COL_GOLD + 2); /* Make up for 10 -> 12 (and +1 for colour code, we skip the first one!) number size expansion for triplet-processing */
 	}
@@ -506,7 +530,7 @@ void prt_ac(int ac, bool boosted, bool unknown) {
 	/* remember cursor position */
 	Term_locate(&x, &y);
 
-	put_str("AC:", ROW_AC, COL_AC);
+	put_str(hud_label(tr("ui.hud.armor", "AC:"), 3), ROW_AC, COL_AC);
 	sprintf(tmp, "%5d", ac);
 
 	//if (ac > 0 && boosted) attr = TERM_L_BLUE;
@@ -555,12 +579,12 @@ void prt_hp(int max, int cur, bool bar, bool boosted) {
 	/* DEG Default to else since only 2 types for now */
 	else {
 #ifndef CONDENSED_HP_MP
-		put_str("Max HP ", ROW_MAXHP, COL_MAXHP);
+		put_str(hud_label(tr("ui.hud.max_hp", "Max HP"), 7), ROW_MAXHP, COL_MAXHP);
 		sprintf(tmp, "%5d", max);
 		color = boosted ? TERM_L_BLUE : TERM_L_GREEN;
 		c_put_str(color, tmp, ROW_MAXHP, COL_MAXHP + 7);
 
-		put_str("Cur HP ", ROW_CURHP, COL_CURHP);
+		put_str(hud_label(tr("ui.hud.hp_now", "Cur HP"), 7), ROW_CURHP, COL_CURHP);
 
 		sprintf(tmp, "%5d", cur);
 
@@ -574,7 +598,7 @@ void prt_hp(int max, int cur, bool bar, bool boosted) {
 		c_put_str(color, tmp, ROW_CURHP, COL_CURHP + 7);
 #else
 		if (!bar) {
-			put_str("HP:    /", ROW_MAXHP, 0);
+			put_str(hud_label(tr("ui.hud.hp_value", "HP:    /"), 8), ROW_MAXHP, 0);
 			if (max == -9999) sprintf(tmp, "   -"); /* wonder whether this will ever be used */
 			else sprintf(tmp, "%4d", max);
 			color = boosted ? TERM_L_BLUE : TERM_L_GREEN;
@@ -589,8 +613,8 @@ void prt_hp(int max, int cur, bool bar, bool boosted) {
 		} else {
 			color = TERM_L_GREEN;
 			/* Specialty: In 'bar' view we have to colour the 'HP' itself or we won't notice the buff */
-			if (boosted) c_put_str(TERM_L_BLUE, "HP          ", ROW_MAXHP, 0);
-			else put_str("HP          ", ROW_MAXHP, 0);
+			if (boosted) c_put_str(TERM_L_BLUE, hud_label(tr("ui.hud.hp", "HP"), 12), ROW_MAXHP, 0);
+			else put_str(hud_label(tr("ui.hud.hp", "HP"), 12), ROW_MAXHP, 0);
 			if (max == -9999) {
 				sprintf(tmp, "   -/   -"); /* we just assume cur would also be -9999.. */
 				c_put_str(color, tmp, ROW_CURHP, COL_CURHP);
@@ -687,7 +711,7 @@ void prt_stamina(int max, int cur, bool bar) {
 
 #ifdef CONDENSED_HP_MP
 	if (!bar) {
-		put_str("ST:    /", ROW_MAXST, 0);
+		put_str(hud_label(tr("ui.hud.stamina_value", "ST:    /"), 8), ROW_MAXST, 0);
 		if (max == -9999) sprintf(tmp, "   -");
 		else sprintf(tmp, "%4d", max);
 		color = TERM_L_GREEN;
@@ -715,7 +739,7 @@ void prt_stamina(int max, int cur, bool bar) {
 			bar_char = '#';
 
 		color = TERM_L_GREEN;
-		put_str("ST          ", ROW_MAXST, 0);
+		put_str(hud_label(tr("ui.hud.stamina", "ST"), 12), ROW_MAXST, 0);
 		if (max == -9999) {
 			sprintf(tmp, "   -/   -"); /* we just assume cur would also be -9999.. */
 			c_put_str(color, tmp, ROW_CURST, COL_CURST);
@@ -870,7 +894,7 @@ void prt_mp(int max, int cur, bool bar) {
 		c_put_str(color, tmp, CLIENT_PARTY_ROWMP, CLIENT_PARTY_COLMP + 9);
 	} else {
 #ifndef CONDENSED_HP_MP
-		put_str("Max MP ", ROW_MAXMP, COL_MAXMP);
+		put_str(hud_label(tr("ui.hud.max_mp", "Max MP"), 7), ROW_MAXMP, COL_MAXMP);
 
 		sprintf(tmp, "%5d", max);
 		color = TERM_L_GREEN;
@@ -878,7 +902,7 @@ void prt_mp(int max, int cur, bool bar) {
 		c_put_str(color, tmp, ROW_MAXMP, COL_MAXMP + 7);
 
 
-		put_str("Cur MP ", ROW_CURMP, COL_CURMP);
+		put_str(hud_label(tr("ui.hud.mp_now", "Cur MP"), 7), ROW_CURMP, COL_CURMP);
 
 		sprintf(tmp, "%5d", cur);
 
@@ -892,7 +916,7 @@ void prt_mp(int max, int cur, bool bar) {
 		c_put_str(color, tmp, ROW_CURMP, COL_CURMP + 7);
 #else
 		if (!bar) {
-			put_str("MP:    /", ROW_MAXMP, 0);
+			put_str(hud_label(tr("ui.hud.mp_value", "MP:    /"), 8), ROW_MAXMP, 0);
 			if (max == -9999) sprintf(tmp, "   -");
 			else sprintf(tmp, "%4d", max);
 			color = TERM_L_GREEN;
@@ -920,7 +944,7 @@ void prt_mp(int max, int cur, bool bar) {
 				bar_char = '#';
  #if 0 /* use same colours as for HP/SN bars? */
 			color = TERM_L_GREEN;
-			put_str("MP          ", ROW_MAXMP, 0);
+			put_str(hud_label(tr("ui.hud.mp", "MP"), 12), ROW_MAXMP, 0);
 			if (max == -9999) sprintf(tmp, "   -/   -"); /* we just assume cur would also be -9999.. */
 			else {
 				int c, n = (9 * cur) / max;
@@ -941,7 +965,7 @@ void prt_mp(int max, int cur, bool bar) {
 			}
  #else /* use blue theme for mana instead? */
 			color = TERM_L_BLUE;
-			put_str("MP          ", ROW_MAXMP, 0);
+			put_str(hud_label(tr("ui.hud.mp", "MP"), 12), ROW_MAXMP, 0);
 			if (max == -9999) {
 				sprintf(tmp, "   -/   -"); /* we just assume cur would also be -9999.. */
 				c_put_str(color, tmp, ROW_CURMP, COL_CURMP);
@@ -1021,7 +1045,7 @@ void prt_sane(byte attr, cptr buf) {
 	if (client_mode == CLIENT_PARTY) return;
 
 #ifdef SHOW_SANITY	/* NO SANITY DISPLAY!!! */
-	strcpy(tmpsn, buf);
+	snprintf(tmpsn, sizeof(tmpsn), "%s", buf);
  #if defined(WINDOWS) || defined(USE_X11)
 	if (c_cfg.solid_bars)
 		for (x = 0; x < strlen(tmpsn); x++)
@@ -1035,7 +1059,18 @@ void prt_sane(byte attr, cptr buf) {
 	/* remember cursor position */
 	Term_locate(&x, &y);
 
-	put_str("SN:         ", ROW_SANITY, COL_SANITY);
+	put_str(hud_label(tr("ui.hud.sanity", "SN:"), 12), ROW_SANITY, COL_SANITY);
+	/* Keep the server value for logic and numeric/bar modes. */
+	static const char *states[] = {"Vegetable", "MAD", "Insane", "Crazy", "Weird", "Sane", "Sound"};
+	cptr label = tmpsn + strspn(tmpsn, " ");
+	for (size_t i = 0; i < sizeof(states) / sizeof(*states); i++) {
+		if (strcmp(label, states[i])) continue;
+		label = tr(format("ui.sanity.%d", (int)i), label);
+		int pad = 9 - utf8_cells(label);
+		c_put_str(attr, format("%*s%s", pad > 0 ? pad : 0, "", label), ROW_SANITY, COL_SANITY + 3);
+		Term_gotoxy(x, y);
+		return;
+	}
 	c_put_str(attr, tmpsn, ROW_SANITY, COL_SANITY + 3);
 
 	/* restore cursor position */
@@ -1111,17 +1146,17 @@ void prt_hunger(int food) {
 	} else if (food == -1) return; /* Catch timing issue, if we feed from starved state quickly, before the blinking ends, resulting in visual glitch of redrawing us as blinking-starved mistakenly. */
 
 	if (food < PY_FOOD_FAINT)
-		c_put_str(food_warn_once_timer || c_cfg.flash_starvation ? TERM_SEL_RED : TERM_L_RED, "Starved", ROW_HUNGRY, COL_HUNGRY);
+		c_put_str(food_warn_once_timer || c_cfg.flash_starvation ? TERM_SEL_RED : TERM_L_RED, hud_label(tr("ui.hud.starving", "Starved"), 7), ROW_HUNGRY, COL_HUNGRY);
 	else if (food < PY_FOOD_WEAK)
-		c_put_str(food_warn_once_timer || c_cfg.flash_starvation ? TERM_SELECTOR : TERM_ORANGE, "Starved", ROW_HUNGRY, COL_HUNGRY);
+		c_put_str(food_warn_once_timer || c_cfg.flash_starvation ? TERM_SELECTOR : TERM_ORANGE, hud_label(tr("ui.hud.starving", "Starved"), 7), ROW_HUNGRY, COL_HUNGRY);
 	else if (food < PY_FOOD_ALERT)
-		c_put_str(food_warn_once_timer ? TERM_SELECTOR : TERM_YELLOW, "Hungry ", ROW_HUNGRY, COL_HUNGRY);
+		c_put_str(food_warn_once_timer ? TERM_SELECTOR : TERM_YELLOW, hud_label(tr("ui.hud.hungry", "Hungry"), 7), ROW_HUNGRY, COL_HUNGRY);
 	else if (food < PY_FOOD_FULL)
 		c_put_str(TERM_L_GREEN, "       ", ROW_HUNGRY, COL_HUNGRY);
 	else if (food < PY_FOOD_MAX)
-		c_put_str(TERM_L_GREEN, "Full   ", ROW_HUNGRY, COL_HUNGRY);
+		c_put_str(TERM_L_GREEN, hud_label(tr("ui.hud.full", "Full"), 7), ROW_HUNGRY, COL_HUNGRY);
 	else
-		c_put_str(TERM_GREEN, "Gorged ", ROW_HUNGRY, COL_HUNGRY);
+		c_put_str(TERM_GREEN, hud_label(tr("ui.hud.gorged", "Gorged"), 7), ROW_HUNGRY, COL_HUNGRY);
 
 	/* restore cursor position */
 	Term_gotoxy(x, y);
@@ -1137,9 +1172,9 @@ void prt_blind_hallu(char blind_hallu) {
 	Term_locate(&x, &y);
 
 	if (blind_hallu && (blind_hallu != 0x2))
-		c_put_str(TERM_ORANGE, "Blind", ROW_BLIND, COL_BLIND);
+		c_put_str(TERM_ORANGE, hud_label(tr("ui.hud.blind", "Blind"), 5), ROW_BLIND, COL_BLIND);
 	else if ((blind_hallu & 0x2))
-		c_put_str(TERM_YELLOW, "Hallu", ROW_BLIND, COL_BLIND);
+		c_put_str(TERM_YELLOW, hud_label(tr("ui.hud.hallucinating", "Hallu"), 5), ROW_BLIND, COL_BLIND);
 	else
 		put_str("     ", ROW_BLIND, COL_BLIND);
 
@@ -1157,7 +1192,7 @@ void prt_confused(bool confused) {
 	Term_locate(&x, &y);
 
 	if (confused)
-		c_put_str(TERM_ORANGE, "Confused", ROW_CONFUSED, COL_CONFUSED);
+		c_put_str(TERM_ORANGE, hud_label(tr("ui.hud.confused", "Confused"), 8), ROW_CONFUSED, COL_CONFUSED);
 	else
 		put_str("        ", ROW_CONFUSED, COL_CONFUSED);
 
@@ -1175,7 +1210,7 @@ void prt_afraid(bool fear) {
 	Term_locate(&x, &y);
 
 	if (fear)
-		c_put_str(TERM_ORANGE, "Afraid", ROW_AFRAID, COL_AFRAID);
+		c_put_str(TERM_ORANGE, hud_label(tr("ui.hud.afraid", "Afraid"), 6), ROW_AFRAID, COL_AFRAID);
 	else
 		put_str("      ", ROW_AFRAID, COL_AFRAID);
 
@@ -1193,9 +1228,9 @@ void prt_poisoned(char poisoned) {
 	Term_locate(&x, &y);
 
 	if (poisoned & 0x2)
-		c_put_str(TERM_ORANGE, "Diseased", ROW_POISONED, COL_POISONED);
+		c_put_str(TERM_ORANGE, hud_label(tr("ui.hud.diseased", "Diseased"), 8), ROW_POISONED, COL_POISONED);
 	else if (poisoned)
-		c_put_str((poisoned & 0x4) ? TERM_YELLOW : TERM_ORANGE, "Poisoned", ROW_POISONED, COL_POISONED);
+		c_put_str((poisoned & 0x4) ? TERM_YELLOW : TERM_ORANGE, hud_label(tr("ui.hud.poisoned", "Poisoned"), 8), ROW_POISONED, COL_POISONED);
 	else
 		put_str("        ", ROW_POISONED, COL_POISONED);
 
@@ -1208,32 +1243,32 @@ void prt_poisoned(char poisoned) {
  */
 void prt_state(s16b paralyzed, bool searching, bool resting) {
 	byte attr = TERM_RED;
-	char text[16];
+	cptr text;
 	int x, y;
 
 	switch (paralyzed) {
 	case 0:
 		attr = TERM_WHITE;
-		if (searching) strcpy(text, "Searching   ");
-		else if (resting) strcpy(text, "Resting     ");
-		else strcpy(text, "            ");
+		if (searching) text = tr("ui.hud.search", "Searching");
+		else if (resting) text = tr("ui.hud.rest", "Resting");
+		else text = "";
 		break;
 	case 2:
-		strcpy(text, "In Stasis!  ");
+		text = tr("ui.hud.stasis", "In Stasis!");
 		break;
 	case 3:
-		strcpy(text, "Suspended!  ");
+		text = tr("ui.hud.suspended", "Suspended!");
 		break;
 	case 1:
 	default:
-		strcpy(text, "Paralyzed!  ");
+		text = tr("ui.hud.paralyzed", "Paralyzed!");
 		break;
 	}
 
 	/* remember cursor position */
 	Term_locate(&x, &y);
 
-	c_put_str(attr, text, ROW_STATE, COL_STATE);
+	c_put_str(attr, hud_label(text, 12), ROW_STATE, COL_STATE);
 
 	/* restore cursor position */
 	Term_gotoxy(x, y);
@@ -1260,25 +1295,25 @@ void prt_speed(int speed) {
 	if (speed > 0) {
 		if (boosted) attr = TERM_L_BLUE; //attr = TERM_VIOLET;
 		else attr = TERM_L_GREEN;
-		sprintf(buf, "Fast +%d", speed);
+		snprintf(buf, sizeof(buf), "%s +%d", tr("ui.hud.fast", "Fast"), speed);
 	} else if (speed < 0) {
 		attr = TERM_L_UMBER;
-		sprintf(buf, "Slow %d", speed);
+		snprintf(buf, sizeof(buf), "%s %d", tr("ui.hud.slow", "Slow"), speed);
 	} else if (boosted) { /* Indicate 'normal' speed only in case we're boosted to it (ie would be slow otherwise)! */
 		attr = TERM_L_BLUE; //attr = TERM_VIOLET;
-		sprintf(buf, "Normal");
+		snprintf(buf, sizeof(buf), "%s", tr("ui.hud.normal", "Normal"));
 	}
 
 	if (no_tele_grid) {
 		attr = TERM_L_DARK;
-		if (!speed && !boosted) sprintf(buf, "No-Tele");
+		if (!speed && !boosted) snprintf(buf, sizeof(buf), "%s", tr("ui.hud.no_tele", "No-Tele"));
 	}
 
 	/* remember cursor position */
 	Term_locate(&x, &y);
 
 	/* Display the speed */
-	c_put_str(attr, format("%-9s", buf), ROW_SPEED, COL_SPEED);
+	c_put_str(attr, hud_label(buf, 9), ROW_SPEED, COL_SPEED);
 
 	/* restore cursor position */
 	Term_gotoxy(x, y);
@@ -1294,7 +1329,7 @@ void prt_study(bool study) {
 	/* remember cursor position */
 	Term_locate(&x, &y);
 
-	if (study) put_str("Skill", ROW_STUDY, COL_STUDY);
+	if (study) put_str(hud_label(tr("ui.hud.skill", "Skill"), 5), ROW_STUDY, COL_STUDY);
 	else put_str("     ", ROW_STUDY, COL_STUDY);
 
 	/* restore cursor position */
@@ -1587,7 +1622,7 @@ void prt_indicator_probtravel(bool is_active) {
 }
 
 #define PWUYF_LEN (MAX_CHARS - 1) /* accomodate for 1 leading space for indentation (see function below) */
-void prt_whats_under_your_feet(char *o_name, bool crossmod_item, bool cant_see, bool on_pile) {
+void prt_whats_under_your_feet(char *o_name, const struct item_caption *caption, bool crossmod_item, bool cant_see, bool on_pile) {
 	char line[MSG_LEN], *lptr = line, *c, tmp[MSG_LEN];
 
 	/* Note that so far the under-your-feet msgs used to be sent by msg_print() which would
@@ -1595,6 +1630,23 @@ void prt_whats_under_your_feet(char *o_name, bool crossmod_item, bool cant_see, 
 	   item as multiple lines in the message windows.
 	   We emulate this split-up here now on client-side so we can immediately see the full
 	   item name in our message windows: */
+
+	if (i18n_is_ru()) {
+		char name[ITEM_DISPLAY_BYTES], text[ITEM_DISPLAY_BYTES + LOCALE_TEXT];
+		const char *key = cant_see ? (on_pile ? "ui.floor.touch.pile" : "ui.floor.touch") :
+		    (on_pile ? "ui.floor.see.pile" : "ui.floor.see");
+		item_display_caption(name, sizeof(name), o_name, caption, 0, ITEM_DISPLAY_BYTES);
+		if (locale_expand(text, sizeof(text), tr(key, NULL), (struct locale_args){.name = name})) {
+			const char *p = text;
+			while (*p) {
+				bool more = p != text;
+				p = locale_line(tmp, sizeof(tmp) - 6, PWUYF_LEN, p);
+				c_msg_format("%s%s%s%s", more && c_cfg.topline_first ? "\377\377" : "",
+				    more ? " " : "", crossmod_item ? "\377D" : "", tmp);
+			}
+			return;
+		}
+	}
 
 	if (crossmod_item) {
 		if (cant_see) sprintf(line, "\377DYou feel %s%s here.", o_name, on_pile ? " on a pile" : "");
@@ -1641,13 +1693,13 @@ void prt_cut(int cut) {
 	/* remember cursor position */
 	Term_locate(&x, &y);
 
-	if (cut >= CUT_MORTAL_WOUND) c_put_str(TERM_L_RED,      "Mortal wound", ROW_CUT, COL_CUT);
-	else if (cut >= 200) c_put_str(TERM_RED,   "Deep gash   ", ROW_CUT, COL_CUT);
-	else if (cut >= 100) c_put_str(TERM_RED,   "Severe cut  ", ROW_CUT, COL_CUT);
-	else if (cut >= 50) c_put_str(TERM_ORANGE, "Nasty cut   ", ROW_CUT, COL_CUT);
-	else if (cut >= 25) c_put_str(TERM_ORANGE, "Bad cut     ", ROW_CUT, COL_CUT);
-	else if (cut >= 10) c_put_str(TERM_YELLOW, "Light cut   ", ROW_CUT, COL_CUT);
-	else if (cut) c_put_str(TERM_YELLOW,      "Graze       ", ROW_CUT, COL_CUT);
+	if (cut >= CUT_MORTAL_WOUND) c_put_str(TERM_L_RED,      hud_label(tr("ui.hud.mortal", "Mortal wound"), 12), ROW_CUT, COL_CUT);
+	else if (cut >= 200) c_put_str(TERM_RED,   hud_label(tr("ui.hud.deep", "Deep gash"), 12), ROW_CUT, COL_CUT);
+	else if (cut >= 100) c_put_str(TERM_RED,   hud_label(tr("ui.hud.severe", "Severe cut"), 12), ROW_CUT, COL_CUT);
+	else if (cut >= 50) c_put_str(TERM_ORANGE, hud_label(tr("ui.hud.nasty", "Nasty cut"), 12), ROW_CUT, COL_CUT);
+	else if (cut >= 25) c_put_str(TERM_ORANGE, hud_label(tr("ui.hud.bad", "Bad cut"), 12), ROW_CUT, COL_CUT);
+	else if (cut >= 10) c_put_str(TERM_YELLOW, hud_label(tr("ui.hud.light", "Light cut"), 12), ROW_CUT, COL_CUT);
+	else if (cut) c_put_str(TERM_YELLOW,      hud_label(tr("ui.hud.graze", "Graze"), 12), ROW_CUT, COL_CUT);
 	else put_str(				  "            ", ROW_CUT, COL_CUT);
 
 	/* restore cursor position */
@@ -1670,13 +1722,13 @@ void prt_stun(int stun) {
 	Term_locate(&x, &y);
 
 	if (stun > 100) {
-		c_put_str(TERM_RED, "Knocked out ", ROW_STUN, COL_STUN);
+		c_put_str(TERM_RED, hud_label(tr("ui.hud.knockout", "Knocked out"), 12), ROW_STUN, COL_STUN);
 		if (c_cfg.stun_huge_bar) draw_huge_stun_bar(TERM_RED);
 	} else if (stun > 50) {
-		c_put_str(TERM_ORANGE, "Heavy stun  ", ROW_STUN, COL_STUN);
+		c_put_str(TERM_ORANGE, hud_label(tr("ui.hud.stun_heavy", "Heavy stun"), 12), ROW_STUN, COL_STUN);
 		if (c_cfg.stun_huge_bar) draw_huge_stun_bar(TERM_ORANGE);
 	} else if (stun) {
-		c_put_str(TERM_ORANGE, "Stun        ", ROW_STUN, COL_STUN);
+		c_put_str(TERM_ORANGE, hud_label(tr("ui.hud.stun", "Stun"), 12), ROW_STUN, COL_STUN);
 		if (c_cfg.stun_huge_bar) draw_huge_stun_bar(TERM_YELLOW); //diverge from text colours, as 'heavy' vs 'normal' isn't visible here, so we differentiate visually instead
 	} else {
 		put_str("            ", ROW_STUN, COL_STUN);
@@ -1693,11 +1745,11 @@ void prt_stun(int stun) {
 void prt_basic(void) {
 	cptr r = NULL, c = NULL;
 
-	r = p_ptr->rp_ptr->title;
-	c = p_ptr->cp_ptr->title;
+	r = ui_title(p_ptr->rp_ptr->title);
+	c = ui_title(p_ptr->cp_ptr->title);
 
-	prt_field((char *)r, ROW_RACE, COL_RACE);
-	prt_field((char *)c, ROW_CLASS, COL_CLASS);
+	prt_field(r, ROW_RACE, COL_RACE);
+	prt_field(c, ROW_CLASS, COL_CLASS);
 }
 
 /* Print AFK status */
@@ -1925,7 +1977,7 @@ static void display_inven(void) {
 
 	object_type *o_ptr;
 
-	char	o_name[ONAME_LEN];
+	char	o_name[ITEM_DISPLAY_BYTES];
 	char	tmp_val[80];
 #ifdef ENABLE_SUBINVEN
 	object_type *o2_ptr;
@@ -1982,7 +2034,9 @@ static void display_inven(void) {
 		}
 
 		/* Describe the object */
-		strcpy(o_name, inventory_name[i]);
+		item_display_caption(o_name, sizeof(o_name) - 32, inventory_name[i], &inventory_caption[i],
+			item_custom_name(o_ptr->tval, o_ptr->sval) ? -1 : inventory_inscription[i],
+			c_cfg.show_weights && o_ptr->weight ? 68 : MAX_CHARS - 3);
 
 		/* Display the weight if needed */
 		wgt = 0;
@@ -2007,7 +2061,6 @@ static void display_inven(void) {
 				if (warn_W) strcat(o_name, format(" \377o[\377-%d/%d\377o]\377-", n, o_ptr->bpval));
 				else if (warn_G) strcat(o_name, format(" \377y[\377-%d/%d\377y]\377-", n, o_ptr->bpval));
 				else strcat(o_name, format(" [%d/%d]", n, o_ptr->bpval));
-				//o_name[MSG_LEN] = 0; /* Ensure overflow protection */
 			}
 #endif
 			if (wgt < 10000) /* still fitting into 3 digits? */
@@ -2017,7 +2070,7 @@ static void display_inven(void) {
 		}
 
 		/* Obtain length of description */
-		n = strlen(o_name);
+		n = item_clip(o_name, wgt ? 68 : MAX_CHARS - 3);
 
 #if 1 /* grey out the complete slot if item isn't eligible */
 		if (item_tester_okay(o_ptr)) {
@@ -2053,12 +2106,8 @@ static void display_inven(void) {
 static void display_subinven(void) {
 	int n, islot;
 
-	char o_name[ONAME_LEN];
+	char o_name[ITEM_DISPLAY_BYTES];
 	char tmp_val[80];
-#ifdef X_INFO_TXT_COLOURS
-	char *c;
-	int col_n;
-#endif
 
 	int i, k = 0, last_k = 0, z;
 	long int wgt;
@@ -2095,22 +2144,11 @@ static void display_subinven(void) {
 		Term_erase(3, last_k, 255);
 
 		/* Add bag object name */
-		strcpy(o_name, inventory_name[islot]);
-		//o_name[0] = toupper(o_name[0]);
-		o_name[ONAME_LEN - 3] = 0; //prevent overflow
-		/* Obtain length of description */
-		n = strlen(o_name);
-		if (n > MAX_CHARS - 5) n = MAX_CHARS - 5;
+		n = item_display_caption(o_name, sizeof(o_name), inventory_name[islot], &inventory_caption[islot],
+			inventory_inscription[islot], MAX_CHARS - 15);
 		Term_putstr(4, last_k, n, i_ptr->attr, o_name);
 		/* Erase the rest of the line */
-#ifdef X_INFO_TXT_COLOURS
-		col_n = 0;
-		c = o_name;
-		while ((c = strchr(c, '\377'))) { c++; col_n += 2; } /* Take colour codes into account! */
-		Term_erase(4 + n - col_n, last_k, 255);
-#else
 		Term_erase(4 + n, last_k, 255);
-#endif
 		/* account for this extra line */
 		last_k++;
 		bagheader_x = 4 + n;
@@ -2166,23 +2204,13 @@ static void display_subinven(void) {
 			else Term_putstr(0, last_k + i, 5, TERM_WHITE, tmp_val);
 
 			/* Describe the object */
-			strcpy(o_name, subinventory_name[islot][i]);
-
-			/* Obtain length of description */
-			n = strlen(o_name);
-			if (n > MAX_CHARS - 6) n = MAX_CHARS - 6; //cut off, can't read it anyway
-
+			n = item_display_caption(o_name, sizeof(o_name), subinventory_name[islot][i], &subinventory_caption[islot][i],
+				item_custom_name(o_ptr->tval, o_ptr->sval) ? -1 : subinventory_inscription[islot][i],
+				c_cfg.show_weights && o_ptr->weight ? 66 : MAX_CHARS - 5);
 			Term_putstr(5, last_k + i, n, o_ptr->attr, o_name);
 
 			/* Erase the rest of the line */
-#ifdef X_INFO_TXT_COLOURS
-			col_n = 0;
-			c = o_name;
-			while ((c = strchr(c, '\377'))) { c++; col_n += 2; } /* Take colour codes into account! */
-			Term_erase(5 + n - col_n, last_k + i, 255);
-#else
 			Term_erase(5 + n, last_k + i, 255);
-#endif
 
 			/* Display the weight if needed */
 			if (c_cfg.show_weights && o_ptr->weight) {
@@ -2228,12 +2256,8 @@ static void display_equip(void) {
 	int	i, n;
 	long int wgt;
 	object_type *o_ptr;
-	char	o_name[ONAME_LEN];
+	char	o_name[ITEM_DISPLAY_BYTES];
 	char	tmp_val[80];
-#ifdef X_INFO_TXT_COLOURS
-	char *c;
-	int col_n;
-#endif
 
 	/* Find the "final" slot */
 	for (i = INVEN_WIELD; i < INVEN_TOTAL; i++) {
@@ -2273,23 +2297,15 @@ static void display_equip(void) {
 		Term_putstr(0, i - INVEN_WIELD, 3, a, tmp_val);
 
 		/* Describe the object */
-		strcpy(o_name, inventory_name[i]);
-
-		/* Obtain length of the description */
-		n = strlen(o_name);
+		n = item_display_caption(o_name, sizeof(o_name), inventory_name[i], &inventory_caption[i],
+			item_custom_name(o_ptr->tval, o_ptr->sval) ? -1 : 0,
+			c_cfg.show_weights && o_ptr->weight ? 68 : MAX_CHARS - 3);
 
 		/* Clear the line with the (possibly indented) index */
 		Term_putstr(3, i - INVEN_WIELD, n, o_ptr->attr, o_name);
 
 		/* Erase the rest of the line */
-#if defined(X_INFO_TXT_COLOURS) || 1 /* 1: actually, runes on items use a colour code! So we might need this regardless */
-		col_n = 0;
-		c = o_name;
-		while ((c = strchr(c, '\377'))) { c++; col_n += 2; } /* Take colour codes into account! */
-		Term_erase(3 + n - col_n, i - INVEN_WIELD, 255);
-#else
 		Term_erase(3 + n, i - INVEN_WIELD, 255);
-#endif
 
 		/* Display the weight if needed */
 		if (c_cfg.show_weights && o_ptr->weight) {
@@ -2381,17 +2397,17 @@ void show_inven_header(void) {
 #endif
 	    ) {
 		if (totalwgt < 10000) /* still fitting into 3 digits? */
-			(void)sprintf(tmp_val, "Total: %3li.%1li lb", totalwgt / 10, totalwgt % 10);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3li.%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10, totalwgt % 10);
 		else if (totalwgt < 10000000) /* still fitting into 3 digits? */
-			(void)sprintf(tmp_val, "Total: %3lik%1li lb", totalwgt / 10000, (totalwgt % 10000) / 1000);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3lik%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10000, (totalwgt % 10000) / 1000);
 		else
-			(void)sprintf(tmp_val, "Total: %3liM%1li lb", totalwgt / 10000000, (totalwgt % 10000000) / 1000000);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3liM%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10000000, (totalwgt % 10000000) / 1000000);
 		c_put_str(TERM_L_BLUE, tmp_val, 0, 64);
 	}
 
 #ifdef ENABLE_SUBINVEN
 	/* Mention the two basic commands for handling subinventories */
-	c_put_str(TERM_L_BLUE, "Inventory - 's': stow items, 'b': browse books or containers.", 0, 0);
+	c_put_str(TERM_L_BLUE, tr("ui.inventory.header", "Inventory - 's': stow items, 'b': browse books or containers."), 0, 0);
 #endif
 
 	/* hack: hide cursor */
@@ -2416,12 +2432,11 @@ void show_inven(void) {
 
 	object_type *o_ptr;
 
-	char	o_name[ONAME_LEN];
 	char	tmp_val[80];
 
 	int	out_index[23];
 	byte	out_color[23];
-	char	out_desc[23][ONAME_LEN];
+	char	out_desc[23][ITEM_DISPLAY_BYTES];
 
 
 #ifdef USE_SOUND_2010
@@ -2459,18 +2474,15 @@ void show_inven(void) {
 		if (!item_tester_okay(o_ptr)) continue;
 
 		/* Describe the object */
-		strcpy(o_name, inventory_name[i]);
-
-		/* Hack -- enforce max length */
-		o_name[lim] = '\0';
+		l = item_display_caption(out_desc[k], sizeof(out_desc[k]) - 32, inventory_name[i], &inventory_caption[i],
+			item_custom_name(o_ptr->tval, o_ptr->sval) ? -1 : inventory_inscription[i], lim);
 
 		/* Save the object index, color, and descrtiption */
 		out_index[k] = i;
 		out_color[k] = o_ptr->attr;
-		(void)strcpy(out_desc[k], o_name);
 
 		/* Find the predicted "line length" */
-		l = strlen(out_desc[k]) + 5;
+		l += 5;
 
 		/* Be sure to account for the weight */
 		l += 9;
@@ -2538,7 +2550,7 @@ void show_inven(void) {
 				if (warn_W) strcat(out_desc[j], format(" \377o[\377-%d/%d\377o]\377-", l, o_ptr->bpval));
 				else if (warn_G) strcat(out_desc[j], format(" \377y[\377-%d/%d\377y]\377-", l, o_ptr->bpval));
 				else strcat(out_desc[j], format(" [%d/%d]", l, o_ptr->bpval));
-				out_desc[j][lim] = 0; /* Ensure overflow protection */
+				item_clip(out_desc[j], lim);
 			}
 #endif
 			if (wgt < 10000) /* still fitting into 3 digits? */
@@ -2564,17 +2576,17 @@ void show_inven(void) {
 	if (c_cfg.show_weights && totalwgt
 	    && !topline_icky) { /* <- for when we're inside cmd_inven() and pressed 'x' to examine an item, while a live-inven-timeout-update is coming in (only happens for equip atm tho, so not needed here) */
 		if (totalwgt < 10000) /* still fitting into 3 digits? */
-			(void)sprintf(tmp_val, "Total: %3li.%1li lb", totalwgt / 10, totalwgt % 10);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3li.%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10, totalwgt % 10);
 		else if (totalwgt < 10000000) /* still fitting into 3 digits? */
-			(void)sprintf(tmp_val, "Total: %3lik%1li lb", totalwgt / 10000, (totalwgt % 10000) / 1000);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3lik%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10000, (totalwgt % 10000) / 1000);
 		else
-			(void)sprintf(tmp_val, "Total: %3liM%1li lb", totalwgt / 10000000, (totalwgt % 10000000) / 1000000);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3liM%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10000000, (totalwgt % 10000000) / 1000000);
 		c_put_str(TERM_L_BLUE, tmp_val, 0, 64);
 	}
 
 #ifdef ENABLE_SUBINVEN
 	/* Mention the two basic commands for handling subinventories */
-	c_put_str(TERM_L_BLUE, "Inventory - 's': stow items, 'b': browse books or containers.", 0, 0);
+	c_put_str(TERM_L_BLUE, tr("ui.inventory.header", "Inventory - 's': stow items, 'b': browse books or containers."), 0, 0);
 #endif
 
 	/* Make a "shadow" below the list (only if needed) */
@@ -2610,12 +2622,11 @@ void show_subinven(int islot) {
 
 	object_type *o_ptr;
 
-	char	o_name[ONAME_LEN];
 	char	tmp_val[80];
 
 	int	out_index[23];
 	byte	out_color[23];
-	char	out_desc[23][ONAME_LEN];
+	char	out_desc[23][ITEM_DISPLAY_BYTES];
 
 	object_type *i_ptr = &inventory[islot];
 	int subinven_size = i_ptr->bpval;
@@ -2656,18 +2667,15 @@ void show_subinven(int islot) {
 		if (!item_tester_okay(o_ptr)) continue;
 
 		/* Describe the object */
-		strcpy(o_name, subinventory_name[islot][i]);
-
-		/* Hack -- enforce max length */
-		o_name[lim] = '\0';
+		l = item_display_caption(out_desc[k], sizeof(out_desc[k]) - 32, subinventory_name[islot][i], &subinventory_caption[islot][i],
+			item_custom_name(o_ptr->tval, o_ptr->sval) ? -1 : subinventory_inscription[islot][i], lim);
 
 		/* Save the object index, color, and descrtiption */
 		out_index[k] = i;
 		out_color[k] = o_ptr->attr;
-		(void)strcpy(out_desc[k], o_name);
 
 		/* Find the predicted "line length" */
-		l = strlen(out_desc[k]) + 5;
+		l += 5;
 
 		/* Be sure to account for the weight */
 		l += 9;
@@ -2742,11 +2750,11 @@ void show_subinven(int islot) {
 	if (c_cfg.show_weights && totalwgt
 	    && !topline_icky) { /* <- for when we're inside cmd_inven() and pressed 'x' to examine an item, while a live-inve-timeout-update is coming in (only happens for equip atm tho, so not needed here) */
 		if (totalwgt < 10000) /* still fitting into 3 digits? */
-			(void)sprintf(tmp_val, "Total: %3li.%1li lb", totalwgt / 10, totalwgt % 10);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3li.%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10, totalwgt % 10);
 		else if (totalwgt < 10000000) /* still fitting into 3 digits? */
-			(void)sprintf(tmp_val, "Total: %3lik%1li lb", totalwgt / 10000, (totalwgt % 10000) / 1000);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3lik%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10000, (totalwgt % 10000) / 1000);
 		else
-			(void)sprintf(tmp_val, "Total: %3liM%1li lb", totalwgt / 10000000, (totalwgt % 10000000) / 1000000);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3liM%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10000000, (totalwgt % 10000000) / 1000000);
 		c_put_str(TERM_L_BLUE, tmp_val, 0, 64);
 	}
 
@@ -2754,11 +2762,11 @@ void show_subinven(int islot) {
 	//c_put_str(TERM_L_BLUE, format("Bag contents (%d/%d) - 's': unstow, 'a': container-dependant activate.", k, inventory[islot].bpval), 0, 0);
 	/* Hack: If shopping, also show 'S' to sell something */
 	if (shopping) {
-		if (i_ptr->sval == SV_SI_SATCHEL) c_put_str(TERM_L_BLUE, format("Bag contents (%d/%d) - ESC, S: sell, s: unstow, a: mix chemicals, x/d/k/{/}/H/K.", k, inventory[islot].bpval), 0, 0);
-		else c_put_str(TERM_L_BLUE, format("Bag contents (%d/%d) - ESC: exit, S: sell, s: unstow, x/d/k/{/}/H/K.", k, inventory[islot].bpval), 0, 0);
+		if (i_ptr->sval == SV_SI_SATCHEL) c_put_str(TERM_L_BLUE, format("%s (%d/%d) - %s", tr("ui.inventory.bag", "Bag contents"), k, inventory[islot].bpval, tr("ui.inventory.shop_mix", "ESC, S: sell, s: unstow, a: mix chemicals, x/d/k/{/}/H/K.")), 0, 0);
+		else c_put_str(TERM_L_BLUE, format("%s (%d/%d) - %s", tr("ui.inventory.bag", "Bag contents"), k, inventory[islot].bpval, tr("ui.inventory.shop", "ESC: exit, S: sell, s: unstow, x/d/k/{/}/H/K.")), 0, 0);
 	} else {
-		if (i_ptr->sval == SV_SI_SATCHEL) c_put_str(TERM_L_BLUE, format("Bag contents (%d/%d) - ESC: exit, s: unstow, a: mix chemicals, x/d/k/{/}/H/K.", k, inventory[islot].bpval), 0, 0);
-		else c_put_str(TERM_L_BLUE, format("Bag contents (%d/%d) - ESC: exit, s: unstow, x/d/k/{/}/H/K.", k, inventory[islot].bpval), 0, 0);
+		if (i_ptr->sval == SV_SI_SATCHEL) c_put_str(TERM_L_BLUE, format("%s (%d/%d) - %s", tr("ui.inventory.bag", "Bag contents"), k, inventory[islot].bpval, tr("ui.inventory.mix", "ESC: exit, s: unstow, a: mix chemicals, x/d/k/{/}/H/K.")), 0, 0);
+		else c_put_str(TERM_L_BLUE, format("%s (%d/%d) - %s", tr("ui.inventory.bag", "Bag contents"), k, inventory[islot].bpval, tr("ui.inventory.browse", "ESC: exit, s: unstow, x/d/k/{/}/H/K.")), 0, 0);
 	}
 
 	/* Make a "shadow" below the list (only if needed) */
@@ -2805,12 +2813,11 @@ void show_equip(void) {
 
 	object_type *o_ptr;
 
-	char	o_name[ONAME_LEN];
 	char	tmp_val[80];
 
 	int	out_index[23];
 	byte	out_color[23], a;
-	char	out_desc[23][ONAME_LEN];
+	char	out_desc[23][ITEM_DISPLAY_BYTES];
 
 
 	/* Starting column */
@@ -2834,18 +2841,15 @@ void show_equip(void) {
 		if (!item_tester_okay(o_ptr)) continue;
 
 		/* Describe the object */
-		strcpy(o_name, inventory_name[i]);
-
-		/* Hack -- enforce max length */
-		o_name[lim] = '\0';
+		l = item_display_caption(out_desc[k], sizeof(out_desc[k]) - 32, inventory_name[i], &inventory_caption[i],
+			item_custom_name(o_ptr->tval, o_ptr->sval) ? -1 : 0, lim);
 
 		/* Save the object index, color, and descrtiption */
 		out_index[k] = i;
 		out_color[k] = o_ptr->attr;
-		(void)strcpy(out_desc[k], o_name);
 
 		/* Find the predicted "line length" */
-		l = strlen(out_desc[k]) + 5;
+		l += 5;
 
 		/* Be sure to account for the weight */
 		l += 9;
@@ -2925,15 +2929,15 @@ void show_equip(void) {
 	if (c_cfg.show_weights && totalwgt
 	    && !topline_icky) { /* <- for when we're inside cmd_equip() and pressed 'x' to examine an item, while a live-equip-timeout-update is coming in */
 		if (totalwgt < 10000) /* still fitting into 3 digits? */
-			(void)sprintf(tmp_val, "Total: %3li.%1li lb", totalwgt / 10, totalwgt % 10);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3li.%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10, totalwgt % 10);
 		else if (totalwgt < 10000000) /* still fitting into 3 digits? */
-			(void)sprintf(tmp_val, "Total: %3lik%1li lb", totalwgt / 10000, (totalwgt % 10000) / 1000);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3lik%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10000, (totalwgt % 10000) / 1000);
 		else
-			(void)sprintf(tmp_val, "Total: %3liM%1li lb", totalwgt / 10000000, (totalwgt % 10000000) / 1000000);
+			(void)snprintf(tmp_val, sizeof(tmp_val), "%s %3liM%1li lb", tr("ui.inventory.total", "Total:"), totalwgt / 10000000, (totalwgt % 10000000) / 1000000);
 		c_put_str(TERM_L_BLUE, tmp_val, 0, 64);
 
-		if (!shieldwgt) (void)sprintf(tmp_val, "Armour: %3li.%1li lb", armourwgt / 10, armourwgt % 10);
-		else (void)sprintf(tmp_val, "Armour: %3li.%1li lb (%li.%1li lb)", armourwgt / 10, armourwgt % 10, (armourwgt - shieldwgt) / 10, (armourwgt - shieldwgt) % 10);
+		if (!shieldwgt) (void)snprintf(tmp_val, sizeof(tmp_val), "%s %3li.%1li lb", tr("ui.inventory.armour", "Armour:"), armourwgt / 10, armourwgt % 10);
+		else (void)snprintf(tmp_val, sizeof(tmp_val), "%s %3li.%1li lb (%li.%1li lb)", tr("ui.inventory.armour", "Armour:"), armourwgt / 10, armourwgt % 10, (armourwgt - shieldwgt) / 10, (armourwgt - shieldwgt) % 10);
 		c_put_str(TERM_L_BLUE, tmp_val, 0, col);
 	}
 
@@ -3711,56 +3715,56 @@ void display_player(int hist) {
 
 		/* Name, Sex, Race, Class */
 #define FIRST_COL 8
-		put_str("Name :", y_row1, 1);
-		put_str("Sex  :", y_row1 + 1, 1);
-		put_str("Race :", y_row1 + 2, 1);
-		put_str("Class:", y_row1 + 3, 1);
-		put_str("Body :", y_row1 + 4, 1);
+		put_str(tr("ui.sheet.name", "Name :"), y_row1, 1);
+		put_str(tr("ui.sheet.sex", "Sex  :"), y_row1 + 1, 1);
+		put_str(tr("ui.sheet.race", "Race :"), y_row1 + 2, 1);
+		put_str(tr("ui.sheet.class", "Class:"), y_row1 + 3, 1);
+		put_str(tr("ui.sheet.body", "Body :"), y_row1 + 4, 1);
 #ifdef NEW_COMPRESSED_DUMP_AC
  #ifdef HIDE_UNAVAILABLE_TRAIT
 		if (trait != 0)
  #endif
 		{
-			put_str("Trait:", y_row1 + 5, 1);
-			c_put_str(TERM_L_BLUE, trait_info[trait].title, y_row1 + 5, FIRST_COL);
+			put_str(tr("ui.sheet.trait", "Trait:"), y_row1 + 5, 1);
+			c_put_str(TERM_L_BLUE, ui_title(trait_info[trait].title), y_row1 + 5, FIRST_COL);
 		}
 #endif
-		put_str("Mode :", y_rowmode, 1);
+		put_str(tr("ui.sheet.mode", "Mode :"), y_rowmode, 1);
 
 		c_put_str(TERM_L_BLUE, cname, y_row1, FIRST_COL);
 #if 1 /* Also print body modification here? */
 		if (p_ptr->fruit_bat)
-			c_put_str(TERM_L_BLUE, (p_ptr->male ? "Male (Fruit bat)" : "Female (Fruit bat)"), y_row1 + 1, FIRST_COL);
+			c_put_str(TERM_L_BLUE, (p_ptr->male ? tr("ui.sheet.male_bat", "Male (Fruit bat)") : tr("ui.sheet.female_bat", "Female (Fruit bat)")), y_row1 + 1, FIRST_COL);
 		else
-			c_put_str(TERM_L_BLUE, (p_ptr->male ? "Male" : "Female"), y_row1 + 1, FIRST_COL);
+			c_put_str(TERM_L_BLUE, (p_ptr->male ? tr("ui.sheet.male", "Male") : tr("ui.sheet.female", "Female")), y_row1 + 1, FIRST_COL);
 #endif
-		c_put_str(TERM_L_BLUE, race_info[race].title, y_row1 + 2, FIRST_COL);
-		c_put_str(TERM_L_BLUE, class_info[class].title, y_row1 + 3, FIRST_COL);
+		c_put_str(TERM_L_BLUE, ui_title(race_info[race].title), y_row1 + 2, FIRST_COL);
+		c_put_str(TERM_L_BLUE, ui_title(class_info[class].title), y_row1 + 3, FIRST_COL);
 		c_put_str(TERM_L_BLUE, c_p_ptr->body_name, y_row1 + 4, FIRST_COL);
 		if (p_ptr->mode & MODE_PVP)
-			c_put_str(TERM_YELLOW, "PvP (one life)", y_rowmode, FIRST_COL);
+			c_put_str(TERM_YELLOW, tr("ui.sheet.pvp", "PvP (one life)"), y_rowmode, FIRST_COL);
 		else if (p_ptr->mode & MODE_EVERLASTING)
-			c_put_str(TERM_L_BLUE, "Everlasting (infinite lives)", y_rowmode, FIRST_COL);
+			c_put_str(TERM_L_BLUE, tr("ui.sheet.eternal", "Everlasting (infinite lives)"), y_rowmode, FIRST_COL);
 		else if ((p_ptr->mode & MODE_NO_GHOST) && (p_ptr->mode & MODE_HARD))
-			c_put_str(TERM_RED, "Hellish (one life, extra hard)", y_rowmode, FIRST_COL);
+			c_put_str(TERM_RED, tr("ui.sheet.hell", "Hellish (one life, extra hard)"), y_rowmode, FIRST_COL);
 		else if ((p_ptr->mode & MODE_NO_GHOST) && (p_ptr->mode & MODE_SOLO))
-			c_put_str(TERM_L_DARK, "Soloist (one life)", y_rowmode, FIRST_COL);
+			c_put_str(TERM_L_DARK, tr("ui.sheet.solo", "Soloist (one life)"), y_rowmode, FIRST_COL);
 		else if (p_ptr->mode & MODE_NO_GHOST)
-			c_put_str(TERM_L_DARK, "Unworldly (one life)", y_rowmode, FIRST_COL);
+			c_put_str(TERM_L_DARK, tr("ui.sheet.ghost", "Unworldly (one life)"), y_rowmode, FIRST_COL);
 		else if (p_ptr->mode & MODE_HARD) {
-			if (p_ptr->lives == -1) c_put_str(TERM_SLATE, "Hard (extra hard, 3 lives)", y_rowmode, FIRST_COL);
-			else c_put_str(TERM_SLATE, format("Hard (extra hard, %d of 3 lives left)", p_ptr->lives), y_rowmode, FIRST_COL);
+			if (p_ptr->lives == -1) c_put_str(TERM_SLATE, tr("ui.sheet.hard", "Hard (extra hard, 3 lives)"), y_rowmode, FIRST_COL);
+			else c_put_str(TERM_SLATE, format("%s %d %s)", tr("ui.sheet.hard_left", "Hard (extra hard,"), p_ptr->lives, tr("ui.sheet.remaining", "of 3 lives left")), y_rowmode, FIRST_COL);
 		} else {/* !(p_ptr->mode & MODE_MASK) aka MODE_NORMAL */
-			if (p_ptr->lives == -1) c_put_str(TERM_WHITE, "Normal (3 lives)", y_rowmode, FIRST_COL);
-			else c_put_str(TERM_WHITE, format("Normal (%d of 3 lives left)", p_ptr->lives), y_rowmode, FIRST_COL);
+			if (p_ptr->lives == -1) c_put_str(TERM_WHITE, tr("ui.sheet.normal", "Normal (3 lives)"), y_rowmode, FIRST_COL);
+			else c_put_str(TERM_WHITE, format("%s %d %s)", tr("ui.sheet.normal_left", "Normal ("), p_ptr->lives, tr("ui.sheet.remaining", "of 3 lives left")), y_rowmode, FIRST_COL);
 		}
 
 		/* Age, Height, Weight, Social */
 #define SECOND_COL 33
-		put_str(format("Age         :\377B %6d", (int)p_ptr->age), y_row1, SECOND_COL);
-		put_str(format("Height      :\377B %6d", (int)p_ptr->ht), y_row1 + 1, SECOND_COL);
-		put_str(format("Weight      :\377B %6d", (int)p_ptr->wt), y_row1 + 2, SECOND_COL);
-		put_str(format("Social Class:\377B %6d", (int)p_ptr->sc), y_row1 + 3, SECOND_COL);
+		put_str(format("%s\377B %6d", tr("ui.sheet.age", "Age         :"), (int)p_ptr->age), y_row1, SECOND_COL);
+		put_str(format("%s\377B %6d", tr("ui.sheet.height", "Height      :"), (int)p_ptr->ht), y_row1 + 1, SECOND_COL);
+		put_str(format("%s\377B %6d", tr("ui.sheet.weight", "Weight      :"), (int)p_ptr->wt), y_row1 + 2, SECOND_COL);
+		put_str(format("%s\377B %6d", tr("ui.sheet.social", "Social Class:"), (int)p_ptr->sc), y_row1 + 3, SECOND_COL);
 
 		/* Display the stats */
 		for (i = 0; i < C_ATTRIBUTES; i++) {
@@ -3769,7 +3773,7 @@ void display_player(int hist) {
 				int value;
 
 				/* Use lowercase stat name */
-				put_str(stat_names_reduced[i], y_row1 + i, 61);
+				put_str(format("%s: ", ui_stat_name(i, TRUE)), y_row1 + i, 61);
 
 				/* Get the current stat */
 				value = p_ptr->stat_use[i];
@@ -3800,7 +3804,7 @@ void display_player(int hist) {
 				int value;
 
 				/* Use lowercase stat name */
-				put_str(stat_names_reduced[i], y_row1 + i, 61);
+				put_str(format("%s: ", ui_stat_name(i, TRUE)), y_row1 + i, 61);
 
 				/* Get the current stat */
 				value = p_ptr->stat_use[i];
@@ -3825,7 +3829,7 @@ void display_player(int hist) {
 			/* Normal treatment of "normal" stats */
 			else {
 				/* Assume uppercase stat name */
-				put_str(stat_names[i], y_row1 + i, 61);
+				put_str(format("%s: ", ui_stat_name(i, FALSE)), y_row1 + i, 61);
 
 				/* Obtain the current stat (modified) */
 				cnv_stat(p_ptr->stat_use[i], buf);

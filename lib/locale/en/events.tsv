@@ -1,0 +1,680 @@
+ammo.add	You add the ammo to your quiver.
+ammo.ready	You put the ammo into your quiver.
+berserk.end	You feel less Berserk.
+berserk.replace	The berserk rage replaces your fury!
+berserk.start	You feel like a killing machine!
+berserk.strong	You feel like a *killing machine*!
+blind.end	You can see again.
+blind.start	You are blind!
+bree.money	You cannot take gold from other people in Bree until you are level {n}.
+charm.end	Your charm spell breaks!
+chest.disarm	You have disarmed the chest.
+chest.disarm.fail	You failed to disarm the chest.
+chest.disarm.xp	You have disarmed the chest. ({n} XP)
+combat.critical.best	It was a *SUPERB* hit!
+combat.critical.good	It was a good hit!
+combat.critical.great	It was a great hit!
+combat.critical.greatest	It was a *GREAT* hit!
+combat.critical.superb	It was a superb hit!
+combat.sweep	You spin around in a mighty sweep!
+confusion.end	You feel less confused now.
+confusion.start	You are confused!
+courage.end	You no longer feel courageous.
+courage.start	You feel courageous.
+disease.end	You are no longer diseased.
+evade.traps	You can avoid all the traps!
+evade.traps.end	You should worry about traps again.
+fear.end	You feel bolder now.
+fear.start	You are terrified!
+feather.end	You are suddenly heavier.
+feather.start	You feel very light.
+find.chest.trap	You have discovered a trap on the chest!
+find.door	You have found a secret door.
+find.trap	You have found a trap.
+flight.end	You are suddenly a lot heavier.
+flight.start	You feel light and your feet take off the ground.
+focus.end	Your focus dissipates.
+focus.start	You focus your intentions.
+form.change	Your form changes!
+form.normal	You polymorph back to your normal form.
+fury.end	You calm down again.
+fury.start	You grow a fury!
+hallucination.end	You can see clearly again.
+hallucination.start	You feel drugged!
+haste.end	You feel yourself slow down.
+haste.start	You feel yourself moving faster!
+heroism.end	The heroism wears off.
+heroism.start	You feel like a hero!
+home.expand	You extend your house for {n}au.
+house.buy	You buy the house for {n} gold.
+house.level	You need to be at least level {n} to buy a house!
+house.sell	You sell your house for {n} gold.
+hunger.faint	You faint from the lack of food.
+hunger.full	You are full!
+hunger.less	You are no longer full.
+hunger.normal	You are no longer gorged.
+hunger.sated	You are no longer hungry.
+hunger.start	You are getting hungry.
+hunger.still.hungry	You are still hungry.
+hunger.still.weak	You are still weak.
+hunger.weak	You are getting weak from hunger!
+item.cursed	Oops! It feels deathly cold!
+lamp.empty	Oops, you're out of fuel!
+lamp.faint	Your light is growing faint.
+lamp.flint	You prepare a flint...
+lamp.full	Your lamp is full.
+lamp.out	Your light has gone out!
+lamp.refill	You fuel your lamp.
+lock.fail	You failed to pick the lock.
+lock.pick	You have picked the lock.
+meditation.end	You stop your meditation.
+meditation.start	You start a calm meditation!
+paralysis.end	You can move again.
+paralysis.start	You are paralyzed!
+pickup.artifact.level	You must be level {n} or higher to pick up that artifact!
+pickup.higher.level	You must at least be level {n} to pick up items above your level.
+pickup.item.level	You must be level {n} or higher to pick up that item!
+poison.end	You are no longer poisoned.
+poison.start	You are poisoned!
+prayer.end	The prayer has expired.
+prayer.start	You feel righteous!
+protection.evil	You feel safe from evil!
+protection.evil.end	You no longer feel safe from evil.
+quest.remaining	{n} more to go!
+regen.end	Your body regeneration speed normalizes again.
+regen.faster	Your body regeneration speeds up!
+regen.minor	Your body regeneration speeds up somewhat!
+regen.rapid	Your body regeneration speeds up greatly!
+resist.acid	You feel resistant to acid!
+resist.cold	You feel resistant to cold!
+resist.electricity	You feel resistant to electricity!
+resist.fire	You feel resistant to fire!
+resist.poison	You feel resistant to poison!
+rune.bound	You are confined in place by a rune!
+rune.free	You are no longer confined.
+shadow.hide	You fade in the shadow!
+shadow.reveal	The shadows enveloping you dissipate.
+shield.fire	You are shielded by burning fire!
+shield.ice	You are shielded by grinding ice!
+shield.magic	A mystic shield forms around your body!
+shield.plasma	You are shielded by searing plasma!
+shield.rock	You are shielded by floating shards of rock!
+slip.ice	You slip on the icy floor.
+slip.oil	You slip on the oily floor.
+slow.end	You feel yourself speed up.
+slow.start	You feel yourself moving slower!
+sprint.end	You slow down.
+sprint.start	You start sprinting!
+stairs.down	You go down stairs.
+stairs.up	You go up stairs.
+stamina.low	Not enough stamina!
+steal.gold	You steal {n} gold.
+temple.revival	The temple priest gives you {n} gold pieces for your revival!
+throw.level	You need to be at least level {n} to throw items.
+torch.bright	Your torch glows more brightly.
+torch.combine	You combine the torches.
+torch.full	Your torch is fully fueled.
+trap.avoid	You carefully avoid touching the trap.
+trap.trigger	You triggered a trap!
+world.sunrise	The sun has risen.
+world.sunset	The sun has fallen.
+wound.bad	You have been given a bad cut.
+wound.bandage	Your wound seems healed, you remove the bandage.
+wound.deep	You have been given a deep gash.
+wound.graze	You have been given a graze.
+wound.light	You have been given a light cut.
+wound.mortal	You have been given a mortal wound.
+wound.nasty	You have been given a nasty cut.
+wound.severe	You have been given a severe cut.
+wound.stop	You are no longer bleeding.
+wraith.end	You lose your wraith powers.
+wraith.start	You turn into a wraith!
+inventory.action.0	You have
+inventory.action.1	Selling
+inventory.action.2	Took off
+inventory.action.3	You were wielding
+inventory.action.4	You were shooting with
+inventory.action.5	Light source was
+inventory.action.6	You were carrying in your quiver
+inventory.action.7	You were using
+inventory.action.8	You were wearing
+inventory.action.9	Dropped
+inventory.action.10	Was wielding
+inventory.action.11	Was shooting with
+inventory.action.12	Was wearing
+inventory.action.13	You are wielding
+inventory.action.14	You are shooting with
+inventory.action.15	Your light source is
+inventory.action.16	In your quiver you have
+inventory.action.17	You are using
+inventory.action.18	You are wearing
+place.0	The Wilderness
+place.1	Mirkwood
+place.2	Mordor
+place.3	Angband
+place.4	Barrow-Downs
+place.5	Mount Doom
+place.6	The Nether Realm
+place.7	Submerged Ruins
+place.8	The Halls of Mandos
+place.9	Cirith Ungol
+place.10	The Heart of the Earth
+place.16	The Paths of the Dead
+place.17	The Illusory Castle
+place.18	The Maze
+place.19	The Orc Cave
+place.20	Erebor
+place.21	The Old Forest
+place.22	The Mines of Moria
+place.23	Dol Guldur
+place.24	The Small Water Cave
+place.25	The Sacred Land of Mountains
+place.26	The Land of Rhun
+place.27	The Sandworm lair
+place.28	The Death Fate
+place.29	The Helcaraxe
+place.30	The Training Tower
+place.31	The Shores of Valinor
+place.32	The Cloud Planes
+place.33	The Ash Mountains
+pvp.ranged.breathes.cold.for	breathes cold for
+pvp.ranged.breathes.mana.for	breathes mana for
+pvp.ranged.breathes.poison.for	breathes poison for
+pvp.ranged.breathes.the.elements.for	breathes the elements for
+pvp.ranged.breathes.venom.for	breathes venom for
+pvp.ranged.cackles.evilly	cackles evilly
+pvp.ranged.casts.a.cold.ball.for	casts a cold ball for
+pvp.ranged.casts.a.darkness.storm.for	casts a darkness storm for
+pvp.ranged.casts.a.disenchantment.ball	casts a disenchantment ball
+pvp.ranged.casts.a.disenchantment.bolt.for	casts a disenchantment bolt for
+pvp.ranged.casts.a.fire.ball.for	casts a fire ball for
+pvp.ranged.casts.a.fire.bolt.for	casts a fire bolt for
+pvp.ranged.casts.a.fireball.for	casts a fireball for
+pvp.ranged.casts.a.force.bolt.for	casts a force bolt for
+pvp.ranged.casts.a.frost.ball.for	casts a frost ball for
+pvp.ranged.casts.a.frost.bolt.for	casts a frost bolt for
+pvp.ranged.casts.a.lightning.ball.for	casts a lightning ball for
+pvp.ranged.casts.a.lightning.bolt.for	casts a lightning bolt for
+pvp.ranged.casts.a.mana.bolt.for	casts a mana bolt for
+pvp.ranged.casts.a.nether.ball.for	casts a nether ball for
+pvp.ranged.casts.a.nether.bolt.for	casts a nether bolt for
+pvp.ranged.casts.a.plasma.ball	casts a plasma ball
+pvp.ranged.casts.a.plasma.bolt.for	casts a plasma bolt for
+pvp.ranged.casts.a.poison.bolt.for	casts a poison bolt for
+pvp.ranged.casts.a.time.bolt.for	casts a time bolt for
+pvp.ranged.casts.a.water.ball.for	casts a water ball for
+pvp.ranged.casts.a.water.bolt.for	casts a water bolt for
+pvp.ranged.casts.an.acid.ball.for	casts an acid ball for
+pvp.ranged.casts.an.acid.bolt.for	casts an acid bolt for
+pvp.ranged.casts.an.ice.bolt.for	casts an ice bolt for
+pvp.ranged.causes.wounds.for	causes wounds for
+pvp.ranged.commands.you.to.return	commands you to return
+pvp.ranged.concentrates.on.your.body	concentrates on your body
+pvp.ranged.conjures.up.hellfire.for	conjures up hellfire for
+pvp.ranged.enveloped.by.frost.for	enveloped by frost for
+pvp.ranged.eradiates.a.wave.of.ice.for	eradiates a wave of ice for
+pvp.ranged.eradiates.a.wave.of.plasma.for	eradiates a wave of plasma for
+pvp.ranged.fires.a.ball.of.acid.for	fires a ball of acid for
+pvp.ranged.fires.a.ball.of.electricity.for	fires a ball of electricity for
+pvp.ranged.fires.a.fire.ball.for	fires a fire ball for
+pvp.ranged.fires.a.fire.bolt.for	fires a fire bolt for
+pvp.ranged.fires.a.frost.ball.for	fires a frost ball for
+pvp.ranged.fires.a.frost.bolt.for	fires a frost bolt for
+pvp.ranged.fires.a.lightning.ball.for	fires a lightning ball for
+pvp.ranged.fires.a.lightning.bolt.for	fires a lightning bolt for
+pvp.ranged.fires.a.magic.missile.for	fires a magic missile for
+pvp.ranged.fires.a.mana.bolt.for	fires a mana bolt for
+pvp.ranged.fires.a.plasma.bolt.for	fires a plasma bolt for
+pvp.ranged.fires.a.stinking.cloud.for	fires a stinking cloud for
+pvp.ranged.fires.an.acid.ball.for	fires an acid ball for
+pvp.ranged.fires.an.acid.bolt.for	fires an acid bolt for
+pvp.ranged.focusses.on.your.mind	focusses on your mind
+pvp.ranged.focusses.on.your.mind.for	focusses on your mind for
+pvp.ranged.invokes.a.teleportation.spell	invokes a teleportation spell
+pvp.ranged.invokes.havoc.for	invokes havoc for
+pvp.ranged.invokes.radiation.for	invokes radiation for
+pvp.ranged.invokes.the.hand.of.doom.for	invokes the hand of doom for
+pvp.ranged.is.enveloped.by.fire.for	is enveloped by fire for
+pvp.ranged.is.enveloped.by.raw.chaos.for	is enveloped by raw chaos for
+pvp.ranged.is.enveloped.in.ice.for	is enveloped in ice for
+pvp.ranged.is.enveloped.in.plasma.for	is enveloped in plasma for
+pvp.ranged.launches.a.rocket.for	launches a rocket for
+pvp.ranged.shoots.dragon.acid.for	shoots dragon acid for
+pvp.ranged.shoots.dragon.fire.for	shoots dragon fire for
+pvp.ranged.shoots.dragon.frost.for	shoots dragon frost for
+pvp.ranged.shoots.dragon.lightning.for	shoots dragon lightning for
+pvp.ranged.shoots.dragon.poison.for	shoots dragon poison for
+pvp.ranged.shoots.dragonfire.for	shoots dragonfire for
+pvp.ranged.shoots.dragonfrost.for	shoots dragonfrost for
+pvp.ranged.tries.to.blank.your.mind	tries to blank your mind
+pvp.ranged.tries.to.blast.your.mind.for	tries to blast your mind for
+pvp.ranged.s.horn.emits.a.loud.sound.for	's horn emits a loud sound for
+trap.name.0	unknown trap
+trap.name.1	Weakness Trap
+trap.name.4	Intelligence Trap
+trap.name.7	Wisdom Trap
+trap.name.10	Fumbling Fingers Trap
+trap.name.13	Wasting Trap
+trap.name.16	Beauty Trap
+trap.name.20	Trap of Curse Weapon
+trap.name.21	Trap of Curse Armour
+trap.name.22	Earthquake Trap
+trap.name.23	Poison Needle Trap
+trap.name.24	Summon Monster Trap
+trap.name.25	Summon Undead Trap
+trap.name.26	Summon Greater Undead Trap
+trap.name.27	Teleport Trap
+trap.name.28	Paralyzing Trap
+trap.name.29	Explosive Device
+trap.name.30	Teleport Item Trap
+trap.name.31	Lose Memory Trap
+trap.name.32	Bitter Regret Trap
+trap.name.33	Bowel Cramps Trap
+trap.name.34	Blindness/Confusion Trap
+trap.name.35	Aggravation Trap
+trap.name.36	Multiplication Trap
+trap.name.37	Steal Item Trap
+trap.name.38	Summon Fast Quylthulgs Trap
+trap.name.39	Trap of Sinking
+trap.name.40	Trap of Mana Drain
+trap.name.41	Trap of Missing Money
+trap.name.42	Trap of No Return
+trap.name.43	Trap of Silent Switching
+trap.name.44	Trap of Walls
+trap.name.45	Trap of Calling Out
+trap.name.46	Trap of Sliding
+trap.name.47	Trap of Charges Drain
+trap.name.48	Trap of Stair Movement
+trap.name.49	Trap of New Trap
+trap.name.50	Trap of Scatter Items
+trap.name.51	Trap of Decay
+trap.name.52	Trap of Wasting Wands
+trap.name.53	Trap of Filling
+trap.name.54	Trap of Drain Speed
+trap.name.60	Lightning Bolt Trap
+trap.name.61	Poison Bolt Trap
+trap.name.62	Acid Bolt Trap
+trap.name.63	Cold Bolt Trap
+trap.name.64	Fire Bolt Trap
+trap.name.65	Plasma Bolt Trap
+trap.name.66	Water Bolt Trap
+trap.name.67	Light Bolt Trap
+trap.name.68	Dark Bolt Trap
+trap.name.69	Shards Bolt Trap
+trap.name.70	Sound Bolt Trap
+trap.name.71	Confusion Bolt Trap
+trap.name.72	Force Bolt Trap
+trap.name.73	Inertia Bolt Trap
+trap.name.74	Mana Bolt Trap
+trap.name.75	Ice Bolt Trap
+trap.name.76	Chaos Bolt Trap
+trap.name.77	Nether Bolt Trap
+trap.name.78	Disenchantment Bolt Trap
+trap.name.79	Nexus Bolt Trap
+trap.name.80	Time Bolt Trap
+trap.name.81	Gravity Bolt Trap
+trap.name.82	Lightning Ball Trap
+trap.name.83	Poison Ball Trap
+trap.name.84	Acid Ball Trap
+trap.name.85	Cold Ball Trap
+trap.name.86	Fire Ball Trap
+trap.name.87	Plasma Ball Trap
+trap.name.88	Water Ball Trap
+trap.name.89	Light Ball Trap
+trap.name.90	Darkness Ball Trap
+trap.name.91	Shards Ball Trap
+trap.name.92	Sound Ball Trap
+trap.name.93	Confusion Ball Trap
+trap.name.94	Force Ball Trap
+trap.name.95	Inertia Ball Trap
+trap.name.96	Mana Ball Trap
+trap.name.97	Ice Ball Trap
+trap.name.98	Chaos Ball Trap
+trap.name.99	Nether Ball Trap
+trap.name.100	Disenchantment Ball Trap
+trap.name.101	Nexus Ball Trap
+trap.name.102	Time Ball Trap
+trap.name.103	Gravity Ball Trap
+trap.name.110	Arrow Trap
+trap.name.111	Bolt Trap
+trap.name.112	Seeker Arrow Trap
+trap.name.113	Seeker Bolt Trap
+trap.name.114	Poison Arrow Trap
+trap.name.116	Poison Seeker Arrow Trap
+trap.name.117	Poison Seeker Bolt Trap
+trap.name.118	Broken Dagger Trap
+trap.name.119	Dagger Trap
+trap.name.120	Poison Broken Dagger Trap
+trap.name.121	Poison Dagger Trap
+trap.name.122	Arrows Trap
+trap.name.123	Bolts Trap
+trap.name.126	Poison Arrows Trap
+trap.name.128	Poison Seeker Arrows Trap
+trap.name.129	Poison Seeker Bolts Trap
+trap.name.130	Broken Daggers Trap
+trap.name.132	Poison Broken Daggers Trap
+trap.name.133	Poison Daggers Trap
+trap.name.140	Trap of Drop Item
+trap.name.141	Trap of Drop Items
+trap.name.142	Trap of Drop Everything
+trap.name.150	Trap of Feminity
+trap.name.151	Trap of Masculinity
+trap.name.152	Trap of Neutrality
+trap.name.153	Trap of Aging
+trap.name.154	Trap of Growing
+trap.name.155	Trap of Shrinking
+trap.name.156	Trap of Eldritch Horror
+trap.name.157	Trap of Tanker Drain
+trap.name.158	Trap of Divine Anger
+trap.name.159	Trap of Divine Wrath
+trap.name.160	Hallucination Trap
+trap.name.161	Rocket Trap
+trap.name.162	Nuke Bolt Trap
+trap.name.164	Trap of Holy Fire
+trap.name.165	Trap of Hellfire
+trap.name.166	Psi Bolt Trap
+trap.name.168	Nuke Ball Trap
+trap.name.170	Acquirement Trap
+trap.name.171	Ale Vendor
+trap.name.172	Garbage Trap
+trap.name.173	Discordance Trap
+trap.name.174	Voluminous Cuisine Trap
+trap.name.175	Unmagic Trap
+trap.name.176	Vermin Trap
+trap.name.177	Multi-Flavor Trap
+trap.name.178	Amnesia Trap
+trap.name.179	Silliness Trap
+trap.name.180	Goodbye-Charlie Trap
+trap.name.181	Trap of Present Exchange
+trap.name.182	Garbage Filling Trap
+trap.name.183	Chasm
+trap.name.184	Pit
+trap.name.185	Seasoned Traveller Trap
+trap.name.186	Scribble Trap
+trap.name.187	Slump Trap
+trap.name.188	Ophiuchus Trap
+trap.name.189	Lost Labor Trap
+trap.name.190	Trap of Despair
+trap.name.191	Trap of Rare Books
+trap.name.192	Wrong Target Trap
+trap.name.193	Cleaning Trap
+trap.name.194	Trap of Preparation
+trap.name.195	Trap of Moat
+trap.name.197	Disintegration Ball Trap
+trap.name.199	Battle Field Trap
+trap.name.200	Summon Death Mold Trap
+trap.name.201	Summon Death Sword Trap
+trap.name.202	Trap of Unlight
+trap.name.203	Trap of Thirst
+trap.name.204	Finger Catching Trap
+trap.name.205	Trap of Animate Coins
+trap.name.206	Trap of Remittance
+trap.name.207	Trap of Hide Traps
+trap.name.208	Trap of Respawning
+trap.name.209	Jack-in-the-box Trap
+trap.name.210	Trap of Spread
+trap.name.211	Trap of Laser
+trap.name.212	Trap of Rockets
+trap.name.213	Trap of Healing
+trap.name.214	Spooky Trap
+rank.rookie	Rookie
+rank.mercenary	Mercenary
+rank.soldier	Soldier
+rank.veteran	Veteran
+rank.captain	Captain
+rank.champion	Champion
+rank.hero	Hero
+rank.heroine	Heroine
+rank.general	General
+rank.baron	Baron
+rank.baroness	Baroness
+rank.duke	Duke
+rank.duchess	Duchess
+rank.lord	Lord
+rank.lady	Lady
+rank.novice	Novice
+rank.apprentice	Apprentice
+rank.trickster	Trickster
+rank.illusionist	Illusionist
+rank.spellbinder	Spellbinder
+rank.spellweaver	Spellweaver
+rank.evoker	Evoker
+rank.conjurer	Conjurer
+rank.sorcerer	Sorcerer
+rank.sorceress	Sorceress
+rank.warlock	Warlock
+rank.archmage	Archmage
+rank.acolyte	Acolyte
+rank.adept	Adept
+rank.curate	Curate
+rank.canon	Canon
+rank.priest	Priest
+rank.priestess	Priestess
+rank.exorcist	Exorcist
+rank.bishop	Bishop
+rank.arch_bishop	Arch-Bishop
+rank.cardinal	Cardinal
+rank.high_priest	High Priest
+rank.h_priestess	H.Priestess
+rank.patriarch	Patriarch
+rank.matriarch	Matriarch
+rank.vagabond	Vagabond
+rank.cutpurse	Cutpurse
+rank.robber	Robber
+rank.burglar	Burglar
+rank.filcher	Filcher
+rank.sharper	Sharper
+rank.thief	Thief
+rank.master_thief	Master Thief
+rank.infiltrator	Infiltrator
+rank.gm_thief	GM-Thief
+rank.assassin	Assassin
+rank.pretender	Pretender
+rank.modifier	Modifier
+rank.elastic	Elastic
+rank.copier	Copier
+rank.multiple_i	Multiple I
+rank.multiple_ii	Multiple II
+rank.metamorph	Metamorph
+rank.many_faced	Many-Faced
+rank.changer	Changer
+rank.m_changer	M-Changer
+rank.gm_changer	GM-Changer
+rank.rock_thrower	Rock Thrower
+rank.slinger	Slinger
+rank.gr_slinger	Gr.Slinger
+rank.bowman	Bowman
+rank.bowmaiden	Bowmaiden
+rank.marksman	Marksman
+rank.archer	Archer
+rank.sharpshooter	Sharpshooter
+rank.vet_archer	Vet. Archer
+rank.m_archer	M-Archer
+rank.gm_archer	GM-Archer
+rank.deadeye	Deadeye
+rank.page	Page
+rank.squire	Squire
+rank.faithful	Faithful
+rank.zealot	Zealot
+rank.chaplain	Chaplain
+rank.defender	Defender
+rank.crusader	Crusader
+rank.knight	Knight
+rank.banneret	Banneret
+rank.paladin	Paladin
+rank.knight_cmdr	Knight Cmdr.
+rank.path_finder	Path Finder
+rank.scout	Scout
+rank.guard	Guard
+rank.sentry	Sentry
+rank.ranger	Ranger
+rank.deputy	Deputy
+rank.sheriff	Sheriff
+rank.marshall	Marshall
+rank.supervisor	Supervisor
+rank.high_ranger	High Ranger
+rank.ranger_chief	Ranger Chief
+rank.rambler	Rambler
+rank.walker	Walker
+rank.tripper	Tripper
+rank.tourist	Tourist
+rank.strider	Strider
+rank.traveller	Traveller
+rank.discoverer	Discoverer
+rank.spelunker	Spelunker
+rank.voyager	Voyager
+rank.navigator	Navigator
+rank.explorer	Explorer
+rank.green	Green
+rank.tree_hugger	Tree Hugger
+rank.flower_boy	Flower Boy
+rank.flower_girl	Flower Girl
+rank.herbalist	Herbalist
+rank.spiritualist	Spiritualist
+rank.elder	Elder
+rank.druid	Druid
+rank.high_druid	High Druid
+rank.master_druid	Master Druid
+rank.wl_preserver	Wl.Preserver
+rank.arch_druid	Arch-Druid
+rank.smoker	Smoker
+rank.nov_walker	Nov. Walker
+rank.spiritwalker	Spiritwalker
+rank.bonecaster	Bonecaster
+rank.bonefletchr	Bonefletchr
+rank.cursed	Cursed
+rank.chanter	Chanter
+rank.chantress	Chantress
+rank.eld_chanter	Eld.Chanter
+rank.el_chantress	El.Chantress
+rank.shaman	Shaman
+rank.elder_shaman	Elder Shaman
+rank.digger	Digger
+rank.rune_tracer	Rune Tracer
+rank.r_collector	R.Collector
+rank.fire_starter	Fire Starter
+rank.tr_hunter	Tr.Hunter
+rank.archaelgst	Archaelgst.
+rank.earth_guard	Earth Guard
+rank.rune_knight	Rune Knight
+rank.rune_keeper	Rune Keeper
+rank.runemaster	Runemaster
+rank.runemistress	Runemistress
+rank.grrunemaster	GrRunemaster
+rank.grrunemstrss	GrRunemstrss
+rank.wary	Wary
+rank.fathomer	Fathomer
+rank.thinker	Thinker
+rank.biaser	Biaser
+rank.convincer	Convincer
+rank.warper	Warper
+rank.psychic	Psychic
+rank.telepath	Telepath
+rank.manipulator	Manipulator
+rank.controller	Controller
+rank.master_mdcr	Master Mdcr.
+rank.faithless	Faithless
+rank.forfeit	Forfeit
+rank.unresting	Unresting
+rank.hungering	Hungering
+rank.tainted	Tainted
+rank.unhallowed	Unhallowed
+rank.dark_adept	Dark Adept
+rank.crypt_keeper	Crypt Keeper
+rank.fal_champion	Fal.Champion
+rank.antipaladin	Antipaladin
+rank.death_knight	Death Knight
+rank.traitor	Traitor
+rank.fanatic	Fanatic
+rank.cultist	Cultist
+rank.heretic	Heretic
+rank.chosen	Chosen
+rank.unh_zealot	Unh.Zealot
+rank.hell_knight	Hell Knight
+rank.execrator	Execrator
+rank.highlord	Highlord
+rank.overlord	Overlord
+rank.destroyer	Destroyer
+rank.annihilator	Annihilator
+rank.titan	Titan
+rank.savant	Savant
+rank.gr_wizard	Gr.Wizard
+rank.dragon_lord	Dragon Lord
+rank.dragon_lady	Dragon Lady
+rank.dimension	Dimension.
+rank.omniscient	Omniscient
+rank.protonotary	Protonotary
+rank.saint	Saint
+rank.ascended	Ascended
+rank.demi	Demi
+rank.divine	Divine
+rank.phantom	Phantom
+rank.myth	Myth
+rank.nightmare	Nightmare
+rank.terror	Terror
+rank.death_s_hand	Death's Hand
+rank.faker	Faker
+rank.doppelganger	Doppelganger
+rank.transformer	Transformer
+rank.replicator	Replicator
+rank.limitless	Limitless
+rank.elite_archer	Elite Archer
+rank.ge_archer	GE-Archer
+rank.legd_archer	Legd.Archer
+rank.sirrg_death	Sirrg.Death
+rank.golden_eye	Golden Eye
+rank.s_defender	S.Defender
+rank.v_templar	V.Templar
+rank.holy_avenger	Holy Avenger
+rank.holy_king	Holy King
+rank.holy_queen	Holy Queen
+rank.god_s_hand	God's Hand
+rank.elite_ranger	Elite Ranger
+rank.champ_of_law	Champ of Law
+rank.lord_of_law	Lord of Law
+rank.lady_of_law	Lady of Law
+rank.legend	Legend
+rank.justice	Justice
+rank.seasoned_adv	Seasoned Adv
+rank.famous_adv	Famous Adv.
+rank.grand_advntr	Grand Advntr
+rank.legend_adv	Legend. Adv.
+rank.mythic_adv	Mythic Adv.
+rank.forest_guard	Forest Guard
+rank.wind_evoker	Wind Evoker
+rank.forest_kpr	Forest Kpr.
+rank.autumn	Autumn
+rank.evergreen	Evergreen
+rank.sprt_keeper	Sprt.Keeper
+rank.sprt_master	Sprt.Master
+rank.spt_mistress	Spt.Mistress
+rank.grand_sage	Grand Sage
+rank.realm_keeper	Realm Keeper
+rank.presence	Presence
+rank.runescribe	Runescribe
+rank.elemental_m	Elemental-M
+rank.force_master	Force Master
+rank.force_mstrss	Force Mstrss
+rank.g_channelist	G-Channelist
+rank.vortex	Vortex
+rank.m_manipultr	M.Manipultr.
+rank.m_controllr	M.Controllr.
+rank.real_shifter	Real.Shifter
+rank.alterator	Alterator
+rank.truth	Truth
+rank.crypt_lord	Crypt Lord
+rank.crypt_lady	Crypt Lady
+rank.herald_o_r	Herald o.R.
+rank.dark_legate	Dark Legate
+rank.unholy_king	Unholy King
+rank.unholy_queen	Unholy Queen
+rank.nemesis	Nemesis
+rank.pl_bringer	Pl.bringer
+rank.gr_tormentor	Gr.Tormentor
+rank.vizier_o_c	Vizier o.C.
+rank.demon_prince	Demon Prince
+rank.dmn_princess	Dmn.Princess
+rank.demon_king	Demon King
+rank.demon_queen	Demon Queen
+rank.gr_deceiver	Gr.Deceiver
+rank.chaos_god	Chaos God

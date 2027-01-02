@@ -10931,7 +10931,7 @@ int drop_near(bool handle_d, int Ind, object_type *o_ptr, int chance, struct wor
 
 			object_desc(Ind, o_name, o_ptr, TRUE, 0);
 			if (Ind && (o_ptr->name1 != ART_OROME || !check_orome(Ind, wpos, zcave, x, y)))
-				msg_format(Ind, "%s fades into the air!", o_name);
+				msg_item(Ind, "msg.fade", o_ptr, o_name, 0, format("%s fades into the air!", o_name));
 			s_printf("%s true artifact (oidx=%d) fades inside_house, dropped by %s(%d) at (%d,%d,%d):\n  %s\n",
 			    showtime(), o_idx, Ind ? Players[Ind]->name : "<noone>", Ind ? Players[Ind]->lev : -1,
 			    wpos->wx, wpos->wy, wpos->wz,
@@ -10949,7 +10949,7 @@ int drop_near(bool handle_d, int Ind, object_type *o_ptr, int chance, struct wor
 
 		object_desc(Ind, o_name, o_ptr, TRUE, 0);
 		if (Ind && (o_ptr->name1 != ART_OROME || !check_orome(Ind, wpos, zcave, x, y)))
-			msg_format(Ind, "%s fades into the air!", o_name);
+			msg_item(Ind, "msg.fade", o_ptr, o_name, 0, format("%s fades into the air!", o_name));
 		s_printf("%s true artifact (oidx=%d) fades etiquette, dropped by %s(%d) at (%d,%d,%d):\n  %s\n",
 		    showtime(), o_idx, Ind ? Players[Ind]->name : "<noone>", Ind ? Players[Ind]->lev : -1,
 		    wpos->wx, wpos->wy, wpos->wz,
@@ -11343,13 +11343,25 @@ void inven_item_charges(int Ind, int item) {
 	/* Multiple charges */
 	if (o_ptr->pval != 1) {
 		/* Print a message */
-		msg_format(Ind, "You have %d charges remaining.", o_ptr->pval);
+		msg_colored_int(Ind, "notice.charges", o_ptr->pval, "You have {n} charges remaining.");
 	}
 	/* Single charge */
 	else {
 		/* Print a message */
-		msg_format(Ind, "You have %d charge remaining.", o_ptr->pval);
+		msg_colored_int(Ind, "notice.charge", o_ptr->pval, "You have {n} charge remaining.");
 	}
+}
+
+
+/* Keep the original warning colour up to the inscription in legacy
+ * messages. The item translator needs the intact visible name. */
+static void msg_item_low(int Ind, object_type *obj, const char *name, bool important) {
+	char english[MSG_LEN];
+	const char *note = strchr(name, '{');
+	snprintf(english, sizeof(english), "%sYou have \377o%.*s%s%s.",
+	    important ? "\376" : "", (int)(note ? note - name : (int)strlen(name)), name,
+	    note ? "\377w" : "", note ? note : "");
+	msg_item(Ind, "msg.have.low", obj, name, 0, english);
 }
 
 
@@ -11372,16 +11384,7 @@ void inven_item_describe(int Ind, int item) {
 
 	/* Hack for running-low warning from !Wn inscription */
 	if (o_ptr->temp & 0x02) {
-		char *c = strchr(o_name, '{');
-
-		if (!c) msg_format(Ind, "You have \377o%s.", o_name);
-		else {
-			char tmp[ONAME_LEN];
-
-			strcpy(tmp, c);
-			*c = 0;
-			msg_format(Ind, "You have \377o%s\377w%s.", o_name, tmp);
-		}
+		msg_item_low(Ind, o_ptr, o_name, FALSE);
 #ifdef USE_SOUND_2010
  #ifdef USE_SOUND_2010
 		Send_warning_beep(Ind);
@@ -11393,7 +11396,7 @@ void inven_item_describe(int Ind, int item) {
 		o_ptr->temp &= ~(0x02 | 0x04);
 	} else
 	/* Print a message */
-	msg_format(Ind, "You have %s.", o_name);
+	msg_item(Ind, "msg.have", o_ptr, o_name, 0, format("You have %s.", o_name));
 }
 /* Like inven_item_describe() but cannot be muted and shows up in important-scrollback-messagebuffer (ctrl+o).
    This is only used for do_Nazgul() weapon destruction. */
@@ -11408,16 +11411,7 @@ void inven_item_describe_important(int Ind, int item) {
 
 	/* Hack for running-low warning from !Wn inscription */
 	if (o_ptr->temp & 0x02) {
-		char *c = strchr(o_name, '{');
-
-		if (!c) msg_format(Ind, "\376You have \377o%s.", o_name);
-		else {
-			char tmp[ONAME_LEN];
-
-			strcpy(tmp, c);
-			*c = 0;
-			msg_format(Ind, "\376You have \377o%s\377w%s.", o_name, tmp);
-		}
+		msg_item_low(Ind, o_ptr, o_name, TRUE);
 #ifdef USE_SOUND_2010
  #ifdef USE_SOUND_2010
 		Send_warning_beep(Ind);
@@ -11429,7 +11423,7 @@ void inven_item_describe_important(int Ind, int item) {
 		o_ptr->temp &= ~(0x02 | 0x04);
 	} else
 	/* Print a message */
-	msg_format(Ind, "\376You have %s.", o_name);
+	msg_item(Ind, "msg.have", o_ptr, o_name, 0, format("\376You have %s.", o_name));
 }
 
 

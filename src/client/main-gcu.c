@@ -47,6 +47,7 @@
 
 
 #ifdef USE_GCU
+#include <locale.h>
 
 
 #if 0 /* C99 _Bool */
@@ -685,6 +686,41 @@ static errr Term_xtra_gcu_event(int v) {
 #endif	/* USE_GETCH */
 
 
+/* During chat let curses parse terminal navigation sequences. Keep the
+ * raw game input path intact outside this prompt. */
+static byte chat_lead;
+static errr gcu_chat_event(WINDOW *win, int wait) {
+	nodelay(win, !wait);
+	int key = wgetch(win);
+	nodelay(win, FALSE);
+	if (key == ERR) return 1;
+
+	if (key >= 128 && key <= 255) {
+		if (key >= 0xd0 && key <= 0xd3) chat_lead = key;
+		else {
+			if (chat_lead && (key & 0xc0) == 0x80)
+				Term_chat_key(((chat_lead & 31) << 6) | (key & 63));
+			chat_lead = 0;
+		}
+		return 0;
+	}
+	chat_lead = 0;
+	switch (key) {
+	case KEY_LEFT: key = NAVI_KEY_LEFT; break;
+	case KEY_RIGHT: key = NAVI_KEY_RIGHT; break;
+	case KEY_HOME: key = NAVI_KEY_POS1; break;
+	case KEY_END: key = NAVI_KEY_END; break;
+	case KEY_DC: key = NAVI_KEY_DEL; break;
+	case KEY_BACKSPACE: key = '\b'; break;
+	case KEY_ENTER: key = '\r'; break;
+	case KEY_UP: key = KTRL('P'); break;
+	case KEY_DOWN: key = KTRL('N'); break;
+	default: if (key >= 256) return 0;
+	}
+	Term_keypress(key);
+	return 0;
+}
+
 /*
  * Handle a "special request"
  */
@@ -722,8 +758,14 @@ static errr Term_xtra_gcu(int n, int v) {
 		case TERM_XTRA_ALIVE:
 		return(Term_xtra_gcu_alive(v));
 
+		case TERM_XTRA_CHAT:
+		chat_lead = 0;
+		keypad(td->win, v);
+		return 0;
+
 		/* Process events */
 		case TERM_XTRA_EVENT:
+		if (term_chat_input) return gcu_chat_event(td->win, v);
 		return(Term_xtra_gcu_event(v));		// <-(3)!! in -c (terminal) mode, this causes metaserver-display to blank out (META_DISPLAYPINGS_LATER)
 
 		/* Flush events */
@@ -789,12 +831,9 @@ static errr Term_wipe_gcu(int x, int y, int n) {
  */
 static errr Term_text_gcu(int x, int y, int n, byte a, cptr s) {
 	term_data *td = (term_data *)(Term->data);
-	int i;
-	char text[255];
-
-	/* Obtain a copy of the text */
-	for (i = 0; i < n; i++) text[i] = s[i];
-	text[n] = 0;
+	/* Both text hooks receive a complete NUL-terminated run.
+	 * n counts cells, so copying n bytes would split UTF-8. */
+	(void)n;
 
 	/* Move the cursor and dump the string */
 	wmove(td->win, y, x);
@@ -814,7 +853,7 @@ static errr Term_text_gcu(int x, int y, int n, byte a, cptr s) {
 #endif
 
 	/* Add the text */
-	waddstr(td->win, text);
+	waddstr(td->win, s);
 
 	/* Success */
 	return(0);
@@ -857,6 +896,7 @@ static errr term_data_init(int index, term_data *td, int rows, int cols, int y, 
 
 	/* Set some more hooks */
 	t->text_hook = Term_text_gcu;
+	t->utf8_hook = Term_text_gcu;
 	t->wipe_hook = Term_wipe_gcu;
 	t->curs_hook = Term_curs_gcu;
 	t->xtra_hook = Term_xtra_gcu;
@@ -889,6 +929,10 @@ errr init_gcu(void) {
 
 	char cols_an[6];
 
+
+	/* ncursesw reads LC_CTYPE at initscr(). Keep numeric formats unchanged. */
+	setlocale(LC_CTYPE, "");
+	if (MB_CUR_MAX == 1) setlocale(LC_CTYPE, "C.UTF-8");
 
 	/* hack -- work on Xfce4's 'Terminal' without requiring the user to set this */
 	if (!getenv("TERM") ||

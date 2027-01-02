@@ -1,5 +1,6 @@
 /* $Id$ */
 #include "angband.h"
+#include "chat-input.h"
 
 #ifdef USE_SDL3
  #include <SDL3/SDL.h>
@@ -66,15 +67,15 @@ static bool item_tester_lantern_fuel(object_type *o_ptr) {
 static void cmd_all_in_one(void) {
 	int item, dir, tval;
 
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
 #ifdef ENABLE_SUBINVEN
-	if (!c_get_item(&item, "Use which item? ", (USE_EQUIP | USE_INVEN | USE_EXTRA | USE_SUBINVEN | CHECK_CHARGED | UNPREFER_SUBINVEN))) { // also process charged state for magic devices
+	if (!c_get_item(&item, tr("ui.item.use", "Use which item?"), (USE_EQUIP | USE_INVEN | USE_EXTRA | USE_SUBINVEN | CHECK_CHARGED | UNPREFER_SUBINVEN))) { // also process charged state for magic devices
 #else
-	if (!c_get_item(&item, "Use which item? ", (USE_EQUIP | USE_INVEN | USE_EXTRA | CHECK_CHARGED | UNPREFER_SUBINVEN))) { // also process charged state for magic devices
+	if (!c_get_item(&item, tr("ui.item.use", "Use which item?"), (USE_EQUIP | USE_INVEN | USE_EXTRA | CHECK_CHARGED | UNPREFER_SUBINVEN))) { // also process charged state for magic devices
 #endif
-		if (item == -2) c_msg_print("You don't have any items.");
+		if (item == -2) c_msg_print(tr("ui.item.none", "You don't have any items."));
 		return;
 	}
 #ifdef ENABLE_SUBINVEN
@@ -479,7 +480,7 @@ void process_command(void) {
 	case KTRL('C'):
  #endif
 	case KTRL('N'):
-		c_msg_print("This key is unused in clients without SDL-sound support.  Hit '?' for help.");
+		c_msg_print(tr("ui.knowledge.this_key_is_unused_in_clients_without", "This key is unused in clients without SDL-sound support.  Hit '?' for help."));
 		break;
 #endif
 
@@ -889,6 +890,12 @@ void cmd_disarm(void) {
 	Send_disarm(dir);
 }
 
+static int ask_item_count(int suggested, int total) {
+	char prompt[LOCALE_TEXT];
+	locale_render(prompt, tr("ui.count.default", "How many (ENTER = {n}, 'a' = all)? "), suggested);
+	return c_get_quantity(prompt, suggested, total);
+}
+
 #ifdef ENABLE_SUBINVEN
 /* This will (on server-side)..
    a) automatically pick the fitting subinventories
@@ -898,7 +905,7 @@ static void cmd_subinven_move(void) {
 	int item, num, amt;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
 	for (item = 0; item < INVEN_PACK; item++)
@@ -908,7 +915,7 @@ static void cmd_subinven_move(void) {
 		return;
 	}
 
-	if (!c_get_item(&item, "Stow what? ", (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.stow", "Stow what?"), (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 	/* Get an amount */
 	num = inventory[item].number;
@@ -920,9 +927,9 @@ static void cmd_subinven_move(void) {
 
 			inkey_letter_all = TRUE;
 			if ((ng = check_guard_inscription_str(inventory_name[item], 'G')) > 1 && (ng = num - ng + 1) > 0)
-				amt = c_get_quantity(format("How many (ENTER = %d, 'a' = all)? ", ng), ng, num);
+				amt = ask_item_count(ng, num);
 			else
-				amt = c_get_quantity("How many (ENTER = all)? ", num, num);
+				amt = c_get_quantity(tr("ui.count.all", "How many (ENTER = all)? "), num, num);
 			if (!amt) return;
 		}
 	}
@@ -935,10 +942,10 @@ static void cmd_subinven_remove(int islot) {
 	int item, num, amt;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Unstow what? ", (USE_SUBINVEN | USE_EXTRA))) return;
+	if (!c_get_item(&item, tr("ui.item.unstow", "Unstow what?"), (USE_SUBINVEN | USE_EXTRA))) return;
 
 	/* Get an amount */
 	num = subinventory[using_subinven][item % SUBINVEN_INVEN_MUL].number;
@@ -950,9 +957,9 @@ static void cmd_subinven_remove(int islot) {
 
 			inkey_letter_all = TRUE;
 			if ((ng = check_guard_inscription_str(subinventory_name[using_subinven][item % SUBINVEN_INVEN_MUL], 'G')) > 1 && (ng = num - ng + 1) > 0)
-				amt = c_get_quantity(format("How many (ENTER = %d, 'a' = all)? ", ng), ng, num);
+				amt = ask_item_count(ng, num);
 			else
-				amt = c_get_quantity("How many (ENTER = all)? ", num, num);
+				amt = c_get_quantity(tr("ui.count.all", "How many (ENTER = all)? "), num, num);
 			if (!amt) return;
 		}
 	}
@@ -1389,10 +1396,10 @@ void cmd_drop(byte flag) {
 	bool equipped;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Drop what? ", (flag | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.drop", "Drop what?"), (flag | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 #ifdef ENABLE_SUBINVEN
 	if (using_subinven != -1) {
@@ -1408,9 +1415,9 @@ void cmd_drop(byte flag) {
 
 				inkey_letter_all = TRUE;
 				if ((ng = check_guard_inscription_str(subinventory_name[using_subinven][item % SUBINVEN_INVEN_MUL], 'G')) > 1 && (ng = num - ng + 1) > 0)
-					amt = c_get_quantity(format("How many (ENTER = %d, 'a' = all)? ", ng), ng, num);
+					amt = ask_item_count(ng, num);
 				else
-					amt = c_get_quantity("How many (ENTER/'a'/SPACE = all)? ", num, num);
+					amt = c_get_quantity(tr("ui.count.stack", "How many (ENTER/'a'/SPACE = all)? "), num, num);
 			}
 		}
 		else amt = 1;
@@ -1432,9 +1439,9 @@ void cmd_drop(byte flag) {
 
 				inkey_letter_all = TRUE;
 				if ((ng = check_guard_inscription_str(subinventory_name[item / SUBINVEN_INVEN_MUL - 1][item % SUBINVEN_INVEN_MUL], 'G')) > 1 && (ng = num - ng + 1) > 0)
-					amt = c_get_quantity(format("How many (ENTER = %d, 'a' = all)? ", ng), ng, num);
+					amt = ask_item_count(ng, num);
 				else
-					amt = c_get_quantity("How many (ENTER/'a'/SPACE = all)? ", num, num);
+					amt = c_get_quantity(tr("ui.count.stack", "How many (ENTER/'a'/SPACE = all)? "), num, num);
 			}
 		}
 		else amt = 1;
@@ -1455,9 +1462,9 @@ void cmd_drop(byte flag) {
 
 				inkey_letter_all = TRUE;
 				if ((ng = check_guard_inscription_str(inventory_name[item], 'G')) > 1 && (ng = num - ng + 1) > 0)
-					amt = c_get_quantity(format("How many (ENTER = %d, 'a' = all)? ", ng), ng, num);
+					amt = ask_item_count(ng, num);
 				else
-					amt = c_get_quantity("How many (ENTER/'a'/SPACE = all)? ", num, num);
+					amt = c_get_quantity(tr("ui.count.stack", "How many (ENTER/'a'/SPACE = all)? "), num, num);
 			}
 		}
 		else amt = 1;
@@ -1472,7 +1479,7 @@ void cmd_drop_gold(void) {
 
 	/* Get how much */
 	inkey_letter_all = TRUE;
-	amt = c_get_quantity("How much gold ('a' or spacebar for all)? ", 1, -1);
+	amt = c_get_quantity(tr("ui.count.gold", "How much gold ('a' or spacebar for all)? "), 1, -1);
 
 	/* Send it */
 	if (amt) Send_drop_gold(amt);
@@ -1482,10 +1489,10 @@ void cmd_wield(void) {
 	int item;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Wear/Wield which item? ", (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.wear", "Wear/Wield which item?"), (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 	/* Send it */
 	Send_wield(item);
@@ -1495,10 +1502,10 @@ void cmd_wield2(void) {
 	int item;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Wear/Wield which item? ", (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.wear", "Wear/Wield which item?"), (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 	/* Send it */
 	Send_wield2(item);
@@ -1508,10 +1515,10 @@ void cmd_observe(byte mode) {
 	int item;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Examine which item? ", (mode | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.examine", "Examine which item?"), (mode | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 	/* Send it */
 	Send_observe(item);
@@ -1521,10 +1528,10 @@ void cmd_take_off(void) {
 	int item, amt = 255, num;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Takeoff which item? ", (USE_EQUIP | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.remove", "Takeoff which item?"), (USE_EQUIP | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 #ifdef ENABLE_SUBINVEN
 	if (item >= SUBINVEN_INVEN_MUL) num = subinventory[item / SUBINVEN_INVEN_MUL - 1][item % SUBINVEN_INVEN_MUL].number;
 	else
@@ -1535,7 +1542,7 @@ void cmd_take_off(void) {
 	if (num > 1 && verified_item
 	    && is_newer_than(&server_version, 4, 4, 7, 0, 0, 0)) {
 		inkey_letter_all = TRUE;
-		amt = c_get_quantity("How many ('a' or spacebar for all)? ", 1, num);
+		amt = c_get_quantity(tr("ui.count.some", "How many ('a' or spacebar for all)? "), 1, num);
 		Send_take_off_amt(item, amt);
 	} else
 		Send_take_off(item);
@@ -1548,10 +1555,10 @@ void cmd_swap(void) {
 	strcpy(swap_insc, "@x");
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Swap which item? ", (USE_INVEN | USE_EQUIP | INVEN_FIRST | USE_EXTRA | CHECK_MULTI | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.swap", "Swap which item?"), (USE_INVEN | USE_EQUIP | INVEN_FIRST | USE_EXTRA | CHECK_MULTI | UNPREFER_SUBINVEN))) return;
 
 	/* For items that can go into multiple slots (weapons and rings),
 	   check @xN inscriptions on source and destination to pick slot */
@@ -1615,10 +1622,10 @@ void cmd_destroy(byte flag) {
 	cptr name;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Destroy what? ", (flag | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.destroy", "Destroy what?"), (flag | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 #ifdef ENABLE_SUBINVEN
 	if (using_subinven != -1) {
@@ -1627,7 +1634,7 @@ void cmd_destroy(byte flag) {
 			if (is_cheap_misc(subinventory[using_subinven][item % SUBINVEN_INVEN_MUL].tval) && c_cfg.whole_ammo_stack && !verified_item) amt = subinventory[using_subinven][item % SUBINVEN_INVEN_MUL].number;
 			else {
 				inkey_letter_all = TRUE;
-				amt = c_get_quantity("How many ('a' or spacebar for all)? ", 1, subinventory[using_subinven][item % SUBINVEN_INVEN_MUL].number);
+				amt = c_get_quantity(tr("ui.count.some", "How many ('a' or spacebar for all)? "), 1, subinventory[using_subinven][item % SUBINVEN_INVEN_MUL].number);
 			}
 		} else amt = 1;
 
@@ -1662,7 +1669,7 @@ void cmd_destroy(byte flag) {
 		if (is_cheap_misc(tval) && c_cfg.whole_ammo_stack && !verified_item) amt = num;
 		else {
 			inkey_letter_all = TRUE;
-			amt = c_get_quantity("How many ('a' or spacebar for all)? ", 1, num);
+			amt = c_get_quantity(tr("ui.count.some", "How many ('a' or spacebar for all)? "), 1, num);
 		}
 	} else amt = 1;
 
@@ -1687,20 +1694,20 @@ void cmd_inscribe(byte flag) {
 	char buf[1024];
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Inscribe what? ", (flag | USE_EXTRA | SPECIAL_REQ | UNPREFER_SUBINVEN))) {
+	if (!c_get_item(&item, tr("ui.item.inscribe", "Inscribe what?"), (flag | USE_EXTRA | SPECIAL_REQ | UNPREFER_SUBINVEN))) {
 		if (item != -3) return;
 
 		/* '-3' hack: Get inscription before item (SPECIAL_REQ) */
 		buf[0] = '\0';
 
 		/* Get an inscription first */
-		if (!get_string("Inscription: ", buf, 59)) return;
+		if (!get_string(tr("ui.item.inscription", "Inscription: "), buf, 59)) return;
 
 		/* Get the item afterwards */
-		if (!c_get_item(&item, "Inscribe what? ", (USE_EQUIP | USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+		if (!c_get_item(&item, tr("ui.item.inscribe", "Inscribe what?"), (USE_EQUIP | USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 		Send_inscribe(item, buf);
 		return;
@@ -1709,7 +1716,7 @@ void cmd_inscribe(byte flag) {
 	buf[0] = '\0';
 
 	/* Get an inscription */
-	if (get_string("Inscription: ", buf, 59))
+	if (get_string(tr("ui.item.inscription", "Inscription: "), buf, 59))
 		Send_inscribe(item, buf);
 }
 
@@ -1717,10 +1724,10 @@ void cmd_uninscribe(byte flag) {
 	int item;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Uninscribe what? ", (flag | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.uninscribe", "Uninscribe what?"), (flag | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 	/* Send it */
 	Send_uninscribe(item);
@@ -1764,11 +1771,11 @@ void cmd_apply_autoins(void) {
 	int item, tv;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
 	/* Get the item */
-	if (!c_get_item(&item, "Inscribe which item? ", (USE_EQUIP | USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.label", "Inscribe which item?"), (USE_EQUIP | USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 #ifdef ENABLE_SUBINVEN
 	if (item >= SUBINVEN_INVEN_MUL) tv = subinventory[item / SUBINVEN_INVEN_MUL - 1][item % SUBINVEN_INVEN_MUL].tval;
@@ -1820,11 +1827,11 @@ void cmd_quaff(void) {
 	get_item_extra_hook = get_item_hook_find_obj;
 
 #ifdef ENABLE_SUBINVEN
-	if (!c_get_item(&item, "Quaff which potion? ", (USE_INVEN | USE_EXTRA | NO_FAIL_MSG | USE_SUBINVEN))) {
+	if (!c_get_item(&item, tr("ui.item.quaff", "Quaff which potion?"), (USE_INVEN | USE_EXTRA | NO_FAIL_MSG | USE_SUBINVEN))) {
 #else
-	if (!c_get_item(&item, "Quaff which potion? ", (USE_INVEN | USE_EXTRA | NO_FAIL_MSG))) {
+	if (!c_get_item(&item, tr("ui.item.quaff", "Quaff which potion?"), (USE_INVEN | USE_EXTRA | NO_FAIL_MSG))) {
 #endif
-		if (item == -2) c_msg_print("You don't have any potions.");
+		if (item == -2) c_msg_print(tr("ui.item.no_potions", "You don't have any potions."));
 		return;
 	}
 
@@ -1847,8 +1854,8 @@ void cmd_read_scroll(void) {
 	get_item_hook_find_obj_what = "Scroll name? ";
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Read which scroll? ", (USE_INVEN | USE_EXTRA | NO_FAIL_MSG | UNPREFER_SUBINVEN))) {
-		if (item == -2) c_msg_print("You don't have any scrolls.");
+	if (!c_get_item(&item, tr("ui.item.read", "Read which scroll?"), (USE_INVEN | USE_EXTRA | NO_FAIL_MSG | UNPREFER_SUBINVEN))) {
+		if (item == -2) c_msg_print(tr("ui.item.no_scrolls", "You don't have any scrolls."));
 		return;
 	}
 
@@ -1863,9 +1870,9 @@ void cmd_aim_wand(void) {
 	get_item_hook_find_obj_what = "Wand name? ";
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Aim which wand? ", (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG | UNPREFER_SUBINVEN
+	if (!c_get_item(&item, tr("ui.item.wand", "Aim which wand?"), (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG | UNPREFER_SUBINVEN
 	    | USE_EQUIP))) { //WIELD_DEVICES
-		if (item == -2) c_msg_print("You don't have any wands.");
+		if (item == -2) c_msg_print(tr("ui.item.no_wands", "You don't have any wands."));
 		return;
 	}
 
@@ -1883,13 +1890,13 @@ void cmd_use_staff(void) {
 	get_item_extra_hook = get_item_hook_find_obj;
 
 #ifdef ENABLE_SUBINVEN
-	if (!c_get_item(&item, "Use which staff? ", (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG | USE_SUBINVEN
+	if (!c_get_item(&item, tr("ui.item.staff", "Use which staff?"), (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG | USE_SUBINVEN
 	    | USE_EQUIP))) { //WIELD_DEVICES
 #else
-	if (!c_get_item(&item, "Use which staff? ", (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG
+	if (!c_get_item(&item, tr("ui.item.staff", "Use which staff?"), (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG
 	    | USE_EQUIP))) { //WIELD_DEVICES
 #endif
-		if (item == -2) c_msg_print("You don't have any staves.");
+		if (item == -2) c_msg_print(tr("ui.item.no_staves", "You don't have any staves."));
 		return;
 	}
 
@@ -1905,13 +1912,13 @@ void cmd_zap_rod(void) {
 	get_item_extra_hook = get_item_hook_find_obj;
 
 #ifdef ENABLE_SUBINVEN
-	if (!c_get_item(&item, "Zap which rod? ", (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG | USE_SUBINVEN
+	if (!c_get_item(&item, tr("ui.item.rod", "Zap which rod?"), (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG | USE_SUBINVEN
 	    | USE_EQUIP))) { //WIELD_DEVICES
 #else
-	if (!c_get_item(&item, "Zap which rod? ", (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG
+	if (!c_get_item(&item, tr("ui.item.rod", "Zap which rod?"), (USE_INVEN | USE_EXTRA | CHECK_CHARGED | NO_FAIL_MSG
 	    | USE_EQUIP))) { //WIELD_DEVICES
 #endif
-		if (item == -2) c_msg_print("You don't have any rods.");
+		if (item == -2) c_msg_print(tr("ui.item.no_rods", "You don't have any rods."));
 		return;
 	}
 #ifdef ENABLE_SUBINVEN
@@ -1944,7 +1951,7 @@ void cmd_refill(void) {
 	int item;
 
 	if (!inventory[INVEN_LITE].tval) {
-		c_msg_print("You are not wielding a light source.");
+		c_msg_print(tr("ui.item.no_light", "You are not wielding a light source."));
 		return;
 	}
 
@@ -1952,11 +1959,11 @@ void cmd_refill(void) {
 	if (inventory[INVEN_LITE].sval == SV_LITE_TORCH || inventory[INVEN_LITE].sval == SV_LITE_TORCH_EVER) { /* @Everburning: Might be ego 'of Fading' */
 		item_tester_hook = item_tester_torch_fuel;
 		get_item_hook_find_obj_what = "Torch? ";
-		if (!c_get_item(&item, "Refill with which torch? ", (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+		if (!c_get_item(&item, tr("ui.item.torch", "Refill with which torch?"), (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 	} else { /* Assume lantern */
 		item_tester_hook = item_tester_lantern_fuel;
 		get_item_hook_find_obj_what = "Light source/oil? ";
-		if (!c_get_item(&item, "Refill with which oil/lantern? ", (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+		if (!c_get_item(&item, tr("ui.item.lantern", "Refill with which oil/lantern?"), (USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 	}
 
 	/* Send it */
@@ -1971,11 +1978,11 @@ void cmd_eat(void) {
 	get_item_extra_hook = get_item_hook_find_obj;
 
 #ifdef ENABLE_SUBINVEN
-	if (!c_get_item(&item, "Eat what? ", (USE_INVEN | USE_EXTRA | NO_FAIL_MSG | USE_SUBINVEN))) {
+	if (!c_get_item(&item, tr("ui.item.eat", "Eat what?"), (USE_INVEN | USE_EXTRA | NO_FAIL_MSG | USE_SUBINVEN))) {
 #else
-	if (!c_get_item(&item, "Eat what? ", (USE_INVEN | USE_EXTRA | NO_FAIL_MSG))) {
+	if (!c_get_item(&item, tr("ui.item.eat", "Eat what?"), (USE_INVEN | USE_EXTRA | NO_FAIL_MSG))) {
 #endif
-		if (item == -2) c_msg_print("You do not have anything edible.");
+		if (item == -2) c_msg_print(tr("ui.item.no_food", "You do not have anything edible."));
 		return;
 	}
 
@@ -2001,12 +2008,12 @@ void cmd_activate(void) {
 	   Exceptions are: Custom books, book of the dead, golem scrolls and runes. */
 #ifdef ENABLE_SUBINVEN
 	if (using_subinven == -1) {
-		if (!c_get_item(&item, "Activate what? ", (USE_EQUIP | USE_INVEN | USE_EXTRA | USE_SUBINVEN | UNPREFER_SUBINVEN))) return;
+		if (!c_get_item(&item, tr("ui.item.activate", "Activate what?"), (USE_EQUIP | USE_INVEN | USE_EXTRA | USE_SUBINVEN | UNPREFER_SUBINVEN))) return;
 		if (item >= SUBINVEN_INVEN_MUL) sub = item / SUBINVEN_INVEN_MUL - 1;
 	} else
 #endif
 	//if (!c_get_item(&item, "Activate what? ", (USE_EQUIP | USE_INVEN | EQUIP_FIRST | USE_EXTRA | UNPREFER_SUBINVEN)))
-	if (!c_get_item(&item, "Activate what? ", (USE_EQUIP | USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.activate", "Activate what?"), (USE_EQUIP | USE_INVEN | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 #ifdef ENABLE_SUBINVEN
 	if (using_subinven != -1 || sub != -1) {
@@ -2092,7 +2099,7 @@ int cmd_target(void) {
 	else Send_target(5);
 
 	/* Print the message */
-	if (!c_cfg.taciturn_messages) prt("Target selected.", 0, 0);
+	if (!c_cfg.taciturn_messages) prt(tr("ui.knowledge.target_selected", "Target selected."), 0, 0);
 
 	return(TRUE);
 }
@@ -2250,9 +2257,9 @@ void cmd_character(void) {
 		window_stuff();
 
 		/* Display message */
-		if (csheet_page != 2) prt("[ESC: quit, f: chardump, h: history/abilities, up/down: select -> ?: help]", 22, 3);
+		if (csheet_page != 2) prt(tr("ui.knowledge.esc_quit_f_chardump_h_history_abilities", "[ESC: quit, f: chardump, h: history/abilities, up/down: select -> ?: help]"), 22, 3);
 		//else prt("[ESC: quit, f: chardump, h: history/abilities]", 22, 17);
-		else prt("[ESC: quit, f: chardump, h: history/abilities, v: toggle horizontal view]", 22, 3);
+		else prt(tr("ui.knowledge.esc_quit_f_chardump_h_history_abilities2", "[ESC: quit, f: chardump, h: history/abilities, v: toggle horizontal view]"), 22, 3);
 
 		/* Hack: Hide cursor */
 		Term->scr->cx = Term->wid;
@@ -6353,7 +6360,7 @@ static void artifact_lore(void) {
    hence ending up with a neat amount of 17 'pure' ATTR_ANY monsters. ;) - C. Blue */
 #define MONSTER_LORE_LIST_SIZE 17
 static void monster_lore(void) {
-	char s[20 + 1], tmp[80], buf[80];
+	char s[20 + 1], tmp[80], buf[MSG_LEN];
 	int c, i, j, n, selected, selected_list, list_idx[MONSTER_LORE_LIST_SIZE], presorted;
 	bool show_lore = TRUE, direct_match;
 	int selected_line = 0;
@@ -6371,15 +6378,15 @@ static void monster_lore(void) {
     s[0] = '\0'; s[1] = 0; s[2] = 0;
     while (TRUE) {
 	Term_clear();
-	Term_putstr(2,  2, -1, TERM_WHITE, "Enter (partial) monster name to refine the search:");
+	c_put_str(TERM_WHITE, tr("ui.bestiary.search", "Enter (partial) monster name to refine the search:"), 2, 2);
 	//Term_putstr(2,  3, -1, TERM_WHITE, "Or type '#' and its index, or '!' and its symbol and colour or 'm' or 'M'.");
 	//Term_putstr(2,  3, -1, TERM_WHITE, "Or press '!' followed by a monster symbol and a colour symbol or 'm' or 'M'.");
 	//Term_putstr(2,  4, -1, TERM_WHITE, "Press RETURN to display lore about the selected monster.");
 	//Term_putstr(2,  3, -1, TERM_WHITE, "Or type '#' and its index, or '!' and its symbol and colour (m=ANY, M=MULTI).");
-	Term_putstr(2,  3, -1, TERM_WHITE, "Or #<index> or !<symbol><colour> (m=ANY, M=MULTI) or $LLL-LLL (level range).");
+	c_put_str(TERM_WHITE, tr("ui.bestiary.filter", "Or #<index> or !<symbol><colour> (m=ANY, M=MULTI) or $LLL-LLL (level range)."), 3, 2);
 
 	while (TRUE) {
-		Term_putstr(5,  0, -1, TERM_L_UMBER, "*** Monster Lore ***");
+		c_put_str(TERM_L_UMBER, tr("ui.bestiary.title", "*** Monster Lore ***"), 0, 5);
 		Term_putstr(53,  2, -1, TERM_WHITE, "                                ");
 		Term_putstr(53,  2, -1, TERM_L_GREEN, s);
 
@@ -6412,13 +6419,13 @@ static void monster_lore(void) {
 					if (Client_setup.r_char[monster_list_code[i]] && !c_cfg.ascii_monsters && !(monster_list_unique[i] && c_cfg.ascii_uniques)) {
 						sprintf(buf, "(%4d, L%-3d, \377%c%c\377%c/\377%c%c\377%c)  %s",
 						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u',
-						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_list_name[i]);
+						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_display_name(i));
 						Term_putstr(5, 5, -1, selected_line == 0 ? TERM_YELLOW : TERM_UMBER, buf);
 						/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 						Term_draw(5 + 15, 5, color_char_to_attr(monster_list_symbol[i][0]), Client_setup.r_char[monster_list_code[i]]);
 					} else { /* Standard font mapping */
 						Term_putstr(5, 5, -1, selected_line == 0 ? TERM_YELLOW : TERM_UMBER, format("(%4d, L%-3d, \377%c%-3c\377%c)  %s",
-						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], selected_line == 0 ? 'y' : 'u', monster_list_name[i]));
+						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], selected_line == 0 ? 'y' : 'u', monster_display_name(i)));
 					}
 
 					list_idx[0] = i;
@@ -6450,13 +6457,13 @@ static void monster_lore(void) {
 					if (Client_setup.r_char[monster_list_code[i]] && !c_cfg.ascii_monsters && !(monster_list_unique[i] && c_cfg.ascii_uniques)) {
 						sprintf(buf, "(%4d, L%-3d, \377%c%c\377%c/\377%c%c\377%c)  %s",
 						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u',
-						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_list_name[i]);
+						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_display_name(i));
 						Term_putstr(5, 5 + n, -1, n == selected_line ? TERM_YELLOW : TERM_UMBER, buf);
 						/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 						Term_draw(5 + 15, 5 + n, color_char_to_attr(monster_list_symbol[i][0]), Client_setup.r_char[monster_list_code[i]]);
 					} else {
 						Term_putstr(5, 5 + n, -1, n == selected_line ? TERM_YELLOW : TERM_UMBER, format("(%4d, L%-3d, \377%c%-3c\377%c)  %s",
-						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u', monster_list_name[i]));
+						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u', monster_display_name(i)));
 					}
 
 					list_idx[n] = i;
@@ -6485,13 +6492,13 @@ static void monster_lore(void) {
 					if (Client_setup.r_char[monster_list_code[i]] && !c_cfg.ascii_monsters && !(monster_list_unique[i] && c_cfg.ascii_uniques)) {
 						sprintf(buf, "(%4d, L%-3d, \377%c%c\377%c/\377%c%c\377%c)  %s",
 						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u',
-						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_list_name[i]);
+						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_display_name(i));
 						Term_putstr(5, 5, -1, selected_line == 0 ? TERM_YELLOW : TERM_UMBER, buf);
 						/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 						Term_draw(5 + 15, 5, color_char_to_attr(monster_list_symbol[i][0]), Client_setup.r_char[monster_list_code[i]]);
 					} else {
 						Term_putstr(5, 5, -1, selected_line == 0 ? TERM_YELLOW : TERM_UMBER, format("(%4d, L%-3d, \377%c%-3c\377%c)  %s",
-						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], selected_line == 0 ? 'y' : 'u', monster_list_name[i]));
+						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], selected_line == 0 ? 'y' : 'u', monster_display_name(i)));
 					}
 
 					list_idx[0] = i;
@@ -6533,13 +6540,13 @@ static void monster_lore(void) {
 					if (Client_setup.r_char[monster_list_code[i]] && !c_cfg.ascii_monsters && !(monster_list_unique[i] && c_cfg.ascii_uniques)) {
 						sprintf(buf, "(%4d, L%-3d, \377%c%c\377%c/\377%c%c\377%c)  %s",
 						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u',
-						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_list_name[i]);
+						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_display_name(i));
 						Term_putstr(5, 5 + n, -1, n == selected_line ? TERM_YELLOW : TERM_UMBER, buf);
 						/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 						Term_draw(5 + 15, 5 + n, color_char_to_attr(monster_list_symbol[i][0]), Client_setup.r_char[monster_list_code[i]]);
 					} else {
 						Term_putstr(5, 5 + n, -1, n == selected_line ? TERM_YELLOW : TERM_UMBER, format("(%4d, L%-3d, \377%c%-3c\377%c)  %s",
-						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u', monster_list_name[i]));
+						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u', monster_display_name(i)));
 					}
 
 					list_idx[n] = i;
@@ -6571,13 +6578,13 @@ static void monster_lore(void) {
 					if (Client_setup.r_char[monster_list_code[i]] && !c_cfg.ascii_monsters && !(monster_list_unique[i] && c_cfg.ascii_uniques)) {
 						sprintf(buf, "(%4d, L%-3d, \377%c%c\377%c/\377%c%c\377%c)  %s",
 						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u',
-						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_list_name[i]);
+						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_display_name(i));
 						Term_putstr(5, 5, -1, selected_line == 0 ? TERM_YELLOW : TERM_UMBER, buf);
 						/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 						Term_draw(5 + 15, 5, color_char_to_attr(monster_list_symbol[i][0]), Client_setup.r_char[monster_list_code[i]]);
 					} else {
 						Term_putstr(5, 5, -1, selected_line == 0 ? TERM_YELLOW : TERM_UMBER, format("(%4d, L%-3d, \377%c%-3c\377%c)  %s",
-						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], selected_line == 0 ? 'y' : 'u', monster_list_name[i]));
+						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], selected_line == 0 ? 'y' : 'u', monster_display_name(i)));
 					}
 
 
@@ -6594,13 +6601,13 @@ static void monster_lore(void) {
 						if (Client_setup.r_char[monster_list_code[list_idx[1]]] && !c_cfg.ascii_monsters && !(monster_list_unique[list_idx[1]] && c_cfg.ascii_uniques)) {
 							sprintf(buf, "(%4d, L%-3d, \377%c%c\377%c/\377%c%c\377%c)  %s",
 							    monster_list_code[list_idx[1]], monster_list_level[list_idx[1]], monster_list_symbol[list_idx[1]][0], monster_list_symbol[list_idx[1]][1], n == selected_line ? 'y' : 'u',
-							    monster_list_symbol[list_idx[1]][0], Client_setup.r_char[monster_list_code[list_idx[1]]], n == selected_line ? 'y' : 'u', monster_list_name[list_idx[1]]);
+							    monster_list_symbol[list_idx[1]][0], Client_setup.r_char[monster_list_code[list_idx[1]]], n == selected_line ? 'y' : 'u', monster_display_name(list_idx[1]));
 							Term_putstr(5, 5 + n, -1, selected_line == n ? TERM_YELLOW : TERM_UMBER, buf);
 							/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 							Term_draw(5 + 15, 5 + n, color_char_to_attr(monster_list_symbol[list_idx[1]][0]), Client_setup.r_char[monster_list_code[list_idx[1]]]);
 						} else {
 							Term_putstr(5, 5 + n, -1, selected_line == n ? TERM_YELLOW : TERM_UMBER, format("(%4d, L%-3d, \377%c%-3c\377%c)  %s",
-								monster_list_code[list_idx[1]], monster_list_level[list_idx[1]], monster_list_symbol[list_idx[1]][0], monster_list_symbol[list_idx[1]][1], selected_line == n ? 'y' : 'u', monster_list_name[list_idx[1]]));
+								monster_list_code[list_idx[1]], monster_list_level[list_idx[1]], monster_list_symbol[list_idx[1]][0], monster_list_symbol[list_idx[1]][1], selected_line == n ? 'y' : 'u', monster_display_name(list_idx[1])));
 						}
 					}
 					n++;
@@ -6613,13 +6620,13 @@ static void monster_lore(void) {
 					if (Client_setup.r_char[monster_list_code[i]] && !c_cfg.ascii_monsters && !(monster_list_unique[i] && c_cfg.ascii_uniques)) {
 						sprintf(buf, "(%4d, L%-3d, \377%c%c\377%c/\377%c%c\377%c)  %s",
 						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u',
-						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_list_name[i]);
+						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_display_name(i));
 						Term_putstr(5, 5 + n, -1, selected_line == n ? TERM_YELLOW : TERM_UMBER, buf);
 						/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 						Term_draw(5 + 15, 5 + n, color_char_to_attr(monster_list_symbol[i][0]), Client_setup.r_char[monster_list_code[i]]);
 					} else {
 						Term_putstr(5, 5 + n, -1, selected_line == n ? TERM_YELLOW : TERM_UMBER, format("(%4d, L%-3d, \377%c%-3c\377%c)  %s",
-						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], selected_line == n ? 'y' : 'u', monster_list_name[i]));
+						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], selected_line == n ? 'y' : 'u', monster_display_name(i)));
 					}
 
 					list_idx[n] = i;
@@ -6662,13 +6669,13 @@ static void monster_lore(void) {
 					if (Client_setup.r_char[monster_list_code[i]] && !c_cfg.ascii_monsters && !(monster_list_unique[i] && c_cfg.ascii_uniques)) {
 						sprintf(buf, "(%4d, L%-3d, \377%c%c\377%c/\377%c%c\377%c)  %s",
 						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u',
-						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_list_name[i]);
+						    monster_list_symbol[i][0], Client_setup.r_char[monster_list_code[i]], n == selected_line ? 'y' : 'u', monster_display_name(i));
 						Term_putstr(5, 5 + n, -1, n == selected_line ? TERM_YELLOW : TERM_UMBER, buf);
 						/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 						Term_draw(5 + 15, 5 + n, color_char_to_attr(monster_list_symbol[i][0]), Client_setup.r_char[monster_list_code[i]]);
 					} else {
 						Term_putstr(5, 5 + n, -1, n == selected_line ? TERM_YELLOW : TERM_UMBER, format("(%4d, L%-3d, \377%c%-3c\377%c)  %s",
-						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u', monster_list_name[i]));
+						    monster_list_code[i], monster_list_level[i], monster_list_symbol[i][0], monster_list_symbol[i][1], n == selected_line ? 'y' : 'u', monster_display_name(i)));
 					}
 
 					list_idx[n] = i;
@@ -6685,22 +6692,22 @@ static void monster_lore(void) {
 				if (Client_setup.r_char[monster_list_code[list_idx[selected_line]]] && !c_cfg.ascii_monsters && !(monster_list_unique[list_idx[selected_line]] && c_cfg.ascii_uniques)) {
 					sprintf(buf, "(%4d, L%-3d, \377%c%c\377%c/\377%c%c\377%c)  %s",
 					    monster_list_code[list_idx[selected_line]], monster_list_level[list_idx[selected_line]], monster_list_symbol[list_idx[selected_line]][0], monster_list_symbol[list_idx[selected_line]][1], n == selected_line ? 'y' : 'u',
-					    monster_list_symbol[list_idx[selected_line]][0], Client_setup.r_char[monster_list_code[list_idx[selected_line]]], n == selected_line ? 'y' : 'u', monster_list_name[list_idx[selected_line]]);
+					    monster_list_symbol[list_idx[selected_line]][0], Client_setup.r_char[monster_list_code[list_idx[selected_line]]], n == selected_line ? 'y' : 'u', monster_display_name(list_idx[selected_line]));
 					Term_putstr(5, 5 + selected_line, -1, TERM_YELLOW, buf);
 					/* Hack: Custom mapping? -> Overwrite the basic font symbol with the mapped one, allowing for graphical tiles too: */
 					Term_draw(5 + 15, 5 + selected_line, color_char_to_attr(monster_list_symbol[list_idx[selected_line]][0]), Client_setup.r_char[monster_list_code[list_idx[selected_line]]]);
 				} else {
 					Term_putstr(5, 5 + selected_line, -1, TERM_YELLOW, format("(%4d, L%-3d, \377%c%-3c\377y)  %s",
 					    monster_list_code[list_idx[selected_line]], monster_list_level[list_idx[selected_line]], monster_list_symbol[list_idx[selected_line]][0],
-					    monster_list_symbol[list_idx[selected_line]][1], monster_list_name[list_idx[selected_line]]));
+					    monster_list_symbol[list_idx[selected_line]][1], monster_display_name(list_idx[selected_line])));
 				}
 			}
 		}
 
 		if (!s[0])
-			Term_putstr(2,  23, -1, TERM_WHITE, "Press ESC to exit, ENTER for lore/stats, Up/Down/PgUp/PgDn/Home to navigate");
+			c_put_str(TERM_WHITE, tr("ui.bestiary.exit", "Press ESC to exit, ENTER for lore/stats, Up/Down/PgUp/PgDn/Home to navigate"), 23, 2);
 		else
-			Term_putstr(2,  23, -1, TERM_WHITE, "Press ESC to clear, ENTER for lore/stats, Up/Down/PgUp/PgDn/Home to navigate");
+			c_put_str(TERM_WHITE, tr("ui.bestiary.clear", "Press ESC to clear, ENTER for lore/stats, Up/Down/PgUp/PgDn/Home to navigate"), 23, 2);
 		/* hack: place cursor at pseudo input prompt */
 		Term->scr->cx = 53 + strlen(s);
 		Term->scr->cy = 2;
@@ -6818,10 +6825,10 @@ static void monster_lore(void) {
 
 		if (show_lore) {
 			monster_lore_aux(selected, selected_list, paste_lines, FALSE);
-			Term_putstr(4,  23, -1, TERM_WHITE, "-- press ESC/Backspace to exit, SPACE for stats, t/c/C to chat-paste --");
+			c_put_str(TERM_WHITE, tr("ui.bestiary.stats", "-- press ESC/Backspace to exit, SPACE for stats, t/c/C to chat-paste --"), 23, 4);
 		} else {
 			monster_stats_aux(selected, selected_list, paste_lines, FALSE);
-			Term_putstr(4,  23, -1, TERM_WHITE, "-- press ESC/Backspace to exit, SPACE for lore, t/c/C to chat-paste --");
+			c_put_str(TERM_WHITE, tr("ui.bestiary.lore", "-- press ESC/Backspace to exit, SPACE for lore, t/c/C to chat-paste --"), 23, 4);
 		}
 		/* hack: hide cursor */
 		Term->scr->cx = Term->wid;
@@ -6836,7 +6843,7 @@ static void monster_lore(void) {
 			/* specialty: allow chatting from within here */
 			if (c == ':') {
 				cmd_message();
-				Term_putstr(5,  0, -1, TERM_L_UMBER, "*** Monster Lore ***");
+				c_put_str(TERM_L_UMBER, tr("ui.bestiary.title", "*** Monster Lore ***"), 0, 5);
 			}
 			if (c == KTRL('T')) {
 				/* Take a screenshot */
@@ -6848,7 +6855,7 @@ static void monster_lore(void) {
 				usleep(2000000);
 #endif
 				Term_putstr(0,  0, -1, TERM_L_UMBER, "                                                  ");
-				Term_putstr(5,  0, -1, TERM_L_UMBER, "*** Monster Lore ***");
+				c_put_str(TERM_L_UMBER, tr("ui.bestiary.title", "*** Monster Lore ***"), 0, 5);
 				/* hack: hide cursor */
 				Term->scr->cx = Term->wid;
 				Term->scr->cu = 1;
@@ -6857,11 +6864,11 @@ static void monster_lore(void) {
 			/* just because you can do this in artifact lore too.. */
 			if (c == '{') {
 				cmd_inscribe(USE_INVEN | USE_EQUIP);
-				Term_putstr(5,  0, -1, TERM_L_UMBER, "*** Monster Lore ***");
+				c_put_str(TERM_L_UMBER, tr("ui.bestiary.title", "*** Monster Lore ***"), 0, 5);
 			}
 			if (c == '}') {
 				cmd_uninscribe(USE_INVEN | USE_EQUIP);
-				Term_putstr(5,  0, -1, TERM_L_UMBER, "*** Monster Lore ***");
+				c_put_str(TERM_L_UMBER, tr("ui.bestiary.title", "*** Monster Lore ***"), 0, 5);
 			}
 
 			if (c == '\e' || c == '\b') break;
@@ -7497,10 +7504,10 @@ static void cmd_notes(void) {
 	inkey_msg = TRUE;
 
 	while (ch != ESCAPE) {
-		Term_putstr(0,  0, -1, TERM_BLUE, "Browse notes-*.txt files (in TomeNET's lib/user folder)");
+		Term_putstr(0,  0, -1, TERM_BLUE, tr("ui.knowledge.browse_notes_txt_files_in_tomenet_s", "Browse notes-*.txt files (in TomeNET's lib/user folder)"));
 
 		row = 1;
-		if (!notes_files) Term_putstr(col, row++, -1, TERM_WHITE, format("You have not receveid any notes yet. (To write a note, use the \377y/note\377w command.)"));
+		if (!notes_files) Term_putstr(col, row++, -1, TERM_WHITE, format("%s \377y/note\377w %s", tr("ui.knowledge.you_have_not_receveid_any_notes_yet", "You have not receveid any notes yet. (To write a note, use the"), tr("ui.knowledge.command", "command.)")));
 		else {
 			//Term_putstr(col, row++, -1, TERM_WHITE, format("Found %d notes-files from other players (Press \377yENTER\377w to browse selected):", notes_files));
 			Term_putstr(col, row++, -1, TERM_WHITE, format("Found %d notes-files from other players:", notes_files));
@@ -7563,7 +7570,7 @@ static void cmd_notes(void) {
 			{
 			char searchstr[MAX_CHARS] = { 0 };
 
-			Term_putstr(0, 0, -1, TERM_WHITE, "  Enter (partial) note receipient name: ");
+			Term_putstr(0, 0, -1, TERM_WHITE, tr("ui.knowledge.enter_partial_note_receipient_name", "  Enter (partial) note receipient name: "));
 			askfor_aux(searchstr, MAX_CHARS - 1, 0);
 			if (!searchstr[0]) break;
 
@@ -7640,65 +7647,65 @@ void cmd_check_misc(void) {
 			row = 1;
 			redraw = FALSE;
 
-			Term_putstr( 5, row + 0, -1, TERM_WHITE, "(\377y1\377w) Artifacts found");
-			Term_putstr( 5, row + 1, -1, TERM_WHITE, "(\377y2\377w) Monsters killed/learnt");
-			Term_putstr( 5, row + 2, -1, TERM_WHITE, "(\377y3\377w) Unique monsters");
-			Term_putstr( 5, row + 3, -1, TERM_WHITE, "(\377y4\377w) Objects");
-			Term_putstr( 5, row + 4, -1, TERM_WHITE, "(\377y5\377w) Traps");
-			Term_putstr(40, row + 0, -1, TERM_WHITE, "(\377y6\377w) Artifact lore");
-			Term_putstr(40, row + 1, -1, TERM_WHITE, "(\377y7\377w) Monster lore");
-			Term_putstr(40, row + 2, -1, TERM_WHITE, "(\377y8\377w) Recall depths and towns");
-			Term_putstr(40, row + 3, -1, TERM_WHITE, "(\377y9\377w) Houses");
-			Term_putstr(40, row + 4, -1, TERM_WHITE, "(\377y0\377w) Wilderness map");
+			Term_putstr( 5, row + 0, -1, TERM_WHITE, format("(\377y1\377w) %s", tr("ui.knowledge.artifacts_found", "Artifacts found")));
+			Term_putstr( 5, row + 1, -1, TERM_WHITE, format("(\377y2\377w) %s", tr("ui.knowledge.monsters_killed_learnt", "Monsters killed/learnt")));
+			Term_putstr( 5, row + 2, -1, TERM_WHITE, format("(\377y3\377w) %s", tr("ui.knowledge.unique_monsters", "Unique monsters")));
+			Term_putstr( 5, row + 3, -1, TERM_WHITE, format("(\377y4\377w) %s", tr("ui.knowledge.objects", "Objects")));
+			Term_putstr( 5, row + 4, -1, TERM_WHITE, format("(\377y5\377w) %s", tr("ui.knowledge.traps", "Traps")));
+			Term_putstr(40, row + 0, -1, TERM_WHITE, format("(\377y6\377w) %s", tr("ui.knowledge.artifact_lore", "Artifact lore")));
+			Term_putstr(40, row + 1, -1, TERM_WHITE, format("(\377y7\377w) %s", tr("ui.bestiary.menu", "Monster lore")));
+			Term_putstr(40, row + 2, -1, TERM_WHITE, format("(\377y8\377w) %s", tr("ui.knowledge.recall_depths_and_towns", "Recall depths and towns")));
+			Term_putstr(40, row + 3, -1, TERM_WHITE, format("(\377y9\377w) %s", tr("ui.knowledge.houses", "Houses")));
+			Term_putstr(40, row + 4, -1, TERM_WHITE, format("(\377y0\377w) %s", tr("ui.knowledge.wilderness_map", "Wilderness map")));
 			row += 5;
 
-			Term_putstr( 5, row + 0, -1, TERM_WHITE, "(\377ya\377w) Players online");
-			Term_putstr( 5, row + 1, -1, TERM_WHITE, "(\377yb\377w) Other players' equipments");
-			Term_putstr( 5, row + 2, -1, TERM_WHITE, "(\377yc\377w) High Scores");
-			Term_putstr( 5, row + 3, -1, TERM_WHITE, "(\377yd\377w) Recent Deaths");
-			Term_putstr( 5, row + 4, -1, TERM_WHITE, "(\377ye\377w) Lag-o-meter");
-			Term_putstr(40, row + 0, -1, TERM_WHITE, "(\377yf\377w) News (Message of the day)");
-			Term_putstr(40, row + 1, -1, TERM_WHITE, "(\377yh\377w) Intro screen");
-			Term_putstr(40, row + 2, -1, TERM_WHITE, "(\377yi\377w) Server settings");
-			Term_putstr(40, row + 3, -1, TERM_WHITE, "(\377yj\377w) Message history");
-			Term_putstr(40, row + 4, -1, TERM_WHITE, "(\377yk\377w) Chat history");
+			Term_putstr( 5, row + 0, -1, TERM_WHITE, format("(\377ya\377w) %s", tr("ui.knowledge.players_online", "Players online")));
+			Term_putstr( 5, row + 1, -1, TERM_WHITE, format("(\377yb\377w) %s", tr("ui.knowledge.other_players_equipments", "Other players' equipments")));
+			Term_putstr( 5, row + 2, -1, TERM_WHITE, format("(\377yc\377w) %s", tr("ui.knowledge.high_scores", "High Scores")));
+			Term_putstr( 5, row + 3, -1, TERM_WHITE, format("(\377yd\377w) %s", tr("ui.knowledge.recent_deaths", "Recent Deaths")));
+			Term_putstr( 5, row + 4, -1, TERM_WHITE, format("(\377ye\377w) %s", tr("ui.knowledge.lag_o_meter", "Lag-o-meter")));
+			Term_putstr(40, row + 0, -1, TERM_WHITE, format("(\377yf\377w) %s", tr("ui.knowledge.news_message_of_the_day", "News (Message of the day)")));
+			Term_putstr(40, row + 1, -1, TERM_WHITE, format("(\377yh\377w) %s", tr("ui.knowledge.intro_screen", "Intro screen")));
+			Term_putstr(40, row + 2, -1, TERM_WHITE, format("(\377yi\377w) %s", tr("ui.knowledge.server_settings", "Server settings")));
+			Term_putstr(40, row + 3, -1, TERM_WHITE, format("(\377yj\377w) %s", tr("ui.knowledge.message_history", "Message history")));
+			Term_putstr(40, row + 4, -1, TERM_WHITE, format("(\377yk\377w) %s", tr("ui.knowledge.chat_history", "Chat history")));
 			row += 5;
 
-			Term_putstr( 5, row + 0, -1, TERM_WHITE, "(\377y?\377w) Help");
+			Term_putstr( 5, row + 0, -1, TERM_WHITE, format("(\377y?\377w) %s", tr("ui.knowledge.help", "Help")));
 			Term_putstr( 5, row + 1, -1, TERM_WHITE, "(\377yg\377w) The Guide (also use \377y/?\377w)");
 #ifdef USE_SDL3
-			Term_putstr( 5, row + 2, -1, TERM_WHITE, "(\377yo\377w) Extra info (same as \377y/ex\377w)");
+			Term_putstr( 5, row + 2, -1, TERM_WHITE, format("(\377yo\377w) %s \377y/ex\377w)", tr("ui.knowledge.extra_info_same_as", "Extra info (same as")));
 #else
-			Term_putstr( 5, row + 2, -1, TERM_WHITE, "(\377yx\377w) Extra info (same as \377y/ex\377w)");
+			Term_putstr( 5, row + 2, -1, TERM_WHITE, format("(\377yx\377w) %s \377y/ex\377w)", tr("ui.knowledge.extra_info_same_as", "Extra info (same as")));
 #endif
-			Term_putstr(40, row + 0, -1, TERM_WHITE, "(\377yl\377w) Spoiler files (in lib/game)");
-			Term_putstr(40, row + 1, -1, TERM_WHITE, "(\377yn\377w) Notes you received from others");
+			Term_putstr(40, row + 0, -1, TERM_WHITE, format("(\377yl\377w) %s", tr("ui.knowledge.spoiler_files_in_lib_game", "Spoiler files (in lib/game)")));
+			Term_putstr(40, row + 1, -1, TERM_WHITE, format("(\377yn\377w) %s", tr("ui.knowledge.notes_you_received_from_others", "Notes you received from others")));
 			row += 4;
 
 			/* Folders */
 #ifdef USE_SDL3
-			Term_putstr( 5, row + 0, -1, TERM_WHITE, "(\377Ut/T\377w) Open user/program folder");
-			Term_putstr(40, row + 0, -1, TERM_WHITE, "(\377Uu/U\377w) Open user/game user folder");
-			Term_putstr( 5, row + 1, -1, TERM_WHITE, "(\377Us/S\377w) Open user/game sound folder");
-			Term_putstr(40, row + 1, -1, TERM_WHITE, "(\377Um/M\377w) Open user/game music folder");
-			Term_putstr( 5, row + 2, -1, TERM_WHITE, "(\377Ux/X\377w) Open user/game xtra folder");
+			Term_putstr( 5, row + 0, -1, TERM_WHITE, format("(\377Ut/T\377w) %s", tr("ui.knowledge.open_user_program_folder", "Open user/program folder")));
+			Term_putstr(40, row + 0, -1, TERM_WHITE, format("(\377Uu/U\377w) %s", tr("ui.knowledge.open_user_game_user_folder", "Open user/game user folder")));
+			Term_putstr( 5, row + 1, -1, TERM_WHITE, format("(\377Us/S\377w) %s", tr("ui.knowledge.open_user_game_sound_folder", "Open user/game sound folder")));
+			Term_putstr(40, row + 1, -1, TERM_WHITE, format("(\377Um/M\377w) %s", tr("ui.knowledge.open_user_game_music_folder", "Open user/game music folder")));
+			Term_putstr( 5, row + 2, -1, TERM_WHITE, format("(\377Ux/X\377w) %s", tr("ui.knowledge.open_user_game_xtra_folder", "Open user/game xtra folder")));
 #else
-			Term_putstr( 5, row + 0, -1, TERM_WHITE, "(\377UT\377w) Open program folder");
-			Term_putstr(40, row + 0, -1, TERM_WHITE, "(\377UU\377w) Open user folder");
-			Term_putstr( 5, row + 1, -1, TERM_WHITE, "(\377US\377w) Open sound folder");
-			Term_putstr(40, row + 1, -1, TERM_WHITE, "(\377UM\377w) Open music folder");
-			Term_putstr( 5, row + 2, -1, TERM_WHITE, "(\377UX\377w) Open xtra folder (fonts/audio)");
+			Term_putstr( 5, row + 0, -1, TERM_WHITE, format("(\377UT\377w) %s", tr("ui.knowledge.open_program_folder", "Open program folder")));
+			Term_putstr(40, row + 0, -1, TERM_WHITE, format("(\377UU\377w) %s", tr("ui.knowledge.open_user_folder", "Open user folder")));
+			Term_putstr( 5, row + 1, -1, TERM_WHITE, format("(\377US\377w) %s", tr("ui.knowledge.open_sound_folder", "Open sound folder")));
+			Term_putstr(40, row + 1, -1, TERM_WHITE, format("(\377UM\377w) %s", tr("ui.knowledge.open_music_folder", "Open music folder")));
+			Term_putstr( 5, row + 2, -1, TERM_WHITE, format("(\377UX\377w) %s", tr("ui.knowledge.open_xtra_folder_fonts_audio", "Open xtra folder (fonts/audio)")));
 #endif
-			Term_putstr(40, row + 2, -1, TERM_WHITE, "(\377UP\377w) Open Player Stores page");
+			Term_putstr(40, row + 2, -1, TERM_WHITE, format("(\377UP\377w) %s", tr("ui.knowledge.open_player_stores_page", "Open Player Stores page")));
 			/* URLs */
 			row += 3;
-			Term_putstr( 5, row + 0, -1, TERM_WHITE, "(\377UW\377w) Open TomeNET website");
-			Term_putstr(40, row + 0, -1, TERM_WHITE, "(\377UR\377w) Open Mikael's monster search");
-			Term_putstr( 5, row + 1, -1, TERM_WHITE, "(\377UG\377w) Open git repository site");
-			Term_putstr(40, row + 1, -1, TERM_WHITE, "(\377UL\377w) Open 'angband.live' ladder site");
+			Term_putstr( 5, row + 0, -1, TERM_WHITE, format("(\377UW\377w) %s", tr("ui.knowledge.open_tomenet_website", "Open TomeNET website")));
+			Term_putstr(40, row + 0, -1, TERM_WHITE, format("(\377UR\377w) %s", tr("ui.knowledge.open_mikael_s_monster_search", "Open Mikael's monster search")));
+			Term_putstr( 5, row + 1, -1, TERM_WHITE, format("(\377UG\377w) %s", tr("ui.knowledge.open_git_repository_site", "Open git repository site")));
+			Term_putstr(40, row + 1, -1, TERM_WHITE, format("(\377UL\377w) %s", tr("ui.knowledge.open_angband_live_ladder_site", "Open 'angband.live' ladder site")));
 			row += 3;
 #ifdef USE_SDL3
-			Term_putstr( 5, row, -1, TERM_WHITE, "(\377o~\377w) Open last screenshot:");
+			Term_putstr( 5, row, -1, TERM_WHITE, format("(\377o~\377w) %s", tr("ui.knowledge.open_last_screenshot", "Open last screenshot:")));
 			if (screenshot_filename[0]) {
 				if (strlen(screenshot_filename) <= 31) {
 					Term_putstr(5, row + 1,   -1, TERM_WHITE, format("    %s", screenshot_filename));
@@ -7718,17 +7725,17 @@ void cmd_check_misc(void) {
 					}
 				}
 			} else {
-				Term_putstr( 5, row + 1,   -1, TERM_WHITE, "    - no screenshot taken -");
+				Term_putstr( 5, row + 1,   -1, TERM_WHITE, tr("ui.knowledge.no_screenshot_taken", "    - no screenshot taken -"));
 			}
 #else
-			Term_putstr( 5, row, -1, TERM_WHITE, "(\377o#\377w) Convert last screenshot to");
-			Term_putstr( 5, row + 1,   -1, TERM_WHITE, "    a PNG and leave this menu:");
+			Term_putstr( 5, row, -1, TERM_WHITE, format("(\377o#\377w) %s", tr("ui.knowledge.convert_last_screenshot_to", "Convert last screenshot to")));
+			Term_putstr( 5, row + 1,   -1, TERM_WHITE, tr("ui.knowledge.a_png_and_leave_this_menu", "    a PNG and leave this menu:"));
 			Term_putstr( 5, row + 2,   -1, TERM_WHITE, format("    %s", screenshot_filename[0] ? screenshot_filename : "- no screenshot taken -"));
 #endif
-			Term_putstr(40, row, -1, TERM_WHITE, "(\377oC\377w) Edit the current config file:");
+			Term_putstr(40, row, -1, TERM_WHITE, format("(\377oC\377w) %s", tr("ui.knowledge.edit_the_current_config_file", "Edit the current config file:")));
 #if defined(USE_X11)
 			Term_putstr(40, row + 1,   -1, TERM_WHITE, format("    %s", mangrc_filename));
-			Term_putstr(40, row + 2, -1, TERM_WHITE, "    (Requires 'grep' to be installed.)");
+			Term_putstr(40, row + 2, -1, TERM_WHITE, tr("ui.knowledge.requires_grep_to_be_installed", "    (Requires 'grep' to be installed.)"));
 #elif defined(USE_SDL3)
 			if (strlen(mangrc_filename) <= 35)
 				Term_putstr(40, row + 1,   -1, TERM_WHITE, format("    %s", mangrc_filename));
@@ -7771,7 +7778,7 @@ void cmd_check_misc(void) {
 #endif
 		}
 
-		Term_putstr(0,  0, -1, TERM_BLUE, "Display current knowledge");
+		Term_putstr(0,  0, -1, TERM_BLUE, tr("ui.knowledge.display_current_knowledge", "Display current knowledge"));
 
 		Term->scr->cx = Term->wid;
 		Term->scr->cu = 1;
@@ -8168,7 +8175,7 @@ void cmd_message(void) {
 				else strcpy(item, inventory_name[(buf[i + 2] - 'A') + INVEN_WIELD]);
 
 				/* prevent buffer overflow */
-				if (strlen(buf) - 3 + strlen(item) + 2 + 1 + 1 < MSG_LEN) {
+				if (chat_item_fits(buf, sizeof(buf), i, 3, item, NULL)) {
 					strcpy(tmp, &buf[i + 3]);
 					strcpy(&buf[i], "\377s");
 
@@ -8187,7 +8194,7 @@ void cmd_message(void) {
 						if (tmp[0] == '\\') strcat(buf, " ");
 
 						strcat(buf, "\377-");
-						strncat(buf, tmp, sizeof(buf) - strlen(buf) - 1);
+						strcat(buf, tmp);
 					}
 				}
 				/* just discard */
@@ -8205,7 +8212,7 @@ void cmd_message(void) {
 				strcpy(item, subinventory_name[buf[i + 3] - 'A'][buf[i + 4] - 'a']);
 
 				/* prevent buffer overflow */
-				if (strlen(buf) - 5 + strlen(item) + 2 + 1 + 1 < MSG_LEN) {
+				if (chat_item_fits(buf, sizeof(buf), i, 5, item, NULL)) {
 					strcpy(tmp, &buf[i + 5]);
 					strcpy(&buf[i], "\377s");
 
@@ -8224,12 +8231,12 @@ void cmd_message(void) {
 						if (tmp[0] == '\\') strcat(buf, " ");
 
 						strcat(buf, "\377-");
-						strncat(buf, tmp, sizeof(buf) - strlen(buf) - 1);
+						strcat(buf, tmp);
 					}
 				}
 				/* just discard */
 				else {
-					strcpy(tmp, &buf[i + 3]);
+					strcpy(tmp, &buf[i + 5]);
 					buf[i] = '\0';
 					strcat(buf, tmp);
 					i--;
@@ -8245,7 +8252,7 @@ void cmd_message(void) {
 				/* just discard if we're not in a shop */
 				if (buf[i + 3] < 'a' + store.stock_num &&
 				    /* prevent buffer overflow */
-				    strlen(buf) - 4 + strlen(where) + 2 + 1 + 1 + strlen(item) + 1 < MSG_LEN) {
+				    chat_item_fits(buf, sizeof(buf), i, 4, item, store_item ? NULL : where)) {
 					strcpy(tmp, &buf[i + 4]);
 
 					/* add store location/symbol, only once per chat message */
@@ -8254,7 +8261,7 @@ void cmd_message(void) {
 						strcpy(&buf[i], where);
 
 						/* need double-colon to prevent confusing it with a private message? */
-						if (strchr(buf, ':') >= &buf[i + strlen(where) - 1])
+						if (*where && strchr(buf, ':') == &buf[i + strlen(where) - 1])
 							strcat(buf, ":");
 
 						strcat(buf, " ");
@@ -8269,7 +8276,7 @@ void cmd_message(void) {
 						if (tmp[0] == '\\') strcat(buf, " ");
 
 						strcat(buf, "\377-");
-						strncat(buf, tmp, sizeof(buf) - strlen(buf) - 1);
+						strcat(buf, tmp);
 					}
 				}
 				/* just discard */
@@ -8323,7 +8330,7 @@ void cmd_message(void) {
 			inkey_msg = FALSE;
 			return;
 		} else if (!strcasecmp(buf, "/new")) {
-			if (item_newest == -1) c_msg_print("(There was no newest item yet.)");
+			if (item_newest == -1) c_msg_print(tr("ui.item.no_latest", "(There was no newest item yet.)"));
 #ifdef ENABLE_SUBINVEN
 			else if (item_newest >= SUBINVEN_INVEN_MUL)
 				c_msg_format("(Newest item was (%c)(%c) %s.)",
@@ -8333,16 +8340,16 @@ void cmd_message(void) {
 			else c_msg_format("(Newest item was (%c) %s.)", 'a' + item_newest, inventory_name[item_newest]);
 			inkey_msg = FALSE;
 			item_tester_hook = NULL;
-			get_item_hook_find_obj_what = "Item name? ";
+			get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 			get_item_extra_hook = get_item_hook_find_obj;
-			if (!c_get_item(&i, "Which item? ", (USE_INVEN | USE_EQUIP | USE_EXTRA | USE_SUBINVEN | UNPREFER_SUBINVEN))) return;
+			if (!c_get_item(&i, tr("ui.item.select", "Which item?"), (USE_INVEN | USE_EQUIP | USE_EXTRA | USE_SUBINVEN | UNPREFER_SUBINVEN))) return;
 			if (i < 0 || i >= INVEN_TOTAL) return;
 			item_newest = i;
 			c_msg_format("Newest item now: %s", inventory_name[i]);
 			if (c_cfg.show_newest) redraw_newest();
 			return;
 		} else if (prefix(buf, "/new ")) { //todo: support subinven as parm, ie '/new XY'
-			if (item_newest == -1) c_msg_print("(There was no newest item yet.)");
+			if (item_newest == -1) c_msg_print(tr("ui.item.no_latest", "(There was no newest item yet.)"));
 #ifdef ENABLE_SUBINVEN
 			else if (item_newest >= SUBINVEN_INVEN_MUL)
 				c_msg_format("(Newest item was (%c)(%c) %s.)",
@@ -8353,9 +8360,9 @@ void cmd_message(void) {
 			inkey_msg = FALSE;
 			if (!buf[5]) {
 				item_tester_hook = NULL;
-				get_item_hook_find_obj_what = "Item name? ";
+				get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 				get_item_extra_hook = get_item_hook_find_obj;
-				if (!c_get_item(&i, "Which item? ", (USE_INVEN | USE_EQUIP | USE_EXTRA | USE_SUBINVEN | UNPREFER_SUBINVEN))) return;
+				if (!c_get_item(&i, tr("ui.item.select", "Which item?"), (USE_INVEN | USE_EQUIP | USE_EXTRA | USE_SUBINVEN | UNPREFER_SUBINVEN))) return;
 				if (i < 0 || i >= INVEN_TOTAL) return;
 				item_newest = i;
 				c_msg_format("Newest item now: %s", inventory_name[i]);
@@ -8591,10 +8598,66 @@ void cmd_message(void) {
 	inkey_msg = FALSE;
 }
 
+static cptr guildhall_area(void) {
+	switch (guildhall_pos) {
+	case 0: return tr("ui.social.north_western", "north-western");
+	case 4: return tr("ui.social.northern", "northern");
+	case 8: return tr("ui.social.north_eastern", "north-eastern");
+	case 1: return tr("ui.social.western", "western");
+	case 5: return tr("ui.social.central", "central");
+	case 9: return tr("ui.social.eastern", "eastern");
+	case 2: return tr("ui.social.south_western", "south-western");
+	case 6: return tr("ui.social.southern", "southern");
+	case 10: return tr("ui.social.south_eastern", "south-eastern");
+	default: return tr("ui.social.unknown", "unknown");
+	}
+}
+
+/* Both the first display and incoming server updates use this layout. */
+void display_guild_config(void) {
+	int i, acnt = 0;
+	char buf[(NAME_LEN + 2) * 5 + LOCALE_TEXT] = "";
+
+	Term_erase(5, 2, 75);
+	if (guildhall_wx == -1) Term_putstr(5, 2, -1, TERM_SLATE, tr("ui.social.the_guild_does_not_own_a_guild", "The guild does not own a guild hall."));
+	else if (guildhall_wx >= 0) Term_putstr(5, 2, -1, TERM_L_UMBER, format("%s %s %s%d,%d).", tr("ui.social.the_guild_hall_is_located_in_the", "The guild hall is located in the"), guildhall_area(),
+	    tr("ui.social.area_of", "area of ("), guildhall_wx, guildhall_wy));
+	Term_putstr(5, 4, -1, TERM_WHITE,  format("%s %s%s", tr("ui.social.adders", "adders     :"), guild.flags & GFLG_ALLOW_ADDERS ? "\377G" : "\377r",
+	    guild.flags & GFLG_ALLOW_ADDERS ? tr("ui.social.yes", "YES") : tr("ui.social.no", "no ")));
+	Term_putstr(5, 5, -1, TERM_L_WHITE,       tr("ui.social.allows_players_designated_via_guild_adde", "    Allows players designated via /guild_adder command to add others."));
+	Term_putstr(5, 6, -1, TERM_WHITE,  format("%s %s%s", tr("ui.social.autoreadd", "autoreadd  :"), guild.flags & GFLG_AUTO_READD ? "\377G" : "\377r",
+	    guild.flags & GFLG_AUTO_READD ? tr("ui.social.yes", "YES") : tr("ui.social.no", "no ")));
+	Term_putstr(5, 7, -1, TERM_L_WHITE,      tr("ui.social.if_a_guild_mate_ghost_dies_then", "    If a guild mate ghost-dies then the next character he logs on with"));
+	Term_putstr(5, 8, -1, TERM_L_WHITE,      tr("ui.social.if_it_is_newly_created_is_automatically", "    - if it is newly created - is automatically added to the guild again."));
+	Term_putstr(5, 9, -1, TERM_WHITE, format("%s \377%c%d   ", tr("ui.social.minlev", "minlev     :"), guild.minlev <= 1 ? 'w' : (guild.minlev <= 10 ? 'G' : (guild.minlev < 20 ? 'g' :
+	    (guild.minlev < 30 ? 'y' : (guild.minlev < 40 ? 'o' : (guild.minlev <= 50 ? 'r' : 'v'))))), guild.minlev));
+	Term_putstr(5, 10, -1, TERM_L_WHITE,      tr("ui.social.minimum_character_level_required_to_get_", "    Minimum character level required to get added to the guild."));
+
+	Term_erase(5, 11, 69);
+	Term_erase(5, 12, 69);
+
+	for (i = 0; i < 5; i++) if (guild.adder[i][0] != '\0') {
+		snprintf(buf, sizeof(buf), "%s", tr("ui.social.adders_are", "Adders are: "));
+		strcat(buf, guild.adder[i]);
+		acnt++;
+		for (i++; i < 5; i++) {
+			if (guild.adder[i][0] == '\0') continue;
+			if (acnt != 3) strcat(buf, ", ");
+			strcat(buf, guild.adder[i]);
+			acnt++;
+			if (acnt == 3) {
+				Term_putstr(5, 11, -1, TERM_SLATE, buf);
+				buf[0] = 0;
+			}
+		}
+	}
+	Term_putstr(5 + (acnt <= 3 ? 0 : 12), acnt <= 3 ? 11 : 12, -1, TERM_SLATE, buf);
+}
+
 /* set flags and options such as minlvl / auto-rejoin */
 static void cmd_guild_options(void) {
-	int i, acnt;
-	char buf[(NAME_LEN + 1) * 5 + 1], buf0[NAME_LEN + 1];
+	int i;
+	char buf0[NAME_LEN + 1];
 	bool inkey_msg_old = inkey_msg;
 
 	/* We are now in party mode */
@@ -8610,61 +8673,27 @@ static void cmd_guild_options(void) {
 		/* Clear screen */
 		Term_clear();
 
-		/* Initialize buffer */
-		buf[0] = '\0';
-		acnt = 0;
-
 		/* Describe */
-		Term_putstr(0, 0, -1, TERM_L_UMBER, "============== Guild configuration ===============");
+		Term_putstr(0, 0, -1, TERM_L_UMBER, tr("ui.social.guild_configuration", "============== Guild configuration ==============="));
 
 		if (!guild_info_name[0]) {
-			Term_putstr(5, 2, -1, TERM_L_UMBER, "You are not in a guild.");
+			Term_putstr(5, 2, -1, TERM_L_UMBER, tr("ui.social.you_are_not_in_a_guild", "You are not in a guild."));
 		} else {
 			/* Selections */
-			if (guildhall_wx == -1) Term_putstr(5, 2, -1, TERM_SLATE, "The guild does not own a guild hall.");
-			else if (guildhall_wx >= 0) Term_putstr(5, 2, -1, TERM_L_UMBER, format("The guild hall is located in the %s area of (%d,%d).",
-			    guildhall_pos, guildhall_wx, guildhall_wy));
-			Term_putstr(5, 4, -1, TERM_WHITE,  format("adders     : %s", guild.flags & GFLG_ALLOW_ADDERS ? "\377GYES" : "\377rno "));
-			Term_putstr(5, 5, -1, TERM_L_WHITE,       "    Allows players designated via /guild_adder command to add others.");
-			Term_putstr(5, 6, -1, TERM_WHITE,  format("autoreadd  : %s", guild.flags & GFLG_AUTO_READD ? "\377GYES" : "\377rno "));
-			Term_putstr(5, 7, -1, TERM_L_WHITE,      "    If a guild mate ghost-dies then the next character he logs on with");
-			Term_putstr(5, 8, -1, TERM_L_WHITE,      "    - if it is newly created - is automatically added to the guild again.");
-			Term_putstr(5, 9, -1, TERM_WHITE, format("minlev     : \377%c%d   ", guild.minlev <= 1 ? 'w' : (guild.minlev <= 10 ? 'G' : (guild.minlev < 20 ? 'g' :
-			    (guild.minlev < 30 ? 'y' : (guild.minlev < 40 ? 'o' : (guild.minlev <= 50 ? 'r' : 'v'))))), guild.minlev));
-			Term_putstr(5, 10, -1, TERM_L_WHITE,      "    Minimum character level required to get added to the guild.");
-
-			Term_erase(5, 11, 69);
-			Term_erase(5, 12, 69);
-
-			for (i = 0; i < 5; i++) if (guild.adder[i][0] != '\0') {
-				sprintf(buf, "Adders are: ");
-				strcat(buf, guild.adder[i]);
-				acnt++;
-				for (i++; i < 5; i++) {
-					if (guild.adder[i][0] == '\0') continue;
-					if (acnt != 3) strcat(buf, ", ");
-					strcat(buf, guild.adder[i]);
-					acnt++;
-					if (acnt == 3) {
-						Term_putstr(5, 11, -1, TERM_SLATE, buf);
-						buf[0] = 0;
-					}
-				}
-			}
-			Term_putstr(5 + (acnt <= 3 ? 0 : 12), acnt <= 3 ? 11 : 12, -1, TERM_SLATE, buf);
+			display_guild_config();
 
 			/* Display commands for changing options */
 			if (guild_master) {
-				Term_putstr(5, 15, -1, TERM_WHITE, "(\377U1\377w) Toggle 'enable-adders' flag");
-				Term_putstr(5, 16, -1, TERM_WHITE, "(\377U2\377w) Toggle 'auto-re-add' flag");
-				Term_putstr(5, 17, -1, TERM_WHITE, "(\377U3\377w) Set minimum level required to join the guild");
-				Term_putstr(5, 18, -1, TERM_WHITE, "(\377Ua\377w) View list of 'adders' who may add players in your stead");
-				Term_putstr(5, 19, -1, TERM_WHITE, "(\377Ub\377w) Add/remove 'adders' who may add players in your stead");
+				Term_putstr(5, 15, -1, TERM_WHITE, format("(\377U1\377w) %s", tr("ui.social.toggle_enable_adders_flag", "Toggle 'enable-adders' flag")));
+				Term_putstr(5, 16, -1, TERM_WHITE, format("(\377U2\377w) %s", tr("ui.social.toggle_auto_re_add_flag", "Toggle 'auto-re-add' flag")));
+				Term_putstr(5, 17, -1, TERM_WHITE, format("(\377U3\377w) %s", tr("ui.social.set_minimum_level_required_to_join_the", "Set minimum level required to join the guild")));
+				Term_putstr(5, 18, -1, TERM_WHITE, format("(\377Ua\377w) %s", tr("ui.social.view_list_of_adders_who_may_add", "View list of 'adders' who may add players in your stead")));
+				Term_putstr(5, 19, -1, TERM_WHITE, format("(\377Ub\377w) %s", tr("ui.social.add_remove_adders_who_may_add_players", "Add/remove 'adders' who may add players in your stead")));
 			}
 		}
 
 		/* Prompt */
-		Term_putstr(0, 21, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 21, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -8695,14 +8724,14 @@ static void cmd_guild_options(void) {
 			}
 		} else if (guild_master && i == '3') {
 			strcpy(buf0, "0");
-			if (!get_string("Specify new minimum level: ", buf0, 4)) continue;
+			if (!get_string(tr("ui.social.specify_new_minimum_level", "Specify new minimum level: "), buf0, 4)) continue;
 			i = atoi(buf0);
 			Send_guild_config(1, i, "");
 		} else if (guild_master && i == 'a') {
 			Send_msg("/xguild_adders");
 		} else if (guild_master && i == 'b') {
 			strcpy(buf0, "");
-			if (!get_string("Specify player name: ", buf0, NAME_LEN)) continue;
+			if (!get_string(tr("ui.social.specify_player_name", "Specify player name: "), buf0, NAME_LEN)) continue;
 			Send_guild_config(2, -1, buf0);
 		}
 
@@ -8751,44 +8780,44 @@ void cmd_party(void) {
 		buf[0] = '\0';
 
 		/* Describe */
-		Term_putstr(0, 0, -1, TERM_L_GREEN, "============== Party/Guild commands ==============");
+		Term_putstr(0, 0, -1, TERM_L_GREEN, tr("ui.social.party_guild_commands", "============== Party/Guild commands =============="));
 
 		/* Selections */
 		/* See also: Receive_party() */
-		Term_putstr(5, 2, -1, TERM_WHITE, "(\377G1\377w) Create or rename a party");
-		Term_putstr(5, 3, -1, TERM_WHITE, "(\377G2\377w) Create or rename an 'Iron Team' party");
+		Term_putstr(5, 2, -1, TERM_WHITE, format("(\377G1\377w) %s", tr("ui.social.create_or_rename_a_party", "Create or rename a party")));
+		Term_putstr(5, 3, -1, TERM_WHITE, format("(\377G2\377w) %s", tr("ui.social.create_or_rename_an_iron_team_party", "Create or rename an 'Iron Team' party")));
 		if (is_newer_than(&server_version, 4, 4, 7, 0, 0, 0)) {
-			if (party_info_name[0]) Term_putstr(5, 4, -1, TERM_WHITE, "(\377G3\377w) Add a player to party");
-			else Term_putstr(5, 4, -1, TERM_WHITE, "(\377G3\377w) Add yourself to party");
-		} else Term_putstr(5, 4, -1, TERM_WHITE, "(\377G3\377w) Add a player to party");
-		Term_putstr(5, 5, -1, TERM_WHITE, "(\377G4\377w) Delete a player from party");
-		Term_putstr(5, 6, -1, TERM_WHITE, "(\377G5\377w) Leave your current party");
+			if (party_info_name[0]) Term_putstr(5, 4, -1, TERM_WHITE, format("(\377G3\377w) %s", tr("ui.social.add_a_player_to_party", "Add a player to party")));
+			else Term_putstr(5, 4, -1, TERM_WHITE, format("(\377G3\377w) %s", tr("ui.social.add_yourself_to_party", "Add yourself to party")));
+		} else Term_putstr(5, 4, -1, TERM_WHITE, format("(\377G3\377w) %s", tr("ui.social.add_a_player_to_party", "Add a player to party")));
+		Term_putstr(5, 5, -1, TERM_WHITE, format("(\377G4\377w) %s", tr("ui.social.delete_a_player_from_party", "Delete a player from party")));
+		Term_putstr(5, 6, -1, TERM_WHITE, format("(\377G5\377w) %s", tr("ui.social.leave_your_current_party", "Leave your current party")));
 		if ((party_info_mode & PA_IRONTEAM) && !(party_info_mode & PA_IRONTEAM_CLOSED))
-			Term_putstr(40, 6, -1, TERM_WHITE, "(\377G0\377w) Close your iron team");
+			Term_putstr(40, 6, -1, TERM_WHITE, format("(\377G0\377w) %s", tr("ui.social.close_your_iron_team", "Close your iron team")));
 		else
 			Term_putstr(40, 6, -1, TERM_WHITE, "                              ");
 
-		Term_putstr(5, 8, -1, TERM_WHITE, "(\377Ua\377w) Create a new guild");
+		Term_putstr(5, 8, -1, TERM_WHITE, format("(\377Ua\377w) %s", tr("ui.social.create_a_new_guild", "Create a new guild")));
 		if (is_newer_than(&server_version, 4, 4, 7, 0, 0, 0)) {
-			if (guild_info_name[0]) Term_putstr(5, 9, -1, TERM_WHITE, "(\377Ub\377w) Add a player to guild");
-			else Term_putstr(5, 9, -1, TERM_WHITE, "(\377Ub\377w) Add yourself to guild");
-		} else Term_putstr(5, 9, -1, TERM_WHITE, "(\377Ub\377w) Add a player to guild");
-		Term_putstr(5, 10, -1, TERM_WHITE, "(\377UC\377w) Remove player from guild");
-		Term_putstr(5, 11, -1, TERM_WHITE, "(\377UD\377w) Leave guild");
+			if (guild_info_name[0]) Term_putstr(5, 9, -1, TERM_WHITE, format("(\377Ub\377w) %s", tr("ui.social.add_a_player_to_guild", "Add a player to guild")));
+			else Term_putstr(5, 9, -1, TERM_WHITE, format("(\377Ub\377w) %s", tr("ui.social.add_yourself_to_guild", "Add yourself to guild")));
+		} else Term_putstr(5, 9, -1, TERM_WHITE, format("(\377Ub\377w) %s", tr("ui.social.add_a_player_to_guild", "Add a player to guild")));
+		Term_putstr(5, 10, -1, TERM_WHITE, format("(\377UC\377w) %s", tr("ui.social.remove_player_from_guild", "Remove player from guild")));
+		Term_putstr(5, 11, -1, TERM_WHITE, format("(\377UD\377w) %s", tr("ui.social.leave_guild", "Leave guild")));
 		if (is_newer_than(&server_version, 4, 5, 2, 0, 0, 0))
-			Term_putstr(5, 12, -1, TERM_WHITE, "(\377Ue\377w) Set/view guild options and adders");
+			Term_putstr(5, 12, -1, TERM_WHITE, format("(\377Ue\377w) %s", tr("ui.social.set_view_guild_options_and_adders", "Set/view guild options and adders")));
 
 		if (!s_NO_PK) {
-			Term_putstr(5, 14, -1, TERM_WHITE, "(\377RA\377w) Declare war on player/party (not recommended!)");
-			Term_putstr(5, 15, -1, TERM_WHITE, "(\377gP\377w) Make peace with player");
+			Term_putstr(5, 14, -1, TERM_WHITE, format("(\377RA\377w) %s", tr("ui.social.declare_war_on_player_party_not_recommen", "Declare war on player/party (not recommended!)")));
+			Term_putstr(5, 15, -1, TERM_WHITE, format("(\377gP\377w) %s", tr("ui.social.make_peace_with_player", "Make peace with player")));
 		}
 
 		/* Show current party status */
 		if (is_newer_than(&server_version, 4, 4, 7, 0, 0, 0)) {
 			if (strlen(party_info_name)) Term_putstr(0, 21, -1, TERM_WHITE, format("%s (%s, %s)", party_info_name, party_info_members, party_info_owner));
-			else Term_putstr(0, 21, -1, TERM_SLATE, "(You are not in a party.)");
+			else Term_putstr(0, 21, -1, TERM_SLATE, tr("ui.social.you_are_not_in_a_party", "(You are not in a party.)"));
 			if (strlen(guild_info_name)) Term_putstr(0, 22, -1, TERM_WHITE, format("%s (%s, %s)", guild_info_name, guild_info_members, guild_info_owner));
-			else Term_putstr(0, 22, -1, TERM_SLATE, "(You are not in a guild.)");
+			else Term_putstr(0, 22, -1, TERM_SLATE, tr("ui.social.you_are_not_in_a_guild2", "(You are not in a guild.)"));
 		} else {
 			Term_putstr(0, 20, -1, TERM_WHITE, party_info_name);
 			Term_putstr(0, 21, -1, TERM_WHITE, party_info_members);
@@ -8796,7 +8825,7 @@ void cmd_party(void) {
 		}
 
 		/* Prompt */
-		Term_putstr(0, 18, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 18, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -8816,14 +8845,14 @@ void cmd_party(void) {
 		/* Create party */
 		else if (i == '1') {
 			/* Get party name */
-			Term_putstr(0, 19, -1, TERM_YELLOW, "Enter party name: ");
+			Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.enter_party_name", "Enter party name: "));
 			if (askfor_aux(buf, 79, 0)) Send_party(PARTY_CREATE, buf);
 		}
 
 		/* Create 'Iron Team' party */
 		else if (i == '2') {
 			/* Get party name */
-			Term_putstr(0, 19, -1, TERM_YELLOW, "Enter party name: ");
+			Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.enter_party_name", "Enter party name: "));
 			if (askfor_aux(buf, 79, 0)) Send_party(PARTY_CREATE_IRONTEAM, buf);
 		}
 
@@ -8831,11 +8860,11 @@ void cmd_party(void) {
 		else if (i == '3') {
 			if (party_info_name[0]) {
 				/* Get player name */
-				Term_putstr(0, 19, -1, TERM_YELLOW, "Enter player name: ");
+				Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.enter_player_name", "Enter player name: "));
 				if (askfor_aux(buf, 79, 0)) Send_party(PARTY_ADD, buf);
 			} else {
 				/* Get party name */
-				Term_putstr(0, 19, -1, TERM_YELLOW, "Enter party name: ");
+				Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.enter_party_name", "Enter party name: "));
 				if (askfor_aux(buf, 79, 0)) Send_party(PARTY_ADD, buf);
 			}
 		}
@@ -8843,7 +8872,7 @@ void cmd_party(void) {
 		/* Delete player */
 		else if (i == '4') {
 			/* Get player name */
-			Term_putstr(0, 19, -1, TERM_YELLOW, "Enter player name: ");
+			Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.enter_player_name", "Enter player name: "));
 			if (askfor_aux(buf, 79, 0)) Send_party(PARTY_DELETE, buf);
 		}
 
@@ -8854,44 +8883,44 @@ void cmd_party(void) {
 		}
 
 		else if (i == '0' && (party_info_mode & PA_IRONTEAM) && !(party_info_mode & PA_IRONTEAM_CLOSED)) {
-			if (get_check2("Close your Iron Team?", FALSE))
+			if (get_check2(tr("ui.social.close_your_iron_team2", "Close your Iron Team?"), FALSE))
 				Send_party(PARTY_CLOSE, "");
 		}
 
 		/* Attack player/party */
 		else if (i == 'A' && !s_NO_PK) {
 			/* Get player name */
-			Term_putstr(0, 19, -1, TERM_L_RED, "Enter player/party to attack: ");
+			Term_putstr(0, 19, -1, TERM_L_RED, tr("ui.social.enter_player_party_to_attack", "Enter player/party to attack: "));
 			if (askfor_aux(buf, 79, 0)) Send_party(PARTY_HOSTILE, buf);
 		}
 		/* Make peace with player/party */
 		else if (i == 'P' && !s_NO_PK) {
 			/* Get player/party name */
-			Term_putstr(0, 19, -1, TERM_YELLOW, "Make peace with: ");
+			Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.make_peace_with", "Make peace with: "));
 			if (askfor_aux(buf, 79, 0)) Send_party(PARTY_PEACE, buf);
 		}
 
 		/* Guild options */
 		else if (i == 'a') {
 			/* Get new guild name */
-			Term_putstr(0, 19, -1, TERM_YELLOW, "Enter guild name: ");
+			Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.enter_guild_name", "Enter guild name: "));
 			if (askfor_aux(buf, 79, 0)) Send_guild(GUILD_CREATE, buf);
 		} else if (i == 'b') {
 			if (guild_info_name[0]) {
 				/* Get player name */
-				Term_putstr(0, 19, -1, TERM_YELLOW, "Enter player name: ");
+				Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.enter_player_name", "Enter player name: "));
 				if (askfor_aux(buf, 79, 0)) Send_guild(GUILD_ADD, buf);
 			} else {
 				/* Get guild name */
-				Term_putstr(0, 19, -1, TERM_YELLOW, "Enter guild name: ");
+				Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.enter_guild_name", "Enter guild name: "));
 				if (askfor_aux(buf, 79, 0)) Send_guild(GUILD_ADD, buf);
 			}
 		} else if (i == 'C') {
 			/* Get player name */
-			Term_putstr(0, 19, -1, TERM_YELLOW, "Enter player name: ");
+			Term_putstr(0, 19, -1, TERM_YELLOW, tr("ui.social.enter_player_name", "Enter player name: "));
 			if (askfor_aux(buf, 79, 0)) Send_guild(GUILD_DELETE, buf);
 		} else if (i == 'D') {
-			if (get_check2("Leave the guild?", FALSE))
+			if (get_check2(tr("ui.social.leave_the_guild", "Leave the guild?"), FALSE))
 				Send_guild(GUILD_REMOVE_ME, "");
 		} else if (i == 'e' && is_newer_than(&server_version, 4, 5, 2, 0, 0, 0)) {
 			/* Set guild flags/options */
@@ -8936,10 +8965,10 @@ void cmd_throw(void) {
 
 	item_tester_hook = NULL;
 	get_item_extra_hook = get_item_hook_find_obj;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 
 	/* USE_INVEN: Since we can throw equipped weapons now, it seems more likely that if inven and equip items match the inscription, we prefer to throw from inven first! */
-	if (!c_get_item(&item, "Throw what? ", (INVEN_FIRST | USE_INVEN | USE_EQUIP | USE_EXTRA | UNPREFER_SUBINVEN))) return;
+	if (!c_get_item(&item, tr("ui.item.throw", "Throw what?"), (INVEN_FIRST | USE_INVEN | USE_EQUIP | USE_EXTRA | UNPREFER_SUBINVEN))) return;
 
 	if (!get_dir(&dir)) return;
 
@@ -9000,10 +9029,10 @@ void cmd_browse(int item) {
 
 		item_tester_hook = item_tester_browsable;
 
-		if (!c_get_item(&item, "Browse which book/container? ", (USE_INVEN | EXCLUDE_SUBINVEN |
+		if (!c_get_item(&item, tr("ui.item.browse", "Browse which book/container?"), (USE_INVEN | EXCLUDE_SUBINVEN |
 		    USE_EQUIP | /* for WIELD_BOOKS */
 		    USE_EXTRA | NO_FAIL_MSG | UNPREFER_SUBINVEN))) {
-			if (item == -2) c_msg_print("You have no books that you can read, nor containers to peruse.");
+			if (item == -2) c_msg_print(tr("ui.item.no_container", "You have no books that you can read, nor containers to peruse."));
 			return;
 		}
 #else
@@ -9012,10 +9041,10 @@ void cmd_browse(int item) {
 
 		item_tester_hook = item_tester_browsable;
 
-		if (!c_get_item(&item, "Browse which book? ", (USE_INVEN |
+		if (!c_get_item(&item, tr("ui.item.book", "Browse which book?"), (USE_INVEN |
 		    USE_EQUIP | /* for WIELD_BOOKS */
 		    USE_EXTRA | NO_FAIL_MSG | UNPREFER_SUBINVEN))) {
-			if (item == -2) c_msg_print("You have no books that you can read.");
+			if (item == -2) c_msg_print(tr("ui.item.no_books", "You have no books that you can read."));
 			return;
 		}
 #endif
@@ -9029,9 +9058,9 @@ void cmd_browse(int item) {
 #endif
 	    ) {
 #ifdef ENABLE_SUBINVEN
-		c_msg_print("That is not a book to browse, nor a container to peruse.");
+		c_msg_print(tr("ui.item.not_container", "That is not a book to browse, nor a container to peruse."));
 #else
-		c_msg_print("That is not a book to browse.");
+		c_msg_print(tr("ui.item.not_book", "That is not a book to browse."));
 #endif
 		return;
 	}
@@ -9057,7 +9086,7 @@ void cmd_browse(int item) {
 
 void cmd_ghost(void) {
 	if (p_ptr->ghost) do_ghost();
-	else c_msg_print("You are not undead.");
+	else c_msg_print(tr("ui.item.undead", "You are not undead."));
 }
 
 #if 0 /* done by cmd_telekinesis */
@@ -9177,8 +9206,8 @@ static void cmd_house_paint(int dir) {
 	item_tester_hook = item_tester_quaffable;
 	get_item_hook_find_obj_what = "Potion name? ";
 	get_item_extra_hook = get_item_hook_find_obj;
-	if (!c_get_item(&item, "Use which potion for colouring? ", (USE_INVEN | USE_EXTRA | NO_FAIL_MSG))) {
-		if (item == -2) c_msg_print("You need a potion to extract the colour from!");
+	if (!c_get_item(&item, tr("ui.item.dye", "Use which potion for colouring?"), (USE_INVEN | USE_EXTRA | NO_FAIL_MSG))) {
+		if (item == -2) c_msg_print(tr("ui.item.no_dye", "You need a potion to extract the colour from!"));
 		return;
 	}
 
@@ -9346,9 +9375,9 @@ static void cmd_master_aux_level(void) {
 		Term_putstr(5, l++, -1, TERM_WHITE, "(d) Set entry position");
 
 		/* Prompt */
-		Term_putstr(0, l + 2, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, l + 2, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 #else
-		Term_putstr(0, l + 2, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, l + 2, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 #endif
 
 		/* Get a key */
@@ -9544,7 +9573,7 @@ static void cmd_master_aux_generate_vault(void) {
 		Term_putstr(5, 5, -1, TERM_WHITE, "(2) By name");
 
 		/* Prompt */
-		Term_putstr(0, 8, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 8, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -9609,7 +9638,7 @@ static void cmd_master_aux_generate(void) {
 		Term_putstr(5, 4, -1, TERM_WHITE, "(1) Vault");
 
 		/* Prompt */
-		Term_putstr(0, 7, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 7, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -9686,7 +9715,7 @@ static void cmd_master_aux_build(void) {
 #endif
 
 		/* Prompt */
-		Term_putstr(0, 18, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 18, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -9832,7 +9861,7 @@ static char *cmd_master_aux_summon_orcs(void) {
 		Term_putstr(5, 10, -1, TERM_WHITE, "(7) Random");
 
 		/* Prompt */
-		Term_putstr(0, 13, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 13, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -9912,7 +9941,7 @@ static char *cmd_master_aux_summon_undead_low(void) {
 		Term_putstr(5, 15, -1, TERM_WHITE, "(c) Random");
 
 		/* Prompt */
-		Term_putstr(0, 18, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 18, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -10001,7 +10030,7 @@ static char *cmd_master_aux_summon_undead_high(void) {
 		Term_putstr(5, 17, -1, TERM_WHITE, "(e) Random");
 
 		/* Prompt */
-		Term_putstr(0, 20, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 20, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -10086,7 +10115,7 @@ static void cmd_master_aux_summon(void) {
 
 
 		/* Prompt */
-		Term_putstr(0, 13, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 13, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -10207,7 +10236,7 @@ static void cmd_master_aux_summon(void) {
 			Term_putstr(5, 8, -1, TERM_WHITE, "(5) Summoning mode");
 
 			/* Prompt */
-			Term_putstr(0, 10, -1, TERM_WHITE, "Command: ");
+			Term_putstr(0, 10, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 			/* Get a key */
 			i = inkey();
@@ -10283,7 +10312,7 @@ static bool cmd_master_aux_player(void) {
 	Term_putstr(5, 10, -1, TERM_WHITE, "(7) Telekinesis");
 	Term_putstr(5, 11, -1, TERM_WHITE, "(8) Broadcast");
 
-	Term_putstr(0, 13, -1, TERM_WHITE, "Command: ");
+	Term_putstr(0, 13, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 	while (i != ESCAPE) {
 		/* Get a key */
@@ -10301,11 +10330,11 @@ static bool cmd_master_aux_player(void) {
 			break;
 		case '1':
 			buf[0] = 'E';
-			get_string("Enter player name: ", &buf[1], 15);
+			get_string(tr("ui.social.enter_player_name", "Enter player name: "), &buf[1], 15);
 			break;
 		case '2':
 			buf[0] = 'A';
-			get_string("Enter player name: ", &buf[1], 15);
+			get_string(tr("ui.social.enter_player_name", "Enter player name: "), &buf[1], 15);
 			break;
 		case '3':
 			buf[0] = 'k';
@@ -10313,20 +10342,20 @@ static bool cmd_master_aux_player(void) {
 			break;
 		case '4':
 			buf[0] = 'S';
-			get_string("Enter player name: ", &buf[1], 15);
+			get_string(tr("ui.social.enter_player_name", "Enter player name: "), &buf[1], 15);
 			break;
 		case '5':
 			buf[0] = 'U';
-			get_string("Enter player name: ", &buf[1], 15);
+			get_string(tr("ui.social.enter_player_name", "Enter player name: "), &buf[1], 15);
 			break;
 		case '6':
 			buf[0] = 'r';
-			get_string("Enter player name: ", &buf[1], 15);
+			get_string(tr("ui.social.enter_player_name", "Enter player name: "), &buf[1], 15);
 			break;
 		case '7':
 			/* DM to player telekinesis */
 			buf[0] = 't';
-			get_string("Enter player name: ", &buf[1], 15);
+			get_string(tr("ui.social.enter_player_name", "Enter player name: "), &buf[1], 15);
 			break;
 		case '8': {
 				int j;
@@ -10420,7 +10449,7 @@ static void cmd_master_aux_system(void) {
 		Term_putstr(5, 8, -1, TERM_WHITE, "(u) Upload script file");
 		Term_putstr(5, 9, -1, TERM_WHITE, "(c) Execute local script command");
 
-		Term_putstr(0, 12, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 12, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -10493,7 +10522,7 @@ static void cmd_master(void) {
 #endif
 
 		/* Prompt */
-		Term_putstr(0, 14, -1, TERM_WHITE, "Command: ");
+		Term_putstr(0, 14, -1, TERM_WHITE, tr("ui.social.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -10659,10 +10688,10 @@ void cmd_force_stack(void) {
 	int item;
 
 	item_tester_hook = NULL;
-	get_item_hook_find_obj_what = "Item name? ";
+	get_item_hook_find_obj_what = tr("ui.item.name", "Item name? ");
 	get_item_extra_hook = get_item_hook_find_obj;
 
-	if (!c_get_item(&item, "Forcibly stack (or split) what? ", USE_INVEN | USE_EXTRA | CAPS_ALT | UNPREFER_SUBINVEN)) return;
+	if (!c_get_item(&item, tr("ui.item.split", "Forcibly stack (or split) what?"), USE_INVEN | USE_EXTRA | CAPS_ALT | UNPREFER_SUBINVEN)) return;
 
 	/* Check for CAPS_ALT mode: Instead of stacking, we split an existing stack */
 	if (item < -1) {
@@ -10678,7 +10707,7 @@ void cmd_force_stack(void) {
 		num = inventory[item].number;
 
 		if (num < 2) {
-			c_msg_print("Nothing to split.");
+			c_msg_print(tr("ui.item.no_split", "Nothing to split."));
 			return;
 		}
 		if (num > 2) {

@@ -4,6 +4,7 @@
  */
 
 #include "angband.h"
+#include "../common/item-locale.h"
 
 bool leave_store;
 int store_top = 0;
@@ -38,7 +39,7 @@ static void display_entry(int pos, int entries) {
 	object_type *o_ptr;
 	int i, y = 2;
 	s32b prc;
-	char o_name[ONAME_LEN];
+	char o_name[ITEM_DISPLAY_BYTES];
 	char out_val[MSG_LEN];
 
 	int maxwid = 75;
@@ -65,8 +66,8 @@ static void display_entry(int pos, int entries) {
 		if (c_cfg.show_weights) maxwid -= 10;
 
 		/* Describe the object */
-		strcpy(o_name, store_names[pos]);
-		o_name[maxwid] = '\0';
+		item_display_caption(o_name, sizeof(o_name), store_names[pos], &store_caption[pos],
+			item_custom_name(o_ptr->tval, o_ptr->sval) ? -1 : 0, maxwid);
 		c_put_str(o_ptr->attr, o_name, i + y + 3, 3);
 
 		/* Show weights */
@@ -83,9 +84,8 @@ static void display_entry(int pos, int entries) {
 			maxwid = 70;
 
 			/* Describe the object (fully) */
-			strcpy(o_name, store_names[pos]);
-
-			o_name[maxwid] = '\0';
+			/* Player-written shop sign, never an item description. */
+			item_display_caption(o_name, sizeof(o_name), store_names[pos], &store_caption[pos], -1, maxwid);
 			c_put_str(o_ptr->attr, o_name, i + y + 3, 0);
 		} else {
 			/* Must leave room for the "price" */
@@ -95,9 +95,8 @@ static void display_entry(int pos, int entries) {
 			if (c_cfg.show_weights) maxwid -= 7;
 
 			/* Describe the object (fully) */
-			strcpy(o_name, store_names[pos]);
-
-			o_name[maxwid] = '\0';
+			item_display_caption(o_name, sizeof(o_name), store_names[pos], &store_caption[pos],
+				item_custom_name(o_ptr->tval, o_ptr->sval) ? -1 : 0, maxwid);
 			c_put_str(o_ptr->attr, o_name, i + y + 3, 3);
 
 			/* Show weights */
@@ -158,7 +157,7 @@ void display_store_inventory(void) {
 	/* Visual reminder of "more items" */
 	if (store.stock_num > entries) {
 		/* Show "more" reminder (after the last item) */
-		put_str("-more (Space/Backspace to flip page)-", k + y + 3, 3);
+		put_str(tr("ui.shop.more", "-more (Space/Backspace to flip page)-"), k + y + 3, 3);
 
 		/* Indicate the "current page" */
 		put_str(format("(Page %d of %d)%s%s",
@@ -186,7 +185,7 @@ void display_store_inventory(void) {
  */
 static int get_stock(int *com_val, cptr pmt, int i, int j) {
 	char command;
-	char out_val[160];
+	char out_val[LOCALE_TEXT * 3 + 16];
 
 	/* Paranoia XXX XXX XXX */
 	clear_topline_forced();
@@ -195,8 +194,8 @@ static int get_stock(int *com_val, cptr pmt, int i, int j) {
 	*com_val = (-1);
 
 	/* Build the prompt */
-	if (store_last_item == -1) (void)sprintf(out_val, "(Items %c-%c, ESC to exit) %s", I2A(i), I2A(j), pmt);
-	else (void)sprintf(out_val, "(Items %c-%c, + for previous, ESC to exit) %s", I2A(i), I2A(j), pmt);
+	if (store_last_item == -1) (void)snprintf(out_val, sizeof(out_val), "(%s %c-%c, %s) %s", tr("ui.shop.items", "Items"), I2A(i), I2A(j), tr("ui.shop.exit", "ESC to exit"), pmt);
+	else (void)snprintf(out_val, sizeof(out_val), "(%s %c-%c, %s) %s", tr("ui.shop.items", "Items"), I2A(i), I2A(j), tr("ui.shop.previous", "+ for previous, ESC to exit"), pmt);
 
 	/* Ask until done */
 	while (TRUE) {
@@ -263,8 +262,8 @@ static void store_examine(bool no_browse) {
 	/* Empty? */
 	if (store.stock_num <= 0) {
 		if (store_num == STORE_HOME || store_num == STORE_HOME_DUN)
-			c_msg_print("Your home is empty.");
-		else c_msg_print("I am currently out of stock.");
+			c_msg_print(tr("ui.shop.empty_home", "Your home is empty."));
+		else c_msg_print(tr("ui.shop.empty", "I am currently out of stock."));
 		return;
 	}
 
@@ -276,9 +275,9 @@ static void store_examine(bool no_browse) {
 
 	/* Prompt */
 	if (store_num == STORE_HOME || store_num == STORE_HOME_DUN)
-		sprintf(out_val, "Which item do you want to examine? ");
+		snprintf(out_val, sizeof(out_val), "%s ", tr("ui.shop.examine", "Which item do you want to examine?"));
 	else
-		sprintf(out_val, "Which item do you want to examine? ");
+		snprintf(out_val, sizeof(out_val), "%s ", tr("ui.shop.examine", "Which item do you want to examine?"));
 
 	/* Get the item number to be bought */
 	if (!get_stock(&item, out_val, 0, i - 1)) return;
@@ -316,8 +315,8 @@ static void store_purchase(bool one) {
 	/* Empty? */
 	if (store.stock_num <= 0) {
 		if (store_num == STORE_HOME || store_num == STORE_HOME_DUN)
-			c_msg_print("Your home is empty.");
-		else c_msg_print("I am currently out of stock.");
+			c_msg_print(tr("ui.shop.empty_home", "Your home is empty."));
+		else c_msg_print(tr("ui.shop.empty", "I am currently out of stock."));
 		return;
 	}
 
@@ -330,9 +329,9 @@ static void store_purchase(bool one) {
 
 	/* Prompt */
 	if (store_num == STORE_HOME || store_num == STORE_HOME_DUN)
-		sprintf(out_val, "Which item do you want to take? ");
+		snprintf(out_val, sizeof(out_val), "%s ", tr("ui.shop.take", "Which item do you want to take?"));
 	else
-		sprintf(out_val, "Which item are you interested in? ");
+		snprintf(out_val, sizeof(out_val), "%s ", tr("ui.shop.buy", "Which item are you interested in?"));
 
 	/* Get the item number to be bought */
 	if (!get_stock(&item, out_val, 0, i - 1)) return;
@@ -345,7 +344,7 @@ static void store_purchase(bool one) {
 
 	/* Client-side check already, for item stacks: Too expensive? */
 	if (store_prices[item] > p_ptr->au) {
-		c_msg_print("You do not have enough gold.");
+		c_msg_print(tr("ui.shop.poor", "You do not have enough gold."));
 		return;
 	}
 
@@ -364,7 +363,7 @@ static void store_purchase(bool one) {
 
 		/* Hack -- note cost of "fixed" items */
 		if (store_num != STORE_HOME && store_num != STORE_HOME_DUN) {
-			c_msg_print(format("That costs %d gold per item.", store_prices[item]));
+			c_msg_print(format("%s %d", tr("ui.shop.unit", "Gold per item:"), store_prices[item]));
 
 			if (store_prices[item] > 0) amt_afford = p_ptr->au / store_prices[item];
 			else amt_afford = o_ptr->number;
@@ -527,8 +526,8 @@ static void store_chat(void) {
 	/* Empty? */
 	if (store.stock_num <= 0) {
 		if (store_num == STORE_HOME || store_num == STORE_HOME_DUN)
-			c_msg_print("Your home is empty.");
-		else c_msg_print("I am currently out of stock.");
+			c_msg_print(tr("ui.shop.empty_home", "Your home is empty."));
+		else c_msg_print(tr("ui.shop.empty", "I am currently out of stock."));
 		return;
 	}
 
@@ -541,9 +540,9 @@ static void store_chat(void) {
 
 	/* Prompt */
 	if (store_num == STORE_HOME || store_num == STORE_HOME_DUN)
-		sprintf(out_val, "Which item? ");
+		snprintf(out_val, sizeof(out_val), "%s ", tr("ui.shop.select", "Which item?"));
 	else
-		sprintf(out_val, "Which item? ");
+		snprintf(out_val, sizeof(out_val), "%s ", tr("ui.shop.select", "Which item?"));
 
 	/* Get the item number to be pasted */
 	if (!get_stock(&item, out_val, 0, i - 1)) return;
@@ -586,13 +585,13 @@ static void store_sell(void) {
 	cptr name;
 
 	if (store_num == STORE_HOME || store_num == STORE_HOME_DUN) {
-		if (!c_get_item(&item, "Drop what? ", (USE_EQUIP | USE_INVEN | UNPREFER_SUBINVEN)))
+		if (!c_get_item(&item, tr("ui.item.drop", "Drop what?"), (USE_EQUIP | USE_INVEN | UNPREFER_SUBINVEN)))
 			return;
 	} else if (store_num == STORE_MATHOM_HOUSE) {
-		if (!c_get_item(&item, "Donate what? ", (USE_EQUIP | USE_INVEN | UNPREFER_SUBINVEN)))
+		if (!c_get_item(&item, tr("ui.item.donate", "Donate what?"), (USE_EQUIP | USE_INVEN | UNPREFER_SUBINVEN)))
 			return;
 	} else {
-		if (!c_get_item(&item, "Sell what? ", (USE_EQUIP | USE_INVEN | UNPREFER_SUBINVEN)))
+		if (!c_get_item(&item, tr("ui.item.sell", "Sell what?"), (USE_EQUIP | USE_INVEN | UNPREFER_SUBINVEN)))
 			return;
 	}
 
@@ -670,8 +669,8 @@ void store_do_command(int num, bool one) {
 		/* Empty? */
 		if (store.stock_num <= 0) {
 			if (store_num == STORE_HOME || store_num == STORE_HOME_DUN)
-				c_msg_print("Your home is empty.");
-			else c_msg_print("I am currently out of stock.");
+				c_msg_print(tr("ui.shop.empty_home", "Your home is empty."));
+			else c_msg_print(tr("ui.shop.empty", "I am currently out of stock."));
 			return;
 		}
 
@@ -683,7 +682,7 @@ void store_do_command(int num, bool one) {
 		if (i > entries) i = entries;
 
 		/* Prompt */
-		sprintf(out_val, "Which item? ");
+		snprintf(out_val, sizeof(out_val), "%s ", tr("ui.shop.select", "Which item?"));
 
 		/* Get the item number to be bought */
 		if (!get_stock(&item, out_val, 0, i - 1)) return;
@@ -698,15 +697,15 @@ void store_do_command(int num, bool one) {
 		if (c_store.flags[num] & BACT_F_STAR_ID) {
 			get_item_extra_hook = get_item_hook_find_obj;
 			item_tester_hook = item_tester_hook_starid;
-			get_item_hook_find_obj_what = "Which item? "; /* Seems it's not needed, but just in case */
+			get_item_hook_find_obj_what = tr("ui.item.select", "Which item?"); /* Seems it's not needed, but just in case */
 			get_item_mode |= USE_EXTRA;
-			if (!c_get_item(&item, "Which item? ", get_item_mode | UNPREFER_SUBINVEN)) return;
+			if (!c_get_item(&item, tr("ui.item.select", "Which item?"), get_item_mode | UNPREFER_SUBINVEN)) return;
 		} else if (c_store.flags[num] & BACT_F_ID) {
 			get_item_extra_hook = get_item_hook_find_obj;
 			item_tester_hook = item_tester_hook_id;
-			get_item_hook_find_obj_what = "Which item? "; /* Seems it's not needed, but just in case */
+			get_item_hook_find_obj_what = tr("ui.item.select", "Which item?"); /* Seems it's not needed, but just in case */
 			get_item_mode |= USE_EXTRA;
-			if (!c_get_item(&item, "Which item? ", get_item_mode | UNPREFER_SUBINVEN)) return;
+			if (!c_get_item(&item, tr("ui.item.select", "Which item?"), get_item_mode | UNPREFER_SUBINVEN)) return;
 		} else if (c_store.flags[num] & BACT_F_ARMOUR) {
 			if (c_store.flags[num] & BACT_F_NO_SHIELDS) {
 				if (c_store.flags[num] & BACT_F_TOGGLE_CLOAKS) {
@@ -726,52 +725,52 @@ void store_do_command(int num, bool one) {
 				}
 			}
 			get_item_extra_hook = get_item_hook_find_obj;
-			get_item_hook_find_obj_what = "Which piece of armour? "; /* Seems it's not needed, but just in case */
+			get_item_hook_find_obj_what = tr("ui.item.piece", "Which piece of armour?"); /* Seems it's not needed, but just in case */
 			get_item_mode |= USE_EXTRA;
-			if (!c_get_item(&item, "Which armour? ", get_item_mode | UNPREFER_SUBINVEN)) return;
+			if (!c_get_item(&item, tr("ui.item.armor", "Which armour?"), get_item_mode | UNPREFER_SUBINVEN)) return;
 		} else if (c_store.flags[num] & BACT_F_TOGGLE_CLOAKS) {
 			if (c_store.flags[num] & BACT_F_NO_ART) item_tester_hook = item_tester_hook_nonart_cloak;
 			else item_tester_hook = item_tester_hook_cloak;
 			get_item_extra_hook = get_item_hook_find_obj;
-			get_item_hook_find_obj_what = "Which piece of armour? "; /* Seems it's not needed, but just in case */
+			get_item_hook_find_obj_what = tr("ui.item.piece", "Which piece of armour?"); /* Seems it's not needed, but just in case */
 			get_item_mode |= USE_EXTRA;
-			if (!c_get_item(&item, "Which armour? ", get_item_mode | UNPREFER_SUBINVEN)) return;
+			if (!c_get_item(&item, tr("ui.item.armor", "Which armour?"), get_item_mode | UNPREFER_SUBINVEN)) return;
 		} else if (c_store.flags[num] & BACT_F_WEAPON) {
 			get_item_extra_hook = get_item_hook_find_obj;
 			if (c_store.flags[num] & BACT_F_NO_ART) item_tester_hook = item_tester_hook_nonart_weapon;
 			else item_tester_hook = item_tester_hook_weapon;
-			get_item_hook_find_obj_what = "Which weapon? "; /* Seems it's not needed, but just in case */
+			get_item_hook_find_obj_what = tr("ui.item.weapon", "Which weapon?"); /* Seems it's not needed, but just in case */
 			get_item_mode |= USE_EXTRA;
-			if (!c_get_item(&item, "Which weapon? ", get_item_mode | UNPREFER_SUBINVEN)) return;
+			if (!c_get_item(&item, tr("ui.item.weapon", "Which weapon?"), get_item_mode | UNPREFER_SUBINVEN)) return;
 		} else if (c_store.flags[num] & BACT_F_AMMO) {
 			get_item_extra_hook = get_item_hook_find_obj;
 			if (c_store.flags[num] & BACT_F_NO_ART) item_tester_hook = item_tester_hook_nonart_ammo;
 			else item_tester_hook = item_tester_hook_ammo;
 			get_item_hook_find_obj_what = "What ammunition? "; /* Seems it's not needed, but just in case */
 			get_item_mode |= USE_EXTRA;
-			if (!c_get_item(&item, "What ammunition? ", get_item_mode | UNPREFER_SUBINVEN)) return;
+			if (!c_get_item(&item, tr("ui.item.ammo", "What ammunition?"), get_item_mode | UNPREFER_SUBINVEN)) return;
 		} else if (c_store.flags[num] & BACT_F_RANGED) {
 			get_item_extra_hook = get_item_hook_find_obj;
 			if (c_store.flags[num] & BACT_F_NO_ART) item_tester_hook = item_tester_hook_nonart_ranged;
 			else item_tester_hook = item_tester_hook_ranged;
-			get_item_hook_find_obj_what = "Which ranged weapon? "; /* Seems it's not needed, but just in case */
+			get_item_hook_find_obj_what = tr("ui.item.ranged", "Which ranged weapon?"); /* Seems it's not needed, but just in case */
 			get_item_mode |= USE_EXTRA;
-			if (!c_get_item(&item, "Which ranged weapon? ", get_item_mode | UNPREFER_SUBINVEN)) return;
+			if (!c_get_item(&item, tr("ui.item.ranged", "Which ranged weapon?"), get_item_mode | UNPREFER_SUBINVEN)) return;
 		} else if (c_store.flags[num] & BACT_F_MELEE) {
 			get_item_extra_hook = get_item_hook_find_obj;
 			if (c_store.flags[num] & BACT_F_NO_ART) item_tester_hook = item_tester_hook_nonart_melee;
 			else item_tester_hook = item_tester_hook_melee;
-			get_item_hook_find_obj_what = "Which melee weapon? "; /* Seems it's not needed, but just in case */
+			get_item_hook_find_obj_what = tr("ui.item.melee", "Which melee weapon?"); /* Seems it's not needed, but just in case */
 			get_item_mode |= USE_EXTRA;
-			if (!c_get_item(&item, "Which melee weapon? ", get_item_mode | UNPREFER_SUBINVEN)) return;
+			if (!c_get_item(&item, tr("ui.item.melee", "Which melee weapon?"), get_item_mode | UNPREFER_SUBINVEN)) return;
 		} else if (c_store.flags[num] & BACT_F_TRAPKIT_FA) {
 			get_item_extra_hook = get_item_hook_find_obj;
 			if (c_store.flags[num] & BACT_F_NO_ART) item_tester_hook = item_tester_hook_nonart_trapkit_fa;
 			else item_tester_hook = item_tester_hook_trapkit_fa;
 			get_item_hook_find_obj_what = "Which firearm-trapkit? "; /* Seems it's not needed, but just in case */
 			get_item_mode |= USE_EXTRA;
-			if (!c_get_item(&item, "Which firearm-trapkit? ", get_item_mode)) return;
-		} else if (!c_get_item(&item, "Which item? ", get_item_mode | UNPREFER_SUBINVEN)) return;
+			if (!c_get_item(&item, tr("ui.item.trap", "Which firearm-trapkit?"), get_item_mode)) return;
+		} else if (!c_get_item(&item, tr("ui.item.select", "Which item?"), get_item_mode | UNPREFER_SUBINVEN)) return;
 	}
 
 	if (c_store.flags[num] & BACT_F_GOLD_MORE) {
@@ -912,7 +911,7 @@ static void store_process_command(int cmd) {
 				store_top = 0;
 				display_store_inventory();
 			} else {
-				c_msg_print("Entire inventory is shown.");
+				c_msg_print(tr("ui.shop.all", "Entire inventory is shown."));
 			}
 		} else {
 			store_top += entries;
@@ -929,7 +928,7 @@ static void store_process_command(int cmd) {
 				store_top = 0;
 				display_store_inventory();
 			} else {
-				c_msg_print("Entire inventory is shown.");
+				c_msg_print(tr("ui.shop.all", "Entire inventory is shown."));
 			}
 		} else {
 			store_top -= entries;
@@ -1075,7 +1074,7 @@ void c_store_prt_gold(void) {
 	/* 2024-07-09: Support up to 9 store actions in ba_info.txt maybe -> no empty spacer line between stock and gold? */
 	//spacer--;
 
-	prt("Gold Remaining: ", y + 16 + spacer, x);
+	prt(format("%s ", tr("ui.shop.gold", "Gold Remaining:")), y + 16 + spacer, x);
 
 	if (c_cfg.colourize_bignum) colour_bignum(p_ptr->au, -1, out_val, 0, TRUE);
 	else sprintf(out_val, "%10d", p_ptr->au);
@@ -1083,7 +1082,7 @@ void c_store_prt_gold(void) {
 
 	/* Hack -- show balance (if not 0) */
 	if (store_num == STORE_MERCHANTS_GUILD && p_ptr->balance) {
-		prt("Your balance  : ", y + 17 + spacer, x);
+		prt(format("%s ", tr("ui.shop.balance", "Your balance  :")), y + 17 + spacer, x);
 
 		if (c_cfg.colourize_bignum) colour_bignum(p_ptr->balance, -1, out_val, 0, TRUE);
 		else sprintf(out_val, "%10d", p_ptr->balance);
@@ -1155,10 +1154,10 @@ void display_store(void) {
 		prt(buf, y, 50);
 
 		/* Label the item descriptions */
-		put_str("Item Description", y + 2, 3);
+		put_str(tr("ui.shop.description", "Item Description"), y + 2, 3);
 
 		/* If showing weights, show label */
-		if (c_cfg.show_weights) put_str("Weight", y + 2, 70);
+		if (c_cfg.show_weights) put_str(tr("ui.shop.weight", "Weight"), y + 2, 70);
 	}
 
 	/* Normal stores */
@@ -1177,13 +1176,13 @@ void display_store(void) {
 		prt(buf, y, 50);
 
 		/* Label the item descriptions */
-		put_str("Item Description", y + 2, 3);
+		put_str(tr("ui.shop.description", "Item Description"), y + 2, 3);
 
 		/* If showing weights, show label */
-		if (c_cfg.show_weights) put_str("Weight", y + 2, 60);
+		if (c_cfg.show_weights) put_str(tr("ui.shop.weight", "Weight"), y + 2, 60);
 
 		/* Label the asking price (in stores) */
-		put_str("Price", y + 2, 72);
+		put_str(tr("ui.shop.price", "Price"), y + 2, 72);
 
 		/* Display the players remaining gold */
 		c_store_prt_gold();
@@ -1207,11 +1206,11 @@ void display_store(void) {
 		clear_from(y + 18 + spacer);
 
 		/* Prompt */
-		if (store_num == STORE_HOME || store_num == STORE_HOME_DUN) prt(" ESC) Exit house", y + y2 + 17 + spacer, 0);
-		else prt(" ESC) Exit store", y + y2 + 17 + spacer, 0);
-		if (store.stock_num) prt("   c) Paste to chat", y + y2 + 18 + spacer, 0);
+		if (store_num == STORE_HOME || store_num == STORE_HOME_DUN) prt(tr("ui.shop.home", " ESC) Exit house"), y + y2 + 17 + spacer, 0);
+		else prt(tr("ui.shop.store", " ESC) Exit store"), y + y2 + 17 + spacer, 0);
+		if (store.stock_num) prt(tr("ui.shop.chat", "   c) Paste to chat"), y + y2 + 18 + spacer, 0);
 		if (store.stock_num > 12 + spacer)
-			prt(format("%s1-%d) Go to page", (store.stock_num - 1) / (12 + spacer) + 1 >= 10 ? "" : " ", (store.stock_num - 1) / (12 + spacer) + 1), y + y2 + 19 + spacer, 0);
+			prt(format("%s1-%d) %s", (store.stock_num - 1) / (12 + spacer) + 1 >= 10 ? "" : " ", (store.stock_num - 1) / (12 + spacer) + 1, tr("ui.shop.page", "Go to page")), y + y2 + 19 + spacer, 0);
 
 		display_store_action();
 
@@ -1286,8 +1285,8 @@ void display_store_special(void) {
 		clear_from(y + 18 + spacer);
 
 		/* Prompt */
-		if (store_num == STORE_HOME || store_num == STORE_HOME_DUN) prt("ESC) Exit house", y + y2 + 18 + spacer, 0);
-		else prt("ESC) Exit store", y + y2 + 18 + spacer, 0);
+		if (store_num == STORE_HOME || store_num == STORE_HOME_DUN) prt(tr("ui.shop.leave_home", "ESC) Exit house"), y + y2 + 18 + spacer, 0);
+		else prt(tr("ui.shop.leave_store", "ESC) Exit store"), y + y2 + 18 + spacer, 0);
 
 		/* Shop commands XXX XXX XXX */
 		display_store_action();

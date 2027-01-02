@@ -2693,37 +2693,31 @@ static errr Term_xtra_win_react(void) {
 errr Term_xtra_win_fresh(int v);
 
 
-/*
- * Process at least one event
- */
-static errr Term_xtra_win_event(int v) {
+/* Read chat WM_CHAR via the Unicode API before the legacy ANSI window
+ * class converts Russian letters to the system's active code page. */
+static bool win_next_event(bool wait) {
 	MSG msg;
+	if (term_chat_input) {
+		if ((wait ? GetMessageW(&msg, NULL, 0, 0) : PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) <= 0) return FALSE;
+		if (msg.message == WM_CHAR && msg.wParam >= 128) Term_chat_key(msg.wParam);
+		else {
+			TranslateMessage(&msg);
+			DispatchMessageW(&msg);
+		}
+	} else {
+		if ((wait ? GetMessage(&msg, NULL, 0, 0) : PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) <= 0) return FALSE;
+		TranslateMessage(&msg);
+		DispatchMessage(&msg);
+	}
+	return TRUE;
+}
 
+static errr Term_xtra_win_event(int v) {
 #ifdef OPTIMIZE_DRAWING
-	/* Release DC before waiting */
 	Term_xtra_win_fresh(v);
 #endif
-
-	/* Wait for an event */
-	if (v) {
-		/* Block */
-		if (GetMessage(&msg, NULL, 0, 0)) {
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
-		}
-	}
-
-	/* Check for an event */
-	else {
-		/* Check */
-		if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
-		}
-	}
-
-	/* Success */
-	return(0);
+	win_next_event(v);
+	return 0;
 }
 
 
@@ -2731,13 +2725,7 @@ static errr Term_xtra_win_event(int v) {
  * Process all pending events
  */
 static errr Term_xtra_win_flush(void) {
-	MSG msg;
-
-	/* Process all pending events */
-	while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
-		TranslateMessage(&msg);
-		DispatchMessage(&msg);
-	}
+	while (win_next_event(FALSE)) {}
 
 	/* Success */
 	return(0);
@@ -2851,10 +2839,7 @@ static errr Term_xtra_win_delay(int v) {
 	/* Wait for it */
 	while (GetTickCount() < t) {
 		/* Handle messages */
-		if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
-		}
+		win_next_event(FALSE);
 	}
 
 #endif /* WIN32 */
@@ -3705,6 +3690,35 @@ static void invalidate_graphics_cache_win(term_data *td, int c_idx) {
 }
 #endif
 
+/* Map glyphs use their original .FON indexes. Draw Unicode runs with
+ * a system TrueType font at the same cell positions, then restore the DC. */
+static void win_draw_text(HDC hdc, RECT *rc, int n, const char *s, int width, int height) {
+	if (s[n]) {
+		WCHAR text[n];
+		int dx[n];
+		for (int i = 0; i < n; i++) {
+			unsigned cp = utf8_next(&s);
+			text[i] = cp <= 0xffff ? (WCHAR)cp : L'?';
+			dx[i] = width;
+		}
+		HFONT font = CreateFontW(height, width, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+			RUSSIAN_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
+			FIXED_PITCH | FF_MODERN, L"Consolas");
+		HGDIOBJ prev = font ? SelectObject(hdc, font) : NULL;
+		ExtTextOutW(hdc, rc->left, rc->top, ETO_OPAQUE | ETO_CLIPPED, rc, text, n, dx);
+		if (prev) SelectObject(hdc, prev);
+		if (font) DeleteObject(font);
+		return;
+	}
+#ifndef WIN_GLYPH_FIX
+	ExtTextOut(hdc, rc->left, rc->top, ETO_OPAQUE | ETO_CLIPPED, rc, s, n, NULL);
+#else
+	WORD lpGlyphIndices[n];
+	GetGlyphIndices(hdc, s, n, lpGlyphIndices, 0);
+	ExtTextOut(hdc, rc->left, rc->top, ETO_OPAQUE | ETO_CLIPPED | ETO_GLYPH_INDEX, rc, (LPCSTR)lpGlyphIndices, n, NULL);
+#endif
+}
+
 /*
  * Low level graphics.  Assumes valid input.
  * Draw several ("n") chars, with an attr, at a given location.
@@ -3723,10 +3737,6 @@ static errr Term_text_win(int x, int y, int n, byte a, const char *s) {
 
 	RECT rc;
 	HDC  hdc;
-
-#ifdef WIN_GLYPH_FIX
-	WORD lpGlyphIndices[n];
-#endif
 
 #if 1
 	/* For 2mask mode: Actually imprint screen buffer with "empty background" for this text printed grid, to possibly avoid glitches. */
@@ -3811,12 +3821,7 @@ static errr Term_text_win(int x, int y, int n, byte a, const char *s) {
 		old_attr = a;
 	}
 	/* Dump the text */
- #ifndef WIN_GLYPH_FIX
-	ExtTextOut(hdc, rc.left, rc.top, ETO_OPAQUE | ETO_CLIPPED, &rc, s, n, NULL);
- #else
-	GetGlyphIndices(hdc, s, n, lpGlyphIndices, 0);
-	ExtTextOut(hdc, rc.left, rc.top, ETO_OPAQUE | ETO_CLIPPED | ETO_GLYPH_INDEX, &rc, (LPCSTR)lpGlyphIndices, n, NULL);
- #endif
+	win_draw_text(hdc, &rc, n, s, fwid, fhgt);
 
 #else
 
@@ -3855,12 +3860,7 @@ static errr Term_text_win(int x, int y, int n, byte a, const char *s) {
 	SelectObject(hdc, td->font_id);
 
 	/* Dump the text */
- #ifndef WIN_GLYPH_FIX
-	ExtTextOut(hdc, rc.left, rc.top, ETO_OPAQUE | ETO_CLIPPED, &rc, s, n, NULL);
- #else
-	GetGlyphIndices(hdc, s, n, lpGlyphIndices, 0);
-	ExtTextOut(hdc, rc.left, rc.top, ETO_OPAQUE | ETO_CLIPPED | ETO_GLYPH_INDEX, &rc, (LPCSTR)lpGlyphIndices, n, NULL);
- #endif
+	win_draw_text(hdc, &rc, n, s, fwid, fhgt);
 
 	/* Release DC */
 	ReleaseDC(td->w, hdc);
@@ -4155,6 +4155,7 @@ static void term_data_link(int i, term_data *td) {
 	t->wipe_hook = Term_wipe_win;
 	t->curs_hook = Term_curs_win;
 	t->text_hook = Term_text_win;
+	t->utf8_hook = Term_text_win;
 
 	/* Remember where we came from */
 	t->data = (vptr)(td);
@@ -5906,8 +5907,11 @@ void init_stuff(void) {
 	win_dontmoveuser = (GetPrivateProfileInt("Base", "DontMoveUser", 0, ini_file) != 0);
 
 
-	/* Init the file paths */
-
+	/* Select the language before loading the local interface catalog. */
+	char language_code[8];
+	GetPrivateProfileString("Base", "Language", "en", language_code, sizeof(language_code), ini_file);
+	i18n_set_language(language_code);
+	i18n_set_language(getenv("TOMENET_LANG"));
 	init_file_paths(path);
 
 	/* Hack -- Validate the paths */

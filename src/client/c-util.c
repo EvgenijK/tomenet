@@ -3,6 +3,7 @@
 /* Client-side utility stuff */
 
 #include "angband.h"
+#include "chat-input.h"
 
 #if defined(USE_GRAPHICS)
  #if defined(USE_X11) || defined(USE_SDL3)
@@ -1190,6 +1191,10 @@ static char inkey_aux(void) {
 	if (parse_slash) return(ch);
 
 
+	/* UTF-8 continuation bytes overlap the signed navigation key range.
+	 * The chat editor consumes the complete character before dispatching keys. */
+	if (term_chat_input && (byte)ch >= 128) return ch;
+
 	/* Efficiency -- Ignore impossible macros */
 	if (!macro__use[(byte)(ch)]) return(ch);
 
@@ -2053,21 +2058,9 @@ void prt(cptr str, int row, int col) {
  * Print the last n characters of str onto the screen.
  */
 static void c_prt_last(byte attr, char *str, int y, int x, int n) {
-	int len = strlen(str);
-
-	if (n < len)
-		Term_putstr(x, y, n, attr, str + (len - n));
-	else
-		Term_putstr(x, y, len, attr, str);
-}
-/* Added for new string input editability - C. Blue */
-static void c_prt_n(byte attr, char *str, int y, int x, int n) {
-	char tmp[strlen(str) + 1];
-
-	strncpy(tmp, str, n);
-	tmp[n] = 0;
-
-	Term_putstr(x, y, -1, attr, tmp);
+	int column;
+	int start = chat_view(str, strlen(str), n, &column);
+	Term_putstr(x, y, n, attr, str + start);
 }
 
 #if defined(WINDOWS) || defined(USE_X11) || defined(USE_SDL3)
@@ -2175,382 +2168,113 @@ c_msg_format("%c/%c/%c/%c - %c/%c/%c/%c - %c/%c/%c/%c - %c/%c/%c/%c",
 /* copy a line of text to clipboard - C. Blue
    'chat_input': We're copying from an active chat input prompt. */
 void copy_to_clipboard(char *buf, bool chat_input) {
-#ifdef WINDOWS
-	size_t len;
-	int pos = 0, end_of_name = 0;
-	char *c, *c2, buf_esc[MSG_LEN + 10]; //+10: room for turning '/' occurances into '//'
-	static char buf_prev[MSG_LEN + 10];
+#if defined(WINDOWS) || defined(USE_X11) || defined(USE_SDL3)
+	char plain[MSG_LEN + 10];
+	static char previous[MSG_LEN + 10];
+	int used = 0;
 
-	/* escape all ' (up to 10 before overflow) */
-	c = buf;
-	c2 = buf_esc;
-	while (*c) {
-		switch (*c) {
-		case ':':
-			if (pos != 0 && pos <= NAME_LEN) {
-				if (*(c + 1) == ':') c++;
-			}
-			/* Catch URLs pasted with double :: too */
-			else if (pos != 0) {
-				if (*(c + 1) == ':') c++;
-			}
-			break;
-		case '{':
-			if (chat_input)
-				switch (*(c + 1)) {
-				case '{':
-					c++;
-					break;
-				case 0: /* broken colour code (paranoia) */
-					c++;
-					continue;
-				default: /* assume colour code and discard */
-					c += 2;
-					continue;
-				}
-			break;
-		/* skip special markers */
-		case '\376':
-		case '\375':
-		case '\374':
-			c++;
+	/* Strip formatting, keeping escaped braces and colons. */
+	for (const char *p = buf; *p && used < sizeof(plain) - 1; ) {
+		if (*p == '\376' || *p == '\375' || *p == '\374') {
+			p++;
 			continue;
-		/* strip colour codes */
-		case '\377':
-			switch (*(c + 1)) {
-#if 0 /* disabled for now, as we need to check whether a message is '/me' style but those could be forged anyway, so it's all not really clean -_- */
-			case '-': /* hack: '/me' marker for end-of-name, in case the name is url-like so we know to skip it */
-				end_of_name = c - buf;
-				c++;
-				continue;
-#endif
-			case 0: /* broken colour code (paranoia) */
-				c++;
-				continue;
-			default: /* assume colour code and discard */
-				c += 2;
+		}
+		if (*p == '\377' || (chat_input && *p == '{')) {
+			if (!p[1]) break;
+			if (p[1] == *p) plain[used++] = '{';
+			else if ((byte)p[1] >= 128) {
+				p++;
 				continue;
 			}
-			break;
-		case '\\': *c2++ = '\\';
+			p += 2;
+			continue;
 		}
-		*c2 = *c;
-		c++;
-		c2++;
-		pos++;
+		if (used && *p == ':' && p[1] == ':') p++;
+		const char *start = p;
+		utf8_next(&p);
+		if (used + (p - start) >= sizeof(plain)) break;
+		memcpy(plain + used, start, p - start);
+		used += p - start;
 	}
-	*c2 = 0;
-
-	extract_url(buf_esc, buf_prev, end_of_name);
-
-	len = strlen(buf_esc) + 1;
-	HGLOBAL hMem =  GlobalAlloc(GMEM_MOVEABLE, len);
-	memcpy(GlobalLock(hMem), buf_esc, len);
-	GlobalUnlock(hMem);
-	OpenClipboard(0);
-	EmptyClipboard();
-	SetClipboardData(CF_TEXT, hMem);
+	plain[used] = 0;
+	extract_url(plain, previous, 0);
+ #ifdef WINDOWS
+	WCHAR wide[MSG_LEN + 10];
+	int chars = MultiByteToWideChar(CP_UTF8, 0, plain, -1, wide, N_ELEMENTS(wide));
+	if (!chars || !OpenClipboard(NULL)) return;
+	HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, chars * sizeof(WCHAR));
+	void *data = mem ? GlobalLock(mem) : NULL;
+	if (data) {
+		memcpy(data, wide, chars * sizeof(WCHAR));
+		GlobalUnlock(mem);
+		EmptyClipboard();
+		if (SetClipboardData(CF_UNICODETEXT, mem)) mem = NULL;
+	}
 	CloseClipboard();
-	strcpy(buf_prev, buf_esc);
-#endif
-
-#ifdef USE_X11 /* relies on xclip being installed! */
-	int r, pos = 0, end_of_name = 0;
-	char *c, *c2, buf_esc[MSG_LEN + 10]; //+10: room for turning '/' occurances into '//'
-	static char buf_prev[MSG_LEN + 10];
-
-	/* escape all ' (up to 10 before overflow) */
-	c = buf;
-	c2 = buf_esc;
-	while (*c && strlen(c2) < MSG_LEN + 5) {
-		switch (*c) {
-		case '\'':
-			*c2++ = '\'';
-			*c2++ = '"';
-			*c2++ = '\'';
-			*c2++ = '"';
-			break;
-		case ':':
-			if (pos != 0 && pos <= NAME_LEN) {
-				if (*(c + 1) == ':') c++;
-			}
-			/* Catch URLs pasted with double :: too */
-			else if (pos != 0) {
-				if (*(c + 1) == ':') c++;
-			}
-			break;
-		case '{':
-			if (chat_input)
-				switch (*(c + 1)) {
-				case '{':
-					c++;
-					break;
-				case 0: /* broken colour code (paranoia) */
-					c++;
-					continue;
-				default: /* assume colour code and discard */
-					c += 2;
-					continue;
-				}
-			break;
-		/* skip special markers */
-		case '\376':
-		case '\375':
-		case '\374':
-			c++;
-			continue;
-		/* strip colour codes */
-		case '\377':
-			switch (*(c + 1)) {
-#if 0 /* disabled for now, as we need to check whether a message is '/me' style but those could be forged anyway, so it's all not really clean -_- */
-			case '-': /* hack: '/me' marker for end-of-name, in case the name is url-like so we know to skip it */
-				end_of_name = c - buf;
-				c++;
-				continue;
-#endif
-			case 0: /* broken colour code (paranoia) */
-				c++;
-				continue;
-			default: /* assume colour code and discard */
-				c += 2;
-				continue;
-			}
-			break;
-		case '\\': *c2++ = '\\';
-		}
-		*c2 = *c;
-		c++;
-		c2++;
-		pos++;
+	if (mem) GlobalFree(mem);
+ #elif defined(USE_X11)
+	/* Send text as data. No shell quoting or backslash expansion. */
+	FILE *fp = popen("xclip -sel clip -i", "w");
+	if (!fp) return;
+	fputs(plain, fp);
+	if (pclose(fp)) {
+		c_msg_print("Copy failed, make sure xclip is installed.");
+		return;
 	}
-	*c2 = 0;
-
-	extract_url(buf_esc, buf_prev, end_of_name);
-
-	r = system(format("echo -n '%s' | xclip -sel clip", buf_esc));
-	if (r) c_msg_print("Copy failed, make sure xclip is installed.");
-	else strcpy(buf_prev, buf_esc);
-#endif
-
-#ifdef USE_SDL3
-	int pos = 0, end_of_name = 0;
-	char *c, *c2, buf_esc[MSG_LEN + 10];
-	static char buf_prev[MSG_LEN + 10];
-
-	c  = buf;
-	c2 = buf_esc;
-	while (*c && (size_t)(c2 - buf_esc) < MSG_LEN + 9) {
-		switch (*c) {
-			case ':':
-				if (pos != 0 && pos <= NAME_LEN) {
-					if (*(c + 1) == ':') c++;
-				} else if (pos != 0) {
-					if (*(c + 1) == ':') c++;
-				}
-				break;
-			case '{':
-				if (chat_input) {
-					switch (*(c + 1)) {
-						case '{':  c++;              break;
-						case 0:    c++;  continue;
-						default:   c += 2; continue;
-					}
-				}
-				break;
-			case '\376': case '\375': case '\374':  c++; continue;
-			case '\377':
-				switch (*(c + 1)) {
-					case 0:   c++; continue;
-					default:  c += 2; continue;
-				}
-				break;
-		}
-		*c2++ = *c++;
-		pos++;
-	}
-	*c2 = 0;
-
-	extract_url(buf_esc, buf_prev, end_of_name);
-
-	if (SDL_SetClipboardText(buf_esc)) {
-		strcpy(buf_prev, buf_esc);
-	} else {
+ #elif defined(USE_SDL3)
+	if (!SDL_SetClipboardText(plain)) {
 		c_msg_print("Copy failed, SDL clipboard error.");
+		return;
 	}
+ #endif
+	strcpy(previous, plain);
 #endif
 }
-/* Paste current clipboard into active chat input.
-   'global': paste goes to global chat (including /say and /whisper)? (not private/party/guild/floor chat) -
-   For the latter four the line already started with a ':' for the chat prefix and we don't need to duplicate the first ':' anymore. */
-bool paste_from_clipboard(char *buf, bool global) {
-#if defined(WINDOWS) || defined(USE_X11) || defined(USE_SDL3)
-	bool no_slash_command;
-	int pos = 0;
-	char *c, *c2, buf_esc[MSG_LEN + 15];
+
+/* Escape ':' in global chat and '{' in every mode. Clip before insertion,
+ * using the actual remaining byte budget, not the size of the clipboard. */
+static bool paste_clipboard_limit(char *buf, bool global, int limit) {
+#ifdef WINDOWS
+	if (!OpenClipboard(NULL)) return FALSE;
+	HANDLE mem = GetClipboardData(CF_UNICODETEXT);
+	const WCHAR *text = mem ? GlobalLock(mem) : NULL;
+	if (text) {
+		char utf8[4 * MSG_LEN + 1];
+		int units = 0;
+		while (units < MSG_LEN && text[units]) units++;
+		int bytes = WideCharToMultiByte(CP_UTF8, 0, text, units, utf8, sizeof(utf8) - 1, NULL, NULL);
+		utf8[bytes] = 0;
+		chat_paste(buf, limit, utf8, global, term_chat_input);
+		GlobalUnlock(mem);
+	}
+	CloseClipboard();
+	return text != NULL;
+#elif defined(USE_X11)
+	FILE *fp = popen("xclip -sel clip -o", "r");
+	if (!fp) return FALSE;
+	char raw[MSG_LEN + 1];
+	size_t bytes = fread(raw, 1, MSG_LEN, fp);
+	raw[bytes] = 0;
+	if (pclose(fp) && !bytes) {
+		c_msg_print("Paste failed, make sure xclip is installed.");
+		return FALSE;
+	}
+	chat_paste(buf, limit, raw, global, term_chat_input);
+	return TRUE;
+#elif defined(USE_SDL3)
+	char *clip = SDL_GetClipboardText();
+	if (!clip) return FALSE;
+	chat_paste(buf, limit, clip, global, term_chat_input);
+	SDL_free(clip);
+	return TRUE;
 #else
 	c_msg_print("\377yClipboard operations not available in GCU client.");
+	return FALSE;
 #endif
+}
 
-#ifdef WINDOWS
-	if (OpenClipboard(NULL)) {
-		HANDLE hClipboardData = GetClipboardData(CF_TEXT);
-		if (hClipboardData) {
-			CHAR *pchData = (CHAR*) GlobalLock(hClipboardData);
-
-			if (pchData) {
-				strncpy(buf_esc, pchData, MSG_LEN - NAME_LEN - 13); //just accomodate for some colour codes and spacing, not really calculated it
-				buf_esc[MSG_LEN - NAME_LEN - 13] = 0;
-
-				/* treat { and : and also strip away all control chars (like 0x0A aka RETURN) */
-				c = buf_esc;
-				c2 = buf;
-				no_slash_command = buf_esc[0] != '/';
-				while (*c) {
-					if (*c < 32) {
-						c++;
-						continue;
-					}
-
-					switch (*c) {
-					case ':':
-						if (global && no_slash_command && pos != 0 && pos <= NAME_LEN) {
-							*c2 = ':';
-							c2++;
-							global = FALSE; /* only the first ':' needs duplication */
-						}
-						break;
-					case '{':
-						*c2 = '{';
-						c2++;
-						break;
-					}
-					*c2 = *c;
-					c++;
-					c2++;
-					pos++;
-				}
-				*c2 = 0;
-
-				GlobalUnlock(hClipboardData);
-			} else return(FALSE);
-		} else return(FALSE);
-		CloseClipboard();
-	} else return(FALSE);
-	return(TRUE);
-#endif
-
-#ifdef USE_X11 /* relies on xclip being installed! */
-	FILE *fp;
-	int r;
-	char buf_line[MSG_LEN];
-	bool max_length_reached = FALSE;
-
-	r = system("xclip -sel clip -o > __clipboard__");
-	if (r || !(fp = fopen("__clipboard__", "r"))) {
-		c_msg_print("Paste failed, make sure xclip is installed.");
-		return(FALSE);
-	}
-
-	/* combine multi-line text into one line, replacing the RETURNs by spaces if needed */
-	buf_esc[0] = 0;
-	while (!max_length_reached && fgets(buf_line, MSG_LEN - NAME_LEN - 13, fp)) { //just accomodate for some colour codes and spacing, not really calculated it
-		/* limit total length of message */
-		if (strlen(buf_esc) + strlen(buf_line) > MSG_LEN - 1) {
-			buf_line[MSG_LEN - 1 - strlen(buf_esc)] = 0;
-			max_length_reached = TRUE;
-		}
-
-		if (buf_esc[0] && buf_esc[strlen(buf_esc) - 1] != ' ') strcat(buf_esc, " ");
-		strcat(buf_esc, buf_line);
-	}
-	//else buf_esc[strlen(buf_esc) - 1] = 0; //remove trailing newline -- there is no trailing newline!
-	/* treat { and : and also strip away all control chars (like 0x0A aka RETURN) */
-	c = buf_esc;
-	c2 = buf;
-	no_slash_command = buf_esc[0] != '/';
-	while (*c) {
-		if (*c < 32) {
-			c++;
-			continue;
-		}
-
-		switch (*c) {
-		case ':':
-			if (global && no_slash_command && pos != 0 && pos <= NAME_LEN) {
-				*c2 = ':';
-				c2++;
-				global = FALSE; /* only the first ':' needs duplication */
-			}
-			break;
-		case '{':
-			*c2 = '{';
-			c2++;
-			break;
-		}
-		*c2 = *c;
-		c++;
-		c2++;
-		pos++;
-	}
-	*c2 = 0;
-
-	fclose(fp);
-	return(TRUE);
-#endif
-
-#ifdef USE_SDL3
-	char *clip = SDL_GetClipboardText();
-	if (!clip) return(FALSE);
-
-	/* combine multi-line text into one line, replacing newlines by spaces */
-	buf_esc[0] = 0;
-	for (int i = 0; clip[i] && strlen(buf_esc) < MSG_LEN - NAME_LEN - 13; ++i) {
-		char ch = clip[i];
-		if (ch == '\r' || ch == '\n') {
-			if (buf_esc[0] && buf_esc[strlen(buf_esc) - 1] != ' ')
-				strcat(buf_esc, " ");
-		} else {
-			int len = strlen(buf_esc);
-			buf_esc[len] = ch;
-			buf_esc[len + 1] = '\0';
-		}
-	}
-	SDL_free(clip);
-
-	/* treat { and : and also strip away all control chars (like 0x0A aka RETURN) */
-	c = buf_esc;
-	c2 = buf;
-	no_slash_command = buf_esc[0] != '/';
-	pos = 0;
-	while (*c) {
-		if (*c < 32) {
-			c++;
-			continue;
-		}
-		switch (*c) {
-			case ':':
-				if (global && no_slash_command && pos != 0 && pos <= NAME_LEN) {
-					*c2 = ':';
-					c2++;
-					global = FALSE; /* only the first ':' needs duplication */
-				}
-				break;
-			case '{':
-				*c2 = '{';
-				c2++;
-				break;
-		}
-		*c2 = *c;
-		c++;
-		c2++;
-		pos++;
-	}
-	*c2 = 0;
-
-	return(TRUE);
-#endif
-
-	return(FALSE);
+bool paste_from_clipboard(char *buf, bool global) {
+	return paste_clipboard_limit(buf, global, MSG_LEN - 1);
 }
 
 #define SEARCH_NOCASE /* CTRL+C chat history search: Case-insensitive? */
@@ -2609,6 +2333,18 @@ static bool search_history_aux(const char *msg, const char *buf) {
  * Jir -- added history.
  * TODO: cursor editing (fix past terminal width extending text)
  */
+static void show_chat_prompt(void) {
+	const char *label;
+	byte colour;
+	switch (chat_mode) {
+	case CHAT_MODE_PARTY: label = tr("ui.chat.party", "Party:"); colour = C_COLOUR_CHAT_PARTY; break;
+	case CHAT_MODE_LEVEL: label = tr("ui.chat.floor", "Floor:"); colour = C_COLOUR_CHAT_LEVEL; break;
+	case CHAT_MODE_GUILD: label = tr("ui.chat.guild", "Guild:"); colour = C_COLOUR_CHAT_GUILD; break;
+	default: label = tr("ui.chat.message", "Message:"); colour = TERM_WHITE; break;
+	}
+	c_prt(colour, format("%s ", label), 0, 0);
+}
+
 typedef char msg_hist_var[MSG_HISTORY_MAX][MSG_LEN];
 bool askfor_aux(char *buf, int len, char mode) {
 	int y, x;
@@ -2621,13 +2357,14 @@ bool askfor_aux(char *buf, int len, char mode) {
 	int sp_iter = 0, sp_size = 0, sp_end = 0;
 	msg_hist_var *sp_msg = NULL;
 
-	bool tail = FALSE;
-	int l_old = l;
+	bool unicode = (mode & ASKFOR_CHATTING) && chat_utf8_enabled();
+	bool previous_input = term_chat_input;
+	int column, start;
+	byte lead = 0;
 	bool modify_allowed = TRUE;
 
 	/* For clipboard pasting */
 	char tmpbuf[MSG_LEN], *tmpc;
-	int tmpl;
 
 	/* Terminal width */
 	int wid = 80;
@@ -2665,6 +2402,7 @@ bool askfor_aux(char *buf, int len, char mode) {
 
 	/* Paranoia -- Clip the default entry */
 	buf[len] = '\0';
+	if (mode & ASKFOR_CHATTING) buf[chat_prefix(buf, len, unicode)] = 0;
 
 	/* Display the default answer */
 	Term_erase(x, y, len);
@@ -2682,21 +2420,27 @@ bool askfor_aux(char *buf, int len, char mode) {
 		message_history[hist_end][sizeof(*message_history) - 1] = '\0';
 	}
 
-	/* Process input */
+	/* Enable platform text events only for a negotiated chat prompt. */
+	if (unicode != previous_input) {
+		term_chat_input = unicode;
+		Term_xtra(TERM_XTRA_CHAT, unicode);
+	}
+
 	while (!done) {
 		search_changed = FALSE;
+		chat_view(buf, l, vis_len, &column);
+		Term_gotoxy(x + column, y);
 
-		/* Place cursor */
-		if (strlen(buf) > vis_len) {
-			if (l > strlen(buf) - vis_len)
-				Term_gotoxy(x + l + vis_len - strlen(buf), y);
-			else
-				Term_gotoxy(x, y); //would need a new var 'x_edit' to allow having the cursor at other positions
-		} else
-			Term_gotoxy(x + l, y);
-
-		/* Get a key */
 		i = inkey_combo(modify_allowed, &k, buf);
+
+		if (unicode) {
+			switch (chat_key_byte(&lead, i, buf, len, &k, &l)) {
+			case CHAT_PENDING: continue;
+			case CHAT_FULL: bell(); continue;
+			case CHAT_INSERTED: search_changed = TRUE; goto redraw_input;
+			case CHAT_COMMAND: break;
+			}
+		}
 
 		/* Analyze the key */
 		switch (i) {
@@ -2740,39 +2484,22 @@ bool askfor_aux(char *buf, int len, char mode) {
 			if (modify_allowed) k = strlen(buf);
 
 			if (k > l) {
-				/* Move the rest of the line one back */
-				for (j = l + 1; j < k; j++) buf[j - 1] = buf[j];
-				k--;
-				if (search) search_changed = TRUE; /* Search term was changed */
+				chat_delete(buf, &k, l, chat_next(buf, l));
+				if (search) search_changed = TRUE;
 			}
 			break;
 
-		case 0x7F: /* POSIX (there DEL = BACKSPACE): well...not DEL but Backspace too it seems =P */
-		case '\010': /* Backspace removes char before cursor */
-			if (k == l && k > 0) { /* Pressed while cursor is at the end of the line */
-				k--;
-				l--;
-				if (search) search_changed = TRUE; /* Search term was changed */
-			}
-			else if (k > l && l > 0) { /* Pressed while cursor is somewhere in between the line */
-			  /* Move the rest of the line one back, including
-			     char under cursor and cursor) */
-				for (j = l; j < k; j++) buf[j - 1] = buf[j];
-				l--;
-				k--;
-				if (search) search_changed = TRUE; /* Search term was changed */
-			}
-			else if (!l && k > 0) { /* Pressed while cursor is at the beginning of the line */
-#if 0
-			    /* Specialty: Behave like DELETE key instead of BACKSPACE key if at the start of the text */
-				/* Move the rest of the line one back */
-				for (j = l + 1; j < k; j++) buf[j - 1] = buf[j];
-				k--;
-				if (search) search_changed = TRUE; /* Search term was changed */
-#else
-			    /* Specialty: Erase the whole line, emulating the "usual" behaviour when any key is pressed without ALLOW_NAVI_KEYS_IN_PROMPT enabled, if user didn't explicitely enter edit mode via CTRL+E. */
+		case 0x7F: /* POSIX backspace */
+		case '\010':
+			if (l > 0) {
+				int previous = chat_previous(buf, l);
+				chat_delete(buf, &k, previous, l);
+				l = previous;
+				if (search) search_changed = TRUE;
+			} else if (k > 0) {
+				/* Preserve the legacy shortcut to clear a line at its start. */
 				k = 0;
-#endif
+				if (search) search_changed = TRUE;
 			}
 			break;
 
@@ -2782,49 +2509,23 @@ bool askfor_aux(char *buf, int len, char mode) {
 			/* Navigational key pressed -> implicitely enter edit mode */
 			if (modify_allowed) k = strlen(buf);
 
-			if (l > 0) l--;
+			if (l > 0) l = chat_previous(buf, l);
 			break;
 		case KTRL('S'):
 		case NAVI_KEY_RIGHT:
 			/* Navigational key pressed -> implicitely enter edit mode */
 			if (modify_allowed) k = strlen(buf);
 
-			if (l < k) l++;
+			if (l < k) l = chat_next(buf, l);
 			break;
 		/* jump words */
 		case KTRL('Q'):
-			/* Navigational key pressed -> implicitely enter edit mode */
 			if (modify_allowed) k = strlen(buf);
-
-			if (!l) break;
-
-			tail = FALSE;
-
-			for (--l; l >= 0; l--) {
-				if (!((buf[l] >= 'a' && buf[l] <= 'z') || (buf[l] >= 'A' && buf[l] <= 'Z') || (buf[l] >= '0' && buf[l] <= '9')) && tail) {
-					/* stop on beginning of the word */
-					l++;
-					break;
-				}
-				tail = TRUE;
-			}
-			if (l < 0) l = 0;
+			l = chat_word_left(buf, l);
 			break;
 		case KTRL('W'):
-			/* Navigational key pressed -> implicitely enter edit mode */
 			if (modify_allowed) k = strlen(buf);
-
-			if (l == k) break;
-
-			tail = FALSE;
-
-			for (++l; l <= k; l++) {
-				if (!((buf[l] >= 'a' && buf[l] <= 'z') || (buf[l] >= 'A' && buf[l] <= 'Z') || (buf[l] >= '0' && buf[l] <= '9')) && tail)
-					/* stop after the end of the word, ON the separator */
-					break;
-				tail = TRUE;
-			}
-			if (l > k) l = k;
+			l = chat_word_right(buf, l);
 			break;
 		/* end/begin (pos1) */
 		case KTRL('V'):
@@ -2851,34 +2552,9 @@ bool askfor_aux(char *buf, int len, char mode) {
 				if (chat_mode == CHAT_MODE_GUILD && !guild_info_name[0]) chat_mode++;
 				if (chat_mode > CHAT_MODE_GUILD) chat_mode = CHAT_MODE_NORMAL;
 
-				/* HACK - Change the prompt */
-				switch (chat_mode) {
-				case CHAT_MODE_PARTY:
-					c_prt(C_COLOUR_CHAT_PARTY, "Party: ", 0, 0);
-					/* Recalculate visible length */
-					vis_len = wid - 1 - sizeof("Party: ");
-					break;
-				case CHAT_MODE_LEVEL:
-					c_prt(C_COLOUR_CHAT_LEVEL, "Floor: ", 0, 0);
-
-					/* Recalculate visible length */
-					vis_len = wid - 1 - sizeof("Floor: ");
-					break;
-				case CHAT_MODE_GUILD:
-					c_prt(C_COLOUR_CHAT_GUILD, "Guild: ", 0, 0);
-
-					/* Recalculate visible length */
-					vis_len = wid - 1 - sizeof("Guild: ");
-					break;
-				default:
-					prt("Message: ", 0, 0);
-
-					/* Recalculate visible length */
-					vis_len = wid - 1 - sizeof("Message: ");
-					break;
-				}
-
+				show_chat_prompt();
 				Term_locate(&x, &y);
+				vis_len = wid - 1 - x;
 
 				if (search) search_changed = TRUE; /* Redraw search term as it was visually erased */
 			}
@@ -2892,35 +2568,9 @@ bool askfor_aux(char *buf, int len, char mode) {
 				if (chat_mode == CHAT_MODE_PARTY && !party_info_name[0]) chat_mode--;
 				if (chat_mode < CHAT_MODE_NORMAL) chat_mode = CHAT_MODE_GUILD;
 
-				/* HACK - Change the prompt */
-				switch (chat_mode) {
-				case CHAT_MODE_PARTY:
-					c_prt(C_COLOUR_CHAT_PARTY, "Party: ", 0, 0);
-
-					/* Recalculate visible length */
-					vis_len = wid - 1 - sizeof("Party: ");
-					break;
-				case CHAT_MODE_LEVEL:
-					c_prt(C_COLOUR_CHAT_LEVEL, "Floor: ", 0, 0);
-
-					/* Recalculate visible length */
-					vis_len = wid - 1 - sizeof("Floor: ");
-					break;
-				case CHAT_MODE_GUILD:
-					c_prt(C_COLOUR_CHAT_GUILD, "Guild: ", 0, 0);
-
-					/* Recalculate visible length */
-					vis_len = wid - 1 - sizeof("Guild: ");
-					break;
-				default:
-					prt("Message: ", 0, 0);
-
-					/* Recalculate visible length */
-					vis_len = wid - 1 - sizeof("Message: ");
-					break;
-				}
-
+				show_chat_prompt();
 				Term_locate(&x, &y);
+				vis_len = wid - 1 - x;
 
 				if (search) search_changed = TRUE; /* Redraw search term as it was visually erased */
 			}
@@ -2929,12 +2579,9 @@ bool askfor_aux(char *buf, int len, char mode) {
 		case KTRL('R'): /* All/general ('message') */
 			if (mode & ASKFOR_CHATTING) {
 				chat_mode = CHAT_MODE_NORMAL;
-				prt("Message: ", 0, 0);
-
-				/* Recalculate visible length */
-				vis_len = wid - 1 - sizeof("Message: ");
-
+				show_chat_prompt();
 				Term_locate(&x, &y);
+				vis_len = wid - 1 - x;
 
 				if (search) search_changed = TRUE; /* Redraw search term as it was visually erased */
 			}
@@ -2943,12 +2590,9 @@ bool askfor_aux(char *buf, int len, char mode) {
 		case KTRL('Y'): /* Party */
 			if (mode & ASKFOR_CHATTING) {
 				chat_mode = CHAT_MODE_PARTY;
-				c_prt(C_COLOUR_CHAT_PARTY, "Party: ", 0, 0);
-
-				/* Recalculate visible length */
-				vis_len = wid - 1 - sizeof("Party: ");
-
+				show_chat_prompt();
 				Term_locate(&x, &y);
+				vis_len = wid - 1 - x;
 
 				if (search) search_changed = TRUE; /* Redraw search term as it was visually erased */
 			}
@@ -2969,7 +2613,7 @@ bool askfor_aux(char *buf, int len, char mode) {
 
 					/* Display the result message, overwriting the real 'buf' only visually, while keeping 'buf' unchanged */
 					c_prt(TERM_YELLOW, format("%s: ", buf), y, x);
-					c_prt(TERM_L_BLUE, format("%s", (*sp_msg)[j2]), y, x + 2 + strlen(buf));
+					c_prt(TERM_L_BLUE, format("%s", (*sp_msg)[j2]), y, x + 2 + utf8_cells(buf));
 					sp_iter = j;
 					break;
 				}
@@ -2979,12 +2623,9 @@ bool askfor_aux(char *buf, int len, char mode) {
 			/* Normal behaviour outside of search-mode: Switch to 'floor' chat mode. */
 			if (mode & ASKFOR_CHATTING) {
 				chat_mode = CHAT_MODE_LEVEL;
-				c_prt(C_COLOUR_CHAT_LEVEL, "Floor: ", 0, 0);
-
-				/* Recalculate visible length */
-				vis_len = wid - 1 - sizeof("Floor: ");
-
+				show_chat_prompt();
 				Term_locate(&x, &y);
+				vis_len = wid - 1 - x;
 
 				//cannot happen, as CTRL+F has other behaviour (above) while searching--   if (search) search_changed = TRUE; /* Redraw search term as it was visually erased */
 			}
@@ -2993,12 +2634,9 @@ bool askfor_aux(char *buf, int len, char mode) {
 		case KTRL('G'): /* Guild */
 			if (mode & ASKFOR_CHATTING) {
 				chat_mode = CHAT_MODE_GUILD;
-				c_prt(C_COLOUR_CHAT_GUILD, "Guild: ", 0, 0);
-
-				/* Recalculate visible length */
-				vis_len = wid - 1 - sizeof("Guild: ");
-
+				show_chat_prompt();
 				Term_locate(&x, &y);
+				vis_len = wid - 1 - x;
 
 				if (search) search_changed = TRUE; /* Redraw search term as it was visually erased */
 			}
@@ -3017,8 +2655,10 @@ bool askfor_aux(char *buf, int len, char mode) {
 				if ((!hist_chat_looped && cur_hist >= hist_chat_end) ||
 				    (hist_chat_looped && cur_hist >= MSG_HISTORY_MAX))
 					cur_hist = 0;
-				strncpy(buf, message_history_chat[cur_hist], len);
-				buf[len] = '\0';
+				const char *history = message_history_chat[cur_hist];
+				int bytes = chat_prefix(history, len, unicode);
+				memcpy(buf, history, bytes);
+				buf[bytes] = 0;
 			} else {
 				if ((!hist_looped && cur_hist >= hist_end) ||
 				    (hist_looped && cur_hist >= MSG_HISTORY_MAX))
@@ -3036,11 +2676,15 @@ bool askfor_aux(char *buf, int len, char mode) {
 			if (mode & ASKFOR_CHATTING) {
 				if (cur_hist) cur_hist--;
 				else cur_hist = hist_chat_looped ? MSG_HISTORY_MAX - 1 : hist_chat_end - 1;
-				strncpy(buf, message_history_chat[cur_hist], len);
-				buf[len] = '\0';
+				if (cur_hist < 0) { cur_hist = 0; break; }
+				const char *history = message_history_chat[cur_hist];
+				int bytes = chat_prefix(history, len, unicode);
+				memcpy(buf, history, bytes);
+				buf[bytes] = 0;
 			} else {
 				if (cur_hist) cur_hist--;
 				else cur_hist = hist_looped ? MSG_HISTORY_MAX - 1 : hist_end - 1;
+				if (cur_hist < 0) { cur_hist = 0; break; }
 				strncpy(buf, message_history[cur_hist], len);
 				buf[len] = '\0';
 			}
@@ -3058,18 +2702,9 @@ bool askfor_aux(char *buf, int len, char mode) {
 			/* actual 'real' CTRL+E functionality following now */
 
 			if (!l) break;
-			l_old = l;
-
-			tail = TRUE;
-			for (; l > 0; l--) {
-				if (((buf[l - 1] >= 'a' && buf[l - 1] <= 'z') || (buf[l - 1] >= 'A' && buf[l - 1] <= 'Z') || (buf[l - 1] >= '0' && buf[l - 1] <= '9')) != tail) continue;
-				if (tail) tail = FALSE;
-				else break;
-			}
-
-			for (j = 0; j < strlen(buf) - l_old; j++) buf[l + j] = buf[l_old + j];
-			k -= l_old - l;
-			if (k < 0) k = l = 0;
+			int previous = chat_word_left(buf, l);
+			chat_delete(buf, &k, previous, l);
+			l = previous;
 
 			if (search) search_changed = TRUE; /* Search term was changed */
 			break;
@@ -3103,10 +2738,19 @@ bool askfor_aux(char *buf, int len, char mode) {
 
 				/* Replace our search string by the actual match and go with that */
 				//strncpy(buf, (*sp_msg)[(sp_end - sp_iter) % MSG_HISTORY_MAX], len);
-				strcpy(buf, (*sp_msg)[(sp_end - sp_iter + MSG_HISTORY_MAX * 2) % MSG_HISTORY_MAX]);
+				const char *match = (*sp_msg)[(sp_end - sp_iter + MSG_HISTORY_MAX * 2) % MSG_HISTORY_MAX];
+				int bytes = chat_prefix(match, len, unicode);
+				memcpy(buf, match, bytes);
+				buf[bytes] = 0;
 				search = FALSE;
 				k = l = strlen(buf);
 				c_prt(TERM_WHITE, buf, y, x);
+				continue;
+			}
+			/* Reserve space for the two-byte channel prefix added below. */
+			if ((mode & ASKFOR_CHATTING) && chat_mode != CHAT_MODE_NORMAL && buf[0] != '/' &&
+			    !(buf[1] == ':' && strchr("%!$#+", buf[0])) && strlen(buf) + 2 > len) {
+				bell();
 				continue;
 			}
 			/* Proceed normally */
@@ -3147,7 +2791,7 @@ bool askfor_aux(char *buf, int len, char mode) {
 
 				/* Display the result message, overwriting the real 'buf' only visually, while keeping 'buf' unchanged */
 				c_prt(TERM_YELLOW, format("%s: ", buf), y, x);
-				c_prt(TERM_L_BLUE, format("%s", (*sp_msg)[j2]), y, x + 2 + strlen(buf));
+				c_prt(TERM_L_BLUE, format("%s", (*sp_msg)[j2]), y, x + 2 + utf8_cells(buf));
 				sp_iter = j;
 				break;
 			}
@@ -3161,7 +2805,7 @@ bool askfor_aux(char *buf, int len, char mode) {
 
 					/* Display the result message, overwriting the real 'buf' only visually, while keeping 'buf' unchanged */
 					c_prt(TERM_YELLOW, format("%s: ", buf), y, x);
-					c_prt(TERM_L_BLUE, format("%s", (*sp_msg)[j2]), y, x + 2 + strlen(buf));
+					c_prt(TERM_L_BLUE, format("%s", (*sp_msg)[j2]), y, x + 2 + utf8_cells(buf));
 					sp_iter = j;
 					break;
 				}
@@ -3171,60 +2815,21 @@ bool askfor_aux(char *buf, int len, char mode) {
 			continue;
 
 		case KTRL('K'): /* copy current chat line to clipboard */
-			copy_to_clipboard(buf, TRUE);
+			if (!(mode & ASKFOR_PRIVATE)) copy_to_clipboard(buf, TRUE);
 			break;
-		case KTRL('L'): /* paste current clipboard to chat */
+		case KTRL('L'): /* Paste at the cursor. */
 			*tmpbuf = 0;
-			if (!paste_from_clipboard(tmpbuf, chat_mode == CHAT_MODE_NORMAL && !((tmpc = strchr(buf, ':')) && tmpc - buf < l))) { //emulate strnstr()
-				bell();
-				break;
-			}
-
-			/* Ensure line length isn't exceeded */
-			if (strlen(buf) >= MSG_LEN - 1) {
-				bell();
-				break;
-			}
-
-			/* -- Crop tmpbuf down if too long -- */
-			tmpl = strlen(tmpbuf);
-			/* Limit to 'len' too */
-			if (strlen(buf) + tmpl >= len) {
-				tmpbuf[len - strlen(buf)] = 0;
-				bell(); //still warn, as stuff got cut off..
-				if (!*tmpbuf) break;
-			}
-			/* Limit against general MSG_LEN */
-			if (strlen(buf) + tmpl >= MSG_LEN) {
-				bell(); //still warn, as stuff got cut off..
-				tmpbuf[MSG_LEN - strlen(buf)] = 0;
-			}
-			tmpl = strlen(tmpbuf);
-
-			/* Paste at end of line and increment k and l */
-			if (k == l) {
-				if (k < len) {
-					strcat(buf, tmpbuf);
-					k += tmpl;
-					l += tmpl;
-					if (search) search_changed = TRUE; /* Search term was changed */
-				}
-			}
-			/* Paste at current cursor position after moving
-			   the rest of the line forward */
-			else if (k > l) {
-				if (k < len) {
-					for (j = k; j >= l; j--) buf[j + tmpl] = buf[j];
-					strncpy(&buf[l], tmpbuf, tmpl); //exclude terminating 0
-					l += tmpl; //maybe keep cursor position instead of moving forward? but this seems better for now
-					k += tmpl;
-					if (search) search_changed = TRUE; /* Search term was changed */
-				}
-			}
+			if (!paste_clipboard_limit(tmpbuf, chat_mode == CHAT_MODE_NORMAL &&
+			    !((tmpc = strchr(buf, ':')) && tmpc - buf < l), MIN(MSG_LEN - 1, len - k)) ||
+			    !chat_insert(buf, len, &k, &l, tmpbuf, unicode)) bell();
+			else if (search) search_changed = TRUE;
 			break;
 
 		default:
 			/* We entered a normal character */
+
+			/* High bytes outside a negotiated character never become commands. */
+			if ((byte)i >= 128) continue;
 
 			/* For account/character name input: Live-replace all invalid chars with '_' like Trim_name() would do */
 			if (mode & ASKFOR_LIVETRIM) {
@@ -3254,26 +2859,14 @@ bool askfor_aux(char *buf, int len, char mode) {
 				done = TRUE;
 				break;
 			}
-			/* Place character at end of line and increment k and l */
-			if (k == l) {
-				if ((k < len) && (isprint(i))) {
-					buf[k++] = i;
-					l++;
-				}
+			if (i >= 32 && i < 127) {
+				char input[] = {(char)i, 0};
+				chat_insert(buf, len, &k, &l, input, FALSE);
 			}
-			/* Place character at current cursor position after moving
-			   the rest of the line one step forward */
-			else if (k > l) {
-				if ((k < len) && (isprint(i))) {
-					for (j = k; j >= l; j--) buf[j + 1] = buf[j];
-					buf[l++] = i;
-					k++;
-				}
-			}
-			else bell(); //paranoia? line length should never be < cursor position
 			break;
 		}
 
+redraw_input:
 		/* can only edit the default string with first key press being the designated 'edit' key */
 		modify_allowed = FALSE;
 
@@ -3301,7 +2894,7 @@ bool askfor_aux(char *buf, int len, char mode) {
 
 				/* Display the result message, overwriting the real 'buf' only visually, while keeping 'buf' unchanged */
 				c_prt(TERM_YELLOW, format("%s: ", buf), y, x);
-				c_prt(TERM_L_BLUE, format("%s", (*sp_msg)[j2]), y, x + 2 + strlen(buf));
+				c_prt(TERM_L_BLUE, format("%s", (*sp_msg)[j2]), y, x + 2 + utf8_cells(buf));
 				sp_iter = j;
 				break;
 			}
@@ -3316,17 +2909,8 @@ bool askfor_aux(char *buf, int len, char mode) {
 		/* Update the entry */
 		if (!(mode & ASKFOR_PRIVATE)) {
 			Term_erase(x, y, vis_len);
-			if (k >= vis_len) {
-				if (l > k - vis_len)
-					c_prt_last(TERM_WHITE, buf + k - vis_len, y, x, vis_len);
-				else
-					c_prt_n(TERM_WHITE, buf + l, y, x, vis_len);
-			} else
-#if 0 /* This erases the entire line, instead of just vis_len (done above at Term_erase()) */
-				c_prt(TERM_WHITE, buf, y, x);
-#else /* This just prints without extra erasing */
-				Term_putstr(x, y, -1, TERM_WHITE, buf);
-#endif
+			start = chat_view(buf, l, vis_len, &column);
+			Term_putstr(x, y, vis_len, TERM_WHITE, buf + start);
 		} else {
 			int n;
 
@@ -3338,6 +2922,11 @@ bool askfor_aux(char *buf, int len, char mode) {
 				Term_putch(x + n, y, TERM_WHITE, 'x');
 #endif
 		}
+	}
+
+	if (unicode != previous_input) {
+		term_chat_input = previous_input;
+		Term_xtra(TERM_XTRA_CHAT, previous_input);
 	}
 
 	/* c_get_quantity() hack is in any case inactive again */
@@ -3476,18 +3065,7 @@ bool get_string(cptr prompt, char *buf, int len) {
 	if (streq(prompt, "Message: ")) {
 		askfor_mode |= ASKFOR_CHATTING;
 
-		/* HACK - Change the prompt according to current chat mode */
-		switch (chat_mode) {
-		case CHAT_MODE_PARTY:
-			c_prt(C_COLOUR_CHAT_PARTY, "Party: ", 0, 0);
-			break;
-		case CHAT_MODE_LEVEL:
-			c_prt(C_COLOUR_CHAT_LEVEL, "Floor: ", 0, 0);
-			break;
-		case CHAT_MODE_GUILD:
-			c_prt(C_COLOUR_CHAT_GUILD, "Guild: ", 0, 0);
-			break;
-		}
+		show_chat_prompt();
 	}
 
 	/* Ask the user for a string */
@@ -3764,11 +3342,10 @@ void put_str(cptr str, int row, int col) {
  */
 bool get_check2(cptr prompt, bool default_yes) {
 	int i;
-	char buf[80];
+	char buf[MSG_LEN];
 
-	/* Hack -- Build a "useful" prompt */
-	if (default_yes) strnfmt(buf, 78, "%.70s [Y/n]", prompt);
-	else strnfmt(buf, 78, "%.70s [y/N]", prompt);
+	locale_line(buf, sizeof(buf) - 8, 70, prompt);
+	strcat(buf, default_yes ? " [Y/n]" : " [y/N]");
 
 	/* The top line is "icky" */
 	topline_icky = TRUE;
@@ -3815,12 +3392,10 @@ bool get_check2(cptr prompt, bool default_yes) {
    Pressing ESC only works if default_choice isn't 0, and will accept the default_choice then. */
 bool get_check3(cptr prompt, char default_choice) {
 	int i;
-	char buf[80];
+	char buf[MSG_LEN];
 
-	/* Hack -- Build a "useful" prompt */
-	if (default_choice == 1) strnfmt(buf, 78, "%.70s [Y/n]", prompt);
-	else if (default_choice == 2) strnfmt(buf, 78, "%.70s [y/N]", prompt);
-	else strnfmt(buf, 78, "%.70s [y/n]", prompt);
+	locale_line(buf, sizeof(buf) - 8, 70, prompt);
+	strcat(buf, default_choice == 1 ? " [Y/n]" : default_choice == 2 ? " [y/N]" : " [y/n]");
 
 	/* The top line is "icky" */
 	topline_icky = TRUE;
@@ -3857,11 +3432,10 @@ bool get_check3(cptr prompt, char default_choice) {
 
 byte get_3way(cptr prompt, bool default_no) {
 	int i, res = -1;
-	char buf[80];
+	char buf[MSG_LEN];
 
-	/* Hack -- Build a "useful" prompt */
-	if (default_no) strnfmt(buf, 78, "%.70s [y/a/N]", prompt);
-	else strnfmt(buf, 78, "%.70s [y/a/n]", prompt);
+	locale_line(buf, sizeof(buf) - 8, 70, prompt);
+	strcat(buf, default_no ? " [y/a/N]" : " [y/a/n]");
 
 	/* The top line is "icky" */
 	topline_icky = TRUE;
@@ -6491,7 +6065,7 @@ int macrofileset_meminsert(void) {
 		//  If no stage is selected, auto-select the first stage.
 		if (fileset_stage_selected == -1) {
 			fileset_stage_selected = 0;
-			c_msg_print("No stage selected, auto-selecting the first stage.");
+			c_msg_print(tr("ui.macro.no_stage_selected_auto_selecting_the_fir", "No stage selected, auto-selecting the first stage."));
 		}
 
 		/* Add macro to cycle to the next stage from this stage (ie stage 0->1) */
@@ -6516,7 +6090,7 @@ int macrofileset_meminsert(void) {
 		}
 	}
 
-	c_msg_print("Set-trigger macros added to active macros in memory.");
+	c_msg_print(tr("ui.macro.set_trigger_macros_added_to_active_macro", "Set-trigger macros added to active macros in memory."));
 	return(found);
 }
 
@@ -6608,7 +6182,7 @@ int macrofileset_stage_meminsert(int f) {
 		//  If no stage is selected, auto-select the first stage.
 		if (f == -1) {
 			f = 0;
-			c_msg_print("No stage selected, using the first stage as fallback.");
+			c_msg_print(tr("ui.macro.no_stage_selected_using_the_first_stage", "No stage selected, using the first stage as fallback."));
 		}
 
 		/* Add macro to cycle to the next stage from this stage (ie stage 0->1) */
@@ -6732,13 +6306,13 @@ int macrofileset_get(int msg_y) {
 
 	if (!filesets_found) return(-1);
 
-	Term_putstr(15, msg_y, -1, TERM_L_GREEN, format("Enter number of set to select (1-%d): ", filesets_found));
+	Term_putstr(15, msg_y, -1, TERM_L_GREEN, format("%s%d): ", tr("ui.macro.enter_number_of_set_to_select_1", "Enter number of set to select (1-"), filesets_found));
 	ch = inkey();
 	if (!ch || ch == '\e') return(-1);
 
 	f = ch - '1'; /* (user enters index+1) */
 	if (f < 0 || f >= filesets_found) {
-		c_msg_format("\377oError: Invalid number entered (%d).", f + 1);
+		c_msg_format("\377o%s%d).", tr("ui.macro.error_invalid_number_entered", "Error: Invalid number entered ("), f + 1);
 		return(-1);
 	}
 	return(f);
@@ -6751,13 +6325,13 @@ int macrofileset_stage_get(int msg_y) {
 
 	if (fileset_selected == -1 || !fileset[fileset_selected].stages) return(-1);
 
-	Term_putstr(15, msg_y, -1, TERM_L_GREEN, format("Enter number of stage to select (1-%d): ", fileset[fileset_selected].stages));
+	Term_putstr(15, msg_y, -1, TERM_L_GREEN, format("%s%d): ", tr("ui.macro.enter_number_of_stage_to_select_1", "Enter number of stage to select (1-"), fileset[fileset_selected].stages));
 	ch = inkey();
 	if (!ch || ch == '\e') return(-1);
 
 	f = ch - '1'; /* (user enters index+1) */
 	if (f < 0 || f >= fileset[fileset_selected].stages) {
-		c_msg_format("\377oError: Invalid number entered (%d).", f + 1);
+		c_msg_format("\377o%s%d).", tr("ui.macro.error_invalid_number_entered", "Error: Invalid number entered ("), f + 1);
 		return(-1);
 	}
 	return(f);
@@ -7293,6 +6867,12 @@ void macroinfo_ascii(int macro_idx, char *macropat, char *fff) {
 }
 
 
+/* Macro syntax stays literal. Align examples by cells, not by UTF-8 bytes. */
+static cptr macro_example(char key, cptr label, int width, cptr action) {
+	int gap = width - utf8_cells(label);
+	return format("%c) %s%*s%s", key, label, gap > 0 ? gap : 1, "", action);
+}
+
 void interact_macros(void) {
 	int i, j = 0, l, l2, n, chain_type, i_stage = 0, xoffs = 3;
 	static char tmp[MACRO_MAXLEN] = { 0 }, buf[MACRO_MAXLEN] = { 0 };
@@ -7316,7 +6896,7 @@ void interact_macros(void) {
 		/* stop recording */
 		were_recording = TRUE;
 		recording_macro = FALSE;
-		c_msg_print("...macro recording finished.");
+		c_msg_print(tr("ui.macro.macro_recording_finished", "...macro recording finished."));
 		/* cut off the last key which was '%' to bring us back here */
 		recorded_macro[strlen(recorded_macro) - 1] = '\0';
 		/* use the recorded macro */
@@ -7333,44 +6913,44 @@ void interact_macros(void) {
 		Term_clear();
 
 		/* Describe */
-		Term_putstr(0, 0, -1, TERM_L_GREEN, "Interact with Macros");
+		Term_putstr(0, 0, -1, TERM_L_GREEN, tr("ui.macro.interact_with_macros", "Interact with Macros"));
 
 
 		/* Selections */
 		l = 1;
-		Term_putstr(xoffs, l, -1, TERM_L_BLUE, "(\377yz\377B) Invoke macro wizard   *** Recommended ***");
+		Term_putstr(xoffs, l, -1, TERM_L_BLUE, format("(\377yz\377B) %s", tr("ui.macro.invoke_macro_wizard_recommended", "Invoke macro wizard   *** Recommended ***")));
 #ifdef ENABLE_MACROSETS
-		Term_putstr(xoffs + 52, l, -1, TERM_L_BLUE, "\377w(\377yZ\377w) Macro-set creation");
+		Term_putstr(xoffs + 52, l, -1, TERM_L_BLUE, format("\377w(\377yZ\377w) %s", tr("ui.macro.macro_set_creation", "Macro-set creation")));
 #endif
 		l++;
-		Term_putstr(xoffs, l++, -1, TERM_L_BLUE, "(\377ys\377B/\377yS\377B/\377yF\377B/\377yA\377B) Save macros to named / global.prf / form-named / class pref file");
-		Term_putstr(xoffs, l++, -1, TERM_WHITE, "(\377yl\377w/\377yL\377w) Load macros from a pref file / load current class-specific pref file");
+		Term_putstr(xoffs, l++, -1, TERM_L_BLUE, format("(\377ys\377B/\377yS\377B/\377yF\377B/\377yA\377B) %s", tr("ui.macro.save_macros_to_named_global_prf_form", "Save macros to named / global.prf / form-named / class pref file")));
+		Term_putstr(xoffs, l++, -1, TERM_WHITE, format("(\377yl\377w/\377yL\377w) %s", tr("ui.macro.load_macros_from_a_pref_file_load", "Load macros from a pref file / load current class-specific pref file")));
 		l++;
-		Term_putstr(xoffs, l++, -1, TERM_WHITE, "(\377yI\377w) Reinitialize all macros     (discards all unsaved macros)");
-		Term_putstr(xoffs, l++, -1, TERM_WHITE, "(\377yG\377w/\377yC\377w/\377yB\377w/\377yU\377w/\377yX\377w) Forget global.prf / <character>.prf / both / user-defined / all");
-		Term_putstr(xoffs, l++, -1, TERM_WHITE, "(\377yt\377w/\377yi\377w) Test a key for an existing macro / list all currently defined macros");
-		Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377yp\377w) Paste currently shown macro action to chat");
-		Term_putstr(xoffs, l++, -1, TERM_WHITE, "(\377yw\377w) Swap the macro(s) of two keys");
-		Term_putstr(xoffs, l++, -1, TERM_WHITE, "(\377yd\377w) Delete a macro from a key   (restores a key's normal behaviour)");
-		Term_putstr(xoffs, l++, -1, TERM_WHITE, "(\377yo\377w/\377yO\377w) Add an on-loading comment line / auto-action (command-type) to a macro file");
+		Term_putstr(xoffs, l++, -1, TERM_WHITE, format("(\377yI\377w) %s", tr("ui.macro.reinitialize_all_macros_discards_all_uns", "Reinitialize all macros     (discards all unsaved macros)")));
+		Term_putstr(xoffs, l++, -1, TERM_WHITE, format("(\377yG\377w/\377yC\377w/\377yB\377w/\377yU\377w/\377yX\377w) %s", tr("ui.macro.forget_global_prf_character_prf_both_use", "Forget global.prf / <character>.prf / both / user-defined / all")));
+		Term_putstr(xoffs, l++, -1, TERM_WHITE, format("(\377yt\377w/\377yi\377w) %s", tr("ui.macro.test_a_key_for_an_existing_macro", "Test a key for an existing macro / list all currently defined macros")));
+		Term_putstr(xoffs, l++, -1, TERM_SLATE, format("(\377yp\377w) %s", tr("ui.macro.paste_currently_shown_macro_action_to_ch", "Paste currently shown macro action to chat")));
+		Term_putstr(xoffs, l++, -1, TERM_WHITE, format("(\377yw\377w) %s", tr("ui.macro.swap_the_macro_s_of_two_keys", "Swap the macro(s) of two keys")));
+		Term_putstr(xoffs, l++, -1, TERM_WHITE, format("(\377yd\377w) %s", tr("ui.macro.delete_a_macro_from_a_key_restores", "Delete a macro from a key   (restores a key's normal behaviour)")));
+		Term_putstr(xoffs, l++, -1, TERM_WHITE, format("(\377yo\377w/\377yO\377w) %s", tr("ui.macro.add_an_on_loading_comment_line_auto", "Add an on-loading comment line / auto-action (command-type) to a macro file")));
 		l++;
-		Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377ya\377w) Enter a new macro action manually. Afterwards..");
-		Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377yh\377w) ..create a hybrid macro     (usually preferable over command/normal)");
-		Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377yc\377w) ..create a command macro    (most compatible, eg for using / and * key)");
-		Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377yn\377w) ..create a normal macro     (persists everywhere, even in chat)");
+		Term_putstr(xoffs, l++, -1, TERM_SLATE, format("(\377ya\377w) %s", tr("ui.macro.enter_a_new_macro_action_manually_afterw", "Enter a new macro action manually. Afterwards..")));
+		Term_putstr(xoffs, l++, -1, TERM_SLATE, format("(\377yh\377w) %s", tr("ui.macro.create_a_hybrid_macro_usually_preferable", "..create a hybrid macro     (usually preferable over command/normal)")));
+		Term_putstr(xoffs, l++, -1, TERM_SLATE, format("(\377yc\377w) %s", tr("ui.macro.create_a_command_macro_most_compatible_e", "..create a command macro    (most compatible, eg for using / and * key)")));
+		Term_putstr(xoffs, l++, -1, TERM_SLATE, format("(\377yn\377w) %s", tr("ui.macro.create_a_normal_macro_persists_everywher", "..create a normal macro     (persists everywhere, even in chat)")));
 		//Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377y4\377w) Create a identity macro  (erases a macro)");
-		Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377ye\377w) Create an empty macro       (completely disables a key)");
+		Term_putstr(xoffs, l++, -1, TERM_SLATE, format("(\377ye\377w) %s", tr("ui.macro.create_an_empty_macro_completely_disable", "Create an empty macro       (completely disables a key)")));
 		//Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377yq\377s/\377yQ\377w) Enter and create a 'quick & dirty' macro / set preferences"),
-		Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377yq\377w) Enter and create a 'quick & dirty' macro"),
+		Term_putstr(xoffs, l++, -1, TERM_SLATE, format("(\377yq\377w) %s", tr("ui.macro.enter_and_create_a_quick_dirty_macro", "Enter and create a 'quick & dirty' macro"))),
 		//Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377r\377w/\377yR\377w) Record a macro / set preferences");
-		Term_putstr(xoffs, l++, -1, TERM_SLATE, "(\377yr\377w) Record a macro");
+		Term_putstr(xoffs, l++, -1, TERM_SLATE, format("(\377yr\377w) %s", tr("ui.macro.record_a_macro", "Record a macro")));
 		//l++;
 
 		/* y-offset for all command processing/action entering */
 		l = 20;
 
 		/* Describe that action */
-		Term_putstr(0, l + 2, -1, TERM_L_GREEN, "Current action (if any) shown below:");
+		Term_putstr(0, l + 2, -1, TERM_L_GREEN, tr("ui.macro.current_action_if_any_shown_below", "Current action (if any) shown below:"));
 
 		/* Analyze the current action */
 		ascii_to_text(buf, macro__buf);
@@ -7379,7 +6959,7 @@ void interact_macros(void) {
 		Term_putstr(0, l + 3, -1, TERM_WHITE, buf);
 
 		/* Prompt */
-		Term_putstr(0, l, -1, TERM_L_GREEN, "Command: ");
+		Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command", "Command: "));
 
 		/* Get a key */
 		i = inkey();
@@ -7396,10 +6976,10 @@ void interact_macros(void) {
 		/* Load a pref file */
 		else if (i == 'l') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Load a user pref file");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_load_a_user_pref_file", "Command: Load a user pref file"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			/* Default filename */
 			//sprintf(tmp, "user-%s.prf", ANGBAND_SYS);
@@ -7420,10 +7000,10 @@ void interact_macros(void) {
 		/* Load class-specific pref file */
 		else if (i == 'L') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Load current class-specific pref file");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_load_current_class_specific_pref", "Command: Load current class-specific pref file"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			sprintf(tmp, "%s.prf", class_info[class].title);
 
@@ -7431,7 +7011,7 @@ void interact_macros(void) {
 			if (!askfor_aux(tmp, 70, 0)) continue;
 
 			/* Process the given filename */
-			if (process_pref_file(tmp) == -1) c_msg_format("\377yError: Can't read pref file '%s'!", tmp);
+			if (process_pref_file(tmp) == -1) c_msg_format("\377y%s%s'!", tr("ui.macro.error_can_t_read_pref_file", "Error: Can't read pref file '"), tmp);
 			if (cfg_outdated == 1) cfg_outdated = 2;
 
 			/* Pref files may change settings, so reload the keymap - mikaelh */
@@ -7441,10 +7021,10 @@ void interact_macros(void) {
 		/* Save a 'macro' file */
 		else if (i == 's') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Save a macro file (use 'global.prf' for account-wide)");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_save_a_macro_file_use_global", "Command: Save a macro file (use 'global.prf' for account-wide)"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			/* Default filename */
 			//sprintf(tmp, "user-%s.prf", ANGBAND_SYS);
@@ -7461,10 +7041,10 @@ void interact_macros(void) {
 		/* Save a 'macro' file as 'global.prf' */
 		else if (i == 'S') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Save a macro file to global.prf (account-wide)");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_save_a_macro_file_to_global", "Command: Save a macro file to global.prf (account-wide)"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			/* Default filename */
 			strcpy(tmp, "global.prf");
@@ -7479,10 +7059,10 @@ void interact_macros(void) {
 		/* Save a 'macro' file as <cname>_<form name> pref file, or revert to just cname if in player form */
 		else if (i == 'F') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Save a macro file named for form");// (or 'global.prf' for account-wide)"); <- actually implement "global-<form>.prf" maybe? :O
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_save_a_macro_file_named_for", "Command: Save a macro file named for form"));// (or 'global.prf' for account-wide)"); <- actually implement "global-<form>.prf" maybe? :O
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			/* Default filename */
 			if (strcmp(c_p_ptr->body_name, "Player")) sprintf(tmp, "%s%c%s.prf", cname, PRF_BODY_SEPARATOR, c_p_ptr->body_name);
@@ -7499,10 +7079,10 @@ void interact_macros(void) {
 		/* Save a 'macro' file as <class>.prf pref file */
 		else if (i == 'A') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Save a class-specific macro file");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_save_a_class_specific_macro_file", "Command: Save a class-specific macro file"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			/* Default filename */
 			sprintf(tmp, "%s.prf", p_ptr->cp_ptr->title);
@@ -7517,7 +7097,7 @@ void interact_macros(void) {
 		/* Enter a new action */
 		else if (i == 'a') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Enter a new action");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_enter_a_new_action", "Command: Enter a new action"));
 
 			/* Go to the correct location */
 			Term_gotoxy(0, l + 3);
@@ -7532,10 +7112,10 @@ void interact_macros(void) {
 		/* Create a command macro */
 		else if (i == 'c') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Create a command macro");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_create_a_command_macro", "Command: Create a command macro"));
 
 			/* Prompt */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Trigger: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.trigger", "Trigger: "));
 
 			/* Get a macro trigger */
 			get_macro_trigger(buf);
@@ -7543,22 +7123,22 @@ void interact_macros(void) {
 			/* Some keys aren't allowed to prevent the user
 			   from locking himself out accidentally */
 			if (!strcmp(buf, "\e") || !strcmp(buf, "%")) {
-				c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+				c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 			} else {
 				/* Link the macro */
 				macro_add(buf, macro__buf, TRUE, FALSE);
 				/* Message */
-				c_msg_print("Created a new command macro.");
+				c_msg_print(tr("ui.macro.created_a_new_command_macro", "Created a new command macro."));
 			}
 		}
 
 		/* Create a hybrid macro */
 		else if (i == 'h') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Create a hybrid macro");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_create_a_hybrid_macro", "Command: Create a hybrid macro"));
 
 			/* Prompt */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Trigger: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.trigger", "Trigger: "));
 
 			/* Get a macro trigger */
 			get_macro_trigger(buf);
@@ -7570,27 +7150,27 @@ void interact_macros(void) {
 			    *buf == ' ' || /* spacebar is used almost everywhere, should only be command macro */
 			    (buf[0] == 1 && buf[1] == 0) /* CTRL+A glitch */
 			    )
-				c_msg_print("\377oWarning: This key may only work with command macros, not hybrid or normal ones!");
+				c_msg_print(format("\377o%s", tr("ui.macro.warning_this_key_may_only_work_with", "Warning: This key may only work with command macros, not hybrid or normal ones!")));
 
 			/* Some keys aren't allowed to prevent the user
 			   from locking himself out accidentally */
 			if (!strcmp(buf, "\e") || !strcmp(buf, "%")) {
-				c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+				c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 			} else {
 				/* Link the macro */
 				macro_add(buf, macro__buf, FALSE, TRUE);
 				/* Message */
-				c_msg_print("Created a new hybrid macro.");
+				c_msg_print(tr("ui.macro.created_a_new_hybrid_macro", "Created a new hybrid macro."));
 			}
 		}
 
 		/* Create a normal macro */
 		else if (i == 'n') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Create a normal macro");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_create_a_normal_macro", "Command: Create a normal macro"));
 
 			/* Prompt */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Trigger: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.trigger", "Trigger: "));
 
 			/* Get a macro trigger */
 			get_macro_trigger(buf);
@@ -7602,17 +7182,17 @@ void interact_macros(void) {
 			    *buf == ' ' || /* spacebar is used almost everywhere, should only be command macro */
 			    (buf[0] == 1 && buf[1] == 0) /* CTRL+A glitch */
 			    )
-				c_msg_print("\377oWarning: This key may only work with command macros, not hybrid or normal ones!");
+				c_msg_print(format("\377o%s", tr("ui.macro.warning_this_key_may_only_work_with", "Warning: This key may only work with command macros, not hybrid or normal ones!")));
 
 			/* Some keys aren't allowed to prevent the user
 			   from locking himself out accidentally */
 			if (!strcmp(buf, "\e") || !strcmp(buf, "%")) {
-				c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+				c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 			} else {
 				/* Link the macro */
 				macro_add(buf, macro__buf, FALSE, FALSE);
 				/* Message */
-				c_msg_print("Created a new normal macro.");
+				c_msg_print(tr("ui.macro.created_a_new_normal_macro", "Created a new normal macro."));
 			}
 		}
 
@@ -7620,10 +7200,10 @@ void interact_macros(void) {
 		/* Create an identity macro */
 		else if (i == 'd') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Create an identity macro");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_create_an_identity_macro", "Command: Create an identity macro"));
 
 			/* Prompt */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Trigger: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.trigger", "Trigger: "));
 
 			/* Get a macro trigger */
 			get_macro_trigger(buf);
@@ -7632,23 +7212,23 @@ void interact_macros(void) {
 			macro_add(buf, buf, FALSE, FALSE);
 
 			/* Message */
-			c_msg_print("Created a new identity macro.");
+			c_msg_print(tr("ui.macro.created_a_new_identity_macro", "Created a new identity macro."));
 		}
 #else
 		/* Delete a macro */
 		else if (i == 'd') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Delete a macro");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_delete_a_macro", "Command: Delete a macro"));
 
 			/* Prompt */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Trigger: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.trigger", "Trigger: "));
 
 			/* Get a macro trigger */
 			get_macro_trigger(buf);
 
 			/* Delete the macro */
 			if (macro_del(buf)) {
-				c_msg_print("The macro was deleted.");
+				c_msg_print(tr("ui.macro.the_macro_was_deleted", "The macro was deleted."));
 
 				/* ..and actually restore the key from the predefined, non-custom macros: */
 				strcpy(macro_trigger_exclusive, buf); //hack
@@ -7688,7 +7268,7 @@ void interact_macros(void) {
 					if (i == 'y' || i == 'Y') macro_del(buf);
 				}
 			} else {
-				c_msg_print("No macro was found.");
+				c_msg_print(tr("ui.macro.no_macro_was_found", "No macro was found."));
 
 				/* If there's a default macro available for this key, ask user if he wants to restore it! */
 				strcpy(macro_trigger_exclusive, buf); //hack
@@ -7736,10 +7316,10 @@ void interact_macros(void) {
 			bool replace = FALSE;
 
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Add on-load comment line to a macro file");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_add_on_load_comment_line_to", "Command: Add on-load comment line to a macro file"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			/* Ask for a file */
 			/* Use the character name by default */
@@ -7750,23 +7330,23 @@ void interact_macros(void) {
 			path_build(tmptmp, 1024, ANGBAND_DIR_USER, tmp);
 			path_build(tmptmp2, 1024, ANGBAND_DIR_USER, format("%s_temp", tmp));
 			if (!my_fexists(tmptmp)) {
-				c_msg_format("\377yError: No such file '%s'.", tmptmp);
+				c_msg_format("\377y%s%s'.", tr("ui.macro.error_no_such_file", "Error: No such file '"), tmptmp);
 				continue;
 			}
 
 			/* Scan file for comment lines only, print them out */
 			fp = fopen(tmptmp, "r");
 			if (!fp) {
-				c_msg_format("\377yError: Cannot open file '%s'.", tmptmp);
+				c_msg_format("\377y%s%s'.", tr("ui.macro.error_cannot_open_file", "Error: Cannot open file '"), tmptmp);
 				continue;
 			}
 			while (fgets(buftmp, MACRO_MAXLEN, fp))
 				if (buftmp[0] == '#' && buftmp[1] == ':') {
 					buftmp[strlen(buftmp) - 1] = 0; //trim trailing \r
 					if (*(buftmp + 2) == '{' && *(buftmp + 3) == '+')
-						c_msg_format("\377WFound existing chat comment:\377w %s", buftmp + 4);
+						c_msg_format("\377W%s\377w %s", tr("ui.macro.found_existing_chat_comment", "Found existing chat comment:"), buftmp + 4);
 					else
-						c_msg_format("\377WFound existing comment:\377w %s", buftmp + 2);
+						c_msg_format("\377W%s\377w %s", tr("ui.macro.found_existing_comment", "Found existing comment:"), buftmp + 2);
 					replace = TRUE;
 				}
 			fclose(fp);
@@ -7774,21 +7354,21 @@ void interact_macros(void) {
 			/* Re-open files, this time to prepare for translation to strip existing comments and adding a new one */
 			fp = fopen(tmptmp, "r");
 			if (!fp) {
-				c_msg_format("\377yError: Cannot reopen file '%s'.", tmptmp);
+				c_msg_format("\377y%s%s'.", tr("ui.macro.error_cannot_reopen_file", "Error: Cannot reopen file '"), tmptmp);
 				continue;
 			}
 			fp2 = fopen(tmptmp2, "w");
 			if (!fp2) {
 				fclose(fp);
-				c_msg_format("\377yError: Cannot create file '%s'.", tmptmp2);
+				c_msg_format("\377y%s%s'.", tr("ui.macro.error_cannot_create_file", "Error: Cannot create file '"), tmptmp2);
 				continue;
 			}
 
 			/* Ask for new comment, hint that old comments will be discarded if confirmed */
 			if (replace) {
-				Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Replace on-load comment line in a macro file");
-				Term_putstr(0, l + 3, -1, TERM_L_GREEN, "Replace comment: ");
-			} else Term_putstr(0, l + 3, -1, TERM_L_GREEN, "Add new comment: ");
+				Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_replace_on_load_comment_line_in", "Command: Replace on-load comment line in a macro file"));
+				Term_putstr(0, l + 3, -1, TERM_L_GREEN, tr("ui.macro.replace_comment", "Replace comment: "));
+			} else Term_putstr(0, l + 3, -1, TERM_L_GREEN, tr("ui.macro.add_new_comment", "Add new comment: "));
 				Term_gotoxy(17, l + 3);
 			if (!askfor_aux(buf, MACRO_MAXLEN - 1, 0)) {
 				fclose(fp);
@@ -7799,7 +7379,7 @@ void interact_macros(void) {
 			/* Insert the new comment line at the very beginning. */
 
 			if (*buf) {
-				Term_putstr(0, l + 3, -1, TERM_L_GREEN, "Make the comment a chat message (otherwise a normal message)? (y/N) ");
+				Term_putstr(0, l + 3, -1, TERM_L_GREEN, tr("ui.macro.make_the_comment_a_chat_message_otherwis", "Make the comment a chat message (otherwise a normal message)? (y/N) "));
 				//Term_gotoxy(68, l + 3);
 				ch = inkey();
 
@@ -7817,8 +7397,8 @@ void interact_macros(void) {
 			fclose(fp2);
 			/* Replace original file with the modified version that has the new comment or got the comment deleted */
 			rename(tmptmp2, tmptmp);
-			if (!*buf) c_msg_print("Comment has been removed from the file.");
-			else c_msg_print("Comment has been set.");
+			if (!*buf) c_msg_print(tr("ui.macro.comment_has_been_removed_from_the_file", "Comment has been removed from the file."));
+			else c_msg_print(tr("ui.macro.comment_has_been_set", "Comment has been set."));
 		}
 
 		/* Add a '!:action' (or '?:action') style on-loading macro auto-executing action line to a macro file; also view any such lines it already has */
@@ -7828,10 +7408,10 @@ void interact_macros(void) {
 			bool replace = FALSE;
 
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Add on-load auto-action to a macro file");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_add_on_load_auto_action_to", "Command: Add on-load auto-action to a macro file"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			/* Ask for a file */
 			/* Use the character name by default */
@@ -7842,24 +7422,24 @@ void interact_macros(void) {
 			path_build(tmptmp, 1024, ANGBAND_DIR_USER, tmp);
 			path_build(tmptmp2, 1024, ANGBAND_DIR_USER, format("%s_temp", tmp));
 			if (!my_fexists(tmptmp)) {
-				c_msg_format("\377yError: No such file '%s'.", tmptmp);
+				c_msg_format("\377y%s%s'.", tr("ui.macro.error_no_such_file", "Error: No such file '"), tmptmp);
 				continue;
 			}
 
 			/* Scan file for auto-action lines only, print them out */
 			fp = fopen(tmptmp, "r");
 			if (!fp) {
-				c_msg_format("\377yError: Cannot open file '%s'.", tmptmp);
+				c_msg_format("\377y%s%s'.", tr("ui.macro.error_cannot_open_file", "Error: Cannot open file '"), tmptmp);
 				continue;
 			}
 			while (fgets(buftmp, MACRO_MAXLEN, fp))
 				if (buftmp[0] == '!' && buftmp[1] == ':') {
 					buftmp[strlen(buftmp) - 1] = 0; //trim trailing \r
-					c_msg_format("\377WFound existing action:\377w %s", buftmp + 2);
+					c_msg_format("\377W%s\377w %s", tr("ui.macro.found_existing_action", "Found existing action:"), buftmp + 2);
 					replace = TRUE;
 				} else if (buftmp[0] == '?' && buftmp[1] == ':') {
 					buftmp[strlen(buftmp) - 1] = 0; //trim trailing \r
-					c_msg_format("\377WFound existing non-form action:\377w %s", buftmp + 2);
+					c_msg_format("\377W%s\377w %s", tr("ui.macro.found_existing_non_form_action", "Found existing non-form action:"), buftmp + 2);
 					replace = TRUE;
 				}
 			fclose(fp);
@@ -7867,21 +7447,21 @@ void interact_macros(void) {
 			/* Re-open files, this time to prepare for translation to strip existing auto-actions and adding a new one */
 			fp = fopen(tmptmp, "r");
 			if (!fp) {
-				c_msg_format("\377yError: Cannot reopen file '%s'.", tmptmp);
+				c_msg_format("\377y%s%s'.", tr("ui.macro.error_cannot_reopen_file", "Error: Cannot reopen file '"), tmptmp);
 				continue;
 			}
 			fp2 = fopen(tmptmp2, "w");
 			if (!fp2) {
 				fclose(fp);
-				c_msg_format("\377yError: Cannot create file '%s'.", tmptmp2);
+				c_msg_format("\377y%s%s'.", tr("ui.macro.error_cannot_create_file", "Error: Cannot create file '"), tmptmp2);
 				continue;
 			}
 
 			/* Ask for new comment, hint that old auto-actions will be discarded if confirmed */
 			if (replace) {
-				Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Replace on-load auto-action in a macro file");
-				Term_putstr(0, l + 3, -1, TERM_L_GREEN, "Replace action: ");
-			} else Term_putstr(0, l + 3, -1, TERM_L_GREEN, "Add new action: ");
+				Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_replace_on_load_auto_action_in", "Command: Replace on-load auto-action in a macro file"));
+				Term_putstr(0, l + 3, -1, TERM_L_GREEN, tr("ui.macro.replace_action", "Replace action: "));
+			} else Term_putstr(0, l + 3, -1, TERM_L_GREEN, tr("ui.macro.add_new_action", "Add new action: "));
 				Term_gotoxy(17, l + 3);
 			if (!askfor_aux(buf, MACRO_MAXLEN - 1, 0)) {
 				fclose(fp);
@@ -7892,7 +7472,7 @@ void interact_macros(void) {
 			/* Insert the new auto-action line at the very beginning. */
 
 			if (*buf) {
-				Term_putstr(0, l + 3, -1, TERM_L_GREEN, "Don't execute on form change  (otherwise execute always)? (y/N) ");
+				Term_putstr(0, l + 3, -1, TERM_L_GREEN, tr("ui.macro.don_t_execute_on_form_change_otherwise", "Don't execute on form change  (otherwise execute always)? (y/N) "));
 				//Term_gotoxy(68, l + 3);
 				ch = inkey();
 
@@ -7910,17 +7490,17 @@ void interact_macros(void) {
 			fclose(fp2);
 			/* Replace original file with the modified version that has the new auto-action or got the auto-action deleted */
 			rename(tmptmp2, tmptmp);
-			if (!*buf) c_msg_print("Auto-action has been removed from the file.");
-			else c_msg_print("Auto-action has been set.");
+			if (!*buf) c_msg_print(tr("ui.macro.auto_action_has_been_removed_from_the", "Auto-action has been removed from the file."));
+			else c_msg_print(tr("ui.macro.auto_action_has_been_set", "Auto-action has been set."));
 		}
 
 		/* Create an empty macro */
 		else if (i == 'e') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Create an empty macro");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_create_an_empty_macro", "Command: Create an empty macro"));
 
 			/* Prompt */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Trigger: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.trigger", "Trigger: "));
 
 			/* Get a macro trigger */
 			get_macro_trigger(buf);
@@ -7928,22 +7508,22 @@ void interact_macros(void) {
 			/* Some keys aren't allowed to prevent the user
 			   from locking himself out accidentally */
 			if (!strcmp(buf, "\e") || !strcmp(buf, "%")) {
-				c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+				c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 			} else {
 				/* Link the macro */
 				macro_add(buf, "", FALSE, FALSE);
 				/* Message */
-				c_msg_print("Created a new empty macro.");
+				c_msg_print(tr("ui.macro.created_a_new_empty_macro", "Created a new empty macro."));
 			}
 		}
 
 		/* Query a macro */
 		else if (i == 't') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Test key for a macro");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_test_key_for_a_macro", "Command: Test key for a macro"));
 
 			/* Prompt */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Trigger: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.trigger", "Trigger: "));
 
 			/* Get a macro trigger */
 			get_macro_trigger(buf);
@@ -7960,11 +7540,11 @@ void interact_macros(void) {
 					   so maybe paranoia, but let's ensure zero-termination: */
 					buf[MACRO_MAXLEN - 1] = '\0';
 
-					if (macro__hyb[i]) c_msg_format("Found hybrid macro: %s", buf);
-					else if (macro__cmd[i]) c_msg_format("Found command macro: %s", buf);
+					if (macro__hyb[i]) c_msg_format("%s %s", tr("ui.macro.found_hybrid_macro", "Found hybrid macro:"), buf);
+					else if (macro__cmd[i]) c_msg_format("%s %s", tr("ui.macro.found_command_macro", "Found command macro:"), buf);
 					else {
-						if (!macro__act[i][0]) c_msg_print("Found empty macro.");
-						else c_msg_format("Found normal macro: %s", buf);
+						if (!macro__act[i][0]) c_msg_print(tr("ui.macro.found_empty_macro", "Found empty macro."));
+						else c_msg_format("%s %s", tr("ui.macro.found_normal_macro", "Found normal macro:"), buf);
 					}
 
 					/* Update windows */
@@ -7976,7 +7556,7 @@ void interact_macros(void) {
 
 			if (i == macro__num) {
 				/* Message */
-				c_msg_print("No macro was found.");
+				c_msg_print(tr("ui.macro.no_macro_was_found", "No macro was found."));
 			}
 		}
 
@@ -7985,9 +7565,9 @@ void interact_macros(void) {
 			int mi1, mi2;
 			char mpat1[MACROKEY_LEN], mpat2[MACROKEY_LEN];
 
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Swap macro(s) of two keys");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_swap_macro_s_of_two_keys", "Command: Swap macro(s) of two keys"));
 
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Press first key: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.press_first_key", "Press first key: "));
 			mpat1[0] = 0;
 			get_macro_trigger(mpat1);
 			Term_erase(18, l + 1, 255);
@@ -7995,7 +7575,7 @@ void interact_macros(void) {
 			for (mi1 = 0; mi1 < macro__num; mi1++)
 				if (streq(macro__pat[mi1], mpat1)) break;
 
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Press second key: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.press_second_key", "Press second key: "));
 			mpat2[0] = 0;
 			get_macro_trigger(mpat2);
 
@@ -8003,7 +7583,7 @@ void interact_macros(void) {
 				if (streq(macro__pat[mi2], mpat2)) break;
 
 			if (mi1 == macro__num && mi2 == macro__num) {
-				c_msg_print("Neither key has a macro on it.");
+				c_msg_print(tr("ui.macro.neither_key_has_a_macro_on_it", "Neither key has a macro on it."));
 				continue;
 			}
 			if (mi1 == macro__num)
@@ -8028,7 +7608,7 @@ void interact_macros(void) {
 		/* List all macros */
 		else if (i == 'i') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: List all macros");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_list_all_macros", "Command: List all macros"));
 
 			/* Re-using 'i' here shouldn't matter anymore */
 			for (i = 0; i < macro__num; i++) {
@@ -8037,8 +7617,8 @@ void interact_macros(void) {
 					Term_clear();
 
 					/* Describe */
-					Term_putstr(0, 1, -1, TERM_L_UMBER, format("  *** Current Macro List (Entry %d-%d) ***", i + 1, i + 20 > macro__num ? macro__num : i + 20));
-					Term_putstr(0, 22, -1, TERM_L_UMBER, "  [Press any key to continue, 'p' for previous, ESC to exit]");
+					Term_putstr(0, 1, -1, TERM_L_UMBER, format("  %s %d-%d) ***", tr("ui.macro.current_macro_list_entry", "*** Current Macro List (Entry"), i + 1, i + 20 > macro__num ? macro__num : i + 20));
+					Term_putstr(0, 22, -1, TERM_L_UMBER, tr("ui.macro.press_any_key_to_continue_p_for", "  [Press any key to continue, 'p' for previous, ESC to exit]"));
 				}
 
 				/* Get human-readanble macro info */
@@ -8075,7 +7655,7 @@ void interact_macros(void) {
 
 			if (i == 0) {
 				/* Message */
-				c_msg_print("No macro was found.");
+				c_msg_print(tr("ui.macro.no_macro_was_found", "No macro was found."));
 			}
 		}
 
@@ -8084,7 +7664,7 @@ void interact_macros(void) {
 			bool call_by_name = FALSE, mimic_transform = FALSE;
 
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Enter a new 'quick & dirty' macro");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_enter_a_new_quick_dirty_macro", "Command: Enter a new 'quick & dirty' macro"));
 
 			/* Go to the correct location */
 			Term_gotoxy(0, l + 3);
@@ -8171,7 +7751,7 @@ void interact_macros(void) {
 			text_to_ascii(macro__buf, buf2);
 
 			/* Prompt */
-			Term_putstr(0, l + 1, -1, TERM_WHITE, "Trigger: ");
+			Term_putstr(0, l + 1, -1, TERM_WHITE, tr("ui.macro.trigger", "Trigger: "));
 
 			/* Get a macro trigger */
 			get_macro_trigger(buf);
@@ -8179,7 +7759,7 @@ void interact_macros(void) {
 			/* Some keys aren't allowed to prevent the user
 			   from locking himself out accidentally */
 			if (!strcmp(buf, "\e") || !strcmp(buf, "%")) {
-				c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+				c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 			} else {
 				/* Automatically choose usually best fitting macro type,
 				   depending on chosen trigger key! */
@@ -8203,13 +7783,13 @@ void interact_macros(void) {
 					/* Link the macro */
 					macro_add(buf, macro__buf, TRUE, FALSE);
 					/* Message */
-					c_msg_print("Created a new command macro.");
+					c_msg_print(tr("ui.macro.created_a_new_command_macro", "Created a new command macro."));
 				} else {
 					/* make it a hybrid macro */
 					/* Link the macro */
 					macro_add(buf, macro__buf, FALSE, TRUE);
 					/* Message */
-					c_msg_print("Created a new hybrid macro.");
+					c_msg_print(tr("ui.macro.created_a_new_hybrid_macro", "Created a new hybrid macro."));
 				}
 			}
 		}
@@ -8217,7 +7797,7 @@ void interact_macros(void) {
 		/* Configure 'quick & dirty' macro functionality */
 		else if (i == 'Q') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Configure 'quick & dirty' macro functionality");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_configure_quick_dirty_macro_func", "Command: Configure 'quick & dirty' macro functionality"));
 
 			/* TODO:
 			   config auto-prefix '\e)' */
@@ -8226,22 +7806,22 @@ void interact_macros(void) {
 		/* Start recording a macro */
 		else if (i == 'r') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Record a macro");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_record_a_macro", "Command: Record a macro"));
 
 			/* Clear screen */
 			Term_clear();
 
 			/* Describe */
-			Term_putstr(25, 4, -1, TERM_L_RED, "*** Recording a macro ***");
-			Term_putstr(8, 8, -1, TERM_WHITE, "As soon as you press any key, the macro recorder will begin to");
-			Term_putstr(15, 9, -1, TERM_WHITE, "record all further key presses you will perform.");
-			Term_putstr(5, 11, -1, TERM_WHITE, "These can afterwards be saved to a macro, that you can bind to a key.");
-			Term_putstr(5, 13, -1, TERM_WHITE, "To stop the recording process, just press '%' key to enter the macro");
-			Term_putstr(5, 14, -1, TERM_WHITE, "menu again. You'll then be able to create a normal, command or hybrid");
-			Term_putstr(4, 15, -1, TERM_WHITE, "macro from the whole recorded action by choosing the usual menu points");
-			Term_putstr(16, 16, -1, TERM_WHITE, "for the different macro types: h), c) or n).");
+			Term_putstr(25, 4, -1, TERM_L_RED, tr("ui.macro.recording_a_macro", "*** Recording a macro ***"));
+			Term_putstr(8, 8, -1, TERM_WHITE, tr("ui.macro.as_soon_as_you_press_any_key", "As soon as you press any key, the macro recorder will begin to"));
+			Term_putstr(15, 9, -1, TERM_WHITE, tr("ui.macro.record_all_further_key_presses_you_will", "record all further key presses you will perform."));
+			Term_putstr(5, 11, -1, TERM_WHITE, tr("ui.macro.these_can_afterwards_be_saved_to_a", "These can afterwards be saved to a macro, that you can bind to a key."));
+			Term_putstr(5, 13, -1, TERM_WHITE, tr("ui.macro.to_stop_the_recording_process_just_press", "To stop the recording process, just press '%' key to enter the macro"));
+			Term_putstr(5, 14, -1, TERM_WHITE, tr("ui.macro.menu_again_you_ll_then_be_able", "menu again. You'll then be able to create a normal, command or hybrid"));
+			Term_putstr(4, 15, -1, TERM_WHITE, tr("ui.macro.macro_from_the_whole_recorded_action_by", "macro from the whole recorded action by choosing the usual menu points"));
+			Term_putstr(16, 16, -1, TERM_WHITE, tr("ui.macro.for_the_different_macro_types_h_c", "for the different macro types: h), c) or n)."));
 			Term_putstr(19, 20, -1, TERM_SELECTOR, ">>>                                <<<");
-			Term_putstr(19 + 3, 20, -1, TERM_L_RED,   "Press any key to start recording");
+			Term_putstr(19 + 3, 20, -1, TERM_L_RED,   tr("ui.macro.press_any_key_to_start_recording", "Press any key to start recording"));
 
 			/* Wait for confirming keypress to finally start recording */
 			inkey();
@@ -8261,7 +7841,7 @@ void interact_macros(void) {
 			/* enter recording mode */
 			strcpy(recorded_macro, "");
 			recording_macro = TRUE;
-			c_msg_print("Macro recording started...");
+			c_msg_print(tr("ui.macro.macro_recording_started", "Macro recording started..."));
 
 			/* leave the macro menu */
 			inkey_msg = inkey_msg_old;
@@ -8271,14 +7851,14 @@ void interact_macros(void) {
 		/* Configure macro recording functionality */
 		else if (i == 'R') {
 			/* Prompt */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Configure macro recording functionality");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_configure_macro_recording_functi", "Command: Configure macro recording functionality"));
 
 			/* TODO: implement */
 		}
 
 		else  if (i == 'G') {
 			/* Forget macros loaded from global.prf */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Forget global macros");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_forget_global_macros", "Command: Forget global macros"));
 
 			macro_clear();
 
@@ -8318,12 +7898,12 @@ void interact_macros(void) {
 			load_charspec_macros(TRUE, TRUE);
 
 			macro_processing_exclusive = FALSE;
-			c_msg_print("Reninitialized all macros, omitting 'global.prf'");
+			c_msg_print(tr("ui.macro.reninitialized_all_macros_omitting_globa", "Reninitialized all macros, omitting 'global.prf'"));
 		}
 
 		else if (i == 'C') {
 			/* Forget macros loaded from character.prf */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Forget character-specific macros");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_forget_character_specific_macros", "Command: Forget character-specific macros"));
 
 			macro_clear();
 
@@ -8368,7 +7948,7 @@ void interact_macros(void) {
 
 		else if (i == 'B') {
 			/* Forget macros loaded from global.prf and character.prf */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Forget global and character-specific macros");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_forget_global_and_character_spec", "Command: Forget global and character-specific macros"));
 
 			macro_clear();
 
@@ -8415,7 +7995,7 @@ void interact_macros(void) {
 
 		else if (i == 'U') {
 			/* Forget all automatically loaded macros (global, charname, race, trait, class) */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Forget all auto-loaded macros");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_forget_all_auto_loaded_macros", "Command: Forget all auto-loaded macros"));
 
 			macro_clear();
 
@@ -8455,7 +8035,7 @@ void interact_macros(void) {
 #endif
 
 			macro_processing_exclusive = FALSE;
-			c_msg_print("Reninitialized all macros, omitting all auto-loaded prf-files:");
+			c_msg_print(tr("ui.macro.reninitialized_all_macros_omitting_all_a", "Reninitialized all macros, omitting all auto-loaded prf-files:"));
 			c_msg_format(" 'global.prf', '%s*.prf', '%s.prf', '%s.prf, '%s.prf'",
 			    cname,
 			    race < Setup.max_race ? race_info[race].title : "NO_RACE",
@@ -8465,16 +8045,16 @@ void interact_macros(void) {
 
 		else if (i == 'X') {
 			/* Forget macros loaded from character.prf */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Forget all macros");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_forget_all_macros", "Command: Forget all macros"));
 
 			macro_clear();
 
-			c_msg_print("Unloaded all macros");
+			c_msg_print(tr("ui.macro.unloaded_all_macros", "Unloaded all macros"));
 		}
 
 		else if (i == 'I') {
 			/* Forget all macros, then reload all macro files */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Reinitialize all macros");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_reinitialize_all_macros", "Command: Reinitialize all macros"));
 
 			macro_clear();
 
@@ -8513,7 +8093,7 @@ void interact_macros(void) {
 
 
 			macro_processing_exclusive = FALSE;
-			c_msg_print("Reninitialized all macros.");
+			c_msg_print(tr("ui.macro.reninitialized_all_macros", "Reninitialized all macros."));
 		}
 
 		else if (i == 'p') {
@@ -8523,7 +8103,7 @@ void interact_macros(void) {
 			ascii_to_text(buf, macro__buf);
 
 			if (!buf[0]) {
-				c_msg_print("No macro action shown.");
+				c_msg_print(tr("ui.macro.no_macro_action_shown", "No macro action shown."));
 				continue;
 			}
 
@@ -8572,7 +8152,7 @@ void interact_macros(void) {
 #define mw_fileset 'S'
 
 			/* Invoke wizard to create a macro step-by-step as easy as possible  */
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Command: Invoke macro wizard");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.macro.command_invoke_macro_wizard", "Command: Invoke macro wizard"));
 
 			/* initialise macro-chaining */
 			chain_macro_buf[0] = 0;
@@ -8616,15 +8196,15 @@ Chain_Macro:
 				Term_clear();
 
 				/* Describe */
-				Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+				Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 				//Term_putstr(25, 22, -1, TERM_L_UMBER, "[Press ESC to exit anytime]");
-				Term_putstr(1, 4, -1, TERM_L_DARK, "Don't forget to save your macros with 's' when you are back in the macro menu!");
+				Term_putstr(1, 4, -1, TERM_L_DARK, tr("ui.wizard.don_t_forget_to_save_your_macros", "Don't forget to save your macros with 's' when you are back in the macro menu!"));
 				Term_putstr(19, 5, -1, TERM_L_UMBER, "----------------------------------------");
 
 				/* Colour currently active step */
-				Term_putstr(12, 1, -1, i_stage == 0 ? TERM_L_GREEN : TERM_SLATE, "Step 1:  Choose an action for the macro to perform.");
-				Term_putstr(12, 2, -1, i_stage == 1 ? TERM_L_GREEN : TERM_SLATE, "Step 2:  If required, choose item, spell, and targetting method.");
-				Term_putstr(12, 3, -1, i_stage == 2 ? TERM_L_GREEN : TERM_SLATE, "Step 3:  Choose the key you want to bind the macro to.");
+				Term_putstr(12, 1, -1, i_stage == 0 ? TERM_L_GREEN : TERM_SLATE, tr("ui.wizard.step_1_choose_an_action_for_the", "Step 1:  Choose an action for the macro to perform."));
+				Term_putstr(12, 2, -1, i_stage == 1 ? TERM_L_GREEN : TERM_SLATE, tr("ui.wizard.step_2_if_required_choose_item_spell", "Step 2:  If required, choose item, spell, and targetting method."));
+				Term_putstr(12, 3, -1, i_stage == 2 ? TERM_L_GREEN : TERM_SLATE, tr("ui.wizard.step_3_choose_the_key_you_want", "Step 3:  Choose the key you want to bind the macro to."));
 
 				clear_from(ystart);
 
@@ -8632,24 +8212,24 @@ Chain_Macro:
 				case 0:
 					force_normal = FALSE;
 					l = ystart;
-					Term_putstr(1, l++, -1, TERM_GREEN, "Which of the following actions should the macro perform?");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "a\377w/\377Gb) Drink a potion. \377w/\377G Read a scroll.");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "c\377w/\377GC) Fire ranged weapon (including boomerangs). \377w/\377G Throw an item.");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "d\377w/\377GD) Cast school \377w/\377G mimic spell without a target (or target manually).");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "e\377w/\377GE) Cast school \377w/\377G mimic spell with target.");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "f)   Cast a mimic spell by number (with and without target).");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "g\377w/\377GG) Polymorph into monster. \377w/\377G Set preferred immunity (mimicry users).");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "h\377w/\377GH) Draw runes to cast a runespell. \377w/\377G Set up a monster trap.");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "i\377w/\377GI) Fighting technique. \377w/\377G Switch combat mode (stances, FTK, dual-wield).");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "j\377w/\377GJ) Shooting technique (archers, rangers). \377w/\377G Activate magic device.");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "k\377w/\377GK) Use any item without \377w/\377G with a target.");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "l\377w/\377GL) Use a basic ability ('m') without \377w/\377G with target (Draconian breath).");
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "m\377w/\377GM) Common commands and functions. \377w/\377G Pick breath element (Draconians).");
-					Term_putstr(6, l++, -1, TERM_L_GREEN, "n\377w/\377GN\377w/\377GZ) Slash command. \377w/\377G Custom action ('%a'). \377w/\377G Chain existing macros.");
-					Term_putstr(6, l++, -1, TERM_L_GREEN, "o\377w/\377GO\377w/\377Gp) Load a macro file. \377w/\377G Modify an option. \377w/\377G Change equipment.");
-					Term_putstr(2, l++, -1, TERM_L_GREEN, "q\377w/\377Gr\377w/\377Gs\377w/\377Gt\377w/\377Gu) Directional running \377w/\377G tunneling \377w/\377G disarming \377w/\377G bashing \377w/\377G closing.");
+					Term_putstr(1, l++, -1, TERM_GREEN, tr("ui.wizard.which_of_the_following_actions_should_th", "Which of the following actions should the macro perform?"));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("a\377w/\377Gb) %s \377w/\377G %s", tr("ui.wizard.drink_a_potion", "Drink a potion."), tr("ui.wizard.read_a_scroll", "Read a scroll.")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("c\377w/\377GC) %s \377w/\377G %s", tr("ui.wizard.fire_ranged_weapon_including_boomerangs", "Fire ranged weapon (including boomerangs)."), tr("ui.wizard.throw_an_item", "Throw an item.")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("d\377w/\377GD) %s \377w/\377G %s", tr("ui.wizard.cast_school", "Cast school"), tr("ui.wizard.mimic_spell_without_a_target_or_target", "mimic spell without a target (or target manually).")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("e\377w/\377GE) %s \377w/\377G %s", tr("ui.wizard.cast_school", "Cast school"), tr("ui.wizard.mimic_spell_with_target", "mimic spell with target.")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("f)   %s", tr("ui.wizard.cast_a_mimic_spell_by_number_with", "Cast a mimic spell by number (with and without target).")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("g\377w/\377GG) %s \377w/\377G %s", tr("ui.wizard.polymorph_into_monster", "Polymorph into monster."), tr("ui.wizard.set_preferred_immunity_mimicry_users", "Set preferred immunity (mimicry users).")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("h\377w/\377GH) %s \377w/\377G %s", tr("ui.wizard.draw_runes_to_cast_a_runespell", "Draw runes to cast a runespell."), tr("ui.wizard.set_up_a_monster_trap", "Set up a monster trap.")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("i\377w/\377GI) %s \377w/\377G %s", tr("ui.wizard.fighting_technique", "Fighting technique."), tr("ui.wizard.switch_combat_mode_stances_ftk_dual_wiel", "Switch combat mode (stances, FTK, dual-wield).")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("j\377w/\377GJ) %s \377w/\377G %s", tr("ui.wizard.shooting_technique_archers_rangers", "Shooting technique (archers, rangers)."), tr("ui.wizard.activate_magic_device", "Activate magic device.")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("k\377w/\377GK) %s \377w/\377G %s", tr("ui.wizard.use_any_item_without", "Use any item without"), tr("ui.wizard.with_a_target", "with a target.")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("l\377w/\377GL) %s \377w/\377G %s", tr("ui.wizard.use_a_basic_ability_m_without", "Use a basic ability ('m') without"), tr("ui.wizard.with_target_draconian_breath", "with target (Draconian breath).")));
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("m\377w/\377GM) %s \377w/\377G %s", tr("ui.wizard.common_commands_and_functions", "Common commands and functions."), tr("ui.wizard.pick_breath_element_draconians", "Pick breath element (Draconians).")));
+					Term_putstr(6, l++, -1, TERM_L_GREEN, format("n\377w/\377GN\377w/\377GZ) %s \377w/\377G %s \377w/\377G %s", tr("ui.wizard.slash_command", "Slash command."), tr("ui.wizard.custom_action_a", "Custom action ('%a')."), tr("ui.wizard.chain_existing_macros", "Chain existing macros.")));
+					Term_putstr(6, l++, -1, TERM_L_GREEN, format("o\377w/\377GO\377w/\377Gp) %s \377w/\377G %s \377w/\377G %s", tr("ui.wizard.load_a_macro_file", "Load a macro file."), tr("ui.wizard.modify_an_option", "Modify an option."), tr("ui.wizard.change_equipment", "Change equipment.")));
+					Term_putstr(2, l++, -1, TERM_L_GREEN, format("q\377w/\377Gr\377w/\377Gs\377w/\377Gt\377w/\377Gu) %s \377w/\377G %s \377w/\377G %s \377w/\377G %s \377w/\377G %s", tr("ui.wizard.directional_running", "Directional running"), tr("ui.wizard.tunneling", "tunneling"), tr("ui.wizard.disarming", "disarming"), tr("ui.wizard.bashing", "bashing"), tr("ui.wizard.closing", "closing.")));
 #ifdef ENABLE_MACROSETS
-					Term_putstr(8, l++, -1, TERM_L_GREEN, "S)   Create a switchable multi-macrofile set (same as 'Z' in macro menu).");
+					Term_putstr(8, l++, -1, TERM_L_GREEN, format("S)   %s", tr("ui.wizard.create_a_switchable_multi_macrofile_set_", "Create a switchable multi-macrofile set (same as 'Z' in macro menu).")));
 #endif
 
 					while (TRUE) {
@@ -8667,7 +8247,7 @@ Chain_Macro:
 							/* specialty: allow chatting from within here (only in macro wizard step 1) */
 							cmd_message();
 							/* Restore top line */
-							Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+							Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 							continue;
 						case KTRL('T'):
 							/* Take a screenshot */
@@ -8700,21 +8280,21 @@ Chain_Macro:
 					l = ystart + 2;
 					switch (choice) {
 					case mw_quaff:
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter a distinctive part of the potion's name or inscription.");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_a_distinctive_part_of_the", "Please enter a distinctive part of the potion's name or inscription."));
 						//Term_putstr(5, l++, -1, TERM_GREEN, "and pay attention to upper-case and lower-case letters!");
-						Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GCritical Wounds");
-						Term_putstr(5, l++, -1, TERM_GREEN, "if you want to quaff a 'Potion of Cure Critical Wounds'.");
+						Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GCritical Wounds", tr("ui.wizard.for_example_enter", "For example, enter:")));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_quaff_a_potion", "if you want to quaff a 'Potion of Cure Critical Wounds'."));
 						l += 3;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Enter partial potion name or inscription:");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_partial_potion_name_or_inscription", "Enter partial potion name or inscription:"));
 						break;
 
 					case mw_read:
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter a distinctive part of the scroll's name or inscription.");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_a_distinctive_part_of_the2", "Please enter a distinctive part of the scroll's name or inscription."));
 						//Term_putstr(5, l++, -1, TERM_GREEN, "and pay attention to upper-case and lower-case letters!");
-						Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GPhase Door");
-						Term_putstr(5, l++, -1, TERM_GREEN, "if you want to read a 'Scroll of Phase Door'.");
+						Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GPhase Door", tr("ui.wizard.for_example_enter", "For example, enter:")));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_read_a_scroll", "if you want to read a 'Scroll of Phase Door'."));
 						l += 3;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Enter partial scroll name or inscription:");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_partial_scroll_name_or_inscription", "Enter partial scroll name or inscription:"));
 						should_wait = TRUE; /* recharge scrolls mostly; id/enchant scrolls.. */
 						break;
 
@@ -8722,98 +8302,98 @@ Chain_Macro:
 						should_wait = TRUE; /* Just to be on the safe side, if the item picked is one that might require waiting (eg scroll of recharging in a chained macro). */
 						__attribute__ ((fallthrough));
 					case mw_anydir:
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter a distinctive part of the item's name or inscription.");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_a_distinctive_part_of_the3", "Please enter a distinctive part of the item's name or inscription."));
 						//Term_putstr(5, l++, -1, TERM_GREEN, "and pay attention to upper-case and lower-case letters!");
 						if (choice == mw_any) {
-							Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GRation");
-							Term_putstr(5, l++, -1, TERM_GREEN, "if you want to use (eat) a 'Ration of Food'.");
+							Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GRation", tr("ui.wizard.for_example_enter", "For example, enter:")));
+							Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_use_eat_a", "if you want to use (eat) a 'Ration of Food'."));
 						} else {
 							/* actually a bit silyl here, we're not really using inscriptions but instead treat them as text -_-.. */
-							Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377G@/0"); /* ..so 'correctly' this should just be '/0' :-p */
-							Term_putstr(5, l++, -1, TERM_GREEN, "if you want to use (fire) a wand or rod inscribed '@/0'.");
+							Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377G@/0", tr("ui.wizard.for_example_enter", "For example, enter:"))); /* ..so 'correctly' this should just be '/0' :-p */
+							Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_use_fire_a", "if you want to use (fire) a wand or rod inscribed '@/0'."));
 						}
 						l += 3;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Enter partial potion name or inscription:");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_partial_potion_name_or_inscription", "Enter partial potion name or inscription:"));
 						break;
 
 					case mw_schoolnt:
 						sprintf(tmp, "return get_class_spellnt(%d)", p_ptr->pclass);
 						strcpy(buf, string_exec_lua(0, tmp));
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter the exact spell name.");// and pay attention");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_exact_spell_name", "Please enter the exact spell name."));// and pay attention");
 						//Term_putstr(10, l++, -1, TERM_GREEN, "to upper-case and lower-case letters and spaces!");
-						Term_putstr(10, l++, -1, TERM_GREEN, format("For example, enter:     \377G%s", buf));
-						Term_putstr(10, l++, -1, TERM_GREEN, "You must have learned a spell before you can use it!");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s     \377G%s", tr("ui.wizard.for_example_enter", "For example, enter:"), buf));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.you_must_have_learned_a_spell_before", "You must have learned a spell before you can use it!"));
 						l += 3;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Enter exact spell name:");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_spell_name", "Enter exact spell name:"));
 						should_wait = TRUE; /* identify/recharge spells */
 						break;
 
 					case mw_mimicnt:
 						sprintf(tmp, "return get_class_mimicnt(%d)", p_ptr->pclass);
 						strcpy(buf, string_exec_lua(0, tmp));
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter the exact spell name.");//and pay attention");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_exact_spell_name", "Please enter the exact spell name."));//and pay attention");
 						//Term_putstr(10, l++, -1, TERM_GREEN, "to upper-case and lower-case letters and spaces!");
-						Term_putstr(10, l++, -1, TERM_GREEN, format("For example, enter:     \377G%s", buf));
-						Term_putstr(10, l++, -1, TERM_GREEN, "You must have learned a spell before you can use it!");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s     \377G%s", tr("ui.wizard.for_example_enter", "For example, enter:"), buf));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.you_must_have_learned_a_spell_before", "You must have learned a spell before you can use it!"));
 						l += 3;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Enter exact spell name:");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_spell_name", "Enter exact spell name:"));
 						break;
 
 					case mw_schoolt:
 						sprintf(tmp, "return get_class_spellt(%d)", p_ptr->pclass);
 						strcpy(buf, string_exec_lua(0, tmp));
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter the exact spell name.");// and pay attention");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_exact_spell_name", "Please enter the exact spell name."));// and pay attention");
 						//Term_putstr(10, l++, -1, TERM_GREEN, "to upper-case and lower-case letters and spaces!");
-						Term_putstr(10, l++, -1, TERM_GREEN, format("For example, enter:     \377G%s", buf));
-						Term_putstr(10, l++, -1, TERM_GREEN, "You must have learned a spell before you can use it!");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s     \377G%s", tr("ui.wizard.for_example_enter", "For example, enter:"), buf));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.you_must_have_learned_a_spell_before", "You must have learned a spell before you can use it!"));
 						l += 3;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Enter exact spell name:");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_spell_name", "Enter exact spell name:"));
 						break;
 
 					case mw_mimict:
 						sprintf(tmp, "return get_class_mimict(%d)", p_ptr->pclass);
 						strcpy(buf, string_exec_lua(0, tmp));
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter the exact spell name.");// and pay attention");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_exact_spell_name", "Please enter the exact spell name."));// and pay attention");
 						//Term_putstr(10, l++, -1, TERM_GREEN, "to upper-case and lower-case letters and spaces!");
-						Term_putstr(10, l++, -1, TERM_GREEN, format("For example, enter:     \377G%s", buf));
-						Term_putstr(10, l++, -1, TERM_GREEN, "You must have learned a spell before you can use it!");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s     \377G%s", tr("ui.wizard.for_example_enter", "For example, enter:"), buf));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.you_must_have_learned_a_spell_before", "You must have learned a spell before you can use it!"));
 						l += 3;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Enter exact spell name:");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_spell_name", "Enter exact spell name:"));
 						break;
 
 					case mw_mimicidx:
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter a spell number, starting from 1, which is");
-						Term_putstr(10, l++, -1, TERM_GREEN, "the first spell after the 3 basic powers and immunity");
-						Term_putstr(10, l++, -1, TERM_GREEN, "preference setting, which always occupy spell slots a)-d).");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_a_spell_number_starting_fro", "Please enter a spell number, starting from 1, which is"));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.the_first_spell_after_the_3_basic", "the first spell after the 3 basic powers and immunity"));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.preference_setting_which_always_occupy_s", "preference setting, which always occupy spell slots a)-d)."));
 						Term_putstr(10, l++, -1, TERM_GREEN, "So \377G1\377g = spell e), \377G2\377g = f), \377G3\377g = g), \377G4\377g = h) etc.");
-						Term_putstr(10, l++, -1, TERM_GREEN, "You must have learned a spell before you can use it!");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.you_must_have_learned_a_spell_before", "You must have learned a spell before you can use it!"));
 						l++;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Enter spell index number:");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_spell_index_number", "Enter spell index number:"));
 						break;
 
 					case mw_fight:
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter the exact technique name.");// and pay attention");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_exact_technique_name", "Please enter the exact technique name."));// and pay attention");
 						//Term_putstr(10, l++, -1, TERM_GREEN, "to upper-case and lower-case letters and spaces!");
-						Term_putstr(10, l++, -1, TERM_GREEN, "For example, enter:     \377GSprint");
-						Term_putstr(10, l++, -1, TERM_GREEN, "You must have learned a technique before you can use it!");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s     \377GSprint", tr("ui.wizard.for_example_enter", "For example, enter:")));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.you_must_have_learned_a_technique_before", "You must have learned a technique before you can use it!"));
 						l += 3;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Enter exact technique name:");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_technique_name", "Enter exact technique name:"));
 						break;
 
 					case mw_combatmode:
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please pick a combat mode change:");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_pick_a_combat_mode_change", "Please pick a combat mode change:"));
 						l++;
-						Term_putstr(10, l++, -1, TERM_GREEN, "  \377Ga\377g) Balanced stance (standard)");
-						Term_putstr(10, l++, -1, TERM_GREEN, "  \377Gb\377g) Defensive stance");
-						Term_putstr(10, l++, -1, TERM_GREEN, "  \377Gc\377g) Offensive stance");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("  \377Ga\377g) %s", tr("ui.wizard.balanced_stance_standard", "Balanced stance (standard)")));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("  \377Gb\377g) %s", tr("ui.wizard.defensive_stance", "Defensive stance")));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("  \377Gc\377g) %s", tr("ui.wizard.offensive_stance", "Offensive stance")));
 						l++;
-						Term_putstr(10, l++, -1, TERM_GREEN, "  \377Gd\377g) Toggle fire-till-kill");
-						Term_putstr(10, l++, -1, TERM_GREEN, "  \377Ge\377g) Enable fire-till-kill");
-						Term_putstr(10, l++, -1, TERM_GREEN, "  \377Gf\377g) Disable fire-till-kill");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("  \377Gd\377g) %s", tr("ui.wizard.toggle_fire_till_kill", "Toggle fire-till-kill")));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("  \377Ge\377g) %s", tr("ui.wizard.enable_fire_till_kill", "Enable fire-till-kill")));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("  \377Gf\377g) %s", tr("ui.wizard.disable_fire_till_kill", "Disable fire-till-kill")));
 						l++;
-						Term_putstr(10, l++, -1, TERM_GREEN, "  \377Gg\377g) Toggle dual-wield mode (main-hand vs dual-hand)");
-						Term_putstr(10, l++, -1, TERM_GREEN, "  \377Gh\377g) Enable dual-wield mode: Dual-hand");
-						Term_putstr(10, l++, -1, TERM_GREEN, "  \377Gi\377g) Disable dual-wield mode: Main-hand only");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("  \377Gg\377g) %s", tr("ui.wizard.toggle_dual_wield_mode_main_hand_vs", "Toggle dual-wield mode (main-hand vs dual-hand)")));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("  \377Gh\377g) %s", tr("ui.wizard.enable_dual_wield_mode_dual_hand", "Enable dual-wield mode: Dual-hand")));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("  \377Gi\377g) %s", tr("ui.wizard.disable_dual_wield_mode_main_hand_only", "Disable dual-wield mode: Main-hand only")));
 						/* Hack: Hide the cursor */
 						Term->scr->cx = Term->wid;
 						Term->scr->cu = 1;
@@ -8828,7 +8408,7 @@ Chain_Macro:
 							case ':': /* Allow chatting */
 								cmd_message();
 								/* Restore top line */
-								Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+								Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 								continue;
 							case KTRL('T'):
 								/* Take a screenshot */
@@ -8851,36 +8431,36 @@ Chain_Macro:
 						break;
 
 					case mw_shoot:
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter the exact technique name.");// and pay attention");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_exact_technique_name", "Please enter the exact technique name."));// and pay attention");
 						//Term_putstr(10, l++, -1, TERM_GREEN, "to upper-case and lower-case letters and spaces!");
-						Term_putstr(10, l++, -1, TERM_GREEN, "For example, enter:     \377GFlare Missile");
-						Term_putstr(10, l++, -1, TERM_GREEN, "You must have learned a technique before you can use it!");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s     \377GFlare Missile", tr("ui.wizard.for_example_enter", "For example, enter:")));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.you_must_have_learned_a_technique_before", "You must have learned a technique before you can use it!"));
 						l += 3;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Enter exact technique name:");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_technique_name", "Enter exact technique name:"));
 						break;
 
 					case mw_poly:
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter the exact monster name OR its code. (You can find");
-						Term_putstr(10, l++, -1, TERM_GREEN, "codes you have already learned by pressing  \377s~ 2 @  \377gin the game");
-						Term_putstr(10, l++, -1, TERM_GREEN, "or by pressing  \377s:  \377gto chat and then typing the command:  \377s/mon @");
-						Term_putstr(10, l++, -1, TERM_GREEN, "The first number on the left, in parentheses, is what you need.)");
-						Term_putstr(10, l++, -1, TERM_GREEN, "For example, enter  \377GFruit bat\377g  or just  \377G37  \377gto transform into one.");
-						Term_putstr(10, l++, -1, TERM_GREEN, "To return to the form you used before your current form, enter:  \377G-1\377g .");
-						Term_putstr(10, l++, -1, TERM_GREEN, "To return to your normal form, use  \377GPlayer\377g  or its code  \377G0\377g  .");
-						Term_putstr(10, l++, -1, TERM_GREEN, "To get asked about the form every time, just leave this blank.");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_exact_monster_name_or", "Please enter the exact monster name OR its code. (You can find"));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s  \377s~ 2 @  \377g%s", tr("ui.wizard.codes_you_have_already_learned_by_pressi", "codes you have already learned by pressing"), tr("ui.wizard.in_the_game", "in the game")));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s  \377s:  \377g%s  \377s/mon @", tr("ui.wizard.or_by_pressing", "or by pressing"), tr("ui.wizard.to_chat_and_then_typing_the_command", "to chat and then typing the command:")));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.the_first_number_on_the_left_in", "The first number on the left, in parentheses, is what you need.)"));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s  \377GFruit bat\377g  %s  \377G37  \377g%s", tr("ui.wizard.for_example_enter2", "For example, enter"), tr("ui.wizard.or_just", "or just"), tr("ui.wizard.to_transform_into_one", "to transform into one.")));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s  \377G-1\377g .", tr("ui.wizard.to_return_to_the_form_you_used", "To return to the form you used before your current form, enter:")));
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s  \377GPlayer\377g  %s  \377G0\377g  .", tr("ui.wizard.to_return_to_your_normal_form_use", "To return to your normal form, use"), tr("ui.wizard.or_its_code", "or its code")));
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.to_get_asked_about_the_form_every", "To get asked about the form every time, just leave this blank."));
 						//Term_putstr(10, l++, -1, TERM_GREEN, "You must have learned a form before you can use it!");
 						l++;
-						Term_putstr(1, l++, -1, TERM_L_GREEN, "Enter exact monster name/code or leave blank:");
+						Term_putstr(1, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_monster_name_code_or_leave", "Enter exact monster name/code or leave blank:"));
 						should_wait = TRUE;
 						break;
 
 					case mw_prfimm:
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please choose an immunity preference:");
-						Term_putstr(5, l++, -1, TERM_GREEN, "\377Ga\377g) Just check (displays your current immunity preference)");
-						Term_putstr(5, l++, -1, TERM_GREEN, "\377Gb\377g) None (pick one randomly on polymorphing)");
-						Term_putstr(5, l++, -1, TERM_GREEN, "\377Gc\377g) Electricity  \377Gd\377g) Cold  \377Ge\377g) Fire  \377Gf\377g) Acid  \377Gg\377g) Poison  \377Gh\377g) Water");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_choose_an_immunity_preference", "Please choose an immunity preference:"));
+						Term_putstr(5, l++, -1, TERM_GREEN, format("\377Ga\377g) %s", tr("ui.wizard.just_check_displays_your_current_immunit", "Just check (displays your current immunity preference)")));
+						Term_putstr(5, l++, -1, TERM_GREEN, format("\377Gb\377g) %s", tr("ui.wizard.none_pick_one_randomly_on_polymorphing", "None (pick one randomly on polymorphing)")));
+						Term_putstr(5, l++, -1, TERM_GREEN, format("\377Gc\377g) %s  \377Gd\377g%s  \377Ge\377g%s  \377Gf\377g%s  \377Gg\377g%s  \377Gh\377g%s", tr("ui.wizard.electricity", "Electricity"), tr("ui.wizard.cold", ") Cold"), tr("ui.wizard.fire", ") Fire"), tr("ui.wizard.acid", ") Acid"), tr("ui.wizard.poison", ") Poison"), tr("ui.wizard.water", ") Water")));
 						l += 2;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Pick one (a-h): ");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.pick_one_a_h", "Pick one (a-h): "));
 
 						while (TRUE) {
 							switch (choice = inkey()) {
@@ -8892,7 +8472,7 @@ Chain_Macro:
 							case ':': /* Allow chatting */
 								cmd_message();
 								/* Restore top line */
-								Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+								Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 								continue;
 							case KTRL('T'):
 								/* Take a screenshot */
@@ -8937,7 +8517,7 @@ Chain_Macro:
 						/* Ask for a runespell? */
 						while (!exec_lua(0, format("return rcraft_end(%d)", u))) {
 							clear_from(ystart);
-							Term_putstr(12, 22, -1, TERM_GREEN, "(Press Backspace to go back one step or Escape to quit)");
+							Term_putstr(12, 22, -1, TERM_GREEN, tr("ui.wizard.press_backspace_to_go_back_one_step", "(Press Backspace to go back one step or Escape to quit)"));
 							exec_lua(0, format("return rcraft_prt(%d, %d)", u, 2));
 							/* Hack: Hide the cursor */
 							Term->scr->cx = Term->wid;
@@ -8957,7 +8537,7 @@ Chain_Macro:
 							case ':': /* Allow chatting */
 								cmd_message();
 								/* Restore top line */
-								Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+								Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 								break;
 							case KTRL('T'):
 								/* Take a screenshot */
@@ -8987,12 +8567,12 @@ Chain_Macro:
 						mw_trap_1:
 						l = ystart + 2;
 						clear_from(l);
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter a distinctive part of the trap kit name or inscription.");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_a_distinctive_part_of_the4", "Please enter a distinctive part of the trap kit name or inscription."));
 						//Term_putstr(5, l++, -1, TERM_GREEN, "and pay attention to upper-case and lower-case letters!");
-						Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GCatapult");
-						Term_putstr(5, l++, -1, TERM_GREEN, "if you want to use a 'Catapult Trap Kit'.");
+						Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GCatapult", tr("ui.wizard.for_example_enter", "For example, enter:")));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_use_a_catapult", "if you want to use a 'Catapult Trap Kit'."));
 						l += 3;
-						Term_putstr(5, l, -1, TERM_L_GREEN, "Enter partial trap kit name or inscription:");
+						Term_putstr(5, l, -1, TERM_L_GREEN, tr("ui.wizard.enter_partial_trap_kit_name_or_inscripti", "Enter partial trap kit name or inscription:"));
 
 						/* Get an item name */
 						Term_gotoxy(50, l);
@@ -9006,14 +8586,14 @@ Chain_Macro:
 						/* ---------- Enter ammo/load name ---------- */
 						l = ystart + 2;
 						clear_from(l);
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter a distinctive part of the item name or inscription you");
-						Term_putstr(5, l++, -1, TERM_GREEN, "want to load the trap kit with.");//, and pay attention to upper-case");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_a_distinctive_part_of_the5", "Please enter a distinctive part of the item name or inscription you"));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.want_to_load_the_trap_kit_with", "want to load the trap kit with."));//, and pay attention to upper-case");
 						//Term_putstr(5, l++, -1, TERM_GREEN, "and lower-case letters!");
-						Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GPebbl     \377gif you want");
-						Term_putstr(5, l++, -1, TERM_GREEN, "to load a catapult trap kit with 'Rounded Pebbles'.");
-						Term_putstr(5, l++, -1, TERM_GREEN, "If you want to choose ammo manually, just press the \377GRETURN\377g key.");
+						Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GPebbl     \377g%s", tr("ui.wizard.for_example_enter", "For example, enter:"), tr("ui.wizard.if_you_want", "if you want")));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.to_load_a_catapult_trap_kit_with", "to load a catapult trap kit with 'Rounded Pebbles'."));
+						Term_putstr(5, l++, -1, TERM_GREEN, format("%s \377GRETURN\377g %s", tr("ui.wizard.if_you_want_to_choose_ammo_manually", "If you want to choose ammo manually, just press the"), tr("ui.wizard.key", "key.")));
 						l += 2;
-						Term_putstr(5, l, -1, TERM_L_GREEN, "Enter partial ammo/load name or inscription:");
+						Term_putstr(5, l, -1, TERM_L_GREEN, tr("ui.wizard.enter_partial_ammo_load_name_or_inscript", "Enter partial ammo/load name or inscription:"));
 
 						/* Get an item name */
 						Term_gotoxy(50, l);
@@ -9038,14 +8618,14 @@ Chain_Macro:
 						mw_device_1:
 						l = ystart + 2;
 						clear_from(l);
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please choose the type of magic device you want to use:");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_choose_the_type_of_magic_device", "Please choose the type of magic device you want to use:"));
 						l++;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "a) a wand");
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "b) a staff");
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "c) a rod that doesn't require a target");
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "d) a rod that requires a target");
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "e) an activatable item that doesn't require a target");
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "f) an activatable item that requires a target");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, format("a) %s", tr("ui.wizard.a_wand", "a wand")));
+						Term_putstr(15, l++, -1, TERM_L_GREEN, format("b) %s", tr("ui.wizard.a_staff", "a staff")));
+						Term_putstr(15, l++, -1, TERM_L_GREEN, format("c) %s", tr("ui.wizard.a_rod_that_doesn_t_require_a", "a rod that doesn't require a target")));
+						Term_putstr(15, l++, -1, TERM_L_GREEN, format("d) %s", tr("ui.wizard.a_rod_that_requires_a_target", "a rod that requires a target")));
+						Term_putstr(15, l++, -1, TERM_L_GREEN, format("e) %s", tr("ui.wizard.an_activatable_item_that_doesn_t_require", "an activatable item that doesn't require a target")));
+						Term_putstr(15, l++, -1, TERM_L_GREEN, format("f) %s", tr("ui.wizard.an_activatable_item_that_requires_a_targ", "an activatable item that requires a target")));
 
 						/* Hack: Hide the cursor */
 						Term->scr->cx = Term->wid;
@@ -9061,7 +8641,7 @@ Chain_Macro:
 							case ':': /* Allow chatting */
 								cmd_message();
 								/* Restore top line */
-								Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+								Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 								continue;
 							case KTRL('T'):
 								/* Take a screenshot */
@@ -9104,30 +8684,30 @@ Chain_Macro:
 						/* ---------- Enter device name ---------- */
 						l = ystart + 2;
 						clear_from(ystart);
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter a distinctive part of the magic device's name or");
-						Term_putstr(5, l++, -1, TERM_GREEN, "inscription.");// and pay attention to upper-case and lower-case letters!");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_a_distinctive_part_of_the6", "Please enter a distinctive part of the magic device's name or"));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.inscription", "inscription."));// and pay attention to upper-case and lower-case letters!");
 						switch (choice) {
-						case 'a': Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GMagic Mis");
-							Term_putstr(5, l++, -1, TERM_GREEN, "if you want to use a 'Wand of Magic Missiles'.");
+						case 'a': Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GMagic Mis", tr("ui.wizard.for_example_enter", "For example, enter:")));
+							Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_use_a_wand", "if you want to use a 'Wand of Magic Missiles'."));
 							break;
-						case 'b': Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GTelep");
-							Term_putstr(5, l++, -1, TERM_GREEN, "if you want to use a 'Staff of Teleportation'.");
+						case 'b': Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GTelep", tr("ui.wizard.for_example_enter", "For example, enter:")));
+							Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_use_a_staff", "if you want to use a 'Staff of Teleportation'."));
 							break;
-						case 'c': Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GTrap Loc");
-							Term_putstr(5, l++, -1, TERM_GREEN, "if you want to use a 'Rod of Trap Location'.");
+						case 'c': Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GTrap Loc", tr("ui.wizard.for_example_enter", "For example, enter:")));
+							Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_use_a_rod", "if you want to use a 'Rod of Trap Location'."));
 							break;
-						case 'd': Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GLightn");
-							Term_putstr(5, l++, -1, TERM_GREEN, "if you want to use a 'Rod of Lightning Bolts'.");
+						case 'd': Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GLightn", tr("ui.wizard.for_example_enter", "For example, enter:")));
+							Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_use_a_rod2", "if you want to use a 'Rod of Lightning Bolts'."));
 							break;
-						case 'e': Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GFrostw");
-							Term_putstr(5, l++, -1, TERM_GREEN, "if you want to use a 'Frostwoven Cloak'.");
+						case 'e': Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GFrostw", tr("ui.wizard.for_example_enter", "For example, enter:")));
+							Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_use_a_frostwoven", "if you want to use a 'Frostwoven Cloak'."));
 							break;
-						case 'f': Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377GSerpen");
-							Term_putstr(5, l++, -1, TERM_GREEN, "if you want to use an 'Amulet of the Serpents'.");
+						case 'f': Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377GSerpen", tr("ui.wizard.for_example_enter", "For example, enter:")));
+							Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_use_an_amulet", "if you want to use an 'Amulet of the Serpents'."));
 							break;
 						}
 						l += 2;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Enter partial device name or inscription:");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_partial_device_name_or_inscription", "Enter partial device name or inscription:"));
 
 						/* Get an item name */
 						Term_gotoxy(47, ystart + 8);
@@ -9140,64 +8720,64 @@ Chain_Macro:
 						break;
 
 					case mw_abilitynt:
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter the exact ability name.");// and pay attention");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_exact_ability_name", "Please enter the exact ability name."));// and pay attention");
 						//Term_putstr(10, l++, -1, TERM_GREEN, "to upper-case and lower-case letters and spaces!");
-						Term_putstr(10, l++, -1, TERM_GREEN, "For example, enter:     \377GSwitch between main-hand and dual-hand");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s     \377GSwitch between main-hand and dual-hand", tr("ui.wizard.for_example_enter", "For example, enter:")));
 						l += 4;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Enter exact ability name:");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_ability_name", "Enter exact ability name:"));
 						break;
 					case mw_abilityt:
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please enter the exact ability name.");// and pay attention");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_exact_ability_name", "Please enter the exact ability name."));// and pay attention");
 						//Term_putstr(10, l++, -1, TERM_GREEN, "to upper-case and lower-case letters and spaces!");
-						Term_putstr(10, l++, -1, TERM_GREEN, "For example, enter:     \377GBreathe element");
+						Term_putstr(10, l++, -1, TERM_GREEN, format("%s     \377GBreathe element", tr("ui.wizard.for_example_enter", "For example, enter:")));
 						l += 4;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Enter exact ability name:");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_ability_name", "Enter exact ability name:"));
 						break;
 
 					case mw_throw:
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter a distinctive part of the item's name or inscription.");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_a_distinctive_part_of_the3", "Please enter a distinctive part of the item's name or inscription."));
 						//Term_putstr(5, l++, -1, TERM_GREEN, "and pay attention to upper-case and lower-case letters!");
-						Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377G{bad}");
-						Term_putstr(5, l++, -1, TERM_GREEN, "if you want to throw any item that is inscribed '{bad}'.");
-						Term_putstr(5, l++, -1, TERM_GREEN, "(That can for example give otherwise useless potions some use..)");
+						Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377G{bad}", tr("ui.wizard.for_example_enter", "For example, enter:")));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_want_to_throw_any_item", "if you want to throw any item that is inscribed '{bad}'."));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.that_can_for_example_give_otherwise_usel", "(That can for example give otherwise useless potions some use..)"));
 						l += 2;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Enter partial item name or inscription:");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_partial_item_name_or_inscription", "Enter partial item name or inscription:"));
 						break;
 
 					case mw_slash:
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter the complete slash command.");
-						Term_putstr(5, l++, -1, TERM_GREEN, "For example, enter:     \377G/cough");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_complete_slash_command", "Please enter the complete slash command."));
+						Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377G/cough", tr("ui.wizard.for_example_enter", "For example, enter:")));
 						l += 4;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Enter a slash command:");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_a_slash_command", "Enter a slash command:"));
 						break;
 
 					case mw_custom:
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter the custom macro action string.");
-						Term_putstr(5, l++, -1, TERM_GREEN, "(You have to specify everything manually here, and won't get");
-						Term_putstr(5, l++, -1, TERM_GREEN, "prompted about a targetting method or anything else either.)");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_custom_macro_action_str", "Please enter the custom macro action string."));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.you_have_to_specify_everything_manually_", "(You have to specify everything manually here, and won't get"));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.prompted_about_a_targetting_method_or_an", "prompted about a targetting method or anything else either.)"));
 						l += 3;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Enter a new action:");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_a_new_action", "Enter a new action:"));
 						break;
 
 					case mw_load:
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter the macro file name.");
-						Term_putstr(5, l++, -1, TERM_GREEN, "If you are on Linux or OSX it is case-sensitive! On Windows it is not.");
-						Term_putstr(5, l++, -1, TERM_GREEN, format("For example, enter:     \377G%s.prf", cname));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_macro_file_name", "Please enter the macro file name."));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.if_you_are_on_linux_or_osx", "If you are on Linux or OSX it is case-sensitive! On Windows it is not."));
+						Term_putstr(5, l++, -1, TERM_GREEN, format("%s     \377G%s.prf", tr("ui.wizard.for_example_enter", "For example, enter:"), cname));
 						l += 3;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Exact file name:");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.exact_file_name", "Exact file name:"));
 						break;
 
 					case mw_option:
 						mw_option_1:
 						l = ystart + 2;
 						clear_from(l);
-						Term_putstr(5, l++, -1, TERM_GREEN, "Do you want to enable, disable or toggle (flip) an option?");
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    y\377g) enable an option");
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    n\377g) disable an option");
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    t\377g) toggle an option");
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    Y\377g) enable an option and display feedback message");
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    N\377g) disable an option and display feedback message");
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    T\377g) toggle an option and display feedback message");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.do_you_want_to_enable_disable_or", "Do you want to enable, disable or toggle (flip) an option?"));
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    y\377g) %s", tr("ui.wizard.enable_an_option", "enable an option")));
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    n\377g) %s", tr("ui.wizard.disable_an_option", "disable an option")));
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    t\377g) %s", tr("ui.wizard.toggle_an_option", "toggle an option")));
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    Y\377g) %s", tr("ui.wizard.enable_an_option_and_display_feedback_me", "enable an option and display feedback message")));
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    N\377g) %s", tr("ui.wizard.disable_an_option_and_display_feedback_m", "disable an option and display feedback message")));
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    T\377g) %s", tr("ui.wizard.toggle_an_option_and_display_feedback_me", "toggle an option and display feedback message")));
 						/* hack: hide cursor */
 						Term->scr->cx = Term->wid;
 						Term->scr->cu = 1;
@@ -9212,7 +8792,7 @@ Chain_Macro:
 							case ':': /* Allow chatting */
 								cmd_message();
 								/* Restore top line */
-								Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+								Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 								continue;
 							case KTRL('T'):
 								/* Take a screenshot */
@@ -9231,9 +8811,9 @@ Chain_Macro:
 
 						l = ystart + 2;
 						clear_from(l);
-						Term_putstr(5, l++, -1, TERM_GREEN, "Now please enter the exact name of an option, for example: \377Gbig_map");
+						Term_putstr(5, l++, -1, TERM_GREEN, format("%s \377Gbig_map", tr("ui.wizard.now_please_enter_the_exact_name_of", "Now please enter the exact name of an option, for example:")));
 						l++;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Enter exact option name: ");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_exact_option_name", "Enter exact option name: "));
 
 						/* Get an item name */
 						Term_gotoxy(30, ystart + 4);
@@ -9249,21 +8829,21 @@ Chain_Macro:
 						mw_equip_1:
 						l = ystart + 2;
 						clear_from(l);
-						Term_putstr(5, l++, -1, TERM_GREEN, "Do you want to wear/wield, take off or swap an item?");
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    w\377g) primary wear/wield");
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    W\377g) secondary wear/wield");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.do_you_want_to_wear_wield_take", "Do you want to wear/wield, take off or swap an item?"));
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    w\377g) %s", tr("ui.wizard.primary_wear_wield", "primary wear/wield")));
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    W\377g) %s", tr("ui.wizard.secondary_wear_wield", "secondary wear/wield")));
 						if (c_cfg.rogue_like_commands) {
-							Term_putstr(5, l++, -1, TERM_L_GREEN, "    T\377g) take off an item");
-							Term_putstr(5, l++, -1, TERM_L_GREEN, "    S\377g) swap item(s)");
+							Term_putstr(5, l++, -1, TERM_L_GREEN, format("    T\377g) %s", tr("ui.wizard.take_off_an_item", "take off an item")));
+							Term_putstr(5, l++, -1, TERM_L_GREEN, format("    S\377g) %s", tr("ui.wizard.swap_item_s", "swap item(s)")));
 						} else {
-							Term_putstr(5, l++, -1, TERM_L_GREEN, "    t\377g) take off an item");
-							Term_putstr(5, l++, -1, TERM_L_GREEN, "    x\377g) swap item(s)");
+							Term_putstr(5, l++, -1, TERM_L_GREEN, format("    t\377g) %s", tr("ui.wizard.take_off_an_item", "take off an item")));
+							Term_putstr(5, l++, -1, TERM_L_GREEN, format("    x\377g) %s", tr("ui.wizard.swap_item_s", "swap item(s)")));
 						}
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    d\377g) invoke '/dress' command (optionally with a tag)");
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "    b\377g) invoke '/bed' command (optionally with a tag)");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    d\377g) %s", tr("ui.wizard.invoke_dress_command_optionally_with_a_t", "invoke '/dress' command (optionally with a tag)")));
+						Term_putstr(5, l++, -1, TERM_L_GREEN, format("    b\377g) %s", tr("ui.wizard.invoke_bed_command_optionally_with_a_tag", "invoke '/bed' command (optionally with a tag)")));
 						l++;
-						Term_putstr(5, l++, -1, TERM_GREEN, "Note: This macro depends on your current 'rogue_like_commands' option");
-						Term_putstr(5, l++, -1, TERM_GREEN, "      setting and will not work anymore if you change the keyset.");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.note_this_macro_depends_on_your_current", "Note: This macro depends on your current 'rogue_like_commands' option"));
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.setting_and_will_not_work_anymore_if", "      setting and will not work anymore if you change the keyset."));
 						/* Hack: Hide the cursor */
 						Term->scr->cx = Term->wid;
 						Term->scr->cu = 1;
@@ -9279,7 +8859,7 @@ Chain_Macro:
 								case ':': /* Allow chatting */
 									cmd_message();
 									/* Restore top line */
-									Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+									Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 									continue;
 								case KTRL('T'):
 									/* Take a screenshot */
@@ -9309,7 +8889,7 @@ Chain_Macro:
 								case ':': /* Allow chatting */
 									cmd_message();
 									/* Restore top line */
-									Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+									Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 									continue;
 								case KTRL('T'):
 									/* Take a screenshot */
@@ -9334,9 +8914,9 @@ Chain_Macro:
 
 						l = ystart + 2;
 						clear_from(l);
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please enter a distinctive part of the item's name or inscription.");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_a_distinctive_part_of_the3", "Please enter a distinctive part of the item's name or inscription."));
 						l += 5;
-						Term_putstr(5, l++, -1, TERM_L_GREEN, "Enter partial item name or inscription:");
+						Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.enter_partial_item_name_or_inscription", "Enter partial item name or inscription:"));
 
 						/* Get an item name */
 						Term_gotoxy(47, ystart + 8);
@@ -9352,25 +8932,25 @@ Chain_Macro:
 					case mw_common:
 						l = ystart;
 						//Term_putstr(10, l++, -1, TERM_GREEN, "Please choose one of these common commands and functions:"); --make room for one more entry instead
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "a) chat and voice, self-messaging");
+						Term_putstr(2, l++, -1, TERM_L_GREEN, format("a) %s", tr("ui.wizard.chat_and_voice_self_messaging", "chat and voice, self-messaging")));
 						//Term_putstr(2, l++, -1, TERM_L_GREEN, "b) load a .prf file (from lib/user/ folder) with feedback    %l ... : ...");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "b) load a .prf file (from lib/user/ folder) with feedback    \\e)\"...");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "c) toggle AFK state                                          :/afk\\r");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "d) word-of-recall (scroll/rod/spellbook must be inscribed '@R')");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "e) fill a potion (eg at fountains or water terrain)          :/fill\\r");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "f) empty the last potion that was picked up                  :/empty +\\r");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "g) shooting, ammunition, trapping, throwing");
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('b', tr("ui.wizard.load_a_prf_file_from_lib_user", "load a .prf file (from lib/user/ folder) with feedback"), 58, "\\e)\"..."));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('c', tr("ui.wizard.toggle_afk_state_afk_r", "toggle AFK state"), 58, ":/afk\\r"));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, format("d) %s", tr("ui.wizard.word_of_recall_scroll_rod_spellbook_must", "word-of-recall (scroll/rod/spellbook must be inscribed '@R')")));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('e', tr("ui.wizard.fill_a_potion_eg_at_fountains_or", "fill a potion (eg at fountains or water terrain)"), 58, ":/fill\\r"));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('f', tr("ui.wizard.empty_the_last_potion_that_was_picked", "empty the last potion that was picked up"), 58, ":/empty +\\r"));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, format("g) %s", tr("ui.wizard.shooting_ammunition_trapping_throwing", "shooting, ammunition, trapping, throwing")));
 						Term_putstr(2, l++, -1, TERM_L_GREEN, "h) prompt for a guide quick search                           :/? ");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "i) swap two items (eg inventory and equipment) or equip/unequip one item");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "j) enter/leave the PvP arena (PvP mode only)                 :/pvp\\r");
+						Term_putstr(2, l++, -1, TERM_L_GREEN, format("i) %s", tr("ui.wizard.swap_two_items_eg_inventory_and_equipmen", "swap two items (eg inventory and equipment) or equip/unequip one item")));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('j', tr("ui.wizard.enter_leave_the_pvp_arena_pvp_mode", "enter/leave the PvP arena (PvP mode only)"), 58, ":/pvp\\r"));
 						//Term_putstr(2, l++, -1, TERM_L_GREEN, "k) use an item inscribed '@/1' (w/ or w/o target)            \\e)*t/1-");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "k) all-in-one use an item ('/' command), with or without target");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "l) steal from shop more of the last interacted-with item     Z+\\wNN");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "m) display some extra information                            :/ex\\r");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "n) display in-game time (daylight is 6am-10pm)               :/time\\r");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "o) cast spell 'a)' from a book '@m1' (w/ or w/o target)      \\e)*tm@11\\r1a-");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "p) cast spell 'a)' from a book '@m2' (w/ or w/o target)      \\e)*tm@11\\r2a-");
-						Term_putstr(2, l++, -1, TERM_L_GREEN, "q) commands for looting (tagging, destroying, toggling auto-inscriptions)");
+						Term_putstr(2, l++, -1, TERM_L_GREEN, format("k) %s", tr("ui.wizard.all_in_one_use_an_item_command", "all-in-one use an item ('/' command), with or without target")));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('l', tr("ui.wizard.steal_from_shop_more_of_the_last", "steal from shop more of the last interacted-with item"), 58, "Z+\\wNN"));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('m', tr("ui.wizard.display_some_extra_information_ex_r", "display some extra information"), 58, ":/ex\\r"));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('n', tr("ui.wizard.display_in_game_time_daylight_is_6am", "display in-game time (daylight is 6am-10pm)"), 58, ":/time\\r"));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('o', tr("ui.wizard.cast_spell_a_from_a_book_m1", "cast spell 'a)' from a book '@m1' (w/ or w/o target)"), 58, "\\e)*tm@11\\r1a-"));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('p', tr("ui.wizard.cast_spell_a_from_a_book_m2", "cast spell 'a)' from a book '@m2' (w/ or w/o target)"), 58, "\\e)*tm@11\\r2a-"));
+						Term_putstr(2, l++, -1, TERM_L_GREEN, format("q) %s", tr("ui.wizard.commands_for_looting_tagging_destroying_", "commands for looting (tagging, destroying, toggling auto-inscriptions)")));
 
 						/* Hack: Hide the cursor */
 						Term->scr->cx = Term->wid;
@@ -9386,7 +8966,7 @@ Chain_Macro:
 							case ':': /* Allow chatting */
 								cmd_message();
 								/* Restore top line */
-								Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+								Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 								continue;
 							case KTRL('T'):
 								/* Take a screenshot */
@@ -9410,14 +8990,14 @@ Chain_Macro:
 							while (TRUE) {
 								clear_from(ystart);
 								l = ystart + 2;
-								Term_putstr(1, l++, -1, TERM_GREEN, "Please choose a chat/voice action:");
+								Term_putstr(1, l++, -1, TERM_GREEN, tr("ui.wizard.please_choose_a_chat_voice_action", "Please choose a chat/voice action:"));
 								l++;
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "a) reply to last incoming whisper                            :+:");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "b) repeat previous chat command or message                   :^P\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "c) cough (reduces sleep of monsters nearby)                  :/cough\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "d) shout (breaks sleep of monsters nearby)                   :/shout\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "e) display message to yourself                               :%:...\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "f) display chat-message to yourself                          :%%:...\\r");
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('a', tr("ui.wizard.reply_to_last_incoming_whisper", "reply to last incoming whisper"), 58, ":+:"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('b', tr("ui.wizard.repeat_previous_chat_command_or_message_", "repeat previous chat command or message"), 58, ":^P\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('c', tr("ui.wizard.cough_reduces_sleep_of_monsters_nearby_c", "cough (reduces sleep of monsters nearby)"), 58, ":/cough\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('d', tr("ui.wizard.shout_breaks_sleep_of_monsters_nearby_sh", "shout (breaks sleep of monsters nearby)"), 58, ":/shout\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('e', tr("ui.wizard.display_message_to_yourself_r", "display message to yourself"), 58, ":%:...\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('f', tr("ui.wizard.display_chat_message_to_yourself_r", "display chat-message to yourself"), 58, ":%%:...\\r"));
 								while (TRUE) {
 									switch (choice = inkey()) {
 									case ESCAPE:
@@ -9428,7 +9008,7 @@ Chain_Macro:
 									case ':': /* Allow chatting */
 										cmd_message();
 										/* Restore top line */
-										Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+										Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 										continue;
 									case KTRL('T'):
 										/* Take a screenshot */
@@ -9460,7 +9040,7 @@ Chain_Macro:
 								case 'e':
 									clear_from(ystart);
 									l = ystart + 2;
-									Term_putstr(5, l++, -1, TERM_GREEN, "Please enter the comment:");
+									Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_comment", "Please enter the comment:"));
 									Term_gotoxy(31, l - 1);
 									strcpy(buf, "");
 									if (!askfor_aux(buf, 159, 0)) {
@@ -9472,7 +9052,7 @@ Chain_Macro:
 								case 'f':
 									clear_from(ystart);
 									l = ystart + 2;
-									Term_putstr(5, l++, -1, TERM_GREEN, "Please enter the comment:");
+									Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_comment", "Please enter the comment:"));
 									Term_gotoxy(31, l - 1);
 									strcpy(buf, "");
 									if (!askfor_aux(buf, 159, 0)) {
@@ -9488,9 +9068,9 @@ Chain_Macro:
 						case 'b':
 							clear_from(ystart);
 							l = ystart + 2;
-							Term_putstr(5, l++, -1, TERM_GREEN, "Please enter the filename without '.prf' extension!");
+							Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_enter_the_filename_without_prf_ex", "Please enter the filename without '.prf' extension!"));
 							l++;
-							Term_putstr(5, l++, -1, TERM_L_GREEN, "Filename:");
+							Term_putstr(5, l++, -1, TERM_L_GREEN, tr("ui.wizard.filename", "Filename:"));
 
 							/* Get a .prf file name */
 							Term_gotoxy(15, l - 1);
@@ -9514,13 +9094,13 @@ Chain_Macro:
 							while (TRUE) {
 								clear_from(ystart);
 								l = ystart + 2;
-								Term_putstr(1, l++, -1, TERM_GREEN, "Please choose a type of word-of-recall:");
+								Term_putstr(1, l++, -1, TERM_GREEN, tr("ui.wizard.please_choose_a_type_of_word_of", "Please choose a type of word-of-recall:"));
 								l++;
-								Term_putstr(1, l++, -1, TERM_L_GREEN, "a) just basic word-of-recall (in to max depth / back out again)  :/rec\\r");
-								Term_putstr(1, l++, -1, TERM_L_GREEN, "b) recall to a specific, fixed depth (or back out again)         :/rec d\\r");
-								Term_putstr(1, l++, -1, TERM_L_GREEN, "c) world-travel recall, ie recall across the world surface       :/rec x y\\r");
-								Term_putstr(1, l++, -1, TERM_L_GREEN, "d) world-travel recall, specifically to Bree, aka (32,32)        :/rec 32 32\\r");
-								Term_putstr(1, l++, -1, TERM_L_GREEN, "e) Manual recall, will prompt you for destination each time      :/rec ");
+								Term_putstr(1, l++, -1, TERM_L_GREEN, macro_example('a', tr("ui.wizard.just_basic_word_of_recall_in_to", "just basic word-of-recall (in to max depth / back out again)"), 62, ":/rec\\r"));
+								Term_putstr(1, l++, -1, TERM_L_GREEN, macro_example('b', tr("ui.wizard.recall_to_a_specific_fixed_depth_or", "recall to a specific, fixed depth (or back out again)"), 62, ":/rec d\\r"));
+								Term_putstr(1, l++, -1, TERM_L_GREEN, macro_example('c', tr("ui.wizard.world_travel_recall_ie_recall_across_the", "world-travel recall, ie recall across the world surface"), 62, ":/rec x y\\r"));
+								Term_putstr(1, l++, -1, TERM_L_GREEN, macro_example('d', tr("ui.wizard.world_travel_recall_specifically_to_bree", "world-travel recall, specifically to Bree, aka (32,32)"), 62, ":/rec 32 32\\r"));
+								Term_putstr(1, l++, -1, TERM_L_GREEN, macro_example('e', tr("ui.wizard.manual_recall_will_prompt_you_for_destin", "Manual recall, will prompt you for destination each time"), 62, ":/rec "));
 								while (TRUE) {
 									switch (choice = inkey()) {
 									case ESCAPE:
@@ -9531,7 +9111,7 @@ Chain_Macro:
 									case ':': /* Allow chatting */
 										cmd_message();
 										/* Restore top line */
-										Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+										Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 										continue;
 									case KTRL('T'):
 										/* Take a screenshot */
@@ -9558,7 +9138,7 @@ Chain_Macro:
 								switch (choice) {
 								case 'a': strcpy(buf2, ":/rec\\r"); break;
 								case 'b':
-									Term_putstr(5, l, -1, TERM_L_GREEN, "Enter a specific depth (eg '-500'): ");
+									Term_putstr(5, l, -1, TERM_L_GREEN, tr("ui.wizard.enter_a_specific_depth_eg_500", "Enter a specific depth (eg '-500'): "));
 									strcpy(buf, "");
 									if (!askfor_aux(buf, 6, 0)) continue;
 									strcpy(buf2, ":/rec ");
@@ -9566,7 +9146,7 @@ Chain_Macro:
 									strcat(buf2, "\\r");
 									break;
 								case 'c':
-									Term_putstr(5, l, -1, TERM_L_GREEN, "Enter world coordinates separated by space (eg '32 32'): ");
+									Term_putstr(5, l, -1, TERM_L_GREEN, tr("ui.wizard.enter_world_coordinates_separated_by_spa", "Enter world coordinates separated by space (eg '32 32'): "));
 									strcpy(buf, "");
 									if (!askfor_aux(buf, 6, 0)) continue;
 									strcpy(buf2, ":/rec ");
@@ -9585,13 +9165,13 @@ Chain_Macro:
 							while (TRUE) {
 								clear_from(ystart);
 								l = ystart + 2;
-								Term_putstr(2, l++, -1, TERM_GREEN, "Select one of the following:");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "a) fire equipped shooter at closest enemy                    \\e)*tf-");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "b) inscribe ammo/trap payload to auto pickup+merge+load+@m0  {&!=LM@m0\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "c) throw an item inscribed '@v1' at closest enemy            \\e)*tv1-");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "d) inscribe throwing weapon to auto pickup+equip+@v1         {&!=L@v1\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "e) throw an item tagged {bad} at closest monster             \\e)*tv@{bad}\\r-");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "f) quick-toggle option 'easy_disarm_montraps'                :/edmt\\r");
+								Term_putstr(2, l++, -1, TERM_GREEN, tr("ui.wizard.select_one_of_the_following", "Select one of the following:"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('a', tr("ui.wizard.fire_equipped_shooter_at_closest_enemy", "fire equipped shooter at closest enemy"), 58, "\\e)*tf-"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('b', tr("ui.wizard.inscribe_ammo_trap_payload_to_auto_picku", "inscribe ammo/trap payload to auto pickup+merge+load+@m0"), 58, "{&!=LM@m0\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('c', tr("ui.wizard.throw_an_item_inscribed_v1_at_closest", "throw an item inscribed '@v1' at closest enemy"), 58, "\\e)*tv1-"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('d', tr("ui.wizard.inscribe_throwing_weapon_to_auto_pickup_", "inscribe throwing weapon to auto pickup+equip+@v1"), 58, "{&!=L@v1\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('e', tr("ui.wizard.throw_an_item_tagged_bad_at_closest", "throw an item tagged {bad} at closest monster"), 58, "\\e)*tv@{bad}\\r-"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('f', tr("ui.wizard.quick_toggle_option_easy_disarm_montraps", "quick-toggle option 'easy_disarm_montraps'"), 58, ":/edmt\\r"));
 
 								while (TRUE) {
 									switch (choice = inkey()) {
@@ -9603,7 +9183,7 @@ Chain_Macro:
 									case ':': /* Allow chatting */
 										cmd_message();
 										/* Restore top line */
-										Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+										Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 										continue;
 									case KTRL('T'):
 										/* Take a screenshot */
@@ -9646,19 +9226,19 @@ Chain_Macro:
 							while (TRUE) {
 								clear_from(ystart);
 								l = ystart + 2;
-								Term_putstr(10, l++, -1, TERM_GREEN, "Pick one item-swap inscription:");
+								Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.pick_one_item_swap_inscription", "Pick one item-swap inscription:"));
 								l++;
 
 								if (c_cfg.rogue_like_commands) {
-									Term_putstr(11, l++, -1, TERM_L_GREEN, "a) swap two items that you inscribed '@x0'         \\e)S0");
-									Term_putstr(11, l++, -1, TERM_L_GREEN, "b) swap two items that you inscribed '@x1'         \\e)S1");
-									Term_putstr(11, l++, -1, TERM_L_GREEN, "c) swap two items that you inscribed '@x2'         \\e)S2");
-									Term_putstr(11, l++, -1, TERM_L_GREEN, "d) swap two items that you inscribed '@x3'         \\e)S3");
+									Term_putstr(11, l++, -1, TERM_L_GREEN, macro_example('a', tr("ui.wizard.swap_two_items_that_you_inscribed_x0", "swap two items that you inscribed '@x0'"), 48, "\\e)S0"));
+									Term_putstr(11, l++, -1, TERM_L_GREEN, macro_example('b', tr("ui.wizard.swap_two_items_that_you_inscribed_x1", "swap two items that you inscribed '@x1'"), 48, "\\e)S1"));
+									Term_putstr(11, l++, -1, TERM_L_GREEN, macro_example('c', tr("ui.wizard.swap_two_items_that_you_inscribed_x2", "swap two items that you inscribed '@x2'"), 48, "\\e)S2"));
+									Term_putstr(11, l++, -1, TERM_L_GREEN, macro_example('d', tr("ui.wizard.swap_two_items_that_you_inscribed_x3", "swap two items that you inscribed '@x3'"), 48, "\\e)S3"));
 								} else {
-									Term_putstr(11, l++, -1, TERM_L_GREEN, "a) swap two items that you inscribed '@x0'         \\e)x0");
-									Term_putstr(11, l++, -1, TERM_L_GREEN, "b) swap two items that you inscribed '@x1'         \\e)x1");
-									Term_putstr(11, l++, -1, TERM_L_GREEN, "c) swap two items that you inscribed '@x2'         \\e)x2");
-									Term_putstr(11, l++, -1, TERM_L_GREEN, "d) swap two items that you inscribed '@x3'         \\e)x3");
+									Term_putstr(11, l++, -1, TERM_L_GREEN, macro_example('a', tr("ui.wizard.swap_two_items_that_you_inscribed_x0", "swap two items that you inscribed '@x0'"), 48, "\\e)x0"));
+									Term_putstr(11, l++, -1, TERM_L_GREEN, macro_example('b', tr("ui.wizard.swap_two_items_that_you_inscribed_x1", "swap two items that you inscribed '@x1'"), 48, "\\e)x1"));
+									Term_putstr(11, l++, -1, TERM_L_GREEN, macro_example('c', tr("ui.wizard.swap_two_items_that_you_inscribed_x2", "swap two items that you inscribed '@x2'"), 48, "\\e)x2"));
+									Term_putstr(11, l++, -1, TERM_L_GREEN, macro_example('d', tr("ui.wizard.swap_two_items_that_you_inscribed_x3", "swap two items that you inscribed '@x3'"), 48, "\\e)x3"));
 								}
 
 								while (TRUE) {
@@ -9671,7 +9251,7 @@ Chain_Macro:
 									case ':': /* Allow chatting */
 										cmd_message();
 										/* Restore top line */
-										Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+										Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 										continue;
 									case KTRL('T'):
 										/* Take a screenshot */
@@ -9721,14 +9301,14 @@ Chain_Macro:
 							while (TRUE) {
 								clear_from(ystart);
 								l = ystart + 2;
-								Term_putstr(2, l++, -1, TERM_GREEN, "Select one of the following:");
+								Term_putstr(2, l++, -1, TERM_GREEN, tr("ui.wizard.select_one_of_the_following", "Select one of the following:"));
 								l++;
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "a) use an item inscribed '@/1' with optional target          \\e)*t/1-");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "A) use an item inscribed '@/1' without target (eg bandage)   \\e)/1");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "b) use an item inscribed '@/2' with optional target          \\e)*t/2-");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "B) use an item inscribed '@/2' without target (eg bandage)   \\e)/2");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "c) use an item inscribed '@/3' with optional target          \\e)*t/3-");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "C) use an item inscribed '@/3' without target (eg bandage)   \\e)/3");
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('a', tr("ui.wizard.use_an_item_inscribed_1_with_optional", "use an item inscribed '@/1' with optional target"), 58, "\\e)*t/1-"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('A', tr("ui.wizard.use_an_item_inscribed_1_without_target", "use an item inscribed '@/1' without target (eg bandage)"), 58, "\\e)/1"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('b', tr("ui.wizard.use_an_item_inscribed_2_with_optional", "use an item inscribed '@/2' with optional target"), 58, "\\e)*t/2-"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('B', tr("ui.wizard.use_an_item_inscribed_2_without_target", "use an item inscribed '@/2' without target (eg bandage)"), 58, "\\e)/2"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('c', tr("ui.wizard.use_an_item_inscribed_3_with_optional", "use an item inscribed '@/3' with optional target"), 58, "\\e)*t/3-"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('C', tr("ui.wizard.use_an_item_inscribed_3_without_target", "use an item inscribed '@/3' without target (eg bandage)"), 58, "\\e)/3"));
 								/* Hack: Hide the cursor */
 								Term->scr->cx = Term->wid;
 								Term->scr->cu = 1;
@@ -9743,7 +9323,7 @@ Chain_Macro:
 									case ':': /* Allow chatting */
 										cmd_message();
 										/* Restore top line */
-										Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+										Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 										continue;
 									case KTRL('T'):
 										/* Take a screenshot */
@@ -9783,11 +9363,11 @@ Chain_Macro:
 
 							clear_from(ystart);
 							l = ystart + 1;
-							Term_putstr(2, l++, -1, TERM_GREEN, "Steal item(s) from shop, from the same stock slot you last interacted with:");
-							Term_putstr(4, l++, -1, TERM_GREEN, "As long as the latency-delay matches, the macro will stop automatically");
-							Term_putstr(4, l++, -1, TERM_GREEN, "after stealing the last item in the store slot.");
+							Term_putstr(2, l++, -1, TERM_GREEN, tr("ui.wizard.steal_item_s_from_shop_from_the", "Steal item(s) from shop, from the same stock slot you last interacted with:"));
+							Term_putstr(4, l++, -1, TERM_GREEN, tr("ui.wizard.as_long_as_the_latency_delay_matches", "As long as the latency-delay matches, the macro will stop automatically"));
+							Term_putstr(4, l++, -1, TERM_GREEN, tr("ui.wizard.after_stealing_the_last_item_in_the", "after stealing the last item in the store slot."));
 							l++;
-							Term_putstr(10, l, -1, TERM_YELLOW, "Steal up to how many (1-20)?");
+							Term_putstr(10, l, -1, TERM_YELLOW, tr("ui.wizard.steal_up_to_how_many_1_20", "Steal up to how many (1-20)?"));
 							/* default: suggest to just steal 1 item at a time */
 							sprintf(tmp, "1");
 							Term_gotoxy(40, l);
@@ -9798,9 +9378,9 @@ Chain_Macro:
 							}
 							l += 2;
 
-							Term_putstr(10, l++, -1, TERM_YELLOW, "This macro needs a latency-based delay to work properly!");
+							Term_putstr(10, l++, -1, TERM_YELLOW, tr("ui.wizard.this_macro_needs_a_latency_based_delay", "This macro needs a latency-based delay to work properly!"));
 							Term_putstr(10, l++, -1, TERM_YELLOW, "You can accept the suggested delay or modify it in steps");
-							Term_putstr(10, l++, -1, TERM_YELLOW, "of 100 ms up to 9900 ms, or hit ESC to not use a delay.");
+							Term_putstr(10, l++, -1, TERM_YELLOW, tr("ui.wizard.of_100_ms_up_to_9900_ms", "of 100 ms up to 9900 ms, or hit ESC to not use a delay."));
 							Term_putstr(10, l, -1, TERM_L_GREEN, "ENTER\377g to accept, \377GESC\377g to discard (in ms):");
 
 							/* suggest +25% reserve tolerance but at least +25 ms on the ping time */
@@ -9828,22 +9408,22 @@ Chain_Macro:
 							while (TRUE) {
 								clear_from(ystart);
 								l = ystart + 2;
-								Term_putstr(2, l++, -1, TERM_GREEN, "Select one of the following:");
+								Term_putstr(2, l++, -1, TERM_GREEN, tr("ui.wizard.select_one_of_the_following", "Select one of the following:"));
 								l++;
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "a) tag all your uninscribed items in inventory '!k'          :/t\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "b) untag all your '!k'-inscribed loot again                  :/ut\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "c) redux-power-inscribe and tag all your equipment '!+'      :/etag * @@@!+\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "d) redux-power-inscribe and tag all your equipment '!*'      :/etag * @@@!*\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "e) add '!Uk' tag to an item of your choice                   {&\\\\!Uk\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "f) remove '!Uk' tag from an item of your choice              {&\\\\\\\\!Uk\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "g) use '/dis' to destroy all items pseudo-ided up to 'good'  :/dis\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "h) use '/dis a' to destroy ALL uninscribed inventory items   :/dis a\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "i) use '/dis fa' to destroy an item at your feet             :/dis fa\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "j) use '/dis Fa' to destroy a whole item pile at your feet   :/dis Fa\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "k) toggle option 'auto_destroy'                              :/adestroy\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "l) toggle option 'auto_pickup'                               :/apickup\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "m) toggle option 'auto_inscr_off'                 :/optt auto_inscr_off\\r");
-								Term_putstr(2, l++, -1, TERM_L_GREEN, "n) apply all auto-inscriptions to all your items             :/aai\\r");
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('a', tr("ui.wizard.tag_all_your_uninscribed_items_in_invent", "tag all your uninscribed items in inventory '!k'"), 58, ":/t\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('b', tr("ui.wizard.untag_all_your_k_inscribed_loot_again", "untag all your '!k'-inscribed loot again"), 58, ":/ut\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('c', tr("ui.wizard.redux_power_inscribe_and_tag_all_your", "redux-power-inscribe and tag all your equipment '!+'"), 58, ":/etag * @@@!+\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('d', tr("ui.wizard.redux_power_inscribe_and_tag_all_your2", "redux-power-inscribe and tag all your equipment '!*'"), 58, ":/etag * @@@!*\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('e', tr("ui.wizard.add_uk_tag_to_an_item_of", "add '!Uk' tag to an item of your choice"), 58, "{&\\\\!Uk\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('f', tr("ui.wizard.remove_uk_tag_from_an_item_of", "remove '!Uk' tag from an item of your choice"), 58, "{&\\\\\\\\!Uk\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('g', tr("ui.wizard.use_dis_to_destroy_all_items_pseudo", "use '/dis' to destroy all items pseudo-ided up to 'good'"), 58, ":/dis\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('h', tr("ui.wizard.use_dis_a_to_destroy_all_uninscribed", "use '/dis a' to destroy ALL uninscribed inventory items"), 58, ":/dis a\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('i', tr("ui.wizard.use_dis_fa_to_destroy_an_item", "use '/dis fa' to destroy an item at your feet"), 58, ":/dis fa\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('j', tr("ui.wizard.use_dis_fa_to_destroy_a_whole", "use '/dis Fa' to destroy a whole item pile at your feet"), 58, ":/dis Fa\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('k', tr("ui.wizard.toggle_option_auto_destroy", "toggle option 'auto_destroy'"), 58, ":/adestroy\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('l', tr("ui.wizard.toggle_option_auto_pickup", "toggle option 'auto_pickup'"), 58, ":/apickup\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('m', tr("ui.wizard.toggle_option_auto_inscr_off", "toggle option 'auto_inscr_off'"), 47, ":/optt auto_inscr_off\\r"));
+								Term_putstr(2, l++, -1, TERM_L_GREEN, macro_example('n', tr("ui.wizard.apply_all_auto_inscriptions_to_all_your", "apply all auto-inscriptions to all your items"), 58, ":/aai\\r"));
 								/* Hack: Hide the cursor */
 								Term->scr->cx = Term->wid;
 								Term->scr->cu = 1;
@@ -9858,7 +9438,7 @@ Chain_Macro:
 									case ':': /* Allow chatting */
 										cmd_message();
 										/* Restore top line */
-										Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+										Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 										continue;
 									case KTRL('T'):
 										/* Take a screenshot */
@@ -9911,12 +9491,12 @@ Chain_Macro:
 						break;
 
 					case mw_prfele:
-						Term_putstr(5, l++, -1, TERM_GREEN, "Please choose an elemental preference:");
-						Term_putstr(5, l++, -1, TERM_GREEN, "\377Ga\377g) Just check (displays your current elemental preference)");
-						Term_putstr(5, l++, -1, TERM_GREEN, "\377Gb\377g) None (random)");
-						Term_putstr(5, l++, -1, TERM_GREEN, "\377Gc\377g) Lightning  \377Gd\377g) Frost  \377Ge\377g) Fire  \377Gf\377g) Acid  \377Gg\377g) Poison");
+						Term_putstr(5, l++, -1, TERM_GREEN, tr("ui.wizard.please_choose_an_elemental_preference", "Please choose an elemental preference:"));
+						Term_putstr(5, l++, -1, TERM_GREEN, format("\377Ga\377g) %s", tr("ui.wizard.just_check_displays_your_current_element", "Just check (displays your current elemental preference)")));
+						Term_putstr(5, l++, -1, TERM_GREEN, format("\377Gb\377g) %s", tr("ui.wizard.none_random", "None (random)")));
+						Term_putstr(5, l++, -1, TERM_GREEN, format("\377Gc\377g) %s  \377Gd\377g%s  \377Ge\377g%s  \377Gf\377g%s  \377Gg\377g%s", tr("ui.wizard.lightning", "Lightning"), tr("ui.wizard.frost", ") Frost"), tr("ui.wizard.fire", ") Fire"), tr("ui.wizard.acid", ") Acid"), tr("ui.wizard.poison", ") Poison")));
 						l += 2;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Pick one (a-g): ");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.pick_one_a_g", "Pick one (a-g): "));
 
 						while (TRUE) {
 							switch (choice = inkey()) {
@@ -9928,7 +9508,7 @@ Chain_Macro:
 							case ':': /* Allow chatting */
 								cmd_message();
 								/* Restore top line */
-								Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+								Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 								continue;
 							case KTRL('T'):
 								/* Take a screenshot */
@@ -9970,7 +9550,7 @@ Chain_Macro:
 					case mw_dir_disarm:
 					case mw_dir_close:
 						clear_from(ystart);
-						Term_putstr(10, l++, -1, TERM_GREEN, "Please pick the specific, fixed direction:");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_pick_the_specific_fixed_direction", "Please pick the specific, fixed direction:"));
 						l += 2;
 						Term_putstr(25, l++, -1, TERM_L_GREEN, " 7  8  9");
 						Term_putstr(25, l++, -1, TERM_GREEN, "  \\ | /");
@@ -9978,7 +9558,7 @@ Chain_Macro:
 						Term_putstr(25, l++, -1, TERM_GREEN, "  / | \\");
 						Term_putstr(25, l++, -1, TERM_L_GREEN, " 1  2  3");
 						l += 2;
-						Term_putstr(15, l++, -1, TERM_L_GREEN, "Your choice? (1 to 9) ");
+						Term_putstr(15, l++, -1, TERM_L_GREEN, tr("ui.wizard.your_choice_1_to_9", "Your choice? (1 to 9) "));
 
 						while (TRUE) {
 							target_dir = inkey();
@@ -9991,7 +9571,7 @@ Chain_Macro:
 							case ':': /* Allow chatting */
 								cmd_message();
 								/* Restore top line */
-								Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+								Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 								continue;
 							case KTRL('T'):
 								/* Take a screenshot */
@@ -10040,19 +9620,19 @@ Chain_Macro:
 
 						while (TRUE) {
 							clear_from(ystart);
-							Term_putstr(10, l++, -1, TERM_GREEN, "Please press the key carrying the macro you want to chain.");
-							Term_putstr(10, l++, -1, TERM_GREEN, "Pressing ESC will cancel and quit the macro-chaining process.");
+							Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.please_press_the_key_carrying_the_macro", "Please press the key carrying the macro you want to chain."));
+							Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.pressing_esc_will_cancel_and_quit_the", "Pressing ESC will cancel and quit the macro-chaining process."));
 							l++;
-							Term_putstr(10, l++, -1, TERM_L_GREEN, "Trigger: ");
+							Term_putstr(10, l++, -1, TERM_L_GREEN, tr("ui.macro.trigger", "Trigger: "));
 
 							get_macro_trigger(buf);
 
 							if (buf[0] == ESCAPE && !buf[1]) {
-								c_msg_print("\377yMacro-chaining cancelled.");
+								c_msg_print(format("\377y%s", tr("ui.wizard.macro_chaining_cancelled", "Macro-chaining cancelled.")));
 								i_stage = -2;
 								break;
 							} else if (buf[0] == '%' && !buf[1]) {
-								c_msg_print("\377yThe '%' key cannot have any macros on it. Please try again.");
+								c_msg_print(format("\377y%s", tr("ui.wizard.the_key_cannot_have_any_macros_on", "The '%' key cannot have any macros on it. Please try again.")));
 								continue;
 							}
 							/* Also protect macro file set switching keys! */
@@ -10065,7 +9645,7 @@ Chain_Macro:
 
 									/* That key holds a macro, check whether it is a set key macro */
 									if (strstr(localtmpacttxt, SETFILEPOSTFIX)) {
-										c_msg_print("\377yThat key already holds a macro-set switching key. Please try again.");
+										c_msg_print(format("\377y%s", tr("ui.wizard.that_key_already_holds_a_macro_set", "That key already holds a macro-set switching key. Please try again.")));
 										n = -1; //hack: continue-marker
 										break;
 									}
@@ -10083,18 +9663,18 @@ Chain_Macro:
 								/* Message */
 								ascii_to_text(tmp, macro__buf);
 								if (macro__hyb[n]) {
-									Term_putstr(10, 15, -1, TERM_L_GREEN, "Found hybrid macro:");
+									Term_putstr(10, 15, -1, TERM_L_GREEN, tr("ui.wizard.found_hybrid_macro", "Found hybrid macro:"));
 									Term_putstr(10, 16, -1, TERM_L_BLUE, format("%s", tmp));
 									if (chain_type < 1) chain_type = 1;
 									break;
 								} else if (macro__cmd[n]) {
-									Term_putstr(10, 15, -1, TERM_L_GREEN, "Found command macro:");
+									Term_putstr(10, 15, -1, TERM_L_GREEN, tr("ui.wizard.found_command_macro", "Found command macro:"));
 									Term_putstr(10, 16, -1, TERM_L_BLUE, format("%s", tmp));
 									break;
 								} else {
-									if (!macro__act[n][0]) c_msg_print("Found empty macro.");
+									if (!macro__act[n][0]) c_msg_print(tr("ui.macro.found_empty_macro", "Found empty macro."));
 									else {
-										Term_putstr(10, 15, -1, TERM_L_GREEN, "Found normal macro:");
+										Term_putstr(10, 15, -1, TERM_L_GREEN, tr("ui.wizard.found_normal_macro", "Found normal macro:"));
 										Term_putstr(10, 16, -1, TERM_L_BLUE, format("%s", tmp));
 										if (chain_type < 2) chain_type = 2;
 										break;
@@ -10102,7 +9682,7 @@ Chain_Macro:
 								}
 							}
 							if (n == macro__num) {
-								c_msg_print("\377yNo valid macro found, please try another key.");
+								c_msg_print(format("\377y%s", tr("ui.wizard.no_valid_macro_found_please_try_another", "No valid macro found, please try another key.")));
 								continue;
 							}
 							break;
@@ -10120,24 +9700,24 @@ Chain_Macro:
 
 						/* Echo it for convenience, to check */
 						ascii_to_text(tmp, chain_macro_buf);
-						c_msg_format("\377yChain: %s", tmp);
+						c_msg_format("\377y%s %s", tr("ui.wizard.chain", "Chain:"), tmp);
 
 						/* max length check, rough estimate */
 						if (strlen(chain_macro_buf) + strlen(macro__buf) >= MACRO_MAXLEN - 50) {
-							c_msg_print("\377oDue to excess length you cannot chain any further commands to this macro.");
+							c_msg_print(format("\377o%s", tr("ui.wizard.due_to_excess_length_you_cannot_chain", "Due to excess length you cannot chain any further commands to this macro.")));
 							bind = TRUE;
 						}
 						/* Ask if we want to bind it to a key or continue chaining stuff */
 						l += 4;
 						l2 = l;
-						Term_putstr(10, l++, -1, TERM_GREEN, "Press the key to bind the macro to. (ESC and % key cannot be used.)");
+						Term_putstr(10, l++, -1, TERM_GREEN, tr("ui.wizard.press_the_key_to_bind_the_macro", "Press the key to bind the macro to. (ESC and % key cannot be used.)"));
 						Term_putstr(10, l++, -1, TERM_GREEN, "Most keys can be combined with \377USHIFT\377g, \377UALT\377g or \377UCTRL\377g modifiers!");
 						if (!bind) {
 							Term_putstr(10, l++, -1, TERM_GREEN, "If you want to \377Uchain another macro\377g, press '\377U%\377g' key.");
-							Term_putstr(5, l, -1, TERM_L_GREEN, "Press the key to bind the macro to, or '%' for chaining: ");
+							Term_putstr(5, l, -1, TERM_L_GREEN, tr("ui.wizard.press_the_key_to_bind_the_macro2", "Press the key to bind the macro to, or '%' for chaining: "));
 						} else {
 							l++;
-							Term_putstr(5, l, -1, TERM_L_GREEN, "Press the key to bind the macro to: ");
+							Term_putstr(5, l, -1, TERM_L_GREEN, tr("ui.wizard.press_the_key_to_bind_the_macro3", "Press the key to bind the macro to: "));
 						}
 
 						while (TRUE) {
@@ -10148,7 +9728,7 @@ Chain_Macro:
 
 							/* choose proper macro type, and bind it to key */
 							if (!strcmp(buf, "\e")) {
-								c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+								c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 								if (!strcmp(buf, "\e")) {
 									i_stage = -2; /* leave */
 									break;
@@ -10159,7 +9739,7 @@ Chain_Macro:
 
 								/* max length check, rough estimate */
 								if (strlen(chain_macro_buf) + strlen(macro__buf) >= MACRO_MAXLEN - 50) {
-									c_msg_print("\377oDue to excess length you cannot chain any further commands to this macro.");
+									c_msg_print(format("\377o%s", tr("ui.wizard.due_to_excess_length_you_cannot_chain", "Due to excess length you cannot chain any further commands to this macro.")));
 									continue;
 								}
 
@@ -10172,13 +9752,13 @@ Chain_Macro:
 								   The casting needs to wait until the server tells us that we successfully polymorphed. */
 								clear_from(l2++);
 								if (should_wait) {
-									Term_putstr(10, l2++, -1, TERM_YELLOW, "This macro might need a latency-based delay to work properly!");
-									Term_putstr(10, l2++, -1, TERM_YELLOW, "You can accept the suggested delay or modify it in steps");
+									Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.this_macro_might_need_a_latency_based", "This macro might need a latency-based delay to work properly!"));
+									Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.you_can_accept_the_suggested_delay_or", "You can accept the suggested delay or modify it in steps"));
 								} else {
-									Term_putstr(10, l2++, -1, TERM_YELLOW, "No need to add a latency-based delay so you can just press ESC. But");
-									Term_putstr(10, l2++, -1, TERM_YELLOW, "if you want one, eg for shop interaction, you may modify it in steps");
+									Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.no_need_to_add_a_latency_based", "No need to add a latency-based delay so you can just press ESC. But"));
+									Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.if_you_want_one_eg_for_shop", "if you want one, eg for shop interaction, you may modify it in steps"));
 								}
-								Term_putstr(10, l2++, -1, TERM_YELLOW, "of 100 ms up to 9900 ms, or just press ESC to not use a delay.");
+								Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.of_100_ms_up_to_9900_ms2", "of 100 ms up to 9900 ms, or just press ESC to not use a delay."));
 								l2++;
 								Term_putstr(10, l2, -1, TERM_L_GREEN, "ENTER\377g to accept, \377GESC\377g to discard (in ms):");
 
@@ -10218,7 +9798,7 @@ Chain_Macro:
 
 									/* That key holds a macro, check whether it is a set key macro */
 									if (strstr(localtmpacttxt, SETFILEPOSTFIX)) {
-										c_msg_print("\377yThat key already holds a macro-set switching key. Please try again.");
+										c_msg_print(format("\377y%s", tr("ui.wizard.that_key_already_holds_a_macro_set", "That key already holds a macro-set switching key. Please try again.")));
 										n = -1; //hack: continue-marker
 										break;
 									}
@@ -10236,21 +9816,21 @@ Chain_Macro:
 							/* Link the macro */
 							macro_add(buf, macro__buf, TRUE, FALSE);
 							/* Message */
-							c_msg_print("Created a new command macro.");
+							c_msg_print(tr("ui.macro.created_a_new_command_macro", "Created a new command macro."));
 							break;
 						case 1:
 							/* make it a hybrid macro */
 							/* Link the macro */
 							macro_add(buf, macro__buf, FALSE, TRUE);
 							/* Message */
-							c_msg_print("Created a new hybrid macro.");
+							c_msg_print(tr("ui.macro.created_a_new_hybrid_macro", "Created a new hybrid macro."));
 							break;
 						case 2:
 							/* make it a norma macro */
 							/* Link the macro */
 							macro_add(buf, macro__buf, FALSE, FALSE);
 							/* Message */
-							c_msg_print("Created a new normal macro.");
+							c_msg_print(tr("ui.macro.created_a_new_normal_macro", "Created a new normal macro."));
 						}
 
 						/* this was the final step, we're done */
@@ -10291,7 +9871,7 @@ Chain_Macro:
 								/* --- Bigmap screen --- */
 
 								/* Give user a choice and wait for user selection of what to do */
-								if (!filesets_found) Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("Found no macrosets (max %d).", MACROFILESETS_MAX));
+								if (!filesets_found) Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("%s %d).", tr("ui.wizard.found_no_macrosets_max", "Found no macrosets (max"), MACROFILESETS_MAX));
 								else Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("Found %d macroset%s (max %d sets, max %d stages each. REFD=currently referenced):",
 								    filesets_found, filesets_found != 1 ? "s" : "", MACROFILESETS_MAX, MACROFILESETS_STAGES_MAX));
 
@@ -10320,8 +9900,8 @@ Chain_Macro:
 										Term_putstr(xoffset2, l++, -1, TERM_UMBER, format("%2d\377g) -", k + 1));
 
 								l++;
-								Term_putstr(xoffset1, l++, -1, TERM_GREEN, "\377gWith the filesets listed above, you may...");
-								Term_putstr(xoffset2, l++, -1, TERM_GREEN, "\377GC\377-) Clear list and rescan (discards any unsaved macro set)");
+								Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("\377g%s", tr("ui.wizard.with_the_filesets_listed_above_you_may", "With the filesets listed above, you may...")));
+								Term_putstr(xoffset2, l++, -1, TERM_GREEN, format("\377GC\377-) %s", tr("ui.wizard.clear_list_and_rescan_discards_any_unsav", "Clear list and rescan (discards any unsaved macro set)")));
 								Term_putstr(xoffset2, l++, -1, TERM_GREEN, format("%s%s", ok_new_set ? "\377GI\377-" : "\377DI", ") Initialise a new set (it will also get selected automatically)"));
 								if (filesets_found) {
 									Term_putstr(xoffset2, l++, -1, TERM_GREEN, format("%s%s", filesets_found ? "\377GS\377-" : "\377DS", ") Select/unselect a set to work with (persists through leaving this menu)"));
@@ -10345,10 +9925,10 @@ Chain_Macro:
 										    "\377g(no comment)");
 #endif
 
-									Term_putstr(xoffset2, l, -1, TERM_GREEN, "\377Gk\377-) Modify its switching keys");
-									Term_putstr(xoffset2 + 39, l++, -1, TERM_GREEN, "\377Gm\377-) Change its switching method");
+									Term_putstr(xoffset2, l, -1, TERM_GREEN, format("\377Gk\377-) %s", tr("ui.wizard.modify_its_switching_keys", "Modify its switching keys")));
+									Term_putstr(xoffset2 + 39, l++, -1, TERM_GREEN, format("\377Gm\377-) %s", tr("ui.wizard.change_its_switching_method", "Change its switching method")));
 									Term_putstr(xoffset2, l, -1, TERM_GREEN, ok_swap_stages ? "\377Gs\377-) Swap two stages" : "\377Ds) Swap two stages");
-									Term_putstr(xoffset2 + 39, l++, -1, TERM_GREEN, "\377Gc\377-) Change a stage's comment");
+									Term_putstr(xoffset2 + 39, l++, -1, TERM_GREEN, format("\377Gc\377-) %s", tr("ui.wizard.change_a_stage_s_comment", "Change a stage's comment")));
 									Term_putstr(xoffset2, l++, -1, TERM_GREEN, format("%s%s", ok_new_stage ?
 									    "\377Gi\377-" : "\377Di", ") Initialise+activate a new stage to the set (doesn't clear active macros)"));
 									Term_putstr(xoffset2, l++, -1, TERM_GREEN, format("%s%s", fs->stages ?
@@ -10362,17 +9942,17 @@ Chain_Macro:
 								}
 
 								l++;
-								Term_putstr(xoffset1, l++, -1, TERM_GREEN, "After selecting a set (and stage), you can leave this menu with \377GESC\377- to work");
-								Term_putstr(xoffset1, l++, -1, TERM_GREEN, "on the macros you wish this set to contain. When done, return here to save");
-								Term_putstr(xoffset1, l++, -1, TERM_GREEN, "the macros to the selected stage file with '\377Gw\377-)' (this will overwrite it).");
+								Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("%s \377GESC\377- %s", tr("ui.wizard.after_selecting_a_set_and_stage_you", "After selecting a set (and stage), you can leave this menu with"), tr("ui.wizard.to_work", "to work")));
+								Term_putstr(xoffset1, l++, -1, TERM_GREEN, tr("ui.wizard.on_the_macros_you_wish_this_set", "on the macros you wish this set to contain. When done, return here to save"));
+								Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("%s\377Gw\377-%s", tr("ui.wizard.the_macros_to_the_selected_stage_file", "the macros to the selected stage file with '"), tr("ui.wizard.this_will_overwrite_it", ")' (this will overwrite it).")));
 
 								l++;
-								Term_putstr(15, l, -1, TERM_L_GREEN, "Please choose an action: ");
+								Term_putstr(15, l, -1, TERM_L_GREEN, tr("ui.wizard.please_choose_an_action", "Please choose an action: "));
 							} else {
 								/* Small screen */
 
 								/* Give user a choice and wait for user selection of what to do */
-								if (!filesets_found) Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("Found no macrosets (max %d).", MACROFILESETS_MAX));
+								if (!filesets_found) Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("%s %d).", tr("ui.wizard.found_no_macrosets_max", "Found no macrosets (max"), MACROFILESETS_MAX));
 								else Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("Found %d macroset%s (max %d sets, max %d stages each. REFD=currently referenced):",
 								    filesets_found, filesets_found != 1 ? "s" : "", MACROFILESETS_MAX, MACROFILESETS_STAGES_MAX));
 
@@ -10421,7 +10001,7 @@ Chain_Macro:
 									    fs->basefilename));
 								}
 
-								Term_putstr(xoffset2, l++, -1, TERM_GREEN, "\377GC\377-) Clear list and rescan (discards any unsaved macro set)");
+								Term_putstr(xoffset2, l++, -1, TERM_GREEN, format("\377GC\377-) %s", tr("ui.wizard.clear_list_and_rescan_discards_any_unsav", "Clear list and rescan (discards any unsaved macro set)")));
 								Term_putstr(xoffset2, l++, -1, TERM_GREEN, format("%s%s", ok_new_set ? "\377GI\377-" : "\377DI", ") Initialise a new set (it will also get selected automatically)"));
 								if (filesets_found) {
 									Term_putstr(xoffset2, l++, -1, TERM_GREEN, format("%s%s", filesets_found ? "\377GS\377-" : "\377DS", ") Select/unselect a set to work with (persists through leaving this menu)"));
@@ -10440,10 +10020,10 @@ Chain_Macro:
 										    format(", stage '\377s%s\377-'", fs->stage[fileset_stage_selected].stage_comment) :
 										    ", no stage comment")));
 
-									Term_putstr(xoffset2, l, -1, TERM_GREEN, "\377Gk\377-) Modify its switching keys");
-									Term_putstr(xoffset2 + 39, l++, -1, TERM_GREEN, "\377Gm\377-) Change its switching method");
+									Term_putstr(xoffset2, l, -1, TERM_GREEN, format("\377Gk\377-) %s", tr("ui.wizard.modify_its_switching_keys", "Modify its switching keys")));
+									Term_putstr(xoffset2 + 39, l++, -1, TERM_GREEN, format("\377Gm\377-) %s", tr("ui.wizard.change_its_switching_method", "Change its switching method")));
 									Term_putstr(xoffset2, l, -1, TERM_GREEN, ok_swap_stages ? "\377Gs\377-) Swap two stages" : "\377Ds) Swap two stages");
-									Term_putstr(xoffset2 + 39, l++, -1, TERM_GREEN, "\377Gc\377-) Change a stage's comment");
+									Term_putstr(xoffset2 + 39, l++, -1, TERM_GREEN, format("\377Gc\377-) %s", tr("ui.wizard.change_a_stage_s_comment", "Change a stage's comment")));
 									Term_putstr(xoffset2, l, -1, TERM_GREEN, format("%s%s", ok_new_stage ?
 									    "\377Gi\377-" : "\377Di", ") Initialise+activate a new stage"));
 									Term_putstr(xoffset2 + 39, l++, -1, TERM_GREEN, format("%s%s", fs->stages ?
@@ -10456,8 +10036,8 @@ Chain_Macro:
 									    fileset_stage_selected == -1 ? "" : format("[\377B%d\377-] ", fileset_stage_selected + 1)));
 								}
 
-								Term_putstr(xoffset1, l++, -1, TERM_GREEN, "After selecting a set (and stage), you can leave this menu with \377GESC\377- to work");
-								Term_putstr(xoffset1, l++, -1, TERM_GREEN, "on the macros. Return here to save all macros to selected stage with '\377Gw\377-)'");
+								Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("%s \377GESC\377- %s", tr("ui.wizard.after_selecting_a_set_and_stage_you", "After selecting a set (and stage), you can leave this menu with"), tr("ui.wizard.to_work", "to work")));
+								Term_putstr(xoffset1, l++, -1, TERM_GREEN, format("%s\377Gw\377-)'", tr("ui.wizard.on_the_macros_return_here_to_save", "on the macros. Return here to save all macros to selected stage with '")));
 							}
 
 							/* Hack: Hide the cursor */
@@ -10531,19 +10111,19 @@ Chain_Macro:
 								cancel = FALSE;
 								while (!cancel) {
 									Term_putstr(1, l, -1, TERM_L_GREEN, "                                                                               ");
-									Term_putstr(1, l, -1, TERM_L_GREEN, "Enter a name for the new set: ");
+									Term_putstr(1, l, -1, TERM_L_GREEN, tr("ui.wizard.enter_a_name_for_the_new_set", "Enter a name for the new set: "));
 									tmpbuf[0] = 0;
 									if (askfor_aux(tmpbuf, MACROSET_NAME_LEN, 0) || !tmpbuf[0]) {
 										if (my_strcasestr(tmpbuf, SETFILEPOSTFIX)) {
-											c_msg_format("\377ySet names must not contain the character sequence '%s'!", SETFILEPOSTFIX);
+											c_msg_format("\377y%s%s'!", tr("ui.wizard.set_names_must_not_contain_the_character", "Set names must not contain the character sequence '"), SETFILEPOSTFIX);
 											continue;
 										}
 										if (my_strcasestr(tmpbuf, MACROFILESET_MARKER_CYCLIC)) {
-											c_msg_format("\377yStage comments must not contain the character sequence '%s'!", MACROFILESET_MARKER_CYCLIC);
+											c_msg_format("\377y%s%s'!", tr("ui.wizard.stage_comments_must_not_contain_the_char", "Stage comments must not contain the character sequence '"), MACROFILESET_MARKER_CYCLIC);
 											continue;
 										}
 										if (my_strcasestr(tmpbuf, MACROFILESET_MARKER_SWITCH)) {
-											c_msg_format("\377yStage comments must not contain the character sequence '%s'!", MACROFILESET_MARKER_SWITCH);
+											c_msg_format("\377y%s%s'!", tr("ui.wizard.stage_comments_must_not_contain_the_char", "Stage comments must not contain the character sequence '"), MACROFILESET_MARKER_SWITCH);
 											continue;
 										}
 										break;
@@ -10560,7 +10140,7 @@ Chain_Macro:
 
  #if 1
 								// get type (switching method)
-								Term_putstr(1, l, -1, TERM_L_GREEN, "Set the set type aka switching method (1 cyclic, 2 free-switch, 3 both): ");
+								Term_putstr(1, l, -1, TERM_L_GREEN, tr("ui.wizard.set_the_set_type_aka_switching_method", "Set the set type aka switching method (1 cyclic, 2 free-switch, 3 both): "));
 								while (TRUE) {
 									Term_gotoxy(74, l);
 									n = inkey();
@@ -10585,11 +10165,11 @@ Chain_Macro:
 
 								l = 0;
 								clear_from(l);
-								Term_putstr(1, l++, -1, TERM_L_GREEN, format("Set \"\377s%s\377-\":", fs->basefilename));
+								Term_putstr(1, l++, -1, TERM_L_GREEN, format("%s\377s%s\377-\":", tr("ui.wizard.set", "Set \""), fs->basefilename));
 								l++;
 
 								// get type (switching method)
-								Term_putstr(1, l++, -1, TERM_L_GREEN, "Set the set type aka switching method (1 cyclic, 2 free-switch, 3 both): ");
+								Term_putstr(1, l++, -1, TERM_L_GREEN, tr("ui.wizard.set_the_set_type_aka_switching_method", "Set the set type aka switching method (1 cyclic, 2 free-switch, 3 both): "));
 								while (TRUE) {
 									Term_gotoxy(74, l);
 									n = inkey();
@@ -10611,11 +10191,11 @@ Chain_Macro:
 								fs->style_freesw = (n / 2 != 0);
 								if (fs->style_cyclic) {
 									if (fs->style_freesw)
-										Term_putstr(15, l++, -1, TERM_L_GREEN, "Switching method: \377sCyclic+FreeSw");
+										Term_putstr(15, l++, -1, TERM_L_GREEN, format("%s \377s%s", tr("ui.wizard.switching_method", "Switching method:"), tr("ui.wizard.cyclic_freesw", "Cyclic+FreeSw")));
 									else
-										Term_putstr(15, l++, -1, TERM_L_GREEN, "Switching method: \377sCyclic");
-								} else if (fs->style_freesw) Term_putstr(15, l++, -1, TERM_L_GREEN, "Switching method: \377sFreeSw");
-								else Term_putstr(15, l++, -1, TERM_L_GREEN, "Switching method: \377s------");
+										Term_putstr(15, l++, -1, TERM_L_GREEN, format("%s \377s%s", tr("ui.wizard.switching_method", "Switching method:"), tr("ui.wizard.cyclic", "Cyclic")));
+								} else if (fs->style_freesw) Term_putstr(15, l++, -1, TERM_L_GREEN, format("%s \377s%s", tr("ui.wizard.switching_method", "Switching method:"), tr("ui.wizard.freesw", "FreeSw")));
+								else Term_putstr(15, l++, -1, TERM_L_GREEN, format("%s \377s------", tr("ui.wizard.switching_method", "Switching method:")));
 								l++;
  #endif
 								// auto-select set and 'init' its first stage (ie just select the first stage as 'active' and imprint its trigger keys)
@@ -10635,11 +10215,11 @@ Chain_Macro:
 								if (fs->style_cyclic) { //ask for set-global cycling-key
 									Term_putstr(1, l, -1, TERM_L_GREEN, "                                                                                ");
 									while (TRUE) {
-										Term_putstr(1, l, -1, TERM_L_GREEN, "Press the key you want to use as macro-cycling trigger: ");
+										Term_putstr(1, l, -1, TERM_L_GREEN, tr("ui.wizard.press_the_key_you_want_to_use", "Press the key you want to use as macro-cycling trigger: "));
 										tmpbuf[0] = 0;
 										get_macro_trigger(tmpbuf);
 										if (!strcmp(tmpbuf, "\e") || !strcmp(buf, "%")) {
-											c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+											c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 											if (!strcmp(buf, "\e")) break;
 											continue;
 										}
@@ -10663,11 +10243,11 @@ Chain_Macro:
 								if (fs->style_freesw) { //ask for stage-specific switching-key
 									Term_putstr(1, l, -1, TERM_L_GREEN, "                                                                                ");
 									while (TRUE) {
-										Term_putstr(1, l, -1, TERM_L_GREEN, "Press the key you want to use as stage 1-specific trigger: ");
+										Term_putstr(1, l, -1, TERM_L_GREEN, tr("ui.wizard.press_the_key_you_want_to_use2", "Press the key you want to use as stage 1-specific trigger: "));
 										tmpbuf[0] = 0;
 										get_macro_trigger(tmpbuf);
 										if (!strcmp(tmpbuf, "\e") || !strcmp(buf, "%")) {
-											c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+											c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 											if (!strcmp(buf, "\e")) break;
 											continue;
 										}
@@ -10728,7 +10308,7 @@ Chain_Macro:
 							case 'A': //add the currently selected set's trigger keys to the currently loaded macros in memory (opposite of 'F')
 								//...so the player can then save all macros to <charname.prf> or <global.prf> or whatever he prefers
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 
@@ -10745,7 +10325,7 @@ Chain_Macro:
 								/* Purge all switching keys of this set from current macros in memory */
 								found = macrofileset_mempurge(f);
 
-								if (!found) c_msg_print("No references to the macroset were found within currently loaded macros.");
+								if (!found) c_msg_print(tr("ui.wizard.no_references_to_the_macroset_were_found", "No references to the macroset were found within currently loaded macros."));
 								c_msg_format("%d reference%s to the macroset were cleared within currently loaded macros.", found, found == 1 ? "" : "s");
 
 								/* --- And actually purge the set from our list - to regain access, press 'C' to rescan from disk! --- */
@@ -10764,12 +10344,12 @@ Chain_Macro:
 
 							case 'k': //modify switching keys of the currently selected set
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 								fs = &fileset[fileset_selected];
 								if (!fs->style_cyclic && !fs->style_freesw) {
-									c_msg_print("\377yFileset is neither set to cyclic nor to free-switching. Set it with 'm' first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.fileset_is_neither_set_to_cyclic_nor", "Fileset is neither set to cyclic nor to free-switching. Set it with 'm' first.")));
 									continue;
 								}
 
@@ -10785,7 +10365,7 @@ Chain_Macro:
 										tmpbuf[0] = 0;
 										get_macro_trigger(tmpbuf);
 										if (!strcmp(tmpbuf, "\e") || !strcmp(buf, "%")) {
-											c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+											c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 											if (!strcmp(buf, "\e")) break;
 											continue;
 										}
@@ -10818,7 +10398,7 @@ Chain_Macro:
 											tmpbuf[0] = 0;
 											get_macro_trigger(tmpbuf);
 											if (!strcmp(tmpbuf, "\e") || !strcmp(buf, "%")) {
-												c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+												c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 												if (!strcmp(buf, "\e")) break;
 												continue;
 											}
@@ -10845,7 +10425,7 @@ Chain_Macro:
 
 							case 'm': //modify switching method
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 
@@ -10855,7 +10435,7 @@ Chain_Macro:
 								style_freesw = fs->style_freesw;
 
 								// get type (switching method)
-								Term_putstr(1, l, -1, TERM_L_GREEN, "Set the set type aka switching method (1 cyclic, 2 free-switch, 3 both): ");
+								Term_putstr(1, l, -1, TERM_L_GREEN, tr("ui.wizard.set_the_set_type_aka_switching_method", "Set the set type aka switching method (1 cyclic, 2 free-switch, 3 both): "));
 								while (TRUE) {
 									Term_gotoxy(74, l);
 									n = inkey();
@@ -10875,7 +10455,7 @@ Chain_Macro:
 								if (style_cyclic && !fs->style_cyclic) {
 									fs->macro__pat__cyclic[0] = 0;
 									fs->macro__patbuf__cyclic[0] = 0;
-									c_msg_print("Cleared deprecated cycle key.");
+									c_msg_print(tr("ui.wizard.cleared_deprecated_cycle_key", "Cleared deprecated cycle key."));
 								}
 								/* Clear now deprecated switch keys */
 								if (style_freesw && !fs->style_freesw) {
@@ -10885,7 +10465,7 @@ Chain_Macro:
 										fs->stage[f].macro__act__freesw[0] = 0;
 										fs->stage[f].macro__actbuf__freesw[0] = 0;
 									}
-									c_msg_print("Cleared deprecated free-switch keys.");
+									c_msg_print(tr("ui.wizard.cleared_deprecated_free_switch_keys", "Cleared deprecated free-switch keys."));
 								}
 
 								macrofileset_meta_write();
@@ -10893,7 +10473,7 @@ Chain_Macro:
 
 							case 's': //swap two stages
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 								if (!ok_swap_stages) continue;
@@ -10986,7 +10566,7 @@ Chain_Macro:
 
 							case 't': //toggle a stage (available vs unavailabe (aka getting skipped) from switching keys from the other stages)
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 								f = macrofileset_stage_get(l);
@@ -11063,7 +10643,7 @@ Chain_Macro:
 
 							case 'i': //init additional stage; append it to (or insert it?) into the current stages list
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 								if (!ok_new_stage) {
@@ -11122,7 +10702,7 @@ Chain_Macro:
 										tmpbuf[0] = 0;
 										get_macro_trigger(tmpbuf);
 										if (!strcmp(tmpbuf, "\e") || !strcmp(buf, "%")) {
-											c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+											c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 											if (!strcmp(buf, "\e")) break;
 											continue;
 										}
@@ -11163,7 +10743,7 @@ Chain_Macro:
 
 							case 'd': //delete a stage - from the set, from macro memory, and from disk!
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 								f = macrofileset_stage_get(l);
@@ -11209,7 +10789,7 @@ Chain_Macro:
 
 							case 'a': //activate(+load) a stage
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 								f = macrofileset_stage_get(l);
@@ -11224,7 +10804,7 @@ Chain_Macro:
 								i = inkey();
 								if (i != 'y' && i != 'Y') {
 									macro_clear();
-									c_msg_print("Unloaded all macros");
+									c_msg_print(tr("ui.macro.unloaded_all_macros", "Unloaded all macros"));
 								}
 
 								// Load the stage's macro file to macro memory
@@ -11242,7 +10822,7 @@ Chain_Macro:
 
 							case 'c': // change a stage's comment
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 								f = macrofileset_stage_get(l);
@@ -11255,15 +10835,15 @@ Chain_Macro:
 									strcpy(tmpbuf, fileset[fileset_selected].stage[f].stage_comment);
 									if (askfor_aux(tmpbuf, MACROSET_COMMENT_LEN, 0)) { /* change comment? (ENTER to clear comment, ESC to keep it as it is) */
 										if (my_strcasestr(tmpbuf, SETFILEPOSTFIX)) {
-											c_msg_format("\377yStage comments must not contain the character sequence '%s'!", SETFILEPOSTFIX);
+											c_msg_format("\377y%s%s'!", tr("ui.wizard.stage_comments_must_not_contain_the_char", "Stage comments must not contain the character sequence '"), SETFILEPOSTFIX);
 											continue;
 										}
 										if (my_strcasestr(tmpbuf, MACROFILESET_MARKER_CYCLIC)) {
-											c_msg_format("\377yStage comments must not contain the character sequence '%s'!", MACROFILESET_MARKER_CYCLIC);
+											c_msg_format("\377y%s%s'!", tr("ui.wizard.stage_comments_must_not_contain_the_char", "Stage comments must not contain the character sequence '"), MACROFILESET_MARKER_CYCLIC);
 											continue;
 										}
 										if (my_strcasestr(tmpbuf, MACROFILESET_MARKER_SWITCH)) {
-											c_msg_format("\377yStage comments must not contain the character sequence '%s'!", MACROFILESET_MARKER_SWITCH);
+											c_msg_format("\377y%s%s'!", tr("ui.wizard.stage_comments_must_not_contain_the_char", "Stage comments must not contain the character sequence '"), MACROFILESET_MARKER_SWITCH);
 											continue;
 										}
 										break;
@@ -11277,7 +10857,7 @@ Chain_Macro:
 
 							case 'w': //write current macros to active stage
 								if (fileset_selected == -1) {
-									c_msg_print("\377yCurrently there is no macro set selected, 'S'elect one first.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.currently_there_is_no_macro_set_selected", "Currently there is no macro set selected, 'S'elect one first.")));
 									continue;
 								}
 								if (fileset_stage_selected == -1) {
@@ -11724,7 +11304,7 @@ Chain_Macro:
 									cmd_message();
 									inkey_msg = TRUE; /* And suppress macros again.. */
 									/* Restore top line */
-									Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+									Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 									continue;
 								case KTRL('T'):
 									/* Take a screenshot */
@@ -11777,7 +11357,7 @@ Chain_Macro:
 									case ':': /* Allow chatting */
 										cmd_message();
 										/* Restore top line */
-										Term_putstr(29, 0, -1, TERM_L_UMBER, "*** Macro Wizard ***");
+										Term_putstr(29, 0, -1, TERM_L_UMBER, tr("ui.wizard.macro_wizard", "*** Macro Wizard ***"));
 										continue;
 									case KTRL('T'):
 										/* Take a screenshot */
@@ -11860,7 +11440,7 @@ Chain_Macro:
 					Term_putstr(10, l++, -1, TERM_GREEN, "If you want to \377Uchain another macro\377g, press '\377U%\377g' key.");
 					Term_putstr(10, l++, -1, TERM_GREEN, "By doing this you can combine multiple macros into one hotkey.");
 					l++;
-					Term_putstr(5, l, -1, TERM_L_GREEN, "Press the key to bind the macro to, or '%' for chaining: ");
+					Term_putstr(5, l, -1, TERM_L_GREEN, tr("ui.wizard.press_the_key_to_bind_the_macro2", "Press the key to bind the macro to, or '%' for chaining: "));
 
 					while (TRUE) {
 						l2 = l;
@@ -11879,7 +11459,7 @@ Chain_Macro:
 						} else
 #endif
 						if (!strcmp(buf, "\e")) {
-							c_msg_print("\377yKeys <ESC> and '%' aren't allowed to carry a macro.");
+							c_msg_print(format("\377y%s", tr("ui.macro.keys_esc_and_aren_t_allowed_to", "Keys <ESC> and '%' aren't allowed to carry a macro.")));
 							if (!strcmp(buf, "\e")) {
 								force_normal = FALSE; //paranoia
 								i_stage = -2; /* leave */
@@ -11892,7 +11472,7 @@ Chain_Macro:
 
 							/* max length check, rough estimate */
 							if (strlen(chain_macro_buf) + strlen(macro__buf) >= MACRO_MAXLEN - 50) {
-								c_msg_print("\377oDue to excess length you cannot chain any further commands to this macro.");
+								c_msg_print(format("\377o%s", tr("ui.wizard.due_to_excess_length_you_cannot_chain", "Due to excess length you cannot chain any further commands to this macro.")));
 								continue;
 							}
 
@@ -11907,13 +11487,13 @@ Chain_Macro:
 							   The casting needs to wait until the server tells us that we successfully polymorphed. */
 							clear_from(l2);
 							if (should_wait) {
-								Term_putstr(10, l2++, -1, TERM_YELLOW, "This macro might need a latency-based delay to work properly!");
-								Term_putstr(10, l2++, -1, TERM_YELLOW, "You can accept the suggested delay or modify it in steps");
+								Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.this_macro_might_need_a_latency_based", "This macro might need a latency-based delay to work properly!"));
+								Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.you_can_accept_the_suggested_delay_or", "You can accept the suggested delay or modify it in steps"));
 							} else {
-								Term_putstr(10, l2++, -1, TERM_YELLOW, "No need to add a latency-based delay so you can just press ESC. But");
-								Term_putstr(10, l2++, -1, TERM_YELLOW, "if you want one, eg for shop interaction, you may modify it in steps");
+								Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.no_need_to_add_a_latency_based", "No need to add a latency-based delay so you can just press ESC. But"));
+								Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.if_you_want_one_eg_for_shop", "if you want one, eg for shop interaction, you may modify it in steps"));
 							}
-							Term_putstr(10, l2++, -1, TERM_YELLOW, "of 100 ms up to 9900 ms, or just press ESC to not use a delay.");
+							Term_putstr(10, l2++, -1, TERM_YELLOW, tr("ui.wizard.of_100_ms_up_to_9900_ms2", "of 100 ms up to 9900 ms, or just press ESC to not use a delay."));
 							l2++;
 							Term_putstr(10, l2, -1, TERM_L_GREEN, "ENTER\377g to accept, \377GESC\377g to discard (in ms):");
 
@@ -11942,7 +11522,7 @@ Chain_Macro:
 
 							/* Echo it for convenience, to check */
 							ascii_to_text(tmp, chain_macro_buf);
-							c_msg_format("\377yChaining to: %s", tmp);
+							c_msg_format("\377y%s %s", tr("ui.wizard.chaining_to", "Chaining to:"), tmp);
 
 							/* chain another macro */
 							goto Chain_Macro;
@@ -11957,7 +11537,7 @@ Chain_Macro:
 
 								/* That key holds a macro, check whether it is a set key macro */
 								if (strstr(localtmpacttxt, SETFILEPOSTFIX)) {
-									c_msg_print("\377yThat key already holds a macro-set switching key. Please try again.");
+									c_msg_print(format("\377y%s", tr("ui.wizard.that_key_already_holds_a_macro_set", "That key already holds a macro-set switching key. Please try again.")));
 									n = -1; //hack: continue-marker
 									break;
 								}
@@ -11991,20 +11571,20 @@ Chain_Macro:
 						/* Link the macro */
 						macro_add(buf, macro__buf, TRUE, FALSE);
 						/* Message */
-						c_msg_print("Created a new command macro.");
+						c_msg_print(tr("ui.macro.created_a_new_command_macro", "Created a new command macro."));
 					} else if (force_normal) {
 						force_normal = FALSE; //paranoia
 						/* make it a normal macro */
 						/* Link the macro */
 						macro_add(buf, macro__buf, FALSE, FALSE);
 						/* Message */
-						c_msg_print("Created a new normal macro.");
+						c_msg_print(tr("ui.macro.created_a_new_normal_macro", "Created a new normal macro."));
 					} else {
 						/* make it a hybrid macro */
 						/* Link the macro */
 						macro_add(buf, macro__buf, FALSE, TRUE);
 						/* Message */
-						c_msg_print("Created a new hybrid macro.");
+						c_msg_print(tr("ui.macro.created_a_new_hybrid_macro", "Created a new hybrid macro."));
 					}
 
 					/* this was the final step, we're done */
@@ -12078,10 +11658,10 @@ void auto_inscriptions(void) {
 			Term_clear();
 
 			/* Describe */
-			Term_putstr(15,  0, -1, TERM_L_UMBER, format("*** Current Auto-Inscriptions List, page %d/%d ***", cur_page + 1, max_page + 1));
-			Term_putstr(0, 21, -1, TERM_L_UMBER, "(\377yESC\377U/\377yg\377U/\377yG\377U/\377U/\377y8\377U/\377y2\377U/\377ySPC\377U/\377yBKSP\377U/\377yp\377U) nav, (\377yP\377U) chat-paste, (\377yf\377U/\377yb\377U/\377yt\377U) force/bags-only/toggle");
-			Term_putstr(0, 22, -1, TERM_L_UMBER, "(\377y?\377U/\377ye\377U,\377yRET\377U/\377yI\377U/\377yX\377U/\377yd\377U/\377yc\377U) help/edit/insert/excise/delete/CLEAR, (\377ya\377U) auto-pick/des/ig");
-			Term_putstr(0, 23, -1, TERM_L_UMBER, "(\377yw\377U/\377yx\377U) move, (\377y/\377U/\377y#\377U) find, (\377yl\377U/\377yL\377U/\377ys\377U/\377yS\377U/\377yA\377U) load/save '\377u.ins\377U'/'\377uglobal.ins\377U'/'\377u<class>.ins\377U'");
+			Term_putstr(15,  0, -1, TERM_L_UMBER, format("%s %d/%d ***", tr("ui.autoins.current_auto_inscriptions_list_page", "*** Current Auto-Inscriptions List, page"), cur_page + 1, max_page + 1));
+			Term_putstr(0, 21, -1, TERM_L_UMBER, format("(\377yESC\377U/\377yg\377U/\377yG\377U/\377U/\377y8\377U/\377y2\377U/\377ySPC\377U/\377yBKSP\377U/\377yp\377U) %s\377yP\377U%s\377yf\377U/\377yb\377U/\377yt\377U%s", tr("ui.autoins.nav", "nav, ("), tr("ui.autoins.chat_paste", ") chat-paste, ("), tr("ui.autoins.force_bags_only_toggle", ") force/bags-only/toggle")));
+			Term_putstr(0, 22, -1, TERM_L_UMBER, format("(\377y?\377U/\377ye\377U,\377yRET\377U/\377yI\377U/\377yX\377U/\377yd\377U/\377yc\377U) %s\377ya\377U%s", tr("ui.autoins.help_edit_insert_excise_delete_clear", "help/edit/insert/excise/delete/CLEAR, ("), tr("ui.autoins.auto_pick_des_ig", ") auto-pick/des/ig")));
+			Term_putstr(0, 23, -1, TERM_L_UMBER, format("(\377yw\377U/\377yx\377U) %s\377y/\377U/\377y#\377U%s\377yl\377U/\377yL\377U/\377ys\377U/\377yS\377U/\377yA\377U%s\377u.ins\377U'/'\377uglobal.ins\377U'/'\377u<class>.ins\377U'", tr("ui.autoins.move", "move, ("), tr("ui.autoins.find", ") find, ("), tr("ui.autoins.load_save", ") load/save '")));
 
 			for (i = 0; i < AUTOINS_PAGESIZE; i++) {
 				cur_idx = cur_page * AUTOINS_PAGESIZE + i;
@@ -12198,44 +11778,44 @@ void auto_inscriptions(void) {
 			topline_icky = TRUE;
 			i = 0;
 
-			Term_putstr( 0, i++, -1, TERM_SLATE, "Editing item name matches (left column) and applied inscription (right column):");
+			Term_putstr( 0, i++, -1, TERM_SLATE, tr("ui.autoins.editing_item_name_matches_left_column_an", "Editing item name matches (left column) and applied inscription (right column):"));
 			//i++;
 
-			Term_putstr( 0, i++, -1, TERM_YELLOW, "Editing item name matches:");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "The item name you enter is used as a partial match, case-sensitively.");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "You can use '#' as wildcards, eg \"Rod#Healing\".");
+			Term_putstr( 0, i++, -1, TERM_YELLOW, tr("ui.autoins.editing_item_name_matches", "Editing item name matches:"));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.the_item_name_you_enter_is_used", "The item name you enter is used as a partial match, case-sensitively."));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.you_can_use_as_wildcards_eg_rod", "You can use '#' as wildcards, eg \"Rod#Healing\"."));
 #ifdef REGEX_SEARCH
-			Term_putstr( 0, i++, -1, TERM_WHITE, "If you prefix a line with '$' the string will be interpreted as regexp.");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "In a regexp string, the '#' will no longer have a wildcard function.");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "Regular expressions are parsed case-insensitively instead.");
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.if_you_prefix_a_line_with_the", "If you prefix a line with '$' the string will be interpreted as regexp."));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.in_a_regexp_string_the_will_no", "In a regexp string, the '#' will no longer have a wildcard function."));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.regular_expressions_are_parsed_case_inse", "Regular expressions are parsed case-insensitively instead."));
 #endif
 			//i++;
 
-			Term_putstr( 0, i++, -1, TERM_YELLOW, "Editing item inscriptions to be applied:");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "It works the same as manual inscriptions. So you could even specify \"@@\"");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "if you want a power-inscription. There is only one special rule:");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "A matched entry that is set to '\377yi\377w'gnore will be skipped for the purpose");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "of inscribing if the tag is empty, and only work for auto-pickup/destroy.");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "Press 'f' to toggle force-inscribing, which will overwrite an existing");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "Inscription always. Otherwise just trivial ones, eg discount tags.");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "An orange tag text colour (instead of white) indicates forced-mode.");//AUTOINS_FORCE_COL
-			Term_putstr( 0, i++, -1, TERM_WHITE, "Press 'b' to toggle an inscription to ONLY apply on items inside bags.");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "Press 't' to toggle an inscription (disables/re-enables it).");
+			Term_putstr( 0, i++, -1, TERM_YELLOW, tr("ui.autoins.editing_item_inscriptions_to_be_applied", "Editing item inscriptions to be applied:"));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.it_works_the_same_as_manual_inscriptions", "It works the same as manual inscriptions. So you could even specify \"@@\""));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.if_you_want_a_power_inscription_there", "if you want a power-inscription. There is only one special rule:"));
+			Term_putstr( 0, i++, -1, TERM_WHITE, format("%s\377yi\377w%s", tr("ui.autoins.a_matched_entry_that_is_set_to", "A matched entry that is set to '"), tr("ui.autoins.gnore_will_be_skipped_for_the_purpose", "'gnore will be skipped for the purpose")));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.of_inscribing_if_the_tag_is_empty", "of inscribing if the tag is empty, and only work for auto-pickup/destroy."));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.press_f_to_toggle_force_inscribing_which", "Press 'f' to toggle force-inscribing, which will overwrite an existing"));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.inscription_always_otherwise_just_trivia", "Inscription always. Otherwise just trivial ones, eg discount tags."));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.an_orange_tag_text_colour_instead_of", "An orange tag text colour (instead of white) indicates forced-mode."));//AUTOINS_FORCE_COL
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.press_b_to_toggle_an_inscription_to", "Press 'b' to toggle an inscription to ONLY apply on items inside bags."));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.press_t_to_toggle_an_inscription_disable", "Press 't' to toggle an inscription (disables/re-enables it)."));
 			//i++;
 
-			Term_putstr( 0, i++, -1, TERM_YELLOW, "Troubleshooting:");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "The auto-inscription menu tries to load only the most specific .ins file");
-			Term_putstr( 0, i++, -1, TERM_WHITE, "and discard all other ones, the order from most specific to least is:");
+			Term_putstr( 0, i++, -1, TERM_YELLOW, tr("ui.autoins.troubleshooting", "Troubleshooting:"));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.the_auto_inscription_menu_tries_to_load", "The auto-inscription menu tries to load only the most specific .ins file"));
+			Term_putstr( 0, i++, -1, TERM_WHITE, tr("ui.autoins.and_discard_all_other_ones_the_order", "and discard all other ones, the order from most specific to least is:"));
 			Term_putstr( 0, i++, -1, TERM_WHITE, "<charname>.ins, <class>.ins, <trait>.ins, <race>.ins, global.ins.");
 
-			Term_putstr(25, 23, -1, TERM_L_BLUE, "(Press any key to go back)");
+			Term_putstr(25, 23, -1, TERM_L_BLUE, tr("ui.autoins.press_any_key_to_go_back", "(Press any key to go back)"));
 			inkey();
 
 			topline_icky = FALSE;
 			break;
 		case '/': // search
 			redraw = TRUE;
-			Term_putstr(0, 23, -1, TERM_YELLOW, "Enter search term: ");
+			Term_putstr(0, 23, -1, TERM_YELLOW, tr("ui.autoins.enter_search_term", "Enter search term: "));
 			if (!askfor_aux(search, MAX_CHARS, 0)) continue;
 
 			for (i = 0; i < MAX_AUTO_INSCRIPTIONS; i++)
@@ -12249,12 +11829,12 @@ void auto_inscriptions(void) {
 			break;
 		case '#': // jump to line #
 			redraw = TRUE;
-			Term_putstr(0, 23, -1, TERM_YELLOW, format("Enter line number (1-%d): ", MAX_AUTO_INSCRIPTIONS));
+			Term_putstr(0, 23, -1, TERM_YELLOW, format("%s%d): ", tr("ui.autoins.enter_line_number_1", "Enter line number (1-"), MAX_AUTO_INSCRIPTIONS));
 			if (!askfor_aux(tmp, MAX_CHARS, 0)) continue;
 
 			i = atoi(tmp);
 			if (i < 1 || i > MAX_AUTO_INSCRIPTIONS) {
-				c_msg_print("\377yInvalid line number.");
+				c_msg_print(format("\377y%s", tr("ui.autoins.invalid_line_number", "Invalid line number.")));
 				continue;
 			}
 
@@ -12440,10 +12020,10 @@ void auto_inscriptions(void) {
 		case 'l':
 			/* Prompt */
 			clear_from(21);
-			Term_putstr(0, 22, -1, TERM_L_GREEN, "*** Load an .ins file ***");
+			Term_putstr(0, 22, -1, TERM_L_GREEN, tr("ui.autoins.load_an_ins_file", "*** Load an .ins file ***"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, 23, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, 23, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			sprintf(tmp, "%s.ins", cname);
 
@@ -12452,15 +12032,15 @@ void auto_inscriptions(void) {
 
 			/* Process the given filename */
 			if (load_auto_inscriptions(tmp)) apply_auto_inscriptions(-1);
-			else c_msg_format("\377yCouldn't open file '%s'.", tmp);
+			else c_msg_format("\377y%s%s'.", tr("ui.autoins.couldn_t_open_file", "Couldn't open file '"), tmp);
 			break;
 		case 'L':
 			/* Prompt */
 			clear_from(21);
-			Term_putstr(0, 22, -1, TERM_L_GREEN, "*** Load account-wide 'global.ins' file ***");
+			Term_putstr(0, 22, -1, TERM_L_GREEN, tr("ui.autoins.load_account_wide_global_ins_file", "*** Load account-wide 'global.ins' file ***"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, 23, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, 23, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			strcpy(tmp, "global.ins");
 
@@ -12469,15 +12049,15 @@ void auto_inscriptions(void) {
 
 			/* Process the given filename */
 			if (load_auto_inscriptions(tmp)) apply_auto_inscriptions(-1);
-			else c_msg_format("\377yCouldn't open file '%s'.", tmp);
+			else c_msg_format("\377y%s%s'.", tr("ui.autoins.couldn_t_open_file", "Couldn't open file '"), tmp);
 			break;
 		case 's':
 			/* Prompt */
 			clear_from(21);
-			Term_putstr(0, 22, -1, TERM_L_GREEN, "*** Save an .ins file ('global.ins' for account-wide) ***");
+			Term_putstr(0, 22, -1, TERM_L_GREEN, tr("ui.autoins.save_an_ins_file_global_ins_for", "*** Save an .ins file ('global.ins' for account-wide) ***"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, 23, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, 23, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			sprintf(tmp, "%s.ins", cname);
 
@@ -12490,10 +12070,10 @@ void auto_inscriptions(void) {
 		case 'S':
 			/* Prompt */
 			clear_from(21);
-			Term_putstr(0, 22, -1, TERM_L_GREEN, "*** Save to account-wide 'global.ins' file ***");
+			Term_putstr(0, 22, -1, TERM_L_GREEN, tr("ui.autoins.save_to_account_wide_global_ins_file", "*** Save to account-wide 'global.ins' file ***"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, 23, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, 23, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			strcpy(tmp, "global.ins");
 
@@ -12506,10 +12086,10 @@ void auto_inscriptions(void) {
 		case 'A':
 			/* Prompt */
 			clear_from(21);
-			Term_putstr(0, 22, -1, TERM_L_GREEN, "*** Save to class-specific inscription file ***");
+			Term_putstr(0, 22, -1, TERM_L_GREEN, tr("ui.autoins.save_to_class_specific_inscription_file", "*** Save to class-specific inscription file ***"));
 
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, 23, -1, TERM_WHITE, "File: ");
+			Term_putstr(0, 23, -1, TERM_WHITE, tr("ui.macro.file", "File: "));
 
 			strcpy(tmp, format("%s.ins", p_ptr->cp_ptr->title));
 
@@ -12558,7 +12138,7 @@ void auto_inscriptions(void) {
 				ires = regcomp(&re_src, regptr, REG_EXTENDED | REG_ICASE);
 				if (ires != 0) {
 					auto_inscription_invalid[cur_idx] = TRUE;
-					c_msg_format("\377oInvalid regular expression in auto-inscription #%d.", cur_idx + 1);
+					c_msg_format("\377o%s%d.", tr("ui.autoins.invalid_regular_expression_in_auto_inscr", "Invalid regular expression in auto-inscription #"), cur_idx + 1);
 					/* Re-colour the line to indicate error */
 					Term_putstr(5, cur_line + 1, -1, TERM_L_RED, buf_ptr);
 				} else auto_inscription_invalid[cur_idx] = FALSE;
@@ -12640,7 +12220,8 @@ void auto_inscriptions(void) {
 		case 'I':
 			/* Check if the last inscription is free */
 			if (auto_inscription_match[MAX_AUTO_INSCRIPTIONS - 1][0]) {
-				c_msg_format("\377yThe last auto-inscription (#%d) must be unused in order to insert a line!", MAX_AUTO_INSCRIPTIONS);
+				c_msg_format("\377y%s%d%s", tr("ui.autoins.the_last_auto_inscription", "The last auto-inscription (#"), MAX_AUTO_INSCRIPTIONS,
+				    tr("ui.autoins.must_be_unused_in_order_to_insert", ") must be unused in order to insert a line!"));
 				break;
 			}
 			/* Slide all down.. */
@@ -12778,7 +12359,7 @@ void options_immediate(bool init) {
 #if !defined(WINDOWS) && !defined(USE_X11) && !defined(USE_SDL3)
 	/* Assume GCU-only client - terminal will break with "^B" visuals if font_map_solid_walls is on, so disable it always: */
 	if (c_cfg.font_map_solid_walls) {
-		c_msg_print("\377yOption 'font_map_solid_walls' is not supported on GCU-only client.");
+		c_msg_print(format("\377y%s", tr("ui.window.option_font_map_solid_walls_is_not", "Option 'font_map_solid_walls' is not supported on GCU-only client.")));
 		c_cfg.font_map_solid_walls = FALSE;
 		(*option_info[CO_FONT_MAP_SOLID_WALLS].o_var) = FALSE;
 		Client_setup.options[CO_FONT_MAP_SOLID_WALLS] = FALSE;
@@ -12787,13 +12368,13 @@ void options_immediate(bool init) {
 
 #if defined(WINDOWS) && defined(USE_LOGFONT)
 	if (use_logfont && c_cfg.font_map_solid_walls) {
-		c_msg_print("\377yOption 'font_map_solid_walls' is not supported with logfont.");
+		c_msg_print(format("\377y%s", tr("ui.window.option_font_map_solid_walls_is_not2", "Option 'font_map_solid_walls' is not supported with logfont.")));
 		c_cfg.font_map_solid_walls = FALSE;
 		(*option_info[CO_FONT_MAP_SOLID_WALLS].o_var) = FALSE;
 		Client_setup.options[CO_FONT_MAP_SOLID_WALLS] = FALSE;
 	}
 	if (use_logfont && c_cfg.solid_bars) {
-		c_msg_print("\377yOption 'solid_bars' is not supported with logfont.");
+		c_msg_print(format("\377y%s", tr("ui.window.option_solid_bars_is_not_supported_with", "Option 'solid_bars' is not supported with logfont.")));
 		c_cfg.solid_bars = FALSE;
 		(*option_info[CO_SOLID_BARS].o_var) = FALSE;
 		Client_setup.options[CO_SOLID_BARS] = FALSE;
@@ -12851,7 +12432,7 @@ static bool do_cmd_options_aux(int page, cptr info, int select) {
 	int	i, k, n = 0, k_no_advance;
 	static int k_lasttime[OPT_PAGES + 1] = { 0 }; //+1: page 1 is actually indexed at 1, not at 0
 	int	opt[24];
-	char	buf[256];
+	char	buf[LOCALE_TEXT * 2 + 128];
 	bool	tmp;
 
 	if (select != -1) k_lasttime[page] = select;
@@ -12873,17 +12454,19 @@ static bool do_cmd_options_aux(int page, cptr info, int select) {
 	/* Interact with the player */
 	while (TRUE) {
 		if (select == -1)
-			//sprintf(buf, "%s (\377yUp/Down\377w, \377yy\377w/\377yn\377w/\377yLeft\377w/\377yRight\377w set, \377yt\377w/\377yA\377w-\377yZ\377w toggle, \377yESC\377w accept)", info);
-			sprintf(buf, "%s (\377yy\377w/\377yn\377w/\377yLeft\377w/\377yRight\377w set, \377yt\377w/\377yA\377w-\377yZ\377w toggle, \377yESC\377w accept)", info);
+			//snprintf(buf, sizeof(buf), "%s (\377yUp/Down\377w, \377yy\377w/\377yn\377w/\377yLeft\377w/\377yRight\377w set, \377yt\377w/\377yA\377w-\377yZ\377w toggle, \377yESC\377w accept)", info);
+			snprintf(buf, sizeof(buf), "%s (\377yy\377w/\377yn\377w/\377yLeft\377w/\377yRight\377w set, \377yt\377w/\377yA\377w-\377yZ\377w toggle, \377yESC\377w accept)", info);
 		else
-			//sprintf(buf, "%s (\377yy\377w/\377yn\377w/\377yLeft\377w/\377yRight\377w set, \377yt\377w/\377yA\377w-\377yZ\377w toggle, \377y/\377w next, \377yESC\377w accept)", info);
-			sprintf(buf, "%s (\377yy\377w/\377yn\377w/\377yLeft\377w/\377yRight\377w set, \377yt\377w/\377yA\377w-\377yZ\377w toggle, \377y/\377w next, \377yESC\377w accept)", info);
+			//snprintf(buf, sizeof(buf), "%s (\377yy\377w/\377yn\377w/\377yLeft\377w/\377yRight\377w set, \377yt\377w/\377yA\377w-\377yZ\377w toggle, \377y/\377w next, \377yESC\377w accept)", info);
+			snprintf(buf, sizeof(buf), "%s (\377yy\377w/\377yn\377w/\377yLeft\377w/\377yRight\377w set, \377yt\377w/\377yA\377w-\377yZ\377w toggle, \377y/\377w next, \377yESC\377w accept)", info);
 		//prompt_topline(buf);
 		Term_putstr(0, 0, -1, TERM_WHITE, buf);
 
 		/* Display the options */
 		for (i = 0; i < n; i++) {
 			byte a = TERM_WHITE;
+			cptr desc = tr(format("ui.option.%s", option_info[opt[i]].o_text), option_info[opt[i]].o_desc);
+			int pad = 49 - utf8_cells(desc);
 
 			/* Color current option */
 			if (i == k) a = TERM_L_BLUE;
@@ -12901,9 +12484,10 @@ static bool do_cmd_options_aux(int page, cptr info, int select) {
 #endif
 
 			/* Display the option text */
-			sprintf(buf, "%-49s: %s  (%s)",
-					option_info[opt[i]].o_desc,
-					(*option_info[opt[i]].o_var ? "yes" : "no "),
+			cptr value = *option_info[opt[i]].o_var ? tr("ui.options.on", "yes") : tr("ui.options.off", "no");
+			snprintf(buf, sizeof(buf), "%s%*s: %s%*s  (%s)",
+					desc, pad > 0 ? pad : 0, "",
+					value, utf8_cells(value) < 3 ? 3 - utf8_cells(value) : 0, "",
 					option_info[opt[i]].o_text);
 			c_prt(a, buf, i + 2, 0);
 		}
@@ -13019,43 +12603,43 @@ void display_account_information(void) {
 	if (acc_got_info) {
 		/* (Note: Flags that aren't displayed here yet but could be, if wanted:
 		   ACC_MULTI (usually all admins, never players), ACC_NOSCORE (comes with TRIAL)) */
-		if (acc_flags & ACC_TRIAL) c_prt(TERM_YELLOW, "Your account hasn't been validated.", l, 2);
-		else c_prt(TERM_L_GREEN, "Your account is valid.", l, 2);
+		if (acc_flags & ACC_TRIAL) c_prt(TERM_YELLOW, tr("ui.account.trial", "Your account hasn't been validated."), l, 2);
+		else c_prt(TERM_L_GREEN, tr("ui.account.valid", "Your account is valid."), l, 2);
 
 #if 1 /* display account flags as account info */
 		l++;
-		if (acc_flags & ACC_ADMIN) c_prt(TERM_BLUE, "Your account is an administrator.", l, 2);
-		else if (acc_flags & ACC_VRESTRICTED) c_prt(TERM_ORANGE, "Your account is extra-restricted.", l, 2);
-		else if (acc_flags & ACC_RESTRICTED) c_prt(TERM_YELLOW, "Your account is restricted.", l, 2);
-		else if (acc_flags & ACC_VPRIVILEGED) c_prt(TERM_L_BLUE, "Your account is extra-privileged.", l, 2);
-		else if (acc_flags & ACC_PRIVILEGED) c_prt(TERM_L_BLUE, "Your account is privileged.", l, 2);
+		if (acc_flags & ACC_ADMIN) c_prt(TERM_BLUE, tr("ui.account.admin", "Your account is an administrator."), l, 2);
+		else if (acc_flags & ACC_VRESTRICTED) c_prt(TERM_ORANGE, tr("ui.account.limited2", "Your account is extra-restricted."), l, 2);
+		else if (acc_flags & ACC_RESTRICTED) c_prt(TERM_YELLOW, tr("ui.account.limited", "Your account is restricted."), l, 2);
+		else if (acc_flags & ACC_VPRIVILEGED) c_prt(TERM_L_BLUE, tr("ui.account.priv2", "Your account is extra-privileged."), l, 2);
+		else if (acc_flags & ACC_PRIVILEGED) c_prt(TERM_L_BLUE, tr("ui.account.priv", "Your account is privileged."), l, 2);
 
 		l++;
-		if (acc_flags & ACC_ANOPVP) c_prt(TERM_RED, "Your account is not allowed under penalty to PvP.", l, 2);
-		else if (acc_flags & ACC_NOPVP) c_prt(TERM_WHITE, "Your account cannot participate in PvP.", l, 2);
-		else if (acc_flags & ACC_PVP) c_prt(TERM_SLATE, "Your account may participate in PvP.", l, 2);
+		if (acc_flags & ACC_ANOPVP) c_prt(TERM_RED, tr("ui.account.banpvp", "Your account is not allowed under penalty to PvP."), l, 2);
+		else if (acc_flags & ACC_NOPVP) c_prt(TERM_WHITE, tr("ui.account.nopvp", "Your account cannot participate in PvP."), l, 2);
+		else if (acc_flags & ACC_PVP) c_prt(TERM_SLATE, tr("ui.account.pvp", "Your account may participate in PvP."), l, 2);
 
 		l++;
-		if ((acc_flags & ACC_VQUIET) && !(acc_flags & ACC_QUIET)) c_prt(TERM_ORANGE, "Your account is silenced.", l, 2);
-		else if ((acc_flags & ACC_QUIET) && !(acc_flags & ACC_VQUIET)) c_prt(TERM_YELLOW, "Your account is partially silenced.", l, 2);
-		else if ((acc_flags & ACC_QUIET) && (acc_flags & ACC_VQUIET)) c_prt(TERM_YELLOW, "Your account is *silenced*.", l, 2);
+		if ((acc_flags & ACC_VQUIET) && !(acc_flags & ACC_QUIET)) c_prt(TERM_ORANGE, tr("ui.account.mute", "Your account is silenced."), l, 2);
+		else if ((acc_flags & ACC_QUIET) && !(acc_flags & ACC_VQUIET)) c_prt(TERM_YELLOW, tr("ui.account.partial", "Your account is partially silenced."), l, 2);
+		else if ((acc_flags & ACC_QUIET) && (acc_flags & ACC_VQUIET)) c_prt(TERM_YELLOW, tr("ui.account.full", "Your account is *silenced*."), l, 2);
 #endif
-	} else c_prt(TERM_SLATE, "Retrieving data...", l, 2);
+	} else c_prt(TERM_SLATE, tr("ui.account.loading", "Retrieving data..."), l, 2);
 
 	/* Added in 4.7.3 */
 	l = 10;
-	c_prt(TERM_WHITE, "Account-based character information:", l, 0);
+	c_prt(TERM_WHITE, tr("ui.account.detail", "Account-based character information:"), l, 0);
 	l += 2;
-	if (p_ptr->admin_dm) c_prt(TERM_BLUE, 			"Dungeon Master                 ", l, 2);
-	else if (p_ptr->admin_wiz) c_prt(TERM_BLUE, 		"Dungeon Wizard                 ", l, 2);
+	if (p_ptr->admin_dm) c_prt(TERM_BLUE, 			tr("ui.account.dm", "Dungeon Master                 "), l, 2);
+	else if (p_ptr->admin_wiz) c_prt(TERM_BLUE, 		tr("ui.account.wizard", "Dungeon Wizard                 "), l, 2);
 #if 0 /* display account flags as character info */
-	else if (p_ptr->restricted == 2) c_prt(TERM_ORANGE, 	"Extra-restricted player account", l, 2);
-	else if (p_ptr->restricted == 1) c_prt(TERM_YELLOW, 	"Restricted player account      ", l, 2);
-	else if (p_ptr->privileged == 2) c_prt(TERM_L_BLUE, 	"Extra-privileged player account", l, 2);
-	else if (p_ptr->privileged == 1) c_prt(TERM_L_BLUE, 	"Privileged player account      ", l, 2);
-	else c_prt(TERM_L_GREEN, 				"Standard player account        ", l, 2);
+	else if (p_ptr->restricted == 2) c_prt(TERM_ORANGE, 	tr("ui.account.limitedchar2", "Extra-restricted player account"), l, 2);
+	else if (p_ptr->restricted == 1) c_prt(TERM_YELLOW, 	tr("ui.account.limitedchar", "Restricted player account      "), l, 2);
+	else if (p_ptr->privileged == 2) c_prt(TERM_L_BLUE, 	tr("ui.account.extra", "Extra-privileged player account"), l, 2);
+	else if (p_ptr->privileged == 1) c_prt(TERM_L_BLUE, 	tr("ui.account.privchar", "Privileged player account      "), l, 2);
+	else c_prt(TERM_L_GREEN, 				tr("ui.account.normal", "Standard player account        "), l, 2);
 #else
-	else c_prt(TERM_L_GREEN, 				"Player character               ", l, 2);
+	else c_prt(TERM_L_GREEN, 				tr("ui.account.player", "Player character               "), l, 2);
 #endif
 
 	/* hack: hide cursor */
@@ -13093,12 +12677,13 @@ static void do_cmd_options_acc(void) {
 		clear_from(1);
 
 		if (change_pass) {
-			prt("Change password", 1, 0);
-			prt(format("Length must be from %d to %d characters", PASSWORD_MIN_LEN, PASSWORD_LEN - 1), 3, 2);
-			c_prt(TERM_L_WHITE, "Old password:", 6, 2);
-			c_prt(TERM_L_WHITE, "New password:", 8, 2);
-			c_prt(TERM_L_WHITE, "Confirm:", 10, 2);
-			c_prt(TERM_L_WHITE, "(by typing the new password once more)", 11, 3);
+			prt(tr("ui.account.change", "Change password"), 1, 0);
+			if (i18n_is_ru()) prt(format("%s: %d–%d", tr("ui.account.length", "Password length"), PASSWORD_MIN_LEN, PASSWORD_LEN - 1), 3, 2);
+			else prt(format("Length must be from %d to %d characters", PASSWORD_MIN_LEN, PASSWORD_LEN - 1), 3, 2);
+			c_prt(TERM_L_WHITE, tr("ui.account.old", "Old password:"), 6, 2);
+			c_prt(TERM_L_WHITE, tr("ui.account.new", "New password:"), 8, 2);
+			c_prt(TERM_L_WHITE, tr("ui.account.confirm", "Confirm:"), 10, 2);
+			c_prt(TERM_L_WHITE, tr("ui.account.again", "(by typing the new password once more)"), 11, 3);
 
 			/* Ask for old password */
 			move_cursor(6, 16);
@@ -13108,7 +12693,7 @@ static void do_cmd_options_acc(void) {
 				continue;
 			}
 			if (!tmp[0]) {
-				c_prt(TERM_YELLOW, "Password must not be empty", 8, 2);
+				c_prt(TERM_YELLOW, tr("ui.account.empty", "Password must not be empty"), 8, 2);
 				change_pass = FALSE;
 				continue;
 			}
@@ -13141,7 +12726,7 @@ static void do_cmd_options_acc(void) {
 
 				/* Compare */
 				if (strcmp(new_pass, con_pass)) {
-					c_prt(TERM_YELLOW, "Passwords don't match!", 8, 2);
+					c_prt(TERM_YELLOW, tr("ui.account.match", "Passwords don't match!"), 8, 2);
 					Term_erase(16, 8, 255);
 					Term_erase(16, 10, 255);
 				} else break;
@@ -13157,7 +12742,7 @@ static void do_cmd_options_acc(void) {
 				strcpy(pass, new_pass);
 #endif
 			} else {
-				c_msg_print("\377yFailed to send password change request.");
+				c_msg_format("\377y%s", tr("ui.account.failed", "Failed to send password change request."));
 			}
 
 			/* Wipe the passwords from memory */
@@ -13169,9 +12754,9 @@ static void do_cmd_options_acc(void) {
 			change_pass = FALSE;
 			continue;
 		} else {
-			prt("Account information", 1, 0);
+			prt(tr("ui.account.info", "Account information"), 1, 0);
 			display_account_information();
-			Term_putstr(2, 19, -1, TERM_WHITE, "(\377yC\377w) Change account password");
+			Term_putstr(2, 19, -1, TERM_WHITE, format("(\377yC\377w) %s", tr("ui.account.password", "Change account password")));
 		}
 
 		ch = inkey();
@@ -13221,13 +12806,13 @@ static void do_cmd_options_win(void) {
 	/* Interact */
 	while (go) {
 		/* Prompt XXX XXX XXX */
-		Term_putstr(0, 0, -1, TERM_WHITE, "Window flags (<\377ydir\377w>, \377yt\377w (take), \377yy\377w (set), \377yn\377w (clear), \377yENTER\377w (toggle), \377yESC\377w) ");
+		Term_putstr(0, 0, -1, TERM_WHITE, format("%s\377y%s\377w>, \377yt\377w %s \377yy\377w %s \377yn\377w %s \377yENTER\377w %s \377yESC\377w) ", tr("ui.window.window_flags", "Window flags (<"), tr("ui.window.dir", "dir"), tr("ui.window.take", "(take),"), tr("ui.window.set", "(set),"), tr("ui.window.clear", "(clear),"), tr("ui.window.toggle", "(toggle),")));
 #ifdef USE_SDL3
-		Term_putstr(0, 1, -1, TERM_WHITE, format("\377yd\377w toggle window decorations (%s)   ", sdl3_window_decorations ? "on" : "off"));
-		Term_putstr(0, 3, -1, TERM_SLATE, "-Contents to be displayed-                      -Window names-");
+		Term_putstr(0, 1, -1, TERM_WHITE, format("\377yd\377w %s%s)   ", tr("ui.window.toggle_window_decorations", "toggle window decorations ("), sdl3_window_decorations ? tr("ui.window.on", "on") : tr("ui.window.off", "off")));
+		Term_putstr(0, 3, -1, TERM_SLATE, tr("ui.window.contents_to_be_displayed_window_names", "-Contents to be displayed-                      -Window names-"));
 		vertical_offset = 5;
 #else
-		Term_putstr(0, 2, -1, TERM_SLATE, "-Contents to be displayed-                      -Window names-");
+		Term_putstr(0, 2, -1, TERM_SLATE, tr("ui.window.contents_to_be_displayed_window_names", "-Contents to be displayed-                      -Window names-"));
 #endif
 
 		/* Display the windows */
@@ -13245,7 +12830,9 @@ static void do_cmd_options_win(void) {
 		/* Display the options */
 		for (i = 0; i < NR_OPTIONS_SHOWN; i++) {
 			byte a = TERM_WHITE;
-			cptr str = window_flag_desc[i];
+			char key[LOCALE_KEY];
+			snprintf(key, sizeof(key), "ui.window.flag.%d", i);
+			cptr str = tr(key, window_flag_desc[i]);
 
 			/* Use color */
 			if (c_cfg.use_color && (i == y)) a = TERM_L_BLUE;
@@ -13296,7 +12883,7 @@ static void do_cmd_options_win(void) {
 		case 'd':
 			sdl3_window_decorations = !sdl3_window_decorations;
 			apply_window_decorations();
-			Term_putstr(0, 1, -1, TERM_WHITE, format("  d toggle window decorations (%s)", sdl3_window_decorations ? "on" : "off"));
+			Term_putstr(0, 1, -1, TERM_WHITE, format("  %s%s)", tr("ui.window.d_toggle_window_decorations", "d toggle window decorations ("), sdl3_window_decorations ? tr("ui.window.on", "on") : tr("ui.window.off", "off")));
 			break;
 #endif
 
@@ -13518,7 +13105,7 @@ static void do_cmd_options_fonts(void) {
 
 	path_build(path, 1024, ANGBAND_DIR_XTRA, "font");
 	if (!(dir = opendir(path))) {
-		c_msg_format("Couldn't open fonts directory (%s).", path);
+		c_msg_format("%s%s).", tr("ui.window.couldn_t_open_fonts_directory", "Couldn't open fonts directory ("), path);
 		return;
 	}
 
@@ -13672,7 +13259,7 @@ static void do_cmd_options_fonts(void) {
   #ifdef USE_SDL3
 		c_msg_format("No .pcf or .ttf font files found in user (%s%sfont) nor in game (%s%sfont) font directory.", ANGBAND_USER_DIR_XTRA, SDL3_PATH_SEP, ANGBAND_DIR_XTRA, SDL3_PATH_SEP);
   #else
-		c_msg_format("No font files found in directory (%s).", path);
+		c_msg_format("%s%s).", tr("ui.window.no_font_files_found_in_directory", "No font files found in directory ("), path);
   #endif
 		return;
 	}
@@ -13714,18 +13301,18 @@ static void do_cmd_options_fonts(void) {
 		/* Prompt XXX XXX XXX */
   #if defined(WINDOWS) && defined(USE_LOGFONT)
 		if (use_logfont)
-			Term_putstr(0, 0, -1, TERM_WHITE, "  <\377yup\377w/\377ydown\377w> select window, \377yv\377w visibility, \377y-\377w,\377y+\377w/\377y,\377w,\377y.\377w height/width, \377ya\377w antialiasing");
+			Term_putstr(0, 0, -1, TERM_WHITE, format("  <\377y%s\377w/\377y%s\377w%s \377yv\377w %s \377y-\377w,\377y+\377w/\377y,\377w,\377y.\377w %s \377ya\377w %s", tr("ui.window.up", "up"), tr("ui.window.down", "down"), tr("ui.window.select_window", "> select window,"), tr("ui.window.visibility", "visibility,"), tr("ui.window.height_width", "height/width,"), tr("ui.window.antialiasing", "antialiasing")));
 		else
   #endif
-		Term_putstr(0, 0, -1, TERM_WHITE, "  <\377yup\377w/\377ydown\377w> to select window, \377yv\377w toggle visibility, \377y-\377w/\377y+\377w,\377y=\377w smaller/bigger font");
-		Term_putstr(0, 1, -1, TERM_WHITE, "  \377ySPACE\377w enter new window title, \377yr\377w reset window title to default, \377yR\377w reset all");
+		Term_putstr(0, 0, -1, TERM_WHITE, format("  <\377y%s\377w/\377y%s\377w%s \377yv\377w %s \377y-\377w/\377y+\377w,\377y=\377w %s", tr("ui.window.up", "up"), tr("ui.window.down", "down"), tr("ui.window.to_select_window", "> to select window,"), tr("ui.window.toggle_visibility", "toggle visibility,"), tr("ui.window.smaller_bigger_font", "smaller/bigger font")));
+		Term_putstr(0, 1, -1, TERM_WHITE, format("  \377ySPACE\377w %s \377yr\377w %s \377yR\377w %s", tr("ui.window.enter_new_window_title", "enter new window title,"), tr("ui.window.reset_window_title_to_default", "reset window title to default,"), tr("ui.window.reset_all", "reset all")));
   #if defined(WINDOWS) && defined(USE_LOGFONT)
 		if (use_logfont)
 			Term_putstr(0, 2, -1, TERM_WHITE, format("  \377yENTER\377w enter new logfont size, \377yL\377w %s logfont, \377yESC\377w keep changes and exit", use_logfont_ini ? "disable" : "enable"));
 		else
 			Term_putstr(0, 2, -1, TERM_WHITE, format("  \377yENTER\377w enter a specific font name, \377yL\377w %s logfont, \377yESC\377w keep changes and exit", use_logfont_ini ? "disable" : "enable"));
   #else
-		Term_putstr(0, 2, -1, TERM_WHITE, "  \377yENTER\377w enter a specific font name, \377yESC\377w keep changes and exit");
+		Term_putstr(0, 2, -1, TERM_WHITE, format("  \377yENTER\377w %s \377yESC\377w %s", tr("ui.window.enter_a_specific_font_name", "enter a specific font name,"), tr("ui.window.keep_changes_and_exit", "keep changes and exit")));
   #endif
 		Term_putstr(0, 4, -1, TERM_WHITE, format("  %d font%s and %d graphic font%s available, \377yl\377w to list in message window", fonts, fonts == 1 ? "" : "s", graphic_fonts, graphic_fonts == 1 ? "" : "s"));
 
@@ -13782,7 +13369,7 @@ static void do_cmd_options_fonts(void) {
 
 		case 'v':
 			if (y == 0) {
-				c_msg_print("\377yThe main window must always be visible.");
+				c_msg_print(format("\377y%s", tr("ui.window.the_main_window_must_always_be_visible", "The main window must always be visible.")));
 				break; /* main window cannot be invisible */
 			}
 			term_toggle_visibility(y);
@@ -13790,10 +13377,10 @@ static void do_cmd_options_fonts(void) {
 
 		case ' ':
 			if (y == 0) {
-				c_msg_print("\377yThe main window cannot be renamed.");
+				c_msg_print(format("\377y%s", tr("ui.window.the_main_window_cannot_be_renamed", "The main window cannot be renamed.")));
 				break; /* main window is always 'TomeNET' */
 			}
-			Term_putstr(0, 20, -1, TERM_L_GREEN, "Enter new window title:");
+			Term_putstr(0, 20, -1, TERM_L_GREEN, tr("ui.window.enter_new_window_title2", "Enter new window title:"));
 			Term_gotoxy(0, 21);
 			strcpy(tmp_name, "");
 			if (!askfor_aux(tmp_name, 39, 0)) { //the array reserves [40]
@@ -13991,7 +13578,7 @@ static void do_cmd_options_fonts(void) {
 		case '\r':
   #if defined(WINDOWS) && defined(USE_LOGFONT)
 			if (use_logfont) {
-				Term_putstr(0, 20, -1, TERM_L_GREEN, "Enter new size in format '<width>x<height>' (eg \"9x15\"):");
+				Term_putstr(0, 20, -1, TERM_L_GREEN, tr("ui.window.enter_new_size_in_format_width_x", "Enter new size in format '<width>x<height>' (eg \"9x15\"):"));
 				Term_gotoxy(0, 21);
 				strcpy(tmp_name, "");
 				if (!askfor_aux(tmp_name, 159, 0)) {
@@ -14004,7 +13591,7 @@ static void do_cmd_options_fonts(void) {
 				break;
 			}
   #endif
-			Term_putstr(0, 20, -1, TERM_L_GREEN, "Enter a font name:");
+			Term_putstr(0, 20, -1, TERM_L_GREEN, tr("ui.window.enter_a_font_name", "Enter a font name:"));
 			Term_gotoxy(0, 21);
 			strcpy(tmp_name, "");
 			if (!askfor_aux(tmp_name, 159, 0)) {
@@ -14064,8 +13651,8 @@ static void do_cmd_options_fonts(void) {
 		case 'L':
 			/* We cannot live-change 'use_logfont' itself, as that'd render the client effectively frozen, just toggle the ini setting for next startup: */
 			use_logfont_ini = !use_logfont_ini;
-			if (use_logfont_ini) c_msg_print("\377yUsing Windows-internal font instead of FON files. Requires restart, use CTRL+Q.");
-			else c_msg_print("\377yUsing FON files instead of Windows-internal font. Requires restart, use CTRL+Q.");
+			if (use_logfont_ini) c_msg_print(format("\377y%s", tr("ui.window.using_windows_internal_font_instead_of_f", "Using Windows-internal font instead of FON files. Requires restart, use CTRL+Q.")));
+			else c_msg_print(format("\377y%s", tr("ui.window.using_fon_files_instead_of_windows_inter", "Using FON files instead of Windows-internal font. Requires restart, use CTRL+Q.")));
 			break;
 		case 'a':
 			if (!use_logfont) {
@@ -14105,12 +13692,12 @@ static bool apply_graphics_resize_type_change(void) {
 	if (!resize_type_changes_pending()) return(TRUE);
 
 	if (!sdl3_apply_graphics_resize_type(sdl3_gfx_resize_type_new)) {
-		c_msg_print("Failed to apply graphics resize type.");
+		c_msg_print(tr("ui.tiles.failed_to_apply_graphics_resize_type", "Failed to apply graphics resize type."));
 		return(FALSE);
 	}
 
 	resize_type_reset_pending();
-	c_msg_format("Graphics resize type updated to %s.", interpolation_list[gfx_resize_type].name);
+	c_msg_format("%s %s.", tr("ui.tiles.graphics_resize_type_updated_to", "Graphics resize type updated to"), interpolation_list[gfx_resize_type].name);
 
 	return(TRUE);
 }
@@ -14118,7 +13705,7 @@ static bool apply_graphics_resize_type_change(void) {
 static void restore_graphics_resize_type_or_quit(int original_resize_type, cptr reason) {
 	if (gfx_resize_type == original_resize_type) return;
 
-	c_msg_print("Reverting graphics resize type change due to apply failure.");
+	c_msg_print(tr("ui.tiles.reverting_graphics_resize_type_change_du", "Reverting graphics resize type change due to apply failure."));
 	sdl3_gfx_resize_type_new = original_resize_type;
 	if (!apply_graphics_resize_type_change()) {
 		quit(reason);
@@ -14146,7 +13733,7 @@ static bool apply_graphics_outline_change(void) {
 	if (!outline_changes_pending()) return(TRUE);
 
 	if (!sdl3_apply_graphics_image_force_outline(sdl3_graphics_image_force_outline_new)) {
-		c_msg_print("Failed to apply forced outline setting.");
+		c_msg_print(tr("ui.tiles.failed_to_apply_forced_outline_setting", "Failed to apply forced outline setting."));
 		return(FALSE);
 	}
 
@@ -14154,7 +13741,7 @@ static bool apply_graphics_outline_change(void) {
 
 	char desc[64];
 	outline_format_value(desc, sizeof(desc), sdl3_graphics_image_force_outline);
-	c_msg_format("Forced outline updated to %s.", desc);
+	c_msg_format("%s %s.", tr("ui.tiles.forced_outline_updated_to", "Forced outline updated to"), desc);
 
 	return(TRUE);
 }
@@ -14194,19 +13781,19 @@ static bool apply_graphics_mode_change(void) {
 	byte previous = use_graphics;
 
 	if (target == previous) {
-		c_msg_print("Graphical tileset mode already active.");
+		c_msg_print(tr("ui.tiles.graphical_tileset_mode_already_active", "Graphical tileset mode already active."));
 		return(TRUE);
 	}
 
 	if (target != UG_NONE) {
 		if (is_older_than(&server_version, 4, 8, 1, 0, 0, 0)) {
-			c_msg_print("Server does not support graphical tilesets.");
+			c_msg_print(tr("ui.tiles.server_does_not_support_graphical_tilese", "Server does not support graphical tilesets."));
 			use_graphics_new = previous;
 			return(FALSE);
 		}
     #ifdef GRAPHICS_BG_MASK
 		if (target == UG_2MASK && !is_atleast(&server_version, 4, 9, 2, 1, 0, 0)) {
-			c_msg_print("Server does not support dual-mask graphics.");
+			c_msg_print(tr("ui.tiles.server_does_not_support_dual_mask_graphi", "Server does not support dual-mask graphics."));
 			use_graphics_new = previous;
 			return(FALSE);
 		}
@@ -14214,12 +13801,12 @@ static bool apply_graphics_mode_change(void) {
 	}
 
 	if (!send_graphics_mode_request(target)) {
-		c_msg_print("Failed to send graphics mode update to server.");
+		c_msg_print(tr("ui.tiles.failed_to_send_graphics_mode_update_to", "Failed to send graphics mode update to server."));
 		return(FALSE);
 	}
 	if (!sdl3_set_graphics_mode(target)) {
-		if (use_graphics_errstr[0]) c_msg_format("Failed to initialize graphics: %s", use_graphics_errstr);
-		else c_msg_print("Failed to initialize selected graphics mode.");
+		if (use_graphics_errstr[0]) c_msg_format("%s %s", tr("ui.tiles.failed_to_initialize_graphics", "Failed to initialize graphics:"), use_graphics_errstr);
+		else c_msg_print(tr("ui.tiles.failed_to_initialize_selected_graphics_m", "Failed to initialize selected graphics mode."));
 
 		if (!send_graphics_mode_request(previous)) {
 			quit("Unable to restore previous graphics mode on server after graphics mode set failed.");
@@ -14238,11 +13825,11 @@ static bool apply_graphics_mode_change(void) {
 	handle_process_font_file();
 	if (in_game) Send_redraw(0);
 
-	if (use_graphics == UG_NONE) c_msg_print("Graphical tileset usage disabled.");
+	if (use_graphics == UG_NONE) c_msg_print(tr("ui.tiles.graphical_tileset_usage_disabled", "Graphical tileset usage disabled."));
     #ifdef GRAPHICS_BG_MASK
-	else if (use_graphics == UG_2MASK) c_msg_print("Graphical tileset usage enabled (dual-mask).");
+	else if (use_graphics == UG_2MASK) c_msg_print(tr("ui.tiles.graphical_tileset_usage_enabled_dual_mas", "Graphical tileset usage enabled (dual-mask)."));
     #endif
-	else c_msg_print("Graphical tileset usage enabled.");
+	else c_msg_print(tr("ui.tiles.graphical_tileset_usage_enabled", "Graphical tileset usage enabled."));
 
 	return(TRUE);
 }
@@ -14285,24 +13872,24 @@ static bool apply_graphics_tileset_change(const char *previous_tileset, const bo
 	}
 
 	if (same_tileset && same_subtiles) {
-		c_msg_print("Graphical tileset already active.");
+		c_msg_print(tr("ui.tiles.graphical_tileset_already_active", "Graphical tileset already active."));
 		return(TRUE);
 	}
 
 	if (!send_graphics_mode_request(use_graphics)) {
-		c_msg_print("Failed to send graphics tileset update to server.");
+		c_msg_print(tr("ui.tiles.failed_to_send_graphics_tileset_update_t", "Failed to send graphics tileset update to server."));
 		return(FALSE);
 	}
 
 	if (use_graphics == UG_NONE) {
 		handle_process_font_file();
-		c_msg_print("Graphical tileset preference updated. Enable graphics to view changes.");
+		c_msg_print(tr("ui.tiles.graphical_tileset_preference_updated_ena", "Graphical tileset preference updated. Enable graphics to view changes."));
 		return(TRUE);
 	}
 
 	if (!sdl3_reload_graphics_tileset()) {
-		if (use_graphics_errstr[0]) c_msg_format("Failed to initialize graphics: %s", use_graphics_errstr);
-		else c_msg_print("Failed to initialize selected graphical tileset.");
+		if (use_graphics_errstr[0]) c_msg_format("%s %s", tr("ui.tiles.failed_to_initialize_graphics", "Failed to initialize graphics:"), use_graphics_errstr);
+		else c_msg_print(tr("ui.tiles.failed_to_initialize_selected_graphical_", "Failed to initialize selected graphical tileset."));
 
 		tileset_restore_previous(previous_tileset, previous_subtiles);
 
@@ -14320,8 +13907,8 @@ static bool apply_graphics_tileset_change(const char *previous_tileset, const bo
 	handle_process_font_file();
 	if (in_game) Send_redraw(0);
 
-	if (!same_tileset) c_msg_print("Graphical tileset applied.");
-	else c_msg_print("Graphical tileset subsets applied.");
+	if (!same_tileset) c_msg_print(tr("ui.tiles.graphical_tileset_applied", "Graphical tileset applied."));
+	else c_msg_print(tr("ui.tiles.graphical_tileset_subsets_applied", "Graphical tileset subsets applied."));
 
 	return(TRUE);
 }
@@ -14358,7 +13945,7 @@ static bool apply_pending_graphics_changes(char *previous_tileset, size_t previo
 	if (resize_type_changes_pending()) {
 		if (!apply_graphics_resize_type_change()) {
 			if (applied_mode && use_graphics != original_mode) {
-				c_msg_print("Reverting graphics mode change due to apply failure.");
+				c_msg_print(tr("ui.tiles.reverting_graphics_mode_change_due_to_ap", "Reverting graphics mode change due to apply failure."));
 				use_graphics_new = original_mode;
 				if (!apply_graphics_mode_change()) {
 					quit("Unable to restore previous graphics mode after resize type apply failed.");
@@ -14394,7 +13981,7 @@ static bool apply_pending_graphics_changes(char *previous_tileset, size_t previo
 				if (cur_set) *cur_set = restored_set;
 			}
 				if (applied_mode && use_graphics != original_mode) {
-					c_msg_print("Reverting graphics mode change due to apply failure.");
+					c_msg_print(tr("ui.tiles.reverting_graphics_mode_change_due_to_ap", "Reverting graphics mode change due to apply failure."));
 					use_graphics_new = original_mode;
 				if (!apply_graphics_mode_change()) {
 						quit("Unable to restore previous graphics mode after tileset apply failed.");
@@ -14447,7 +14034,7 @@ static bool apply_pending_graphics_changes(char *previous_tileset, size_t previo
 				}
 			}
 			if (applied_mode && use_graphics != original_mode) {
-				c_msg_print("Reverting graphics mode change due to apply failure.");
+				c_msg_print(tr("ui.tiles.reverting_graphics_mode_change_due_to_ap", "Reverting graphics mode change due to apply failure."));
 				use_graphics_new = original_mode;
 				if (!apply_graphics_mode_change()) {
 					quit("Unable to restore previous graphics mode after outline apply failed.");
@@ -14661,7 +14248,7 @@ static void do_cmd_options_tilesets(void) {
 		}
 	}
 	if (!tilesets) {
-		c_msg_format("No eligible .bmp tileset files found in directory (%s).", path);
+		c_msg_format("%s%s).", tr("ui.tiles.no_eligible_bmp_tileset_files_found_in", "No eligible .bmp tileset files found in directory ("), path);
 		return;
 	}
 	/* Some post-processing ^^ */
@@ -14795,35 +14382,35 @@ static void do_cmd_options_tilesets(void) {
 
 /* Prompt XXX XXX XXX */
    #ifdef USE_SDL3
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377y-\377w/\377y+\377w,\377y=\377w switch tileset, \377yENTER\377w enter a specific tileset name,");
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377y-\377w/\377y+\377w,\377y=\377w %s \377yENTER\377w %s", tr("ui.tiles.switch_tileset", "switch tileset,"), tr("ui.tiles.enter_a_specific_tileset_name", "enter a specific tileset name,")));
    #else
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377y-\377w/\377y+\377w,\377y=\377w switch tileset (requires restart), \377yENTER\377w enter a specific tileset name,");
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377y-\377w/\377y+\377w,\377y=\377w %s \377yENTER\377w %s", tr("ui.tiles.switch_tileset_requires_restart", "switch tileset (requires restart),"), tr("ui.tiles.enter_a_specific_tileset_name", "enter a specific tileset name,")));
    #endif
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377y0\377w...\377y9\377w to enable/disable subset of currently selected tileset, if available,");
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377y0\377w...\377y9\377w %s", tr("ui.tiles.to_enable_disable_subset_of_currently_se", "to enable/disable subset of currently selected tileset, if available,")));
    #ifdef GRAPHICS_BG_MASK
     #ifdef USE_SDL3
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377yv\377w cycle graphics mode, \377yESC\377w exit).");
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377yv\377w %s \377yESC\377w %s", tr("ui.tiles.cycle_graphics_mode", "cycle graphics mode,"), tr("ui.tiles.exit", "exit).")));
     #else
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377yv\377w cycle graphics mode - requires client restart! \377yESC\377w keep changes and exit.");
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377yv\377w %s \377yESC\377w %s", tr("ui.tiles.cycle_graphics_mode_requires_client_rest", "cycle graphics mode - requires client restart!"), tr("ui.tiles.keep_changes_and_exit", "keep changes and exit.")));
     #endif
    #else
     #ifdef USE_SDL3
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377yv\377w toggle graphics on/off, \377yESC\377w exit).");
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377yv\377w %s \377yESC\377w %s", tr("ui.tiles.toggle_graphics_on_off", "toggle graphics on/off,"), tr("ui.tiles.exit", "exit).")));
     #else
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377yv\377w toggle graphics on/off - requires client restart! \377yESC\377w keep changes and exit.");
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377yv\377w %s \377yESC\377w %s", tr("ui.tiles.toggle_graphics_on_off_requires_client_r", "toggle graphics on/off - requires client restart!"), tr("ui.tiles.keep_changes_and_exit", "keep changes and exit.")));
     #endif
    #endif
    #ifdef USE_SDL3
 		if (pending_graphics_changes)
-			Term_putstr(0, l++, -1, TERM_ORANGE, "    Pending graphics settings change. Press \377yp\377w to apply or \377yESC\377w to review.");
+			Term_putstr(0, l++, -1, TERM_ORANGE, format("    %s \377yp\377w %s \377yESC\377w %s", tr("ui.tiles.pending_graphics_settings_change_press", "Pending graphics settings change. Press"), tr("ui.tiles.to_apply_or", "to apply or"), tr("ui.tiles.to_review", "to review.")));
 		else
-			Term_putstr(0, l++, -1, TERM_L_DARK, "    No pending graphics settings changes.");
+			Term_putstr(0, l++, -1, TERM_L_DARK, tr("ui.tiles.no_pending_graphics_settings_changes", "    No pending graphics settings changes."));
    #endif
 		l++;
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377sTilesets AUTO-ZOOM to font size which you can change in Window Fonts menu (\377yf\377s).");
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377sSo for graphics to look good, you should selected a font size that matches it");
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377sas best as possible and is not significantly smaller than the selected tileset.");
-		Term_putstr(0, l++, -1, TERM_WHITE, " \377sFor example for a 16x24 sized tileset a 16x24 or 18x24 font works very well.");
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377s%s\377yf\377s).", tr("ui.tiles.tilesets_auto_zoom_to_font_size_which", "Tilesets AUTO-ZOOM to font size which you can change in Window Fonts menu (")));
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377s%s", tr("ui.tiles.so_for_graphics_to_look_good_you", "So for graphics to look good, you should selected a font size that matches it")));
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377s%s", tr("ui.tiles.as_best_as_possible_and_is_not", "as best as possible and is not significantly smaller than the selected tileset.")));
+		Term_putstr(0, l++, -1, TERM_WHITE, format(" \377s%s", tr("ui.tiles.for_example_for_a_16x24_sized_tileset", "For example for a 16x24 sized tileset a 16x24 or 18x24 font works very well.")));
 		l++;
 
 		Term_putstr(1, l++, -1, TERM_WHITE, format("%d graphical tileset%s available, \377yl\377w to list in message window", tilesets, tilesets == 1 ? "" : "s"));
@@ -14856,11 +14443,11 @@ static void do_cmd_options_tilesets(void) {
 
 		/* Tilesets are atm a global setting, not depending on terminal window */
 		l2 = l;
-		Term_putstr(1, l++, -1, tileset_color, format("Currently selected tileset: "));
+		Term_putstr(1, l++, -1, tileset_color, format("%s ", tr("ui.tiles.currently_selected_tileset", "Currently selected tileset:")));
 		Term_putstr(1, l++, -1, tileset_color, format("  '\377B%s\377-'", graphic_tiles));
-		Term_putstr(1, l++, -1, tileset_color, format("Tileset filename:           "));
+		Term_putstr(1, l++, -1, tileset_color, format("%s           ", tr("ui.tiles.tileset_filename", "Tileset filename:")));
 		Term_putstr(1, l++, -1, tileset_color, format("  '\377B%s.bmp\377-'", graphic_tiles));
-		Term_putstr(1, l++, -1, tileset_color, format("Optional mapping filename:  "));
+		Term_putstr(1, l++, -1, tileset_color, format("%s  ", tr("ui.tiles.optional_mapping_filename", "Optional mapping filename:")));
 		Term_putstr(1, l++, -1, tileset_color, format("  '\377Bgraphics-%s.bmp\377-'", graphic_tiles));
 		l += 2;
 
@@ -14878,15 +14465,15 @@ static void do_cmd_options_tilesets(void) {
 			outline_format_value(applied_outline_text, sizeof(applied_outline_text), sdl3_graphics_image_force_outline);
    #endif
 
-			Term_putstr(1, l++, -1, TERM_L_WHITE, "Preview shows these currently applied settings:");
+			Term_putstr(1, l++, -1, TERM_L_WHITE, tr("ui.tiles.preview_shows_these_currently_applied_se", "Preview shows these currently applied settings:"));
 			Term_putstr(1, l++, -1, TERM_L_WHITE, format("Preview mode: %s%s", preview_mode_desc, mode_pending ? " (pending change)" : ""));
 			if (old_tileset[0]) {
-				Term_putstr(1, l++, -1, TERM_L_WHITE, format("Preview tileset: '\377B%s\377-'", old_tileset));
+				Term_putstr(1, l++, -1, TERM_L_WHITE, format("%s\377B%s\377-'", tr("ui.tiles.preview_tileset", "Preview tileset: '"), old_tileset));
 			} else {
-				Term_putstr(1, l++, -1, TERM_L_WHITE, "Preview tileset: (none loaded)");
+				Term_putstr(1, l++, -1, TERM_L_WHITE, tr("ui.tiles.preview_tileset_none_loaded", "Preview tileset: (none loaded)"));
 			}
    #ifdef GRAPHICS_BG_MASK
-			Term_putstr(1, l++, -1, TERM_L_WHITE, format("Preview outline: %s", applied_outline_text));
+			Term_putstr(1, l++, -1, TERM_L_WHITE, format("%s %s", tr("ui.tiles.preview_outline", "Preview outline:"), applied_outline_text));
    #endif
 			Term_putstr(1, l++, -1, TERM_L_WHITE, format("Preview resize: %s%s", interpolation_list[gfx_resize_type].name, resize_type_pending ? " (pending change)" : ""));
 
@@ -14939,18 +14526,18 @@ static void do_cmd_options_tilesets(void) {
 			Term_putstr(40, l2++, -1, subset_enabled[cur_set][j] ? TERM_L_WHITE : TERM_L_DARK, format("  #%d '\377B%s\377-'", j, tileset_subname[cur_set][j]));
 			found_subset++;
 		}
-		if (found_subset) Term_putstr(40, l2 - 1 - found_subset, -1, TERM_WHITE, format("Available subsets of the selected set: "));
-		else Term_putstr(40, l2 - 1, -1, TERM_WHITE, format("(No subsets available)"));
+		if (found_subset) Term_putstr(40, l2 - 1 - found_subset, -1, TERM_WHITE, format("%s ", tr("ui.tiles.available_subsets_of_the_selected_set", "Available subsets of the selected set:")));
+		else Term_putstr(40, l2 - 1, -1, TERM_WHITE, format("%s", tr("ui.tiles.no_subsets_available", "(No subsets available)")));
 
    #ifdef GFXERR_FALLBACK
 		if (use_graphics_err) {
-			Term_putstr(2, l + 0, -1, TERM_WHITE, "\377RClient was unable to startup with graphics and fell back to text mode.");
-			Term_putstr(2, l + 1, -1, TERM_WHITE, "\377RIf you re-enable graphics, ensure tileset is valid and its file name correct!");
-			if (!use_graphics_errstr[0]) Term_putstr(2, l + 2, -1, TERM_WHITE, "\377RNo failure reason specified.");
+			Term_putstr(2, l + 0, -1, TERM_WHITE, format("\377R%s", tr("ui.tiles.client_was_unable_to_startup_with_graphi", "Client was unable to startup with graphics and fell back to text mode.")));
+			Term_putstr(2, l + 1, -1, TERM_WHITE, format("\377R%s", tr("ui.tiles.if_you_re_enable_graphics_ensure_tileset", "If you re-enable graphics, ensure tileset is valid and its file name correct!")));
+			if (!use_graphics_errstr[0]) Term_putstr(2, l + 2, -1, TERM_WHITE, format("\377R%s", tr("ui.tiles.no_failure_reason_specified", "No failure reason specified.")));
 			else {
 				char line1[MAX_CHARS], line2[MAX_CHARS] = { 0 };
 
-				Term_putstr(2, l + 2, -1, TERM_WHITE, "\377RFailure reason on startup, also shown in terminal on startup, was:");
+				Term_putstr(2, l + 2, -1, TERM_WHITE, format("\377R%s", tr("ui.tiles.failure_reason_on_startup_also_shown_in", "Failure reason on startup, also shown in terminal on startup, was:")));
 				if (strlen(use_graphics_errstr) < MAX_CHARS) strcpy(line1, use_graphics_errstr);
 				else {
 					strncpy(line1, use_graphics_errstr, MAX_CHARS - 1);
@@ -14985,12 +14572,12 @@ static void do_cmd_options_tilesets(void) {
 				subset_enabled[cur_set][sub] = graphic_subtiles[sub];
     #ifdef USE_SDL3
 				if (tileset_changes_pending(old_tileset, old_subtiles)) {
-					c_msg_print("\377yGraphical tilesubset toggled. Pending apply with 'p'.");
+					c_msg_print(format("\377y%s", tr("ui.tiles.graphical_tilesubset_toggled_pending_app", "Graphical tilesubset toggled. Pending apply with 'p'.")));
 				} else {
-					c_msg_print("\377yGraphical tilesubset matches currently applied settings.");
+					c_msg_print(format("\377y%s", tr("ui.tiles.graphical_tilesubset_matches_currently_a", "Graphical tilesubset matches currently applied settings.")));
 				}
     #else
-				c_msg_print("\377yGraphical tilesubset was changed. Requires client restart (use CTRL+Q).");
+				c_msg_print(format("\377y%s", tr("ui.tiles.graphical_tilesubset_was_changed_require", "Graphical tilesubset was changed. Requires client restart (use CTRL+Q).")));
     #endif
 				break;
 			}
@@ -15081,12 +14668,12 @@ static void do_cmd_options_tilesets(void) {
 		case ESCAPE:
    #ifdef USE_SDL3
 			if (pending_graphics_changes) {
-				if (get_check2("Apply pending graphics settings changes?", TRUE)) {
+				if (get_check2(tr("ui.tiles.apply_pending_graphics_settings_changes", "Apply pending graphics settings changes?"), TRUE)) {
 					if (!apply_pending_graphics_changes(old_tileset, sizeof(old_tileset), old_subtiles, &cur_set, subset_enabled, tilesets, tileset_name)) {
 						break;
 					}
 					reload_preview_indices = TRUE;
-				} else if (get_check2("Discard pending graphics mode change?", FALSE)) {
+				} else if (get_check2(tr("ui.tiles.discard_pending_graphics_mode_change", "Discard pending graphics mode change?"), FALSE)) {
 					discard_pending_graphics_changes(old_tileset, old_subtiles, &cur_set, subset_enabled, tilesets, tileset_name);
 				} else {
 					break;
@@ -15094,14 +14681,14 @@ static void do_cmd_options_tilesets(void) {
 			}
 
 			go = FALSE;
-			if (strcmp(old_tileset, graphic_tiles)) c_msg_print("\377yGraphical tileset was changed.");
+			if (strcmp(old_tileset, graphic_tiles)) c_msg_print(format("\377y%s", tr("ui.tiles.graphical_tileset_was_changed", "Graphical tileset was changed.")));
 
 			break;
    #endif
 			go = FALSE;
 
 			if (strcmp(old_tileset, graphic_tiles))
-				c_msg_print("\377yGraphical tileset was changed. Requires client restart (use CTRL+Q).");
+				c_msg_print(format("\377y%s", tr("ui.tiles.graphical_tileset_was_changed_requires_c", "Graphical tileset was changed. Requires client restart (use CTRL+Q).")));
 
 			break;
 
@@ -15124,7 +14711,7 @@ static void do_cmd_options_tilesets(void) {
 		case 'p':
 		case 'P':
 			if (!pending_graphics_changes) {
-				c_msg_print("No pending graphics changes.");
+				c_msg_print(tr("ui.tiles.no_pending_graphics_changes", "No pending graphics changes."));
 				break;
 			}
 			if (apply_pending_graphics_changes(old_tileset, sizeof(old_tileset), old_subtiles, &cur_set, subset_enabled, tilesets, tileset_name)) {
@@ -15141,14 +14728,14 @@ static void do_cmd_options_tilesets(void) {
 			use_graphics_new = !use_graphics_new;
     #endif
 
-			if (graphics_changes_pending() == FALSE) c_msg_print("Graphical tileset usage matches current setting.");
+			if (graphics_changes_pending() == FALSE) c_msg_print(tr("ui.tiles.graphical_tileset_usage_matches_current_", "Graphical tileset usage matches current setting."));
 			else {
     #ifdef GRAPHICS_BG_MASK
-				if (use_graphics_new == UG_2MASK) c_msg_print("Graphical tileset usage enabled (dual-mask). Pending apply with 'p'.");
+				if (use_graphics_new == UG_2MASK) c_msg_print(tr("ui.tiles.graphical_tileset_usage_enabled_dual_mas2", "Graphical tileset usage enabled (dual-mask). Pending apply with 'p'."));
 				else
     #endif
-				if (use_graphics_new) c_msg_print("Graphical tileset usage enabled. Pending apply with 'p'.");
-				else c_msg_print("Graphical tileset usage disabled. Pending apply with 'p'.");
+				if (use_graphics_new) c_msg_print(tr("ui.tiles.graphical_tileset_usage_enabled_pending_", "Graphical tileset usage enabled. Pending apply with 'p'."));
+				else c_msg_print(tr("ui.tiles.graphical_tileset_usage_disabled_pending", "Graphical tileset usage disabled. Pending apply with 'p'."));
 			}
 			break;
    #endif
@@ -15157,16 +14744,16 @@ static void do_cmd_options_tilesets(void) {
 			   So we just switch the savegame-affecting 'use_graphics_new' instead of actual 'use_graphics'. */
    #ifdef GRAPHICS_BG_MASK
 			use_graphics_new = (use_graphics_new + 1) % 3;
-			if (use_graphics_new == UG_2MASK) c_msg_print("\377yGraphical tileset usage \377Genabled (dual)\377-. Requires client restart (use CTRL+Q).");
+			if (use_graphics_new == UG_2MASK) c_msg_print(format("\377y%s \377G%s\377-%s", tr("ui.tiles.graphical_tileset_usage", "Graphical tileset usage"), tr("ui.tiles.enabled_dual", "enabled (dual)"), tr("ui.tiles.requires_client_restart_use_ctrl_q", ". Requires client restart (use CTRL+Q).")));
 			else
    #else
 			use_graphics_new = !use_graphics_new;
    #endif
 			if (use_graphics_new) {
-				c_msg_print("\377yGraphical tileset usage \377Genabled\377-. Requires client restart (use CTRL+Q).");
+				c_msg_print(format("\377y%s \377G%s\377-%s", tr("ui.tiles.graphical_tileset_usage", "Graphical tileset usage"), tr("ui.tiles.enabled", "enabled"), tr("ui.tiles.requires_client_restart_use_ctrl_q", ". Requires client restart (use CTRL+Q).")));
    #if 0 /* not really needed here, if gfx_autooff_fmsw is enabled it will be applied on next login anyway, and the warning about fmsw breaking gfx is good to read so the player knows about it. */
 				if (c_cfg.gfx_autooff_fmsw) {
-					c_msg_print("Option 'font_map_solid_walls' was auto-disabled as graphics are enabled.");
+					c_msg_print(tr("ui.tiles.option_font_map_solid_walls_was_auto", "Option 'font_map_solid_walls' was auto-disabled as graphics are enabled."));
 					c_cfg.font_map_solid_walls = FALSE;
 					(*option_info[CO_FONT_MAP_SOLID_WALLS].o_var) = FALSE;
 					Client_setup.options[CO_FONT_MAP_SOLID_WALLS] = FALSE;
@@ -15174,7 +14761,7 @@ static void do_cmd_options_tilesets(void) {
 					Send_options();
 				}
    #endif
-			} else c_msg_print("\377yGraphical tileset usage \377sdisabled\377-. Requires client restart (use CTRL+Q).");
+			} else c_msg_print(format("\377y%s \377s%s\377-%s", tr("ui.tiles.graphical_tileset_usage", "Graphical tileset usage"), tr("ui.tiles.disabled", "disabled"), tr("ui.tiles.requires_client_restart_use_ctrl_q", ". Requires client restart (use CTRL+Q).")));
 			break;
    #if defined(USE_X11) || defined(USE_SDL3)
 		case 'r':
@@ -15186,7 +14773,7 @@ static void do_cmd_options_tilesets(void) {
 			gfx_resize_type = (gfx_resize_type + 1) % INTERPOLATION_TYPES_COUNT;
 
 			/* as this may take a while, prevent user from thinking the client had frozen up for good */
-			Term_putstr(1, resize_y, -1, TERM_WHITE, "\377o            Please wait while regenerating graphics...                          ");
+			Term_putstr(1, resize_y, -1, TERM_WHITE, format("\377o            %s                          ", tr("ui.tiles.please_wait_while_regenerating_graphics", "Please wait while regenerating graphics...")));
 			Term_fresh();
 
 			for (j = 0; j < ANGBAND_TERM_MAX; j++) resize_term_gfx(j);
@@ -15217,7 +14804,7 @@ static void do_cmd_options_tilesets(void) {
 			break;
 
 		case '\r':
-			Term_putstr(0, 20, -1, TERM_L_GREEN, "Enter a tileset name (without '.bmp' extension):");
+			Term_putstr(0, 20, -1, TERM_L_GREEN, tr("ui.tiles.enter_a_tileset_name_without_bmp_extensi", "Enter a tileset name (without '.bmp' extension):"));
 			Term_gotoxy(0, 21);
 			strcpy(tmp_name, "");
 			if (!askfor_aux(tmp_name, 159, 0)) {
@@ -16569,19 +16156,19 @@ static void do_cmd_options_colourblindness(void) {
 
 	/* Interact */
 	while (go) {
-		Term_putstr(0,  0, -1, TERM_L_BLUE, "Colour palette and colour blindness options");
+		Term_putstr(0,  0, -1, TERM_L_BLUE, tr("ui.palette.colour_palette_and_colour_blindness_opti", "Colour palette and colour blindness options"));
 		l = 2;
 
-		Term_putstr(0, l++, -1, TERM_WHITE, "Feedback welcome! Currently, deuteranopia and");
-		Term_putstr(0, l++, -1, TERM_WHITE, "protanopia just use the same palette values.");
-		Term_putstr(0, l++, -1, TERM_WHITE, "If you use a colourblind setting or custom colours");
-		Term_putstr(0, l++, -1, TERM_WHITE, "you probably want to disable palette_animation in \377s=3\377w.");
+		Term_putstr(0, l++, -1, TERM_WHITE, tr("ui.palette.feedback_welcome_currently_deuteranopia_", "Feedback welcome! Currently, deuteranopia and"));
+		Term_putstr(0, l++, -1, TERM_WHITE, tr("ui.palette.protanopia_just_use_the_same_palette_val", "protanopia just use the same palette values."));
+		Term_putstr(0, l++, -1, TERM_WHITE, tr("ui.palette.if_you_use_a_colourblind_setting_or", "If you use a colourblind setting or custom colours"));
+		Term_putstr(0, l++, -1, TERM_WHITE, format("%s \377s=3\377w.", tr("ui.palette.you_probably_want_to_disable_palette_ani", "you probably want to disable palette_animation in")));
 		l++;
 
-		Term_putstr(0, l++, -1, TERM_WHITE, "Note that you can view a named list of all colours");
-		Term_putstr(0, l++, -1, TERM_WHITE, "at any time by typing the '\377s/colours\377w' command in the");
+		Term_putstr(0, l++, -1, TERM_WHITE, tr("ui.palette.note_that_you_can_view_a_named", "Note that you can view a named list of all colours"));
+		Term_putstr(0, l++, -1, TERM_WHITE, format("%s\377s/colours\377w%s", tr("ui.palette.at_any_time_by_typing_the", "at any time by typing the '"), tr("ui.palette.command_in_the", "' command in the")));
 #if 1
-		Term_putstr(0, l++, -1, TERM_WHITE, "chat prompt.");
+		Term_putstr(0, l++, -1, TERM_WHITE, tr("ui.palette.chat_prompt", "chat prompt."));
 #else
 		Term_putstr(0, l++, -1, TERM_WHITE, "chat prompt. The currently used config file is:");
  #ifdef WINDOWS
@@ -16592,11 +16179,11 @@ static void do_cmd_options_colourblindness(void) {
 #endif
 		l++;
 
-		if (c_cfg.palette_animation) Term_putstr(0, l++, -1, TERM_WHITE, "(\377yc\377w) Set a specific palette entry");
+		if (c_cfg.palette_animation) Term_putstr(0, l++, -1, TERM_WHITE, format("(\377yc\377w) %s", tr("ui.palette.set_a_specific_palette_entry", "Set a specific palette entry")));
 		else l++;
 		l++;
 
-		Term_putstr(60, 1, -1, TERM_L_WHITE, " Current palette:");
+		Term_putstr(60, 1, -1, TERM_L_WHITE, tr("ui.palette.current_palette", " Current palette:"));
 		/* Note: colour 0 is always fixed, unchangeable 0x000000, so we just skip it */
 #ifndef CUSTOMIZE_COLOURS_FREELY
 		for (i = 1; i < BASE_PALETTE_SIZE; i++) {
@@ -16613,31 +16200,31 @@ static void do_cmd_options_colourblindness(void) {
 		}
 
 		if (c_cfg.palette_animation) {
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377yn\377w) Set palette to normal colours");
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377yd\377w) Set palette to Deuteranopia colours");
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377yp\377w) Set palette to Protanopia colours");
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377yt\377w) Set palette to Tritanopia colours");
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377yn\377w) %s", tr("ui.palette.set_palette_to_normal_colours", "Set palette to normal colours")));
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377yd\377w) %s", tr("ui.palette.set_palette_to_deuteranopia_colours", "Set palette to Deuteranopia colours")));
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377yp\377w) %s", tr("ui.palette.set_palette_to_protanopia_colours", "Set palette to Protanopia colours")));
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377yt\377w) %s", tr("ui.palette.set_palette_to_tritanopia_colours", "Set palette to Tritanopia colours")));
 			l++;
 
 #ifdef WINDOWS
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377ys\377w) Save (modified) palette to current INI file");
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377yr\377w) Reset palette to values from current INI file");
-			Term_putstr(0, l, -1, TERM_SLATE, format("    (Filename: %s)", ini_file));
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377ys\377w) %s", tr("ui.palette.save_modified_palette_to_current_ini_fil", "Save (modified) palette to current INI file")));
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377yr\377w) %s", tr("ui.palette.reset_palette_to_values_from_current_ini", "Reset palette to values from current INI file")));
+			Term_putstr(0, l, -1, TERM_SLATE, format("    %s %s)", tr("ui.palette.filename", "(Filename:"), ini_file));
 #elif defined(USE_SDL3)
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377ys\377w) Save (modified) palette to current cfg file");
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377yr\377w) Reset palette to values from current cfg file");
-			Term_putstr(0, l, -1, TERM_SLATE, format("    (Filename: %s)", mangrc_filename));
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377ys\377w) %s", tr("ui.palette.save_modified_palette_to_current_cfg_fil", "Save (modified) palette to current cfg file")));
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377yr\377w) %s", tr("ui.palette.reset_palette_to_values_from_current_cfg", "Reset palette to values from current cfg file")));
+			Term_putstr(0, l, -1, TERM_SLATE, format("    %s %s)", tr("ui.palette.filename", "(Filename:"), mangrc_filename));
 #elif defined(USE_X11)
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377ys\377w) Save (modified) palette to current rc-file");
-			Term_putstr(0, l++, -1, TERM_WHITE, "(\377yr\377w) Reset palette to values from current rc-file");
-			Term_putstr(0, l, -1, TERM_SLATE, format("    (Filename: %s)", mangrc_filename));
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377ys\377w) %s", tr("ui.palette.save_modified_palette_to_current_rc_file", "Save (modified) palette to current rc-file")));
+			Term_putstr(0, l++, -1, TERM_WHITE, format("(\377yr\377w) %s", tr("ui.palette.reset_palette_to_values_from_current_rc", "Reset palette to values from current rc-file")));
+			Term_putstr(0, l, -1, TERM_SLATE, format("    %s %s)", tr("ui.palette.filename", "(Filename:"), mangrc_filename));
 #else
-			Term_putstr(0, l++, -1, TERM_L_DARK, "(This menu is not supported in current OS/mode)");
+			Term_putstr(0, l++, -1, TERM_L_DARK, tr("ui.palette.this_menu_is_not_supported_in_current", "(This menu is not supported in current OS/mode)"));
 #endif
 		} else {
-			Term_putstr(0, l++, -1, TERM_L_RED, "Sorry, palette-colours and related options are not");
-			Term_putstr(0, l++, -1, TERM_L_RED, "modifiable in command-line client mode (GCU) or if");
-			Term_putstr(0, l++, -1, TERM_L_RED, "the 'palette_animation' option (=1) is disabled.");
+			Term_putstr(0, l++, -1, TERM_L_RED, tr("ui.palette.sorry_palette_colours_and_related_option", "Sorry, palette-colours and related options are not"));
+			Term_putstr(0, l++, -1, TERM_L_RED, tr("ui.palette.modifiable_in_command_line_client_mode_g", "modifiable in command-line client mode (GCU) or if"));
+			Term_putstr(0, l++, -1, TERM_L_RED, tr("ui.palette.the_palette_animation_option_1_is_disabl", "the 'palette_animation' option (=1) is disabled."));
 			l += 5;
 		}
 
@@ -16670,7 +16257,7 @@ static void do_cmd_options_colourblindness(void) {
 			if (!c_cfg.palette_animation) continue;
 			l = OCB_CMD_Y;
 #ifndef CUSTOMIZE_COLOURS_FREELY
-			Term_putstr(0, l, -1, TERM_L_WHITE, "Enter the colour index (1-15): ");
+			Term_putstr(0, l, -1, TERM_L_WHITE, tr("ui.palette.enter_the_colour_index_1_15", "Enter the colour index (1-15): "));
 			strcpy(buf, "1");
 			if (!askfor_aux(buf, 2, 0)) {
 				Term_putstr(0, l, -1, TERM_WHITE, "                                     ");
@@ -16682,7 +16269,7 @@ static void do_cmd_options_colourblindness(void) {
 				continue;
 			}
 #else
-			Term_putstr(0, l, -1, TERM_L_WHITE, "Enter the colour index (0-15): ");
+			Term_putstr(0, l, -1, TERM_L_WHITE, tr("ui.palette.enter_the_colour_index_0_15", "Enter the colour index (0-15): "));
 			strcpy(buf, "1");
 			if (!askfor_aux(buf, 2, 0)) {
 				Term_putstr(0, l, -1, TERM_WHITE, "                                     ");
@@ -16696,7 +16283,7 @@ static void do_cmd_options_colourblindness(void) {
 #endif
 			Term_putstr(0, l, -1, TERM_WHITE, "                                     ");
 
-			Term_putstr(0, l, -1, TERM_L_RED, "Enter new RED value (0-255)  : ");
+			Term_putstr(0, l, -1, TERM_L_RED, tr("ui.palette.enter_new_red_value_0_255", "Enter new RED value (0-255)  : "));
 			strcpy(buf, "255");
 			if (!askfor_aux(buf, 3, 0)) {
 				Term_putstr(0, l, -1, TERM_WHITE, "                                     ");
@@ -16709,7 +16296,7 @@ static void do_cmd_options_colourblindness(void) {
 			}
 			Term_putstr(0, l, -1, TERM_WHITE, "                                     ");
 
-			Term_putstr(0, l, -1, TERM_L_GREEN, "Enter new GREEN value (0-255): ");
+			Term_putstr(0, l, -1, TERM_L_GREEN, tr("ui.palette.enter_new_green_value_0_255", "Enter new GREEN value (0-255): "));
 			strcpy(buf, "255");
 			if (!askfor_aux(buf, 3, 0)) {
 				Term_putstr(0, l, -1, TERM_WHITE, "                                     ");
@@ -16722,7 +16309,7 @@ static void do_cmd_options_colourblindness(void) {
 			}
 			Term_putstr(0, l, -1, TERM_WHITE, "                                     ");
 
-			Term_putstr(0, l, -1, TERM_L_BLUE, "Enter new BLUE value (0-255) : ");
+			Term_putstr(0, l, -1, TERM_L_BLUE, tr("ui.palette.enter_new_blue_value_0_255", "Enter new BLUE value (0-255) : "));
 			strcpy(buf, "255");
 			if (!askfor_aux(buf, 3, 0)) {
 				Term_putstr(0, l, -1, TERM_WHITE, "                                     ");
@@ -16738,8 +16325,8 @@ static void do_cmd_options_colourblindness(void) {
 #ifndef CUSTOMIZE_COLOURS_FREELY
 			/* Black is not allowed (to prevent the user from locking himself out visually =p not a great help but pft) */
 			if (!r && !g && !b) {
-				Term_putstr(0, l, -1, TERM_YELLOW, "Sorry, setting any colour to black (0,0,0) is not allowed.");
-				c_message_add("\377ySorry, setting any colour to black (0,0,0) is not allowed.");
+				Term_putstr(0, l, -1, TERM_YELLOW, tr("ui.palette.sorry_setting_any_colour_to_black_0", "Sorry, setting any colour to black (0,0,0) is not allowed."));
+				c_message_add(format("\377y%s", tr("ui.palette.sorry_setting_any_colour_to_black_0", "Sorry, setting any colour to black (0,0,0) is not allowed.")));
 				continue;
 			}
 #endif
@@ -16753,8 +16340,8 @@ static void do_cmd_options_colourblindness(void) {
 			}
 			/* Until live-'bg'-modification to new colour #0 values is fixed in set_palette(), hint to user to save and restart ASAP to fix the visuals */
 			if (!i) {
-				c_msg_print("\377RYou changed colour #0! To avoid messed up visuals, press 's' now");
-				c_msg_print("\377R to save this palette to your current config file and restart your client!");
+				c_msg_print(format("\377R%s", tr("ui.palette.you_changed_colour_0_to_avoid_messed", "You changed colour #0! To avoid messed up visuals, press 's' now")));
+				c_msg_print(format("\377R %s", tr("ui.palette.to_save_this_palette_to_your_current", "to save this palette to your current config file and restart your client!")));
 			}
 #endif
 			set_palette(i, r, g, b);
@@ -16826,8 +16413,8 @@ static void do_cmd_options_colourblindness(void) {
 			write_mangrc_colourmap();
 #endif
 			l = OCB_CMD_Y;
-			Term_putstr(0, l, -1, TERM_L_WHITE, "Configuration file has been updated.  ");
-			c_message_add("Configuration file has been updated.  ");
+			Term_putstr(0, l, -1, TERM_L_WHITE, tr("ui.palette.configuration_file_has_been_updated", "Configuration file has been updated.  "));
+			c_message_add(tr("ui.palette.configuration_file_has_been_updated", "Configuration file has been updated.  "));
 			break;
 
 		case 'r':
@@ -16849,7 +16436,7 @@ static void do_cmd_options_colourblindness(void) {
 				set_palette(i, (client_color_map[i] & 0xFF0000) >> 16, (client_color_map[i] & 0x00FF00) >> 8, (client_color_map[i] & 0x0000FF));
 			}
 			l = OCB_CMD_Y;
-			Term_putstr(0, l, -1, TERM_L_WHITE, "Colours reset from Configuration file.");
+			Term_putstr(0, l, -1, TERM_L_WHITE, tr("ui.palette.colours_reset_from_configuration_file", "Colours reset from Configuration file."));
 			c_message_add("Colours reset from configuration file.");
 			refresh_palette();
 			break;
@@ -16893,55 +16480,55 @@ void do_cmd_options(void) {
 		Term_clear();
 
 		/* Why are we here */
-		Term_putstr(0, 0, -1, TERM_L_GREEN, "TomeNET options - press '\377y/\377G' to search for an option");
+		Term_putstr(0, 0, -1, TERM_L_GREEN, format("%s \377y/\377G %s", tr("ui.options.title", "TomeNET options -"), tr("ui.options.find", "to search for an option")));
 
 		/* Give some choices */
 		l = 2;
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377y1\377w-\377y5\377w)   User interface options (Base+Vis/Visuals/Format/Notifications/Messages)");
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377y6\377w-\377y7\377w)   Audio options (SFX+Music/Paging+OS)");
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377y8\377w-\377y0\377w)   Gameplay options (Actions+Safety/Disturbances/Items)");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377y1\377w-\377y5\377w)   %s", tr("ui.options.ui", "User interface options (Base+Vis/Visuals/Format/Notifications/Messages)")));
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377y6\377w-\377y7\377w)   %s", tr("ui.options.audio", "Audio options (SFX+Music/Paging+OS)")));
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377y8\377w-\377y0\377w)   %s", tr("ui.options.gameplay", "Gameplay options (Actions+Safety/Disturbances/Items)")));
 #ifdef WINDOWS
-		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yw\377w/\377yE\377w)  Window flags / %s%s",
-		    disable_CS_IME ? "Force IME on" : (enable_CS_IME ? "Auto-IME" : "Force IME off"),
-		    (disable_CS_IME || enable_CS_IME) ? "" : (suggest_IME ? " (Currently Auto-ON)" : " (Currently Auto-OFF)")));
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yw\377w/\377yE\377w)  %s / %s%s", tr("ui.options.windows", "Window flags"),
+		    disable_CS_IME ? tr("ui.options.ime_on", "Force IME on") : (enable_CS_IME ? tr("ui.options.ime_auto", "Auto-IME") : tr("ui.options.ime_off", "Force IME off")),
+		    (disable_CS_IME || enable_CS_IME) ? "" : (suggest_IME ? tr("ui.options.auto_on", " (Currently Auto-ON)") : tr("ui.options.auto_off", " (Currently Auto-OFF)"))));
 #else
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377yw\377w)     Window flags");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yw\377w)     %s", tr("ui.options.windows", "Window flags")));
 #endif
 #ifdef GLOBAL_BIG_MAP
 		if (strcmp(ANGBAND_SYS, "gcu"))
-			Term_putstr(1, l++, -1, TERM_WHITE, "(\377yb\377w/\377yM\377w/\377ym\377w) Toggle/enable/disable big_map option (double screen height)");
+			Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yb\377w/\377yM\377w/\377ym\377w) %s", tr("ui.options.big", "Toggle/enable/disable big_map option (double screen height)")));
 		else
-			Term_putstr(1, l++, -1, TERM_L_DARK, "(\377sb\377D/\377sM\377D/\377sm\377D) Toggle/enable/disable big_map (double size) - NOT AVAILABLE ON GCU");
+			Term_putstr(1, l++, -1, TERM_L_DARK, format("(\377sb\377D/\377sM\377D/\377sm\377D) %s", tr("ui.options.big_gcu", "Toggle/enable/disable big_map (double size) - NOT AVAILABLE ON GCU")));
 #endif
 		l++;
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377os\377w/\377oS\377w/\377oa\377w) Save options & flags / to global.opt (account) / to class-specific file");
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377ol\377w)     Load all options & flags");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377os\377w/\377oS\377w/\377oa\377w) %s", tr("ui.options.save", "Save options & flags / to global.opt (account) / to class-specific file")));
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377ol\377w)     %s", tr("ui.options.load", "Load all options & flags")));
 		if (strcmp(ANGBAND_SYS, "gcu")) {
-			Term_putstr(1, l++, -1, TERM_WHITE, "(\377oT\377w)     Save current window, positions and sizes to current config file");
+			Term_putstr(1, l++, -1, TERM_WHITE, format("(\377oT\377w)     %s", tr("ui.options.layout", "Save current window, positions and sizes to current config file")));
 
 #ifdef WINDOWS
-			Term_putstr(1, l++, -1, TERM_SLATE, format("        (Filename: %s)", ini_file));
+			Term_putstr(1, l++, -1, TERM_SLATE, format("        (%s %s)", tr("ui.options.file", "Filename:"), ini_file));
 #elif defined(USE_X11) || defined(USE_SDL3)
-			Term_putstr(1, l++, -1, TERM_SLATE, format("        (Filename: %s)", mangrc_filename));
+			Term_putstr(1, l++, -1, TERM_SLATE, format("        (%s %s)", tr("ui.options.file", "Filename:"), mangrc_filename));
 #else
 			l++; //paranoia
 #endif
 		} else {
-			Term_putstr(1, l++, -1, TERM_L_DARK, "(\377oT\377D)       Save current windows, positions and sizes - NOT AVAILABLE ON GCU");
+			Term_putstr(1, l++, -1, TERM_L_DARK, format("(\377oT\377D)       %s", tr("ui.options.layout_gcu", "Save current windows, positions and sizes - NOT AVAILABLE ON GCU")));
 			l++;
 		}
 
 		Term_putstr(1, l++, -1, TERM_L_DARK, "-----------------------------------------------------------------------------");
 
-		Term_putstr(1, l++, -1, TERM_SLATE, "The following settings are mostly saved automatically on quitting the game:");
+		c_put_str(TERM_SLATE, tr("ui.options.autosave", "The following settings are mostly saved automatically on quitting the game:"), l++, 1);
 		l++;
 #ifdef USE_SOUND_2010
 		if (c_cfg.rogue_like_commands)
-			Term_putstr(1, l++, -1, TERM_WHITE, "(\377yx\377w/\377yX\377w) Audio mixer (also accessible via CTRL+F hotkey) / Audio pack selector");
+			Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yx\377w/\377yX\377w) %s", tr("ui.options.mixer_f", "Audio mixer (also accessible via CTRL+F hotkey) / Audio pack selector")));
 		else
-			Term_putstr(1, l++, -1, TERM_WHITE, "(\377yx\377w/\377yX\377w) Audio mixer (also accessible via CTRL+U hotkey) / Audio pack selector");
+			Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yx\377w/\377yX\377w) %s", tr("ui.options.mixer_u", "Audio mixer (also accessible via CTRL+U hotkey) / Audio pack selector")));
 
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377yn\377w/\377yN\377w) Jukebox, listen to and disable/reenable specific sound effects/music");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yn\377w/\377yN\377w) %s", tr("ui.options.jukebox", "Jukebox, listen to and disable/reenable specific sound effects/music")));
 #endif
 
 #if defined(WINDOWS) || defined(USE_X11) || defined(USE_SDL3)
@@ -16949,32 +16536,32 @@ void do_cmd_options(void) {
 		if (strcmp(ANGBAND_SYS, "gcu")) {
  #ifdef ENABLE_SUBWINDOW_MENU
   #ifdef USE_GRAPHICS
-			Term_putstr(1, l++, -1, TERM_WHITE, "(\377yf\377w/\377yg\377w) Window Fonts and Visibility / Graphical tilesets");
+			Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yf\377w/\377yg\377w) %s", tr("ui.options.fonts_tiles", "Window Fonts and Visibility / Graphical tilesets")));
   #else
-			Term_putstr(1, l++, -1, TERM_WHITE, "(\377yf\377w)   Window Fonts and Visibility");
+			Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yf\377w)   %s", tr("ui.options.fonts", "Window Fonts and Visibility")));
   #endif
  #endif
 			/* CHANGE_FONTS_X11 */
-			Term_putstr(1, l++, -1, TERM_WHITE, "(\377yF\377w)   Cycle all font sizes at once (can be tapped multiple times)");
+			Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yF\377w)   %s", tr("ui.options.size", "Cycle all font sizes at once (can be tapped multiple times)")));
 		}
 #endif
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377yc\377w)   Colour palette and colour blindness options");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377yc\377w)   %s", tr("ui.options.palette", "Colour palette and colour blindness options")));
 		l++;
 
 #ifdef WINDOWS
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377UA\377w/\377UY\377w) Account Options / Re-copy user/scpt folders to user home folder.");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377UA\377w/\377UY\377w) %s", tr("ui.options.account_copy", "Account Options / Re-copy user/scpt folders to user home folder.")));
 #else
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377UA\377w)   Account Options");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377UA\377w)   %s", tr("ui.options.account", "Account Options")));
 #endif
 #ifdef USE_SDL3
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377UI\377w)   Install sound/music pack from archive file in your TomeNET folder");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377UI\377w)   %s", tr("ui.options.sounds", "Install sound/music pack from archive file in your TomeNET folder")));
 #else
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377UI\377w)   Install sound/music pack from 7z-file you placed in your TomeNET folder");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377UI\377w)   %s", tr("ui.options.sounds_7z", "Install sound/music pack from 7z-file you placed in your TomeNET folder")));
 #endif
 #ifdef WINDOWS
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377UC\377w/\377UU\377w) Check / Update the TomeNET Guide (downloads and reinits the Guide)");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377UC\377w/\377UU\377w) %s", tr("ui.options.guide", "Check / Update the TomeNET Guide (downloads and reinits the Guide)")));
 #else
-		Term_putstr(1, l++, -1, TERM_WHITE, "(\377UC\377w/\377UU\377w) Check / Update the TomeNET Guide (requires 'wget' package installed)");
+		Term_putstr(1, l++, -1, TERM_WHITE, format("(\377UC\377w/\377UU\377w) %s", tr("ui.options.guide_wget", "Check / Update the TomeNET Guide (requires 'wget' package installed)")));
 #endif
 
 		/* hide cursor */
@@ -16996,25 +16583,25 @@ void do_cmd_options(void) {
 		}
 
 		else if (k == '1') {
-			do_cmd_options_aux(1, "UI Opt. 1 (Base/Vis)", -1);
+			do_cmd_options_aux(1, tr("ui.options.base", "UI Opt. 1 (Base/Vis)"), -1);
 		} else if (k == '2') {
-			do_cmd_options_aux(4, "UI Opt. 2 (Visuals)", -1);
+			do_cmd_options_aux(4, tr("ui.options.visuals", "UI Opt. 2 (Visuals)"), -1);
 		} else if (k == '3') {
-			do_cmd_options_aux(6, "UI Opt. 3 (Formatting)", -1);
+			do_cmd_options_aux(6, tr("ui.options.format", "UI Opt. 3 (Formatting)"), -1);
 		} else if (k == '4') {
-			do_cmd_options_aux(7, "UI Opt. 4 (Notifications)", -1);
+			do_cmd_options_aux(7, tr("ui.options.notifications", "UI Opt. 4 (Notifications)"), -1);
 		} else if (k == '5') {
-			do_cmd_options_aux(0, "UI Opt. 5 (Messages)", -1);
+			do_cmd_options_aux(0, tr("ui.options.messages", "UI Opt. 5 (Messages)"), -1);
 		} else if (k == '6') {
-			do_cmd_options_aux(5, "Audio Opt. 1 (SFX+Music)", -1);
+			do_cmd_options_aux(5, tr("ui.options.fx", "Audio Opt. 1 (SFX+Music)"), -1);
 		} else if (k == '7') {
-			do_cmd_options_aux(9, "Audio Opt. 2 (Paging+OS)", -1);
+			do_cmd_options_aux(9, tr("ui.options.paging", "Audio Opt. 2 (Paging+OS)"), -1);
 		} else if (k == '8') {
-			do_cmd_options_aux(2, "Play Opt. 1 (Actions/Safety)", -1);
+			do_cmd_options_aux(2, tr("ui.options.actions", "Play Opt. 1 (Actions/Safety)"), -1);
 		} else if (k == '9') {
-			do_cmd_options_aux(3, "Play Opt. 2 (Disturbances)", -1);
+			do_cmd_options_aux(3, tr("ui.options.disturbance", "Play Opt. 2 (Disturbances)"), -1);
 		} else if (k == '0') {
-			do_cmd_options_aux(8, "Play Opt. 3 (Items)", -1);
+			do_cmd_options_aux(8, tr("ui.options.items", "Play Opt. 3 (Items)"), -1);
 		}
 
 		/* Search for an option (by name) */
@@ -17022,7 +16609,7 @@ void do_cmd_options(void) {
 			int m;
 			bool found = FALSE;
 
-			Term_putstr(0, 23, -1, TERM_YELLOW, "Enter (partial) option name: ");
+			Term_putstr(0, 23, -1, TERM_YELLOW, format("%s ", tr("ui.options.search", "Enter (partial) option name:")));
 			if (!askfor_aux(src, 70, 0)) continue;
 
 			while (TRUE) {
@@ -17039,17 +16626,17 @@ void do_cmd_options(void) {
 					}
 
 					switch(option_info[l].o_page) {
-					case 1: m = do_cmd_options_aux(1, "UI Opt. 1 (Base/Vis)", k); break;
-					case 4: m = do_cmd_options_aux(4, "UI Opt. 2 (Visuals)", k); break;
-					case 6: m = do_cmd_options_aux(6, "UI Opt. 3 (Formatting)", k); break;
-					case 7: m = do_cmd_options_aux(7, "UI Opt. 4 (Notifications)", k); break;
-					case 0: m = do_cmd_options_aux(0, "UI Opt. 5 (Messages)", k); break;
-					case 5: m = do_cmd_options_aux(5, "Audio Opt. 1 (SFX+Music)", k); break;
-					case 9: m = do_cmd_options_aux(9, "Audio Opt. 2 (Paging+OS)", k); break;
-					case 2: m = do_cmd_options_aux(2, "Play Opt. 1 (Actions/Safety)", k); break;
-					case 3: m = do_cmd_options_aux(3, "Play Opt. 2 (Disturbances)", k); break;
-					case 8: m = do_cmd_options_aux(8, "Play Opt. 3 (Items)", k); break;
-					default: m = found = FALSE; c_msg_print("Option not found.");
+					case 1: m = do_cmd_options_aux(1, tr("ui.options.base", "UI Opt. 1 (Base/Vis)"), k); break;
+					case 4: m = do_cmd_options_aux(4, tr("ui.options.visuals", "UI Opt. 2 (Visuals)"), k); break;
+					case 6: m = do_cmd_options_aux(6, tr("ui.options.format", "UI Opt. 3 (Formatting)"), k); break;
+					case 7: m = do_cmd_options_aux(7, tr("ui.options.notifications", "UI Opt. 4 (Notifications)"), k); break;
+					case 0: m = do_cmd_options_aux(0, tr("ui.options.messages", "UI Opt. 5 (Messages)"), k); break;
+					case 5: m = do_cmd_options_aux(5, tr("ui.options.fx", "Audio Opt. 1 (SFX+Music)"), k); break;
+					case 9: m = do_cmd_options_aux(9, tr("ui.options.paging", "Audio Opt. 2 (Paging+OS)"), k); break;
+					case 2: m = do_cmd_options_aux(2, tr("ui.options.actions", "Play Opt. 1 (Actions/Safety)"), k); break;
+					case 3: m = do_cmd_options_aux(3, tr("ui.options.disturbance", "Play Opt. 2 (Disturbances)"), k); break;
+					case 8: m = do_cmd_options_aux(8, tr("ui.options.items", "Play Opt. 3 (Items)"), k); break;
+					default: m = found = FALSE; c_msg_print(tr("ui.options.missing", "Option not found."));
 					}
 
 					/* Don't continue searching? */
@@ -17070,7 +16657,7 @@ void do_cmd_options(void) {
 		/* Save a 'option' file */
 		else if (k == 's') {
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, 23, -1, TERM_YELLOW, "Save to file ('global.opt' for account-wide): ");
+			Term_putstr(0, 23, -1, TERM_YELLOW, format("%s ", tr("ui.options.save_as", "Save to file ('global.opt' for account-wide):")));
 
 			/* Default filename */
 			sprintf(tmp, "%s.opt", cname);
@@ -17082,7 +16669,7 @@ void do_cmd_options(void) {
 			(void)options_dump(tmp);
 		} else if (k == 'S') {
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, 23, -1, TERM_YELLOW, "Save to file 'global.opt' (account-wide): ");
+			Term_putstr(0, 23, -1, TERM_YELLOW, format("%s ", tr("ui.options.save_global", "Save to file 'global.opt' (account-wide):")));
 
 			/* Default filename */
 			strcpy(tmp, "global.opt");
@@ -17094,7 +16681,7 @@ void do_cmd_options(void) {
 			(void)options_dump(tmp);
 		} else if (k == 'a') {
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, 23, -1, TERM_YELLOW, "Save to class-specific .opt file: ");
+			Term_putstr(0, 23, -1, TERM_YELLOW, format("%s ", tr("ui.options.save_class", "Save to class-specific .opt file:")));
 
 			/* Default filename */
 			strcpy(tmp, format("%s.opt", p_ptr->cp_ptr->title));
@@ -17111,19 +16698,19 @@ void do_cmd_options(void) {
 			}
 #ifdef WINDOWS
 			save_term_data_to_term_prefs();
-			c_msg_format("\377wSaved current configuration to %s.", ini_file);
+			c_msg_format("\377w%s %s.", tr("ui.window.saved_current_configuration_to", "Saved current configuration to"), ini_file);
 #elif defined(USE_X11) || defined(USE_SDL3)
 			all_term_data_to_term_prefs();
 			write_mangrc(FALSE, FALSE, FALSE);
-			c_msg_format("\377wSaved current configuration to %s.", mangrc_filename);
+			c_msg_format("\377w%s %s.", tr("ui.window.saved_current_configuration_to", "Saved current configuration to"), mangrc_filename);
 #else
-			c_msg_print("\377wCannot save configuration from menu, please quit to save.");
+			c_msg_print(format("\377w%s", tr("ui.window.cannot_save_configuration_from_menu_plea", "Cannot save configuration from menu, please quit to save.")));
 #endif
 		}
 		/* Load a pref file */
 		else if (k == 'l') {
 			/* Get a filename, handle ESCAPE */
-			Term_putstr(0, 23, -1, TERM_YELLOW, "Load file: ");
+			Term_putstr(0, 23, -1, TERM_YELLOW, format("%s ", tr("ui.options.load_file", "Load file:")));
 
 			/* Default filename */
 			//sprintf(tmp, "global.opt");
@@ -17133,7 +16720,7 @@ void do_cmd_options(void) {
 			if (!askfor_aux(tmp, 70, 0)) continue;
 
 			/* Process the given filename */
-			if (process_pref_file(tmp) == -1) c_msg_format("\377yError: Can't read options file '%s'!", tmp);
+			if (process_pref_file(tmp) == -1) c_msg_format("\377y%s%s'!", tr("ui.window.error_can_t_read_options_file", "Error: Can't read options file '"), tmp);
 			if (cfg_outdated == 1) cfg_outdated = 2;
 		}
 
@@ -17343,15 +16930,15 @@ void do_cmd_options(void) {
 			if (disable_CS_IME) { // force off? -> force on
 				disable_CS_IME = FALSE;
 				enable_CS_IME = TRUE;
-				c_msg_print("\377yIME support is now forced-on. Requires a client restart (use CTRL+Q).");
+				c_msg_print(format("\377y%s", tr("ui.window.ime_support_is_now_forced_on_requires", "IME support is now forced-on. Requires a client restart (use CTRL+Q).")));
 			} else if (enable_CS_IME) { // force on? -> force nothing (accept auto-choice based on OS language)
 				enable_CS_IME = FALSE;
 				disable_CS_IME = FALSE;
-				c_msg_print("\377yIME support is now automatic (standard). Requires a client restart (use CTRL+Q).");
+				c_msg_print(format("\377y%s", tr("ui.window.ime_support_is_now_automatic_standard_re", "IME support is now automatic (standard). Requires a client restart (use CTRL+Q).")));
 			} else { // force nothing? -> force on
 				disable_CS_IME = TRUE;
 				enable_CS_IME = FALSE;
-				c_msg_print("\377yIME support is now forced-off. Requires a client restart (use CTRL+Q).");
+				c_msg_print(format("\377y%s", tr("ui.window.ime_support_is_now_forced_off_requires", "IME support is now forced-off. Requires a client restart (use CTRL+Q).")));
 			}
 			INI_disable_CS_IME = disable_CS_IME;
 			INI_enable_CS_IME = enable_CS_IME;
@@ -17395,7 +16982,7 @@ void do_cmd_options(void) {
 					/* make sure it exists (paranoia except if user did something very silyl) */
 					if (!check_dir(ANGBAND_DIR_SCPT)) {
 						mkdir(ANGBAND_DIR_SCPT);
-						c_msg_format("\377wCreated target folder %s.", ANGBAND_DIR_SCPT);
+						c_msg_format("\377w%s %s.", tr("ui.window.created_target_folder", "Created target folder"), ANGBAND_DIR_SCPT);
 					}
 					/* copy over the default files from the installation folder */
 					c_msg_format("\377wCopying %sscpt to %s.", ANGBAND_DIR, ANGBAND_DIR_SCPT);
@@ -17415,7 +17002,7 @@ void do_cmd_options(void) {
 					/* make sure it exists (paranoia except if user did something very silyl) */
 					if (!check_dir(ANGBAND_DIR_USER)) {
 						mkdir(ANGBAND_DIR_USER);
-						c_msg_format("\377wCreated target folder %s.", ANGBAND_DIR_USER);
+						c_msg_format("\377w%s %s.", tr("ui.window.created_target_folder", "Created target folder"), ANGBAND_DIR_USER);
 					}
 					/* copy over the default files from the installation folder */
 					c_msg_format("\377wCopying %suser to %s.", ANGBAND_DIR, ANGBAND_DIR_USER);
@@ -17426,7 +17013,7 @@ void do_cmd_options(void) {
 					system(out_val);
  #endif
 				}
-			} else c_msg_print("\377yFailure: Environment variables HOMEDRIVE and/or HOMEPATH not available.");
+			} else c_msg_print(format("\377y%s", tr("ui.window.failure_environment_variables_homedrive_", "Failure: Environment variables HOMEDRIVE and/or HOMEPATH not available.")));
 		}
 #endif
 
@@ -17459,7 +17046,7 @@ void do_cmd_options(void) {
 
 	if (custom_font_warning) {
 		custom_font_warning = FALSE;
-		if (c_cfg.font_map_solid_walls) c_msg_print("\377wCustom font loaded. If visuals seem wrong, disable '\377yfont_map_solid_walls\377w' in =2.");
+		if (c_cfg.font_map_solid_walls) c_msg_print(format("\377w%s\377yfont_map_solid_walls\377w%s", tr("ui.window.custom_font_loaded_if_visuals_seem_wrong", "Custom font loaded. If visuals seem wrong, disable '"), tr("ui.window.in_2", "' in =2.")));
 	}
 }
 
@@ -17912,7 +17499,7 @@ void c_close_game(cptr reason) {
 		/* What a pity no score list here :-/ */
 
 		/* Prompt */
-		prt("Command: ", 17, 0);
+		prt(tr("ui.macro.command", "Command: "), 17, 0);
 
 		/* Get command */
 		k = inkey();
@@ -19929,13 +19516,13 @@ void check_immediate_options(int i, bool yes, bool playing) {
 #endif
 #if defined(WINDOWS) && defined(USE_LOGFONT)
 	if (use_logfont && option_info[i].o_var == &c_cfg.font_map_solid_walls) {
-		if (playing) c_msg_print("\377yOption 'font_map_solid_walls' is not supported with logfont.");
+		if (playing) c_msg_print(format("\377y%s", tr("ui.window.option_font_map_solid_walls_is_not2", "Option 'font_map_solid_walls' is not supported with logfont.")));
 		c_cfg.font_map_solid_walls = FALSE;
 		(*option_info[i].o_var) = FALSE;
 		Client_setup.options[i] = FALSE;
 	}
 	if (use_logfont && option_info[i].o_var == &c_cfg.solid_bars) {
-		if (playing) c_msg_print("\377yOption 'solid_bars' is not supported with logfont.");
+		if (playing) c_msg_print(format("\377y%s", tr("ui.window.option_solid_bars_is_not_supported_with", "Option 'solid_bars' is not supported with logfont.")));
 		c_cfg.solid_bars = FALSE;
 		(*option_info[i].o_var) = FALSE;
 		Client_setup.options[i] = FALSE;

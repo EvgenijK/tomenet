@@ -5532,7 +5532,7 @@ void dunfound_reward(int Ind, dungeon_type *d_ptr) {
 			//msg_format(Ind, "You notice %s lying on the ground!", o_name);
 			msg_format(Ind, "The Mathom House sends you a gift to support your exploration efforts!");
 			s_printf("DUNFOUND_REWARD(1): %s gains '%s'.\n", p_ptr->name, o_name);
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+			msg_inventory(Ind, "You have", &forge, o_name, index_to_label(slot), 0);
 		}
    #else /* Just drop it at our feet? */
 		drop_near(TRUE, 0, &forge, -1, &p_ptr->wpos, p_ptr->py, p_ptr->px);
@@ -5598,7 +5598,7 @@ void dunfound_reward(int Ind, dungeon_type *d_ptr) {
 		//msg_format(Ind, "You notice %s lying on the ground!", o_name);
 		msg_format(Ind, "The Mathom House sends you a gift to support your exploration efforts!");
 		s_printf("DUNFOUND_REWARD(5): %s gains '%s'.\n", p_ptr->name, o_name);
-		msg_format(Ind, "You have %s (%c).", o_name, index_to_label(slot));
+		msg_inventory(Ind, "You have", &forge, o_name, index_to_label(slot), 0);
 	}
   #else /* Just drop it at our feet? */
 	drop_near(TRUE, 0, &forge, -1, &p_ptr->wpos, p_ptr->py, p_ptr->px);

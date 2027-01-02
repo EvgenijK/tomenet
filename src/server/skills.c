@@ -207,27 +207,27 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 		    (old_value_fine < 35715 && new_value_fine >= 35715) ||
 		    (old_value_fine < 42858 && new_value_fine >= 42858) ||
 		    (old_value_fine < 50000 && new_value_fine == 50000))
-			msg_print(Ind, "\374\377GYour sneakiness allows you to move faster!");
+			msg_colored(Ind, "msg.fx.skill.sneakiness_allows_move_faster", "\374\377GYour sneakiness allows you to move faster!");
 		break;
 	}
 
 	/* Integer checks */
 	if (old_value == new_value) return;
 	switch (i) {
-	case SKILL_SWIM:	if (old_value < 7 && new_value >= 7) msg_print(Ind, "\374\377GYour swimming has become very swift!");
+	case SKILL_SWIM:	if (old_value < 7 && new_value >= 7) msg_colored(Ind, "msg.fx.skill.swimming_become_very_swift", "\374\377GYour swimming has become very swift!");
 				break;
-	case SKILL_CLIMB:	if (new_value == 10) msg_print(Ind, "\374\377GYou learn how to climb mountains!");
+	case SKILL_CLIMB:	if (new_value == 10) msg_colored(Ind, "msg.fx.skill.learn_climb_mountains", "\374\377GYou learn how to climb mountains!");
 				break;
-	case SKILL_LEVITATE:	if (new_value == 10) msg_print(Ind, "\374\377GYou learn how to levitate!");
+	case SKILL_LEVITATE:	if (new_value == 10) msg_colored(Ind, "msg.fx.skill.learn_levitate", "\374\377GYou learn how to levitate!");
 				break;
-	case SKILL_FREEACT:	if (new_value == 10) msg_print(Ind, "\374\377GYou learn how to resist paralysis and move freely!");
+	case SKILL_FREEACT:	if (new_value == 10) msg_colored(Ind, "msg.fx.skill.learn_resist_paralysis_move_freely", "\374\377GYou learn how to resist paralysis and move freely!");
 				break;
-	case SKILL_RESCONF:	if (new_value == 10) msg_print(Ind, "\374\377GYou learn how to keep a focussed mind and avoid confusion!");
+	case SKILL_RESCONF:	if (new_value == 10) msg_colored(Ind, "msg.fx.skill.learn_keep_focussed_mind_avoid", "\374\377GYou learn how to keep a focussed mind and avoid confusion!");
 				break;
 	case SKILL_DODGE:
 		if (old_value == 0 && new_value > 0 &&
 		    p_ptr->inventory[INVEN_ARM].k_idx && p_ptr->inventory[INVEN_ARM].tval == TV_SHIELD)
-			msg_print(Ind, "\377oYou cannot dodge attacks while wielding a shield!");
+			msg_colored(Ind, "msg.fx.skill.cannot_dodge_attacks_while_wielding", "\377oYou cannot dodge attacks while wielding a shield!");
 		break;
 	case SKILL_MARTIAL_ARTS:
 		if (old_value == 0 && new_value > 0) {
@@ -242,17 +242,17 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 			    p_ptr->inventory[INVEN_BOW].tval == TV_BOW) {
 #endif
 #ifndef ENABLE_MA_BOOMERANG
-				msg_print(Ind, "\374\377RWarning: Using any sort of weapon renders Martial Arts skill effectless.");
+				msg_colored(Ind, "msg.fx.skill.warning_using_any_sort_weapon", "\374\377RWarning: Using any sort of weapon renders Martial Arts skill effectless.");
 #else
-				msg_print(Ind, "\374\377RWarning: Using any melee weapon or bow renders Martial Arts skill effectless.");
+				msg_colored(Ind, "msg.fx.skill.warning_using_any_melee_weapon", "\374\377RWarning: Using any melee weapon or bow renders Martial Arts skill effectless.");
 #endif
 				warn_takeoff = TRUE;
 			}
 			if (p_ptr->inventory[INVEN_ARM].k_idx && p_ptr->inventory[INVEN_ARM].tval == TV_SHIELD) {
-				msg_print(Ind, "\377RWarning: You cannot use special martial art styles with a shield!");
+				msg_colored(Ind, "msg.fx.skill.warning_cannot_use_special_martial", "\377RWarning: You cannot use special martial art styles with a shield!");
 				warn_takeoff = TRUE;
 			}
-			if (warn_takeoff) msg_print(Ind, "\374\377R         Press 't' key to take off your weapons or shield.");
+			if (warn_takeoff) msg_colored(Ind, "msg.fx.skill.press_t_key_take_off", "\374\377R         Press 't' key to take off your weapons or shield.");
 
 			/* Martial artists shouldn't get a weapon-wield warning */
 			p_ptr->warning_wield = 1;
@@ -264,117 +264,117 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 		}
 		if (old_value < 10 && new_value >= 10) { /* the_sandman */
 			//msg_print(Ind, "\374\377GYou feel as if you could take on the world!");
-			msg_print(Ind, "\374\377GYou learn to use punching techniques.");
+			msg_colored(Ind, "msg.fx.skill.learn_use_punching_techniques", "\374\377GYou learn to use punching techniques.");
 		}
 		if (old_value < 20 && new_value >= 20) {
-			msg_print(Ind, "\374\377GYou get the hang of using kicks.");
-			msg_print(Ind, "\374\377GYour melee attack speed has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.get_hang_using_kicks", "\374\377GYou get the hang of using kicks.");
+			msg_colored(Ind, "msg.fx.skill.melee_attack_speed_become_faster", "\374\377GYour melee attack speed has become faster due to your training!");
 		}
 		if (old_value < 30 && new_value >= 30)
-			msg_print(Ind, "\374\377GYou get the hang of using hand side strikes.");
+			msg_colored(Ind, "msg.fx.skill.get_hang_using_hand_side", "\374\377GYou get the hang of using hand side strikes.");
 		if (old_value < 50 && new_value >= 50)
-			msg_print(Ind, "\374\377GYou get the hang of knee-based attacks.");
+			msg_colored(Ind, "msg.fx.skill.get_hang_knee_based_attacks", "\374\377GYou get the hang of knee-based attacks.");
 		if (old_value < 70 && new_value >= 70)
-			msg_print(Ind, "\374\377GYou get the hang of elbow-based attacks.");
+			msg_colored(Ind, "msg.fx.skill.get_hang_elbow_based_attacks", "\374\377GYou get the hang of elbow-based attacks.");
 		if (old_value < 90 && new_value >= 90)
-			msg_print(Ind, "\374\377GYou get the hang of butting techniques.");
+			msg_colored(Ind, "msg.fx.skill.get_hang_butting_techniques", "\374\377GYou get the hang of butting techniques.");
 		if (old_value < 100 && new_value >= 100) {
-			msg_print(Ind, "\374\377GYou learn how to fall safely!");
-			msg_print(Ind, "\374\377GYour melee attack speed has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.learn_fall_safely", "\374\377GYou learn how to fall safely!");
+			msg_colored(Ind, "msg.fx.skill.melee_attack_speed_become_faster", "\374\377GYour melee attack speed has become faster due to your training!");
 		}
 		if (old_value < 110 && new_value >= 110)
-			msg_print(Ind, "\374\377GYour kicks have improved.");
+			msg_colored(Ind, "msg.fx.skill.kicks_improved", "\374\377GYour kicks have improved.");
 		if (old_value < 130 && new_value >= 130)
-			msg_print(Ind, "\374\377GYou get the hang of well-timed uppercuts.");
+			msg_colored(Ind, "msg.fx.skill.get_hang_well_timed_uppercuts", "\374\377GYou get the hang of well-timed uppercuts.");
 		if (old_value < 150 && new_value >= 150)
-			msg_print(Ind, "\374\377GYou learn how to tame your fear!");
+			msg_colored(Ind, "msg.fx.skill.learn_tame_fear", "\374\377GYou learn how to tame your fear!");
 		if (old_value < 160 && new_value >= 160)
-			msg_print(Ind, "\374\377GYou get the hang of difficult double-kicks.");
+			msg_colored(Ind, "msg.fx.skill.get_hang_difficult_double_kicks", "\374\377GYou get the hang of difficult double-kicks.");
 		if (old_value < 200 && new_value >= 200) {
-			msg_print(Ind, "\374\377GYou learn to use the Cat's Claw technique.");
-			msg_print(Ind, "\374\377GYou learn how to keep your mind focussed and avoid confusion!");
-			msg_print(Ind, "\374\377GYour melee attack speed has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.learn_use_cat_claw_technique", "\374\377GYou learn to use the Cat's Claw technique.");
+			msg_colored(Ind, "msg.fx.skill.learn_keep_mind_focussed_avoid", "\374\377GYou learn how to keep your mind focussed and avoid confusion!");
+			msg_colored(Ind, "msg.fx.skill.melee_attack_speed_become_faster", "\374\377GYour melee attack speed has become faster due to your training!");
 		}
 		if (old_value < 250 && new_value >= 250) {
-			msg_print(Ind, "\374\377GYou learn to use jump kicks effectively.");
-			msg_print(Ind, "\374\377GYou learn how to resist paralysis and move freely!");
+			msg_colored(Ind, "msg.fx.skill.learn_use_jump_kicks_effectively", "\374\377GYou learn to use jump kicks effectively.");
+			msg_colored(Ind, "msg.fx.skill.learn_resist_paralysis_move_freely", "\374\377GYou learn how to resist paralysis and move freely!");
 		}
 		if (old_value < 290 && new_value >= 290)
-			msg_print(Ind, "\374\377GYou learn to use the Eagle's Claw technique.");
+			msg_colored(Ind, "msg.fx.skill.learn_use_eagle_claw_technique", "\374\377GYou learn to use the Eagle's Claw technique.");
 		if (old_value < 300 && new_value >= 300) {
-			msg_print(Ind, "\374\377GYou learn how to swim easily!");
-			msg_print(Ind, "\374\377GYour melee attack speed has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.learn_swim_easily", "\374\377GYou learn how to swim easily!");
+			msg_colored(Ind, "msg.fx.skill.melee_attack_speed_become_faster", "\374\377GYour melee attack speed has become faster due to your training!");
 		}
 		if (old_value < 330 && new_value >= 330) {
-			msg_print(Ind, "\374\377GYou get the hang of circle kicks.");
+			msg_colored(Ind, "msg.fx.skill.get_hang_circle_kicks", "\374\377GYou get the hang of circle kicks.");
 		}
 /*		} if (old_value < 350 && new_value >= 350) {  <- this one is now at skill 1.000 already
 			msg_print(Ind, "\374\377GYour melee attack speed has become faster due to your training!"); */
 		if (old_value < 370 && new_value >= 370)
-			msg_print(Ind, "\374\377GYou learn the Iron Fist technique.");
+			msg_colored(Ind, "msg.fx.skill.learn_iron_fist_technique", "\374\377GYou learn the Iron Fist technique.");
 		if (old_value < 400 && new_value >= 400) {
-			msg_print(Ind, "\374\377GYou learn how to climb mountains!");
-			msg_print(Ind, "\374\377GYour melee attack speed has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.learn_climb_mountains", "\374\377GYou learn how to climb mountains!");
+			msg_colored(Ind, "msg.fx.skill.melee_attack_speed_become_faster", "\374\377GYour melee attack speed has become faster due to your training!");
 		}
 		if (old_value < 410 && new_value >= 410)
-			msg_print(Ind, "\374\377GYou get the hang of difficult flying kicks.");
+			msg_colored(Ind, "msg.fx.skill.get_hang_difficult_flying_kicks", "\374\377GYou get the hang of difficult flying kicks.");
 		if (old_value < 450 && new_value >= 450) {
-			msg_print(Ind, "\374\377GYou learn the Dragon Fist technique.");
-			msg_print(Ind, "\374\377GYour melee attack speed has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.learn_dragon_fist_technique", "\374\377GYou learn the Dragon Fist technique.");
+			msg_colored(Ind, "msg.fx.skill.melee_attack_speed_become_faster", "\374\377GYour melee attack speed has become faster due to your training!");
 		}
 		if (old_value < 480 && new_value >= 480) {
-			msg_print(Ind, "\374\377GYou get the hang of effective Crushing Blows.");
+			msg_colored(Ind, "msg.fx.skill.get_hang_effective_crushing_blows", "\374\377GYou get the hang of effective Crushing Blows.");
 			if (p_ptr->total_winner) {
-				msg_print(Ind, "\374\377GYou learn the Royal Titan's Fist technique.");
-				msg_print(Ind, "\374\377GYou learn the Royal Phoenix Claw technique.");
+				msg_colored(Ind, "msg.fx.skill.learn_royal_titan_fist_technique", "\374\377GYou learn the Royal Titan's Fist technique.");
+				msg_colored(Ind, "msg.fx.skill.learn_royal_phoenix_claw_technique", "\374\377GYou learn the Royal Phoenix Claw technique.");
 			}
 		}
 		if (old_value < 500 && new_value >= 500) {
-			msg_print(Ind, "\374\377GYou learn the technique of Levitation!");
+			msg_colored(Ind, "msg.fx.skill.learn_technique_levitation", "\374\377GYou learn the technique of Levitation!");
 		/* The final +ea has been moved down from lvl 50 to lvl 1 to boost MA a little - the_sandman - moved it to 350 - C. Blue */
-			msg_print(Ind, "\374\377GYour melee attack speed has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.melee_attack_speed_become_faster", "\374\377GYour melee attack speed has become faster due to your training!");
 		}
 		break;
 	case SKILL_STANCE:
 		/* automatically upgrade currently taken stance power */
 		switch (p_ptr->pclass) {
 		case CLASS_WARRIOR:
-			if (old_value < 50 && new_value >= 50) msg_print(Ind, "\374\377GYou learn how to enter a defensive stance (rank I). ('\377gm\377G' key)");
+			if (old_value < 50 && new_value >= 50) msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank", "\374\377GYou learn how to enter a defensive stance (rank I). ('\377gm\377G' key)");
 			if (old_value < 150 && new_value >= 150) {
-				msg_print(Ind, "\374\377GYou learn how to enter defensive stance rank II.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank_2", "\374\377GYou learn how to enter defensive stance rank II.");
 				if (p_ptr->combat_stance == 1) p_ptr->combat_stance_power = 1;
 			}
 			if (old_value < 350 && new_value >= 350) {
-				msg_print(Ind, "\374\377GYou learn how to enter defensive stance rank III.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank_3", "\374\377GYou learn how to enter defensive stance rank III.");
 				if (p_ptr->combat_stance == 1) p_ptr->combat_stance_power = 2;
 			}
-			if (old_value < 100 && new_value >= 100) msg_print(Ind, "\374\377GYou learn how to enter an offensive stance (rank I).");
+			if (old_value < 100 && new_value >= 100) msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank", "\374\377GYou learn how to enter an offensive stance (rank I).");
 			if (old_value < 200 && new_value >= 200) {
-				msg_print(Ind, "\374\377GYou learn how to enter offensive stance rank II.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank_2", "\374\377GYou learn how to enter offensive stance rank II.");
 				if (p_ptr->combat_stance == 2) p_ptr->combat_stance_power = 1;
 			}
 			if (old_value < 400 && new_value >= 400) {
-				msg_print(Ind, "\374\377GYou learn how to enter offensive stance rank III.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank_3", "\374\377GYou learn how to enter offensive stance rank III.");
 				if (p_ptr->combat_stance == 2) p_ptr->combat_stance_power = 2;
 			}
 			break;
 		case CLASS_MIMIC:
-			if (old_value < 100 && new_value >= 100) msg_print(Ind, "\374\377GYou learn how to enter a defensive stance (rank I). ('\377gm\377G' key)");
+			if (old_value < 100 && new_value >= 100) msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank", "\374\377GYou learn how to enter a defensive stance (rank I). ('\377gm\377G' key)");
 			if (old_value < 200 && new_value >= 200) {
-				msg_print(Ind, "\374\377GYou learn how to enter defensive stance rank II.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank_2", "\374\377GYou learn how to enter defensive stance rank II.");
 				if (p_ptr->combat_stance == 1) p_ptr->combat_stance_power = 1;
 			}
 			if (old_value < 400 && new_value >= 400) {
-				msg_print(Ind, "\374\377GYou learn how to enter defensive stance rank III.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank_3", "\374\377GYou learn how to enter defensive stance rank III.");
 				if (p_ptr->combat_stance == 1) p_ptr->combat_stance_power = 2;
 			}
-			if (old_value < 150 && new_value >= 150) msg_print(Ind, "\374\377GYou learn how to enter an offensive stance (rank I).");
+			if (old_value < 150 && new_value >= 150) msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank", "\374\377GYou learn how to enter an offensive stance (rank I).");
 			if (old_value < 250 && new_value >= 250) {
-				msg_print(Ind, "\374\377GYou learn how to enter offensive stance rank II.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank_2", "\374\377GYou learn how to enter offensive stance rank II.");
 				if (p_ptr->combat_stance == 2) p_ptr->combat_stance_power = 1;
 			}
 			if (old_value < 400 && new_value >= 400) {
-				msg_print(Ind, "\374\377GYou learn how to enter offensive stance rank III.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank_3", "\374\377GYou learn how to enter offensive stance rank III.");
 				if (p_ptr->combat_stance == 2) p_ptr->combat_stance_power = 2;
 			}
 			break;
@@ -385,44 +385,44 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 #ifdef ENABLE_HELLKNIGHT
 		case CLASS_HELLKNIGHT:
 #endif
-			if (old_value < 50 && new_value >= 50) msg_print(Ind, "\374\377GYou learn how to enter a defensive stance (rank I). ('\377gm\377G' key)");
+			if (old_value < 50 && new_value >= 50) msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank", "\374\377GYou learn how to enter a defensive stance (rank I). ('\377gm\377G' key)");
 			if (old_value < 200 && new_value >= 200) {
-				msg_print(Ind, "\374\377GYou learn how to enter defensive stance rank II.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank_2", "\374\377GYou learn how to enter defensive stance rank II.");
 				if (p_ptr->combat_stance == 1) p_ptr->combat_stance_power = 1;
 			}
 			if (old_value < 350 && new_value >= 350) {
-				msg_print(Ind, "\374\377GYou learn how to enter defensive stance rank III.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank_3", "\374\377GYou learn how to enter defensive stance rank III.");
 				if (p_ptr->combat_stance == 1) p_ptr->combat_stance_power = 2;
 			}
-			if (old_value < 150 && new_value >= 150) msg_print(Ind, "\374\377GYou learn how to enter an offensive stance (rank I).");
+			if (old_value < 150 && new_value >= 150) msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank", "\374\377GYou learn how to enter an offensive stance (rank I).");
 			if (old_value < 250 && new_value >= 250) {
-				msg_print(Ind, "\374\377GYou learn how to enter offensive stance rank II.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank_2", "\374\377GYou learn how to enter offensive stance rank II.");
 				if (p_ptr->combat_stance == 2) p_ptr->combat_stance_power = 1;
 			}
 			if (old_value < 400 && new_value >= 400) {
-				msg_print(Ind, "\374\377GYou learn how to enter offensive stance rank III.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank_3", "\374\377GYou learn how to enter offensive stance rank III.");
 				if (p_ptr->combat_stance == 2) p_ptr->combat_stance_power = 2;
 			}
 			break;
 
 		case CLASS_MINDCRAFTER:
 		case CLASS_RANGER:
-			if (old_value < 100 && new_value >= 100) msg_print(Ind, "\374\377GYou learn how to enter a defensive stance (rank I). ('\377gm\377G' key)");
+			if (old_value < 100 && new_value >= 100) msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank", "\374\377GYou learn how to enter a defensive stance (rank I). ('\377gm\377G' key)");
 			if (old_value < 200 && new_value >= 200) {
-				msg_print(Ind, "\374\377GYou learn how to enter defensive stance rank II.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank_2", "\374\377GYou learn how to enter defensive stance rank II.");
 				if (p_ptr->combat_stance == 1) p_ptr->combat_stance_power = 1;
 			}
 			if (old_value < 400 && new_value >= 400) {
-				msg_print(Ind, "\374\377GYou learn how to enter defensive stance rank III.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_defensive_stance_rank_3", "\374\377GYou learn how to enter defensive stance rank III.");
 				if (p_ptr->combat_stance == 1) p_ptr->combat_stance_power = 2;
 			}
-			if (old_value < 150 && new_value >= 150) msg_print(Ind, "\374\377GYou learn how to enter an offensive stance (rank I).");
+			if (old_value < 150 && new_value >= 150) msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank", "\374\377GYou learn how to enter an offensive stance (rank I).");
 			if (old_value < 250 && new_value >= 250) {
-				msg_print(Ind, "\374\377GYou learn how to enter offensive stance rank II.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank_2", "\374\377GYou learn how to enter offensive stance rank II.");
 				if (p_ptr->combat_stance == 2) p_ptr->combat_stance_power = 1;
 			}
 			if (old_value < 400 && new_value >= 400) {
-				msg_print(Ind, "\374\377GYou learn how to enter offensive stance rank III.");
+				msg_colored(Ind, "msg.fx.skill.learn_enter_offensive_stance_rank_3", "\374\377GYou learn how to enter offensive stance rank III.");
 				if (p_ptr->combat_stance == 2) p_ptr->combat_stance_power = 2;
 			}
 			break;
@@ -430,34 +430,34 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 
 		/* learn royal stances at 45+ if winner */
 		if (old_value < 450 && new_value >= 450 && p_ptr->total_winner) {
-			msg_print(Ind, "\374\377GYou learn how to enter Royal Rank combat stances.");
+			msg_colored(Ind, "msg.fx.skill.learn_enter_royal_rank_combat", "\374\377GYou learn how to enter Royal Rank combat stances.");
 			if (p_ptr->combat_stance) p_ptr->combat_stance_power = 3;
 		}
 		break;
 	case SKILL_ARCHERY:
 		if (old_value < 40 && new_value >= 40)
-			msg_print(Ind, "\374\377GYou learn the shooting technique 'Flare Missile'! (press '\377gm\377G')");
+			msg_colored(Ind, "msg.fx.skill.learn_shooting_technique_flare_missile", "\374\377GYou learn the shooting technique 'Flare Missile'! (press '\377gm\377G')");
 		if (old_value < 80 && new_value >= 80)
-			msg_print(Ind, "\374\377GYou learn the shooting technique 'Precision Shot'!");
+			msg_colored(Ind, "msg.fx.skill.learn_shooting_technique_precision_shot", "\374\377GYou learn the shooting technique 'Precision Shot'!");
 		if (old_value < 100 && new_value >= 100) {
-			msg_print(Ind, "\374\377GYou learn how to craft ammunition from bones and rubble!");
-			msg_print(Ind, "\374\377GYou got better at recognizing the power of unknown ranged weapons and ammunition.");
+			msg_colored(Ind, "msg.fx.skill.learn_craft_ammunition_from_bones", "\374\377GYou learn how to craft ammunition from bones and rubble!");
+			msg_colored(Ind, "msg.fx.skill.got_better_at_recognizing_power", "\374\377GYou got better at recognizing the power of unknown ranged weapons and ammunition.");
 		}
 		if (old_value < 160 && new_value >= 160)
-			msg_print(Ind, "\374\377GYou learn the shooting technique 'Double Shot'!");
+			msg_colored(Ind, "msg.fx.skill.learn_shooting_technique_double_shot", "\374\377GYou learn the shooting technique 'Double Shot'!");
 		if (old_value < 200 && new_value >= 200)
-			msg_print(Ind, "\374\377GYour ability to craft ammunition improved remarkably!");
+			msg_colored(Ind, "msg.fx.skill.ability_craft_ammunition_improved_remark", "\374\377GYour ability to craft ammunition improved remarkably!");
 		if (old_value < 250 && new_value >= 250)
-			msg_print(Ind, "\374\377GYou learn the shooting technique 'Barrage'!");
+			msg_colored(Ind, "msg.fx.skill.learn_shooting_technique_barrage", "\374\377GYou learn the shooting technique 'Barrage'!");
 		//if (old_value < 500 && new_value >= 500)
 			//msg_print(Ind, "\374\377GYour general shooting power gains extra might due to your training!");
 		break;
 	case SKILL_COMBAT:
 		if (old_value < 100 && new_value >= 100)
-			msg_print(Ind, "\374\377GYou got better at recognizing the power of unknown melee weapons and armour.");
+			msg_colored(Ind, "msg.fx.skill.got_better_at_recognizing_power_2", "\374\377GYou got better at recognizing the power of unknown melee weapons and armour.");
 		if (old_value < 300 && new_value >= 300
 		    && get_skill(p_ptr, SKILL_ARCHERY) < 10)
-			msg_print(Ind, "\374\377GYou recognize the usefulness of unknown ranged weapons and ammunition faster.");
+			msg_colored(Ind, "msg.fx.skill.recognize_usefulness_unknown_ranged_weap", "\374\377GYou recognize the usefulness of unknown ranged weapons and ammunition faster.");
 		if (old_value < 400 && new_value >= 400
 		    && get_skill(p_ptr, SKILL_MAGIC) < 10
 		    && p_ptr->pclass != CLASS_PRIEST
@@ -465,85 +465,85 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 		    && p_ptr->pclass != CLASS_CPRIEST
 #endif
 		    && p_ptr->ptrait != TRAIT_ENLIGHTENED)
-			msg_print(Ind, "\374\377GYou feel able to sense curses on all types of items.");
+			msg_colored(Ind, "msg.fx.skill.sense_curses_all_types_items", "\374\377GYou feel able to sense curses on all types of items.");
 		break;
 	case SKILL_MAGIC:
 		if (old_value < 100 && new_value >= 100)
-			msg_print(Ind, "\374\377GYou got better at recognizing the power of unknown magical items.");
+			msg_colored(Ind, "msg.fx.skill.got_better_at_recognizing_power_3", "\374\377GYou got better at recognizing the power of unknown magical items.");
 		break;
 
 	case SKILL_EARTH:
 		if (old_value < 450 && new_value >= 450)
-			msg_print(Ind, "\374\377GYou feel able to prevent large masses of rock from striking you.");
+			msg_colored(Ind, "msg.fx.skill.prevent_large_masses_rock_from", "\374\377GYou feel able to prevent large masses of rock from striking you.");
 		break;
 	case SKILL_AIR:
 		if (old_value < 300 && new_value >= 300
 		    && p_ptr->prace != RACE_YEEK && p_ptr->prace != RACE_DRACONIAN && p_ptr->fruit_bat != 1)
-			msg_print(Ind, "\374\377GYou feel light as a feather.");
+			msg_colored(Ind, "msg.fx.skill.light_feather", "\374\377GYou feel light as a feather.");
 		if (old_value < 450 && new_value >= 450
 		    && (p_ptr->prace != RACE_DRACONIAN || p_ptr->lev < 30) && p_ptr->fruit_bat != 1)
-			msg_print(Ind, "\374\377GYou feel levitating is easy.");
+			msg_colored(Ind, "msg.fx.skill.levitating_easy", "\374\377GYou feel levitating is easy.");
 		break;
 	case SKILL_WATER:
 		if (old_value < 300 && new_value >= 300
 		    && p_ptr->prace != RACE_ENT && p_ptr->pclass != CLASS_RANGER)
-			msg_print(Ind, "\374\377GYou feel able to move through water easily.");
+			msg_colored(Ind, "msg.fx.skill.move_through_water_easily", "\374\377GYou feel able to move through water easily.");
 		if (old_value < 400 && new_value >= 400
 		    && p_ptr->prace != RACE_ENT)
-			msg_print(Ind, "\374\377GYou feel able to prevent water streams from striking you.");
+			msg_colored(Ind, "msg.fx.skill.prevent_water_streams_from_striking", "\374\377GYou feel able to prevent water streams from striking you.");
 		break;
 	case SKILL_FIRE:
 		if (old_value < 300 && new_value >= 300
 		    && p_ptr->ptrait != TRAIT_CORRUPTED
 		    && p_ptr->ptrait != TRAIT_RED && p_ptr->ptrait != TRAIT_MULTI && p_ptr->ptrait != TRAIT_GOLD)
-			msg_print(Ind, "\374\377GYou feel able to resist fire easily.");
+			msg_colored(Ind, "msg.fx.skill.resist_fire_easily", "\374\377GYou feel able to resist fire easily.");
 		break;
 	case SKILL_MANA:
 		if (old_value < 400 && new_value >= 400)
-			msg_print(Ind, "\374\377GYou feel able to defend from mana attacks easily.");
+			msg_colored(Ind, "msg.fx.skill.defend_from_mana_attacks_easily", "\374\377GYou feel able to defend from mana attacks easily.");
 		break;
 	case SKILL_CONVEYANCE:
 		if (old_value < 500 && new_value >= 500)
-			msg_print(Ind, "\374\377GYou have a greater chance to resist teleportation attacks.");
+			msg_colored(Ind, "msg.fx.skill.greater_chance_resist_teleportation_atta", "\374\377GYou have a greater chance to resist teleportation attacks.");
 		break;
 	case SKILL_DIVINATION:
 		if (old_value < 500 && new_value >= 500)
-			msg_print(Ind, "\374\377GYou can see more of the inner workings of any entity.");
+			msg_colored(Ind, "msg.fx.skill.see_more_inner_workings_any", "\374\377GYou can see more of the inner workings of any entity.");
 		break;
 	case SKILL_NATURE:
 		if (old_value < 300 && new_value >= 300
 		    && p_ptr->prace != RACE_YEEK && p_ptr->prace != RACE_ENT
 		    && p_ptr->pclass != CLASS_RANGER && p_ptr->pclass != CLASS_DRUID)
-			msg_print(Ind, "\374\377GYour magic allows you to pass trees and forests easily.");
+			msg_colored(Ind, "msg.fx.skill.magic_allows_pass_trees_forests", "\374\377GYour magic allows you to pass trees and forests easily.");
 		if (old_value < 300 && new_value >= 300
 		    && p_ptr->prace != RACE_ENT && p_ptr->pclass != CLASS_RANGER)
-			msg_print(Ind, "\374\377GYour magic allows you to pass water easily.");
+			msg_colored(Ind, "msg.fx.skill.magic_allows_pass_water_easily", "\374\377GYour magic allows you to pass water easily.");
 		if (old_value < 300 && new_value >= 300 && p_ptr->prace != RACE_HALF_TROLL)
-			msg_print(Ind, "\374\377GYour health regenerates especially fast.");
+			msg_colored(Ind, "msg.fx.skill.health_regenerates_especially_fast", "\374\377GYour health regenerates especially fast.");
 		if (old_value < 400 && new_value >= 400)
-			msg_print(Ind, "\374\377GYou feel able to breathe within poisoned air.");
+			msg_colored(Ind, "msg.fx.skill.breathe_within_poisoned_air", "\374\377GYou feel able to breathe within poisoned air.");
 		/* + continuous effect */
 		break;
 	case SKILL_MIND:
 		if (old_value < 300 && new_value >= 300)
-			msg_print(Ind, "\374\377GYou feel strong against confusion and hallucinations.");
+			msg_colored(Ind, "msg.fx.skill.strong_against_confusion_hallucinations", "\374\377GYou feel strong against confusion and hallucinations.");
 		if (old_value < 400 && new_value >= 400
 		    && p_ptr->prace != RACE_VAMPIRE)
-			msg_print(Ind, "\374\377GYou learn to keep hold of your sanity somewhat.");
+			msg_colored(Ind, "msg.fx.skill.learn_keep_hold_sanity_somewhat", "\374\377GYou learn to keep hold of your sanity somewhat.");
 		if (old_value < 500 && new_value >= 500)
-			msg_print(Ind, "\374\377GYou learn to keep hold of your sanity somewhat better.");
+			msg_colored(Ind, "msg.fx.skill.learn_keep_hold_sanity_somewhat_2", "\374\377GYou learn to keep hold of your sanity somewhat better.");
 		break;
 	case SKILL_TEMPORAL:
 		if (old_value < 200 && new_value >= 200)
-			msg_print(Ind, "\374\377GYou prolong the life of your light sources.");
+			msg_colored(Ind, "msg.fx.skill.prolong_life_light_sources", "\374\377GYou prolong the life of your light sources.");
 		if (old_value < 500 && new_value >= 500
 		    && p_ptr->prace != RACE_HIGH_ELF && p_ptr->prace != RACE_VAMPIRE)
-			msg_print(Ind, "\374\377GYou don't fear time attacks as much anymore.");
+			msg_colored(Ind, "msg.fx.skill.don_t_fear_time_attacks", "\374\377GYou don't fear time attacks as much anymore.");
 		break;
 	case SKILL_UDUN:
 		if (old_value < 400 && new_value >= 400
 		    && p_ptr->prace != RACE_VAMPIRE)
-			msg_print(Ind, "\374\377GYou keep strong hold of your life force."); //hold_life
+			msg_colored(Ind, "msg.fx.skill.keep_strong_hold_life_force", "\374\377GYou keep strong hold of your life force."); //hold_life
 		break;
 	case SKILL_META: /* + continuous effect */
 		break;
@@ -552,40 +552,40 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 		p_ptr->suscep_life = p_ptr->suscep_good = p_ptr->demon = FALSE;
 
 		if (old_value < 300 && new_value >= 300)
-			msg_print(Ind, "\374\377GYou fight against undead with holy wrath.");
+			msg_colored(Ind, "msg.fx.skill.fight_against_undead_holy_wrath", "\374\377GYou fight against undead with holy wrath.");
 		if (old_value < 400 && new_value >= 400)
-			msg_print(Ind, "\374\377GYou fight against demons with holy wrath.");
+			msg_colored(Ind, "msg.fx.skill.fight_against_demons_holy_wrath", "\374\377GYou fight against demons with holy wrath.");
 		if (old_value < 500 && new_value >= 500)
-			msg_print(Ind, "\374\377GYou fight against evil with holy fury.");
+			msg_colored(Ind, "msg.fx.skill.fight_against_evil_holy_fury", "\374\377GYou fight against evil with holy fury.");
 		break;
 	case SKILL_HDEFENSE:
 		if (old_value < 300 && new_value >= 300)
-			msg_print(Ind, "\374\377GYou stand fast against undead.");
+			msg_colored(Ind, "msg.fx.skill.stand_fast_against_undead", "\374\377GYou stand fast against undead.");
 		if (old_value < 400 && new_value >= 400)
-			msg_print(Ind, "\374\377GYou stand fast against demons.");
+			msg_colored(Ind, "msg.fx.skill.stand_fast_against_demons", "\374\377GYou stand fast against demons.");
 		if (old_value < 500 && new_value >= 500)
-			msg_print(Ind, "\374\377GYou stand fast against evil.");
+			msg_colored(Ind, "msg.fx.skill.stand_fast_against_evil", "\374\377GYou stand fast against evil.");
 		break;
 	case SKILL_HCURING:
 		if (old_value < 300 && new_value >= 300)
-			msg_print(Ind, "\374\377GYou feel strong against blindness and poison.");
+			msg_colored(Ind, "msg.fx.skill.strong_against_blindness_poison", "\374\377GYou feel strong against blindness and poison.");
 		if (old_value < 400 && new_value >= 400)
-			msg_print(Ind, "\374\377GYou feel strong against stun and cuts.");
+			msg_colored(Ind, "msg.fx.skill.strong_against_stun_cuts", "\374\377GYou feel strong against stun and cuts.");
 		if (old_value < 500 && new_value >= 500) {
 			//bad hack to display warnings if slay-undead isn't active due to conflicting form alignment:
 			p_ptr->suscep_life = FALSE;
 
-			msg_print(Ind, "\374\377GYou feel strong against hallucination and black breath.");
-			msg_print(Ind, "\374\377GYour melee attacks inflict greater damage on undead.");
-			msg_print(Ind, "\374\377GYour soul escapes less quickly on death.");
+			msg_colored(Ind, "msg.fx.skill.strong_against_hallucination_black_breat", "\374\377GYou feel strong against hallucination and black breath.");
+			msg_colored(Ind, "msg.fx.skill.melee_attacks_inflict_greater_damage", "\374\377GYour melee attacks inflict greater damage on undead.");
+			msg_colored(Ind, "msg.fx.skill.soul_escapes_less_quickly_death", "\374\377GYour soul escapes less quickly on death.");
 		}
 		/* + continuous effect */
 		break;
 	case SKILL_HSUPPORT:
 		if (old_value < 400 && new_value >= 400)
-			msg_print(Ind, "\374\377GYou feel superior to ancient curses.");
+			msg_colored(Ind, "msg.fx.skill.superior_ancient_curses", "\374\377GYou feel superior to ancient curses.");
 		if (old_value < 500 && new_value >= 500 && p_ptr->prace != RACE_MAIA)
-			msg_print(Ind, "\374\377GYou don't feel hunger for worldly food anymore.");
+			msg_colored(Ind, "msg.fx.skill.don_t_hunger_worldly_food", "\374\377GYou don't feel hunger for worldly food anymore.");
 		break;
 
 	case SKILL_R_LITE:
@@ -595,7 +595,7 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 	case SKILL_R_CHAO:
 	case SKILL_R_MANA:
 		if (old_value < 400 && new_value >= 400)
-			msg_print(Ind, "\374\377GYou learn to activate new runes of power.");
+			msg_colored(Ind, "msg.fx.skill.learn_activate_new_runes_power", "\374\377GYou learn to activate new runes of power.");
 		break;
 
 #ifdef ENABLE_OCCULT /* Occult */
@@ -605,132 +605,132 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 		    (old_value < 300 && new_value >= 300) ||
 		    (old_value < 400 && new_value >= 400) ||
 		    (old_value < 500 && new_value >= 500))
-			msg_print(Ind, "\374\377GYou walk slightly faster in the darkness.");
+			msg_colored(Ind, "msg.fx.skill.walk_slightly_faster_darkness", "\374\377GYou walk slightly faster in the darkness.");
 		if ((old_value < 350 && new_value >= 350) ||
 		    (old_value < 400 && new_value >= 400) ||
 		    (old_value < 450 && new_value >= 450) ||
 		    (old_value < 500 && new_value >= 500))
-			msg_print(Ind, "\374\377GYour stealth has improved.");
+			msg_colored(Ind, "msg.fx.skill.stealth_improved", "\374\377GYour stealth has improved.");
 		if (old_value < 300 && new_value >= 300)
-			msg_print(Ind, "\374\377GYou have acquired darkvision.");
+			msg_colored(Ind, "msg.fx.skill.acquired_darkvision", "\374\377GYou have acquired darkvision.");
 		if (old_value < 400 && new_value >= 400) {
 			if (p_ptr->prace != RACE_HALF_ORC
 			    && p_ptr->prace != RACE_GOBLIN
 			    && p_ptr->prace != RACE_DARK_ELF
 			    && p_ptr->prace != RACE_VAMPIRE)
-				msg_print(Ind, "\374\377GYou feel strong against darkness.");
+				msg_colored(Ind, "msg.fx.skill.strong_against_darkness", "\374\377GYou feel strong against darkness.");
 			if (p_ptr->prace == RACE_DARK_ELF || p_ptr->prace == RACE_VAMPIRE || p_ptr->suscep_lite)
-				msg_print(Ind, "\374\377GYour attunement to darkness removes your susceptibility to light.");
+				msg_colored(Ind, "msg.fx.skill.attunement_darkness_removes_susceptibili", "\374\377GYour attunement to darkness removes your susceptibility to light.");
 		}
 		break;
 	case SKILL_OSPIRIT:
 		if (old_value < 300 && new_value >= 300
 		    && p_ptr->prace != RACE_VAMPIRE) //Vampires obviously cannot train Spirit anyway, but w/e..
-			msg_print(Ind, "\374\377GYou keep strong hold of your life force."); //hold_life
+			msg_colored(Ind, "msg.fx.skill.keep_strong_hold_life_force", "\374\377GYou keep strong hold of your life force."); //hold_life
 		if (old_value < 400 && new_value >= 400)
-			msg_print(Ind, "\374\377GYou fight against undead with holy wrath.");
+			msg_colored(Ind, "msg.fx.skill.fight_against_undead_holy_wrath", "\374\377GYou fight against undead with holy wrath.");
 		if (old_value < 500 && new_value >= 500)
-			msg_print(Ind, "\374\377GYour soul escapes less quickly on death.");
+			msg_colored(Ind, "msg.fx.skill.soul_escapes_less_quickly_death", "\374\377GYour soul escapes less quickly on death.");
 		break;
  #ifdef ENABLE_OHERETICISM
 	case SKILL_OHERETICISM:
 		if (old_value < 300 && new_value >= 300
 		    && p_ptr->ptrait != TRAIT_CORRUPTED
 		    && p_ptr->ptrait != TRAIT_RED && p_ptr->ptrait != TRAIT_MULTI && p_ptr->ptrait != TRAIT_GOLD)
-			msg_print(Ind, "\374\377GYou feel resistant against fire.");
+			msg_colored(Ind, "msg.fx.skill.resistant_against_fire", "\374\377GYou feel resistant against fire.");
   #if 1
 		if (old_value < 450 && new_value >= 450
 		    && p_ptr->ptrait != TRAIT_CHAOS)
-			msg_print(Ind, "\374\377GYou feel resistant against chaos.");
+			msg_colored(Ind, "msg.fx.skill.resistant_against_chaos", "\374\377GYou feel resistant against chaos.");
   #endif
 		break;
  #endif
  #ifdef ENABLE_OUNLIFE
 	case SKILL_OUNLIFE:
 		if (old_value < 300 && new_value >= 300) {
-			if (p_ptr->prace != RACE_VAMPIRE) msg_print(Ind, "\374\377GYou keep strong hold of your life force."); //hold_life
-			else msg_print(Ind, "\374\377GYour health regenerates especially fast.");
+			if (p_ptr->prace != RACE_VAMPIRE) msg_colored(Ind, "msg.fx.skill.keep_strong_hold_life_force", "\374\377GYou keep strong hold of your life force."); //hold_life
+			else msg_colored(Ind, "msg.fx.skill.health_regenerates_especially_fast", "\374\377GYour health regenerates especially fast.");
 		}
   #if 0
 		if (old_value < 450 && new_value >= 450 && p_ptr->prace != RACE_VAMPIRE)
-			msg_print(Ind, "\374\377GYou feel resistant against nether.");
+			msg_colored(Ind, "msg.fx.skill.resistant_against_nether", "\374\377GYou feel resistant against nether.");
   #endif
-		if (old_value < 500 && new_value >= 500 && get_skill(p_ptr, SKILL_NECROMANCY) >= 50) msg_print(Ind, "\374\377GYou gain ultimate hold of your life force."); //keep_life
+		if (old_value < 500 && new_value >= 500 && get_skill(p_ptr, SKILL_NECROMANCY) >= 50) msg_colored(Ind, "msg.fx.skill.gain_ultimate_hold_life_force", "\374\377GYou gain ultimate hold of your life force."); //keep_life
  #endif
 		break;
 #endif
 
 	case SKILL_SWORD: case SKILL_AXE: case SKILL_BLUNT: case SKILL_POLEARM:
 		if ((old_value < 250 && new_value >= 250) || (old_value < 500 && new_value >= 500))
-			msg_print(Ind, "\374\377GYour melee attack speed has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.melee_attack_speed_become_faster", "\374\377GYour melee attack speed has become faster due to your training!");
 		break;
 	case SKILL_SLING:
 		if (old_value < 150 && new_value >= 150)
-			msg_print(Ind, "\374\377GYour sling skill allows you to aim your ricochets at enemies!");
+			msg_colored(Ind, "msg.fx.skill.sling_skill_allows_aim_ricochets", "\374\377GYour sling skill allows you to aim your ricochets at enemies!");
 		if (old_value < 250 && new_value >= 250)
-			msg_print(Ind, "\374\377GYour sling skill allows you to avoid riochetting at sleeping targets!");
+			msg_colored(Ind, "msg.fx.skill.sling_skill_allows_avoid_riochetting", "\374\377GYour sling skill allows you to avoid riochetting at sleeping targets!");
 		if ((old_value < 100 && new_value >= 100) || (old_value < 200 && new_value >= 200) ||
 		    (old_value < 300 && new_value >= 300) || (old_value < 400 && new_value >= 400) || (old_value < 500 && new_value >= 500))
-			msg_print(Ind, "\374\377GYour shooting speed with slings has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.shooting_speed_slings_become_faster", "\374\377GYour shooting speed with slings has become faster due to your training!");
 		if (old_value < 500 && new_value >= 500)
-			msg_print(Ind, "\374\377GYour shooting power with slings gains extra might due to your training!");
+			msg_colored(Ind, "msg.fx.skill.shooting_power_slings_gains_extra", "\374\377GYour shooting power with slings gains extra might due to your training!");
 		break;
 	case SKILL_BOW:
 		if ((old_value < 125 && new_value >= 125) || (old_value < 250 && new_value >= 250) ||
 		    (old_value < 375 && new_value >= 375) || (old_value < 500 && new_value >= 500))
-			msg_print(Ind, "\374\377GYour shooting speed with bows has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.shooting_speed_bows_become_faster", "\374\377GYour shooting speed with bows has become faster due to your training!");
 		if (old_value < 500 && new_value >= 500)
-			msg_print(Ind, "\374\377GYour shooting power with bows gains extra might due to your training!");
+			msg_colored(Ind, "msg.fx.skill.shooting_power_bows_gains_extra", "\374\377GYour shooting power with bows gains extra might due to your training!");
 		break;
 	case SKILL_XBOW:
 		if ((old_value < 125 && new_value >= 125) || (old_value < 375 && new_value >= 375))
-			msg_print(Ind, "\374\377GYour shooting power with crossbows gains extra might due to your training!");
+			msg_colored(Ind, "msg.fx.skill.shooting_power_crossbows_gains_extra", "\374\377GYour shooting power with crossbows gains extra might due to your training!");
 		if ((old_value < 250 && new_value >= 250) || (old_value < 500 && new_value >= 500))
-			msg_print(Ind, "\374\377GYour shooting speed with crossbows has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.shooting_speed_crossbows_become_faster", "\374\377GYour shooting speed with crossbows has become faster due to your training!");
 		if (old_value < 500 && new_value >= 500)
-			msg_print(Ind, "\374\377GYour shooting power with crossbows gains extra might due to your training!");
+			msg_colored(Ind, "msg.fx.skill.shooting_power_crossbows_gains_extra", "\374\377GYour shooting power with crossbows gains extra might due to your training!");
 		break;
 	case SKILL_BOOMERANG:
 		if (old_value < 200 && new_value >= 200)
-			msg_print(Ind, "\374\377GYour boomerang skill allows you to aim your ricochets at enemies!");
+			msg_colored(Ind, "msg.fx.skill.boomerang_skill_allows_aim_ricochets", "\374\377GYour boomerang skill allows you to aim your ricochets at enemies!");
 		if (old_value < 300 && new_value >= 300)
-			msg_print(Ind, "\374\377GYour boomerang skill allows you to avoid riochetting at sleeping targets!");
+			msg_colored(Ind, "msg.fx.skill.boomerang_skill_allows_avoid_riochetting", "\374\377GYour boomerang skill allows you to avoid riochetting at sleeping targets!");
 		if ((old_value < 166 && new_value >= 166) || (old_value < 333 && new_value >= 333) ||
 		    (old_value < 500 && new_value >= 500))
-			msg_print(Ind, "\374\377GYour boomerang throwing speed has become faster due to your training!");
+			msg_colored(Ind, "msg.fx.skill.boomerang_throwing_speed_become_faster", "\374\377GYour boomerang throwing speed has become faster due to your training!");
 		break;
 	case SKILL_AURA_FEAR:
 		if (old_value == 0 && new_value > 0 && !(p_ptr->anti_magic || get_skill(p_ptr, SKILL_ANTIMAGIC)))
 			p_ptr->aura[AURA_FEAR] = TRUE;
 		if (old_value < 200 && new_value >= 200) {
-			msg_print(Ind, "\374\377GYour aura of fear makes yourself fearless!");
-			msg_print(Ind, "\374\377GEnemies hit by you in melee may be stricken with fear!");
+			msg_colored(Ind, "msg.fx.skill.aura_fear_makes_yourself_fearless", "\374\377GYour aura of fear makes yourself fearless!");
+			msg_colored(Ind, "msg.fx.skill.enemies_hit_by_melee_may", "\374\377GEnemies hit by you in melee may be stricken with fear!");
 		}
 		break;
 	case SKILL_AURA_SHIVER:
 		if (old_value == 0 && new_value > 0 && !(p_ptr->anti_magic || get_skill(p_ptr, SKILL_ANTIMAGIC))) p_ptr->aura[AURA_SHIVER] = TRUE;
-		if (old_value < 300 && new_value >= 300) msg_print(Ind, "\374\377GYour shivering aura brands your melee attacks with frost!");
-		if (old_value < 300 && new_value >= 300) msg_print(Ind, "\374\377GYour shivering aura coverts cold to shattering ice!");
+		if (old_value < 300 && new_value >= 300) msg_colored(Ind, "msg.fx.skill.shivering_aura_brands_melee_attacks", "\374\377GYour shivering aura brands your melee attacks with frost!");
+		if (old_value < 300 && new_value >= 300) msg_colored(Ind, "msg.fx.skill.shivering_aura_coverts_cold_shattering", "\374\377GYour shivering aura coverts cold to shattering ice!");
 		break;
 	case SKILL_AURA_DEATH:
 		if (old_value == 0 && new_value > 0 && !(p_ptr->anti_magic || get_skill(p_ptr, SKILL_ANTIMAGIC))) p_ptr->aura[AURA_DEATH] = TRUE;
-		if (old_value < 400 && new_value >= 400) msg_print(Ind, "\374\377GYour aura of death brands your melee attacks with plasma and ice!");
-		if (old_value < 400 && new_value >= 400) msg_print(Ind, "\374\377GYour aura of death converts fire and cold to plasma and ice!");
+		if (old_value < 400 && new_value >= 400) msg_colored(Ind, "msg.fx.skill.aura_death_brands_melee_attacks", "\374\377GYour aura of death brands your melee attacks with plasma and ice!");
+		if (old_value < 400 && new_value >= 400) msg_colored(Ind, "msg.fx.skill.aura_death_converts_fire_cold", "\374\377GYour aura of death converts fire and cold to plasma and ice!");
 		break;
 	case SKILL_DIG:
 #if 0 /* obsolete */
 		if (old_value < 300 && new_value >= 300)
-			msg_print(Ind, "\374\377GYou've become much better at prospecting.");
+			msg_colored(Ind, "msg.fx.skill.ve_become_much_better_at", "\374\377GYou've become much better at prospecting.");
 #endif
 #ifdef ENABLE_DEMOLITIONIST
 		if (old_value < ENABLE_DEMOLITIONIST * 10 && new_value >= ENABLE_DEMOLITIONIST * 10)
  #ifndef DEMOLITIONIST_IDDC_ONLY
-			msg_print(Ind, "\374\377GYou've acquired the Demolitionist perk.");
+			msg_colored(Ind, "msg.fx.skill.ve_acquired_demolitionist_perk", "\374\377GYou've acquired the Demolitionist perk.");
  #else
-			msg_print(Ind, "\374\377GYou've acquired the Demolitionist perk (only active within the IDDC).");
+			msg_colored(Ind, "msg.fx.skill.ve_acquired_demolitionist_perk_only", "\374\377GYou've acquired the Demolitionist perk (only active within the IDDC).");
  #endif
 		if (old_value < 100 && new_value >= 100 && get_skill(p_ptr, SKILL_TRAPPING) < 10)
-			msg_print(Ind, "\374\377GYou learn how to use the fighting technique 'Steam Blast'!");
+			msg_colored(Ind, "msg.fx.skill.learn_use_fighting_technique_steam", "\374\377GYou learn how to use the fighting technique 'Steam Blast'!");
 #endif
 		break;
 	case SKILL_HEALTH:
@@ -738,19 +738,19 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 			if (p_ptr->pclass != CLASS_MINDCRAFTER || p_ptr->lev < 10) {
 				p_ptr->sanity_bar = 1;
 				p_ptr->redraw |= PR_SANITY;
-				msg_print(Ind, "\374\377GYour sanity indicator is more detailed now. Type '/snbar' to switch.");
+				msg_colored(Ind, "msg.fx.skill.sanity_indicator_more_detailed_now", "\374\377GYour sanity indicator is more detailed now. Type '/snbar' to switch.");
 			}
 		} else if (old_value < 200 && new_value >= 200) {
 			if (p_ptr->pclass != CLASS_MINDCRAFTER || p_ptr->lev < 20) {
 				p_ptr->sanity_bar = 2;
 				p_ptr->redraw |= PR_SANITY;
-				msg_print(Ind, "\374\377GYour sanity indicator is more detailed now. Type '/snbar' to switch.");
+				msg_colored(Ind, "msg.fx.skill.sanity_indicator_more_detailed_now", "\374\377GYour sanity indicator is more detailed now. Type '/snbar' to switch.");
 			}
 		} else if (old_value < 400 && new_value >= 400) {
 			if (p_ptr->pclass != CLASS_MINDCRAFTER || p_ptr->lev < 40) {
 				p_ptr->sanity_bar = 3;
 				p_ptr->redraw |= PR_SANITY;
-				msg_print(Ind, "\374\377GYour sanity indicator is more detailed now. Type '/snbar' to switch.");
+				msg_colored(Ind, "msg.fx.skill.sanity_indicator_more_detailed_now", "\374\377GYour sanity indicator is more detailed now. Type '/snbar' to switch.");
 			}
 		}
 		update_sanity_bars(p_ptr);
@@ -764,26 +764,26 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 		break;
 	case SKILL_TRAPPING:
 		if (old_value < 20 && new_value >= 20 && p_ptr->newbie_hints)
-			msg_print(Ind, "\374\377yHINT: To save bag space you can buy a trap kit bag at the town's general store."); //no p_ptr->warning_.. needed for this one ;)
+			msg_colored(Ind, "msg.fx.skill.hint_save_bag_space_buy", "\374\377yHINT: To save bag space you can buy a trap kit bag at the town's general store."); //no p_ptr->warning_.. needed for this one ;)
 #ifdef ENABLE_DEMOLITIONIST
 		if (get_skill(p_ptr, SKILL_DIG) < 10)
 #endif
 		if (old_value < 100 && new_value >= 100)
-			msg_print(Ind, "\374\377GYou learn how to use the fighting technique 'Steam Blast'!");
+			msg_colored(Ind, "msg.fx.skill.learn_use_fighting_technique_steam", "\374\377GYou learn how to use the fighting technique 'Steam Blast'!");
 		if (old_value < 100 && new_value >= 100)
-			msg_print(Ind, "\374\377GYou got better at recognizing the power of unknown traps and ammunition.");
+			msg_colored(Ind, "msg.fx.skill.got_better_at_recognizing_power_4", "\374\377GYou got better at recognizing the power of unknown traps and ammunition.");
 #ifdef SI_WRAPPING_SKILL
 		if (old_value < SI_WRAPPING_SKILL * 10 && new_value >= SI_WRAPPING_SKILL * 10
 		    && get_skill(p_ptr, SKILL_DEVICE) < SI_WRAPPING_SKILL) {
 			if (p_ptr->newbie_hints) //no p_ptr->warning_.. needed for the 'tip' part at the end of this message really
-				msg_print(Ind, "\374\377GYou gained expertise in magic-device handling to use antistatic wrappings. To save bag space, buy one at the magic store.");
+				msg_colored(Ind, "msg.fx.skill.gained_expertise_magic_device_handling", "\374\377GYou gained expertise in magic-device handling to use antistatic wrappings. To save bag space, buy one at the magic store.");
 			else
-				msg_print(Ind, "\374\377GYou gained expertise in magic-device handling to use antistatic wrappings.");
+				msg_colored(Ind, "msg.fx.skill.gained_expertise_magic_device_handling_2", "\374\377GYou gained expertise in magic-device handling to use antistatic wrappings.");
 			p_ptr->window |= PW_ALLITEMS;
 		}
 #else
 		if (old_value < 20 && new_value >= 20 && p_ptr->newbie_hints) //no p_ptr->warning_.. needed for this one really
-			msg_print(Ind, "\374\377yHINT: To save bag space you can buy an antistatic wrapping at the magic store.");
+			msg_colored(Ind, "msg.fx.skill.hint_save_bag_space_buy_2", "\374\377yHINT: To save bag space you can buy an antistatic wrapping at the magic store.");
 #endif
 		break;
 	case SKILL_DEVICE:
@@ -791,14 +791,14 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 		if (old_value < SI_WRAPPING_SKILL * 10 && new_value >= SI_WRAPPING_SKILL * 10
 		    && get_skill(p_ptr, SKILL_TRAPPING) < SI_WRAPPING_SKILL) {
 			if (p_ptr->newbie_hints) //no p_ptr->warning_.. needed for the 'tip' part at the end of this message really
-				msg_print(Ind, "\374\377GYou gained expertise in magic-device handling to use antistatic wrappings. To save bag space, buy one at the magic store.");
+				msg_colored(Ind, "msg.fx.skill.gained_expertise_magic_device_handling", "\374\377GYou gained expertise in magic-device handling to use antistatic wrappings. To save bag space, buy one at the magic store.");
 			else
-				msg_print(Ind, "\374\377GYou gained expertise in magic-device handling to use antistatic wrappings.");
+				msg_colored(Ind, "msg.fx.skill.gained_expertise_magic_device_handling_2", "\374\377GYou gained expertise in magic-device handling to use antistatic wrappings.");
 			p_ptr->window |= PW_ALLITEMS;
 		}
 #else
 		if (old_value < 20 && new_value >= 20 && p_ptr->newbie_hints) //no p_ptr->warning_.. needed for this one really
-			msg_print(Ind, "\374\377yHINT: To save bag space you can buy an antistatic wrapping at the magic store.");
+			msg_colored(Ind, "msg.fx.skill.hint_save_bag_space_buy_2", "\374\377yHINT: To save bag space you can buy an antistatic wrapping at the magic store.");
 #endif
 		break;
 	}
@@ -806,42 +806,42 @@ void msg_gained_abilities(int Ind, int old_value, int i, int old_value_fine) {
 	/* New odd combo traits, mostly for Necro/Trauma related things, for DK/HK */
 	switch (i) {
 	case SKILL_NECROMANCY:
-		if (old_value < 500 && new_value >= 500 && get_skill(p_ptr, SKILL_OUNLIFE) >= 50) msg_print(Ind, "\374\377GYou gain ultimate hold of your life force."); //keep_life
+		if (old_value < 500 && new_value >= 500 && get_skill(p_ptr, SKILL_OUNLIFE) >= 50) msg_colored(Ind, "msg.fx.skill.gain_ultimate_hold_life_force", "\374\377GYou gain ultimate hold of your life force."); //keep_life
 		n = get_skill_scale(p_ptr, SKILL_TRAUMATURGY, 500);
 		if (p_ptr->prace == RACE_VAMPIRE
 		    && new_value >= 250 && n >= 250 && new_value + n > 500
 		    && (old_value < 250 || old_value + n <= 500))
-			msg_print(Ind, "\374\377GYour intrinsic vampirism begins to become more powerful.");
+			msg_colored(Ind, "msg.fx.skill.intrinsic_vampirism_begins_become_more", "\374\377GYour intrinsic vampirism begins to become more powerful.");
 		break;
 	case SKILL_TRAUMATURGY:
 		n = get_skill_scale(p_ptr, SKILL_NECROMANCY, 500);
 		if (p_ptr->prace == RACE_VAMPIRE
 		    && new_value >= 250 && n >= 250 && new_value + n > 500
 		    && (old_value < 250 || old_value + n <= 500))
-			msg_print(Ind, "\374\377GYour intrinsic vampirism begins to become more powerful.");
+			msg_colored(Ind, "msg.fx.skill.intrinsic_vampirism_begins_become_more", "\374\377GYour intrinsic vampirism begins to become more powerful.");
 #ifdef ENABLE_OHERETICISM
 		n = get_skill_scale(p_ptr, SKILL_OHERETICISM, 500);
 		if (n >= 150 && old_value < 150 && new_value >= 150)
-			msg_print(Ind, "\374\377GYou become less sensitive to sanity-draining effects.");
+			msg_colored(Ind, "msg.fx.skill.become_less_sensitive_sanity_draining", "\374\377GYou become less sensitive to sanity-draining effects.");
 		if (n >= 300 && old_value < 300 && new_value >= 300)
-			msg_print(Ind, "\374\377GYou become even less sensitive to sanity-draining effects.");
+			msg_colored(Ind, "msg.fx.skill.become_even_less_sensitive_sanity", "\374\377GYou become even less sensitive to sanity-draining effects.");
 		if (n >= 450 && old_value < 450 && new_value >= 450)
-			msg_print(Ind, "\374\377GYou become even less sensitive to sanity-draining effects");
+			msg_colored(Ind, "msg.fx.skill.become_even_less_sensitive_sanity_2", "\374\377GYou become even less sensitive to sanity-draining effects");
 #endif
 #ifdef ENABLE_BLOOD_FRENZY
 		if (old_value < 170 && new_value >= 170 && get_skill(p_ptr, SKILL_DUAL))
-			msg_print(Ind, "\374\377GYou can enter a blood frenzy when dual-wielding axes.");
+			msg_colored(Ind, "msg.fx.skill.enter_blood_frenzy_when_dual", "\374\377GYou can enter a blood frenzy when dual-wielding axes.");
 #endif
 		break;
 #ifdef ENABLE_OHERETICISM
 	case SKILL_OHERETICISM:
 		n = get_skill_scale(p_ptr, SKILL_TRAUMATURGY, 500);
 		if (n >= 150 && old_value < 150 && new_value >= 150)
-			msg_print(Ind, "\374\377GYou become less sensitive to sanity-draining effects.");
+			msg_colored(Ind, "msg.fx.skill.become_less_sensitive_sanity_draining", "\374\377GYou become less sensitive to sanity-draining effects.");
 		if (n >= 300 && old_value < 300 && new_value >= 300)
-			msg_print(Ind, "\374\377GYou become even less sensitive to sanity-draining effects.");
+			msg_colored(Ind, "msg.fx.skill.become_even_less_sensitive_sanity", "\374\377GYou become even less sensitive to sanity-draining effects.");
 		if (n >= 450 && old_value < 450 && new_value >= 450)
-			msg_print(Ind, "\374\377GYou become even less sensitive to sanity-draining effects");
+			msg_colored(Ind, "msg.fx.skill.become_even_less_sensitive_sanity_2", "\374\377GYou become even less sensitive to sanity-draining effects");
 		break;
 #endif
 	}

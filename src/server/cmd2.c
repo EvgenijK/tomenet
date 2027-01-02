@@ -14,7 +14,70 @@
 #define SERVER
 
 #include "angband.h"
+#include "trap-locale.h"
+#include "monster-locale.h"
+#include "pvp-locale.h"
+#include "../common/item-locale.h"
 
+
+/* Shots and throws share the same visibility rules and item text. Keep
+ * the legacy damage suppression for impacts on an unseen target. */
+static void pvp_missile_hit(int Ind, int victim, bool visible, struct pvp_name actor,
+    const char *item, const char *english, int damage, bool thrown) {
+	const char *article = *english && strchr("AEIOUaeiou", *english) ? "an" : "a";
+	if (!visible) {
+		msg_composed(Ind, "msg.pvp.missile.mark", (struct locale_args){.name = item},
+		    format(thrown ? "The %s finds a mark!" : "The %s finds a mark.", english));
+		msg_composed(victim, "msg.pvp.missile.hidden", (struct locale_args){.name = item},
+		    format("You are hit by %s %s!", article, english));
+		return;
+	}
+	struct pvp_name target = pvp_seen_by(Players[Ind], victim);
+	msg_composed(Ind, "msg.pvp.missile.hit",
+	    (struct locale_args){.name = item, .extra = target.ru, .number = damage},
+	    format("The %s hits %s for \377y%d \377wdamage.", english, target.en, damage));
+	msg_composed(victim, "msg.pvp.missile.hurt",
+	    (struct locale_args){.name = actor.ru, .extra = item, .number = damage},
+	    format("%^s hits you with %s %s for \377R%d \377wdamage.", actor.en, article, english, damage));
+}
+
+
+/* Translate only a known, visible dungeon name. */
+static const char *place_display_ru(const char *place) {
+	const char *key = locale_key_for("place.", place);
+	const char *text = key ? locale_event(LANG_RU, key) : NULL;
+	return text ? text : place;
+}
+
+static void travel_notice(int Ind, const char *key, const char *english, const char *place) {
+	msg_composed(Ind, key, (struct locale_args){.name = place_display_ru(place)},
+	    format(english, COLOUR_DUNGEON, place));
+}
+
+#ifdef RPG_SERVER
+static void party_travel_notice(int Ind, const char *player, const char *place, bool entering) {
+	msg_composed(Ind, entering ? "msg.world.travel.party.enter" : "msg.world.travel.party.leave",
+	    (struct locale_args){.name = player, .extra = place_display_ru(place)},
+	    format(entering ? "\374\377G[\377%c%s has entered %s..\377G]" : "\374\377G[\377%c%s has left %s..\377G]",
+	    COLOUR_DUNGEON, player, place));
+}
+#endif
+
+static void party_stair_notice(int Ind, const char *player, int depth, bool up) {
+	bool feet = Players[Ind]->depth_in_feet;
+	const char *key, *legacy;
+	if (up) {
+		key = feet ? "msg.world.travel.up.ft" : "msg.world.travel.up.lv";
+		legacy = feet ? "\374\377G[\377%c%s took a staircase upwards to %dft..\377G]" :
+		    "\374\377G[\377%c%s took a staircase upwards to lv %d..\377G]";
+	} else {
+		key = feet ? "msg.world.travel.down.ft" : "msg.world.travel.down.lv";
+		legacy = feet ? "\374\377G[\377%c%s took a staircase downwards to %dft..\377G]" :
+		    "\374\377G[\377%c%s took a staircase downwards to lv %d..\377G]";
+	}
+	msg_composed(Ind, key, (struct locale_args){.name = player, .number = depth},
+	    format(legacy, COLOUR_DUNGEON, player, depth));
+}
 
 /* Amount of experience a player gets for disarming a trap. - C. Blue
    (It's personal, not distributed over the party)
@@ -172,9 +235,9 @@ void do_cmd_go_up(int Ind) {
 #endif
 		    ) {
 #ifdef DED_IDDC_MANDOS
-			msg_print(Ind, "\377yYou may only enter the Ironman Deep Dive Challenge or the Halls of Mandos!");
+			msg_colored(Ind, "msg.world.cmd2.may.only.or.halls.mandos", "\377yYou may only enter the Ironman Deep Dive Challenge or the Halls of Mandos!");
 #else
-			msg_print(Ind, "\377yYou may not enter any other dungeon besides the Ironman Deep Dive Challenge!");
+			msg_colored(Ind, "msg.world.cmd2.may.not.deep.dive.challenge", "\377yYou may not enter any other dungeon besides the Ironman Deep Dive Challenge!");
 #endif
 			return;
 		}
@@ -202,12 +265,12 @@ void do_cmd_go_up(int Ind) {
 
 	/* Can we move ? */
 	if (r_ptr->flags2 & RF2_NEVER_MOVE) {
-		msg_print(Ind, "You cannot move by nature.");
+		msg_localized(Ind, "move.immobile", "You cannot move by nature.");
 		return;
 	}
 
 	if (cfg.runlevel < 5 && surface) {
-		msg_print(Ind, "The tower is closed");
+		msg_localized(Ind, "tower.closed", "The tower is closed");
 		return;
 	}
 
@@ -226,7 +289,7 @@ void do_cmd_go_up(int Ind) {
 
 	/* not for some global events (Highlander Tournament) */
 	if ((p_ptr->global_event_temp & PEVF_SEPDUN_00) && (p_ptr->wpos.wz == -1)) {
-		msg_print(Ind, "The staircase is blocked by huge chunks of rocks!");
+		msg_localized(Ind, "stairs.blocked", "The staircase is blocked by huge chunks of rocks!");
 		if (!is_admin(p_ptr)) return;
 	}
 
@@ -245,7 +308,7 @@ void do_cmd_go_up(int Ind) {
 		p_ptr->new_level_method = LEVEL_PROB_TRAVEL;
 		wpcopy(&old_wpos, wpos);
 		wpos->wz += 1;
-		msg_print(Ind, "You go up stairs.");
+		msg_event(Ind, "stairs.up", "You go up stairs.");
 		new_players_on_depth(&old_wpos, -1, TRUE);
 		p_ptr->new_level_flag = TRUE;
 		new_players_on_depth(wpos, 1, TRUE);
@@ -273,7 +336,7 @@ void do_cmd_go_up(int Ind) {
 		p_ptr->new_level_flag = TRUE;
 		new_players_on_depth(wpos, 1, TRUE);
 
-		msg_format(Ind, "\377%cYou leave %s..", COLOUR_DUNGEON, get_dun_name(old_wpos.wx, old_wpos.wy, TRUE, wild_info[old_wpos.wy][old_wpos.wx].tower, 0, FALSE));
+		travel_notice(Ind, "msg.world.travel.leave", "\377%cYou leave %s..", get_dun_name(old_wpos.wx, old_wpos.wy, TRUE, wild_info[old_wpos.wy][old_wpos.wx].tower, 0, FALSE));
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 		if (p_ptr->party)
 		for (i = 1; i <= NumPlayers; i++) {
@@ -282,7 +345,7 @@ void do_cmd_go_up(int Ind) {
 			if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 			if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 			if (Players[i]->party == p_ptr->party)
-				msg_format(i, "\374\377G[\377%c%s has left %s..\377G]", COLOUR_DUNGEON, p_ptr->name, get_dun_name(old_wpos.wx, old_wpos.wy, TRUE, wild_info[old_wpos.wy][old_wpos.wx].tower, 0, FALSE));
+				party_travel_notice(i, p_ptr->name, get_dun_name(old_wpos.wx, old_wpos.wy, TRUE, wild_info[old_wpos.wy][old_wpos.wx].tower, 0, FALSE), FALSE);
 		}
 #endif
 		set_invuln_short(Ind, STAIR_GOI_LENGTH);
@@ -299,7 +362,7 @@ void do_cmd_go_up(int Ind) {
 		wpcopy(&twpos, wpos);
 		if (twpos.wz < 0) twpos.wz++;
 		if (!p_ptr->ghost) {
-			msg_print(Ind, "I see no up staircase here.");
+			msg_localized(Ind, "stairs.no.up", "I see no up staircase here.");
 			return;
 		}
 #if 1	// no need for this anymore - C. Blue
@@ -311,7 +374,7 @@ void do_cmd_go_up(int Ind) {
 #endif
 		{
 			/* anti Ghost-dive */
-			msg_print(Ind, "A mysterious force prevents you from going up.");
+			msg_localized(Ind, "stairs.deny.up", "A mysterious force prevents you from going up.");
 			return;
 		}
 #endif
@@ -319,18 +382,18 @@ void do_cmd_go_up(int Ind) {
 	if (surface) {
 		if (!(wild_info[wpos->wy][wpos->wx].flags & WILD_F_UP)) {
 			if (c_ptr->feat == FEAT_LESS || c_ptr->feat == FEAT_WAY_LESS)
-				msg_print(Ind, "\377sOnly ivy-clad ruins of a former tower remain at this place..");
-			else msg_print(Ind, "There is nothing above you.");
+				msg_colored(Ind, "msg.world.cmd2.only.ivy.remain.at.place", "\377sOnly ivy-clad ruins of a former tower remain at this place..");
+			else msg_localized(Ind, "stairs.above", "There is nothing above you.");
 			return;
 		} else if ((c_ptr->feat != FEAT_LESS && c_ptr->feat != FEAT_WAY_LESS) &&
 			    ((!p_ptr->prob_travel || (wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_NO_ENTRY_PROB)) &&
 			    (!p_ptr->ghost || (wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_NO_ENTRY_FLOAT)))) {
-			msg_print(Ind, "There is nothing above you.");
+			msg_localized(Ind, "stairs.above", "There is nothing above you.");
 			if (!is_admin(p_ptr)) return;
 		}
 	}
 	if (tower && wild_info[wpos->wy][wpos->wx].tower->maxdepth == wpos->wz) {
-		msg_print(Ind, "You are at the top of the tower!");
+		msg_localized(Ind, "tower.top", "You are at the top of the tower!");
 		return;
 	}
 
@@ -338,7 +401,7 @@ void do_cmd_go_up(int Ind) {
 	if ((surface) && (wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_NO_DEATH)) {
 		/* needed for 'Arena Monster Challenge' again, NO_DEATH are now simply empty (no items/monsters) */
 		if (!(in_bree(wpos)) && !is_admin(p_ptr)) {
-			msg_print(Ind, "\377sOnly ivy-clad ruins of a former tower remain at this place..");
+			msg_colored(Ind, "msg.world.cmd2.only.ivy.remain.at.place", "\377sOnly ivy-clad ruins of a former tower remain at this place..");
 			return;
 		}
 	}
@@ -349,7 +412,7 @@ void do_cmd_go_up(int Ind) {
 	if (dungeon && ((wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_IRON) ||
 	     (wild_info[wpos->wy][wpos->wx].dungeon->flags1 & (DF1_FORCE_DOWN | DF1_NO_UP))) &&
 	     (c_ptr->feat == FEAT_LESS || c_ptr->feat == FEAT_WAY_LESS)) {
-		msg_print(Ind, "\377rThe stairways leading upwards are magically sealed in this dungeon.");
+		msg_colored(Ind, "stairs.sealed.up", "\377rThe stairways leading upwards are magically sealed in this dungeon.");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
@@ -366,21 +429,21 @@ void do_cmd_go_up(int Ind) {
 #if 0 /* done via NO_MAGIC */
 #ifdef NETHERREALM_BOTTOM_RESTRICT
 			if (!p_ptr->ghost && netherrealm_bottom(wpos)) {
-				msg_print(Ind, "\377rA magical force prevents you from travelling upwards.");
+				msg_colored(Ind, "stairs.magic.up", "\377rA magical force prevents you from travelling upwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 #endif
 #endif
 			if (!p_ptr->ghost && (wild_info[wpos->wy][wpos->wx].dungeon->flags1 & (DF1_NO_RECALL | DF1_NO_UP | DF1_FORCE_DOWN))) {
-				msg_print(Ind, "\377rA magical force prevents you from travelling upwards.");
+				msg_colored(Ind, "stairs.magic.up", "\377rA magical force prevents you from travelling upwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (wpos->wz == -1 && p_ptr->ghost && wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_NO_EXIT_FLOAT) {
-				msg_print(Ind, "\377rA magical force prevents you from floating upwards.");
+				msg_colored(Ind, "float.magic.up", "\377rA magical force prevents you from floating upwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (wpos->wz == -1 && p_ptr->prob_travel && wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_NO_EXIT_PROB) {
-				msg_print(Ind, "\377rA magical force prevents you from travelling upwards.");
+				msg_colored(Ind, "stairs.magic.up", "\377rA magical force prevents you from travelling upwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 		}
@@ -393,14 +456,14 @@ void do_cmd_go_up(int Ind) {
 #endif
 			/* for Nether Realm: No ghost diving! */
 			if ((wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_NO_RECALL_INTO)) {
-				msg_print(Ind, "\377rA magical force prevents you from floating upwards.");
+				msg_colored(Ind, "float.magic.up", "\377rA magical force prevents you from floating upwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (!p_ptr->ghost &&
 			    ((wild_info[wpos->wy][wpos->wx].tower->flags1 & DF1_NO_RECALL) ||
 			    //(wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_NO_RECALL_INTO) ||  //redundant, see above
 			    (wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_IRON))) {
-				msg_print(Ind, "\377rA magical force prevents you from floating upwards.");
+				msg_colored(Ind, "float.magic.up", "\377rA magical force prevents you from floating upwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 		}
@@ -416,7 +479,7 @@ void do_cmd_go_up(int Ind) {
 		if ((!d_ptr->type && d_ptr->baselevel <= (p_ptr->lev * 3) / 2 + 7) ||
 		    (d_ptr->type && d_info[d_ptr->type].min_plev > p_ptr->lev))
 		{
-			msg_print(Ind, "\377rAs you attempt to ascend, you are gripped by an uncontrollable fear.");
+			msg_colored(Ind, "stairs.fear.up", "\377rAs you attempt to ascend, you are gripped by an uncontrollable fear.");
 			if (!is_admin(p_ptr)) {
 				set_afraid(Ind, 10);//+(d_ptr->baselevel-p_ptr->max_dlv));
 				return;
@@ -425,7 +488,7 @@ void do_cmd_go_up(int Ind) {
  #endif
 		/* Nether Realm only for Kings/Queens*/
 		if ((d_ptr->type == DI_NETHER_REALM || d_ptr->type == DI_CLOUD_PLANES) && !p_ptr->total_winner) {
-			msg_print(Ind, "\377rAs you attempt to ascend, you are gripped by an uncontrollable fear.");
+			msg_colored(Ind, "stairs.fear.up", "\377rAs you attempt to ascend, you are gripped by an uncontrollable fear.");
 			if (!is_admin(p_ptr)) {
 				set_afraid(Ind, 10);//+(d_ptr->baselevel-p_ptr->max_dlv));
 				return;
@@ -434,24 +497,24 @@ void do_cmd_go_up(int Ind) {
 	}
 #endif
 	if (p_ptr->inval && p_ptr->wpos.wz >= 10) {
-		msg_print(Ind, "\377You may go no higher without a valid account.");
+		msg_colored(Ind, "msg.admin.higher", "\377You may go no higher without a valid account.");
 		return;
 	}
 
 	if (surface && iddc) {
 		if (p_ptr->mode & MODE_PVP) {
-			msg_format(Ind, "\377DPvP-mode characters are not eligible to enter the Ironman Deep Dive Challenge!");
+			msg_colored(Ind, "msg.pvp.iddc", "\377DPvP-mode characters are not eligible to enter the Ironman Deep Dive Challenge!");
 			if (!is_admin(p_ptr)) return;
 		}
 		if (p_ptr->max_plv > IRONDEEPDIVE_MAXLEV &&
 		    (IRONDEEPDIVE_MAXLEV || p_ptr->max_exp)) {
-			if (IRONDEEPDIVE_MAXLEV) msg_format(Ind, "\377DYou may not enter once you exceeded character level %d!", IRONDEEPDIVE_MAXLEV);
-			else msg_print(Ind, "\377DYou may not enter once you gained any experience!");
+			if (IRONDEEPDIVE_MAXLEV) msg_colored_int(Ind, "msg.world.cmd2.may.not.enter.once.exceeded.character.level", IRONDEEPDIVE_MAXLEV, "\377DYou may not enter once you exceeded character level {n}!");
+			else msg_colored(Ind, "msg.world.cmd2.may.not.enter.once.gained.any.experience", "\377DYou may not enter once you gained any experience!");
 			if (!is_admin(p_ptr)) return;
 		}
 #ifdef IDDC_IRON_TEAM_ONLY
 		if (p_ptr->party && !(parties[p_ptr->party].mode & PA_IRONTEAM)) {
-			msg_print(Ind, "\377yYour party must be an 'Iron Team' to enter the Ironman Deep Dive Challenge.");
+			msg_colored(Ind, "msg.world.cmd2.party.must.deep.dive.challenge", "\377yYour party must be an 'Iron Team' to enter the Ironman Deep Dive Challenge.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -459,7 +522,7 @@ void do_cmd_go_up(int Ind) {
 		/* Force him to re-party once he entered the IDDC.
 		   This is required for enforcing the single-char-per-party IDDC rule. */
 		if (p_ptr->party) {
-			msg_print(Ind, "\377yYou cannot enter the IDDC while already in a party.");
+			msg_colored(Ind, "msg.world.cmd2.cannot.enter.iddc.while.already.party", "\377yYou cannot enter the IDDC while already in a party.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -493,7 +556,7 @@ void do_cmd_go_up(int Ind) {
 			char o_name[ONAME_LEN];
 
 			object_desc(Ind, o_name, &forge, TRUE, 3);
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(i));
+			msg_inventory(Ind, "You have", &forge, o_name, index_to_label(i), 0);
 		}}
 #endif
 	} else un_afk_idle(Ind); /* S(he) is no longer afk */
@@ -505,9 +568,9 @@ void do_cmd_go_up(int Ind) {
 		if (surface) {
 			dungeon_type *d_ptr = wild_info[wpos->wy][wpos->wx].tower;
 
-			msg_format(Ind, "\377%cYou enter %s..", COLOUR_DUNGEON, get_dun_name(wpos->wx, wpos->wy, TRUE, d_ptr, 0, FALSE));
+			msg_place(Ind, "msg.enter", get_dun_name(wpos->wx, wpos->wy, TRUE, d_ptr, 0, FALSE));
 #ifdef DED_IDDC_AWARE
-			if (obtained) msg_print(Ind, "\377gYou obtain some item knowledge.");
+			if (obtained) msg_colored(Ind, "items.learn", "\377gYou obtain some item knowledge.");
 #endif
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 			if (p_ptr->party)
@@ -517,13 +580,13 @@ void do_cmd_go_up(int Ind) {
 				if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->party == p_ptr->party)
-					msg_format(i, "\374\377G[\377%c%s has entered %s..\377G]", COLOUR_DUNGEON, p_ptr->name, get_dun_name(wpos->wx, wpos->wy, TRUE, d_ptr, 0, FALSE));
+					party_travel_notice(i, p_ptr->name, get_dun_name(wpos->wx, wpos->wy, TRUE, d_ptr, 0, FALSE), TRUE);
 			}
 #endif
 #ifdef ENABLE_INSTANT_RES
  #ifdef INSTANT_RES_EXCEPTION
 			if (d_ptr->type == DI_NETHER_REALM && p_ptr->insta_res)
-				msg_print(Ind, "\374\377R*** Warning: Instant Resurrection is not possible in the Nether Realm! ***");
+				msg_colored(Ind, "msg.world.cmd2.star.warning.instant.possible.nether.realm", "\374\377R*** Warning: Instant Resurrection is not possible in the Nether Realm! ***");
  #endif
 #endif
 #ifdef GLOBAL_DUNGEON_KNOWLEDGE
@@ -536,9 +599,9 @@ void do_cmd_go_up(int Ind) {
 #if 0 /* Disable use of dungeon names */
  #ifdef IRONDEEPDIVE_MIXED_TYPES //Kurzel -- Hardcode (final transition floor is 2 currently, transition immediately after static towns, paranoia for last floor)
 		else if (in_irondeepdive(wpos) && (iddc[ABS(wpos->wz)].step == 2 || ABS(wpos->wz) == IDDC_TOWN1_FIXED || ABS(wpos->wz) == IDDC_TOWN2_FIXED) && ABS(wpos->wz) != 127) {
-			msg_format(Ind, "\377%cYou enter %s..", COLOUR_DUNGEON, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
+			msg_place(Ind, "msg.enter", d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
  #ifdef DED_IDDC_AWARE
-			if (obtained) msg_print(Ind, "\377gYou obtain some item knowledge.");
+			if (obtained) msg_colored(Ind, "items.learn", "\377gYou obtain some item knowledge.");
  #endif
 			if (p_ptr->party)
 			for (i = 1; i <= NumPlayers; i++) {
@@ -547,12 +610,12 @@ void do_cmd_go_up(int Ind) {
 				if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->party == p_ptr->party)
-					msg_format(i, "\374\377G[\377%c%s has entered %s..\377G]", COLOUR_DUNGEON, p_ptr->name, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
+					party_travel_notice(i, p_ptr->name, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name, TRUE);
 			}
 		}
 		else if (in_irondeepdive(wpos) && ABS(wpos->wz) != 127) {
 			if ((!iddc[ABS(wpos->wz)].step && iddc[ABS(wpos->wz) + 1].step) || ABS(wpos->wz) == 39 || ABS(wpos->wz) == 79 || ABS(wpos->wz) == 119)  {
-				msg_format(Ind, "\377%cYou leave %s..", COLOUR_DUNGEON, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
+				travel_notice(Ind, "msg.world.travel.leave", "\377%cYou leave %s..", d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
 				if (p_ptr->party)
 				for (i = 1; i <= NumPlayers; i++) {
 					if (Players[i]->conn == NOT_CONNECTED) continue;
@@ -560,15 +623,15 @@ void do_cmd_go_up(int Ind) {
 					if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 					if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 					if (Players[i]->party == p_ptr->party)
-						msg_format(i, "\374\377G[\377%c%s has left %s..\377G]", COLOUR_DUNGEON, p_ptr->name, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
+						party_travel_notice(i, p_ptr->name, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name, FALSE);
 				}
 			}
 		}
  #endif
 #endif
 		else if (wpos->wz == -1) {
-			msg_format(Ind, "\377%cYou leave %s..", COLOUR_DUNGEON, get_dun_name(wpos->wx, wpos->wy, FALSE, wild_info[wpos->wy][wpos->wx].dungeon, 0, FALSE));
-			if (in_deathfate(wpos)) msg_print(Ind, "There is no trace of the mysterious figure, seems you took a different turn.");
+			travel_notice(Ind, "msg.world.travel.leave", "\377%cYou leave %s..", get_dun_name(wpos->wx, wpos->wy, FALSE, wild_info[wpos->wy][wpos->wx].dungeon, 0, FALSE));
+			if (in_deathfate(wpos)) msg_colored(Ind, "msg.world.cmd2.there.no.took.different.turn", "There is no trace of the mysterious figure, seems you took a different turn.");
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 			if (p_ptr->party)
 			for (i = 1; i <= NumPlayers; i++) {
@@ -577,12 +640,12 @@ void do_cmd_go_up(int Ind) {
 				if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->party == p_ptr->party)
-					msg_format(i, "\374\377G[\377%c%s has left %s..\377G]", COLOUR_DUNGEON, p_ptr->name, get_dun_name(wpos->wx, wpos->wy, FALSE, wild_info[wpos->wy][wpos->wx].dungeon, 0, FALSE));
+					party_travel_notice(i, p_ptr->name, get_dun_name(wpos->wx, wpos->wy, FALSE, wild_info[wpos->wy][wpos->wx].dungeon, 0, FALSE), FALSE);
 			}
 #endif
 		}
 		else if (c_ptr->feat == FEAT_WAY_LESS) {
-			msg_print(Ind, "You enter the previous area.");
+			msg_localized(Ind, "area.previous", "You enter the previous area.");
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 			if (p_ptr->party)
 			for (i = 1; i <= NumPlayers; i++) {
@@ -592,10 +655,7 @@ void do_cmd_go_up(int Ind) {
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->wpos.wz <= 0) continue; /* must be in same dungeon/tower */
 				if (Players[i]->party == p_ptr->party) {
-					if (Players[i]->depth_in_feet)
-						msg_format(i, "\374\377G[\377%c%s took a staircase upwards to %dft..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz + 1) * 50);
-					else
-						msg_format(i, "\374\377G[\377%c%s took a staircase upwards to lv %d..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz + 1) * 50);
+					party_stair_notice(i, p_ptr->name, (wpos->wz + 1) * 50, TRUE);
 				}
 			}
 #else
@@ -607,15 +667,12 @@ void do_cmd_go_up(int Ind) {
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->wpos.wz <= 0) continue; /* must be in same dungeon/tower */
 				if (Players[i]->party == p_ptr->party) {
-					if (Players[i]->depth_in_feet)
-						msg_format(i, "\374\377G[\377%c%s took a staircase upwards to %dft..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz + 1) * 50);
-					else
-						msg_format(i, "\374\377G[\377%c%s took a staircase upwards to lv %d..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz + 1) * 50);
+					party_stair_notice(i, p_ptr->name, (wpos->wz + 1) * 50, TRUE);
 				}
 			}
 #endif
 		} else {
-			msg_print(Ind, "You enter a maze of up staircases.");
+			msg_colored(Ind, "msg.world.cmd2.enter.maze.up.staircases", "You enter a maze of up staircases.");
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 			if (p_ptr->party)
 			for (i = 1; i <= NumPlayers; i++) {
@@ -625,10 +682,7 @@ void do_cmd_go_up(int Ind) {
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->wpos.wz <= 0) continue; /* must be in same dungeon/tower */
 				if (Players[i]->party == p_ptr->party) {
-					if (Players[i]->depth_in_feet)
-						msg_format(i, "\374\377G[\377%c%s took a staircase upwards to %dft..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz + 1) * 50);
-					else
-						msg_format(i, "\374\377G[\377%c%s took a staircase upwards to lv %d..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz + 1) * 50);
+					party_stair_notice(i, p_ptr->name, (wpos->wz + 1) * 50, TRUE);
 				}
 			}
 #else
@@ -640,16 +694,13 @@ void do_cmd_go_up(int Ind) {
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->wpos.wz <= 0) continue; /* must be in same dungeon/tower */
 				if (Players[i]->party == p_ptr->party) {
-					if (Players[i]->depth_in_feet)
-						msg_format(i, "\374\377G[\377%c%s took a staircase upwards to %dft..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz + 1) * 50);
-					else
-						msg_format(i, "\374\377G[\377%c%s took a staircase upwards to lv %d..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz + 1) * 50);
+					party_stair_notice(i, p_ptr->name, (wpos->wz + 1) * 50, TRUE);
 				}
 			}
 #endif
 		}
 
-		if (on_irondeepdive(wpos) || on_hallsofmandos(wpos)) msg_print(Ind, "\374\377yHint: You may use the \377o/xo\377y command in here to obtain extermination orders.");
+		if (on_irondeepdive(wpos) || on_hallsofmandos(wpos)) msg_colored(Ind, "msg.world.cmd2.hint.may.obtain.extermination.orders", "\374\377yHint: You may use the \377o/xo\377y command in here to obtain extermination orders.");
 
 		p_ptr->new_level_method = LEVEL_UP;
 #ifdef USE_SOUND_2010
@@ -657,12 +708,12 @@ void do_cmd_go_up(int Ind) {
 #endif
 	} else {
 		if (p_ptr->safe_float_turns) {
-			msg_print(Ind, "Floating attempt blocked by client option 'safe_float' (in '=1').");
+			msg_colored(Ind, "msg.world.cmd2.floating.attempt.safe.float.1", "Floating attempt blocked by client option 'safe_float' (in '=1').");
 			return;
 		}
 
 #ifdef RPG_SERVER /* This is an iron-server... Prob trav should not work - the_sandman */
-		msg_print(Ind, "This harsh world knows not what you're trying to do.");
+		msg_colored(Ind, "msg.world.cmd2.harsh.world.knows.not.what.re.trying.do", "This harsh world knows not what you're trying to do.");
 		forget_view(Ind); //the_sandman
 		if (!is_admin(p_ptr)) return;
 #endif
@@ -670,28 +721,28 @@ void do_cmd_go_up(int Ind) {
 		if (surface || tower) {
 			if (wild_info[wpos->wy][wpos->wx].tower->flags2 & (DF2_IRON
 			    | (p_ptr->ghost ? DF2_NO_DEATH : 0))) { //hack: don't ghost into the training tower (might confuse newbies who return from barrow-downs)
-				msg_print(Ind, "There is a magic barrier blocking your attempt.");
+				msg_colored(Ind, "msg.world.cmd2.there.magic.barrier.blocking.attempt", "There is a magic barrier blocking your attempt.");
 				if (!is_admin(p_ptr)) return;
 			}
 		} else {
 			if (wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_IRON) {
-				msg_print(Ind, "There is a magic barrier blocking your attempt.");
+				msg_colored(Ind, "msg.world.cmd2.there.magic.barrier.blocking.attempt", "There is a magic barrier blocking your attempt.");
 				if (!is_admin(p_ptr)) return;
 			}
 		}
 
 		if (surface) {
-			msg_format(Ind, "\377%cYou float into %s..", COLOUR_DUNGEON, get_dun_name(wpos->wx, wpos->wy, TRUE, wild_info[wpos->wy][wpos->wx].tower, 0, FALSE));
+			travel_notice(Ind, "msg.world.travel.float.in", "\377%cYou float into %s..", get_dun_name(wpos->wx, wpos->wy, TRUE, wild_info[wpos->wy][wpos->wx].tower, 0, FALSE));
 #ifdef GLOBAL_DUNGEON_KNOWLEDGE
 			/* we now 'learned' the base level of this dungeon */
 			if (!is_admin(p_ptr)) wild_info[wpos->wy][wpos->wx].tower->known |= DKF_MINDEPTH;
 #endif
 		}
-		else if (wpos->wz == -1) msg_format(Ind, "\377%cYou float out of %s..", COLOUR_DUNGEON, get_dun_name(wpos->wx, wpos->wy, FALSE, wild_info[wpos->wy][wpos->wx].dungeon, 0, FALSE));
+		else if (wpos->wz == -1) travel_notice(Ind, "msg.world.travel.float.out", "\377%cYou float out of %s..", get_dun_name(wpos->wx, wpos->wy, FALSE, wild_info[wpos->wy][wpos->wx].dungeon, 0, FALSE));
 #ifndef PROBTRAVEL_AVOIDS_OTHERS
-		else msg_print(Ind, "You float upwards.");
+		else msg_localized(Ind, "float.up", "You float upwards.");
 #else
-		else if (p_ptr->ghost) msg_print(Ind, "You float upwards.");
+		else if (p_ptr->ghost) msg_localized(Ind, "float.up", "You float upwards.");
 #endif
 		if (p_ptr->ghost) p_ptr->new_level_method = LEVEL_GHOST;
 #ifndef PROBTRAVEL_AVOIDS_OTHERS
@@ -745,12 +796,12 @@ void do_cmd_go_up(int Ind) {
 
 			/* Unsuccessful probtravel */
 			if (!arrived) {
-				msg_print(Ind, "There is a magical discharge in the air as probability travel fails!");
+				msg_colored(Ind, "msg.world.cmd2.there.magical.probability.travel.fails", "There is a magical discharge in the air as probability travel fails!");
 				return;
 			}
 
 			p_ptr->new_level_method = LEVEL_PROB_TRAVEL;
-			msg_print(Ind, "You float upwards.");
+			msg_localized(Ind, "float.up", "You float upwards.");
 		}
 #endif
 	}
@@ -831,11 +882,11 @@ static bool between_effect(int Ind, cave_type *c_ptr) {
 
 	/* (HACK) sanity check to cover cut-off vaults with missing void gate end-points! - C. Blue */
 	if (bx < 1 || by < 1 || bx >= wid || by >= hgt) {
-		msg_print(Ind, "The gate seems broken.");
+		msg_colored(Ind, "msg.world.cmd2.gate.seems.broken", "The gate seems broken.");
 		return(TRUE);
 	}
 
-	msg_print(Ind, "You fall into the void. Brrrr! It's deadly cold.");
+	msg_colored(Ind, "msg.world.cmd2.fall.into.void.brrrr.s.deadly.cold", "You fall into the void. Brrrr! It's deadly cold.");
 
 	//if (PRACE_FLAG(PR1_TP))
 	if (p_ptr->prace == RACE_DRACONIAN) {
@@ -981,7 +1032,7 @@ static bool beacon_effect(int Ind, cave_type *c_ptr) {
 
 	p_ptr->global_event_type[ev_idx] = GE_NONE; /* no longer participant */
 
-	msg_print(Ind, "\377GYou are transported out of here and far away!");
+	msg_colored(Ind, "travel.far", "\377GYou are transported out of here and far away!");
 	p_ptr->recall_pos = BREE_WPOS;
 	p_ptr->new_level_method = LEVEL_OUTSIDE_RAND;
 	p_ptr->global_event_temp = 0x0; /* clear all flags */
@@ -1048,7 +1099,7 @@ void do_cmd_go_down(int Ind) {
 
 	/* Can we move ? */
 	if (r_ptr->flags2 & RF2_NEVER_MOVE) {
-		msg_print(Ind, "You cannot move by nature.");
+		msg_localized(Ind, "move.immobile", "You cannot move by nature.");
 		return;
 	}
 
@@ -1093,9 +1144,9 @@ void do_cmd_go_down(int Ind) {
 #endif
 		    ) {
 #ifdef DED_IDDC_MANDOS
-			msg_print(Ind, "\377yYou may only enter the Ironman Deep Dive Challenge or the Halls of Mandos!");
+			msg_colored(Ind, "msg.world.cmd2.may.only.or.halls.mandos", "\377yYou may only enter the Ironman Deep Dive Challenge or the Halls of Mandos!");
 #else
-			msg_print(Ind, "\377yYou may not enter any other dungeon besides the Ironman Deep Dive Challenge!");
+			msg_colored(Ind, "msg.world.cmd2.may.not.deep.dive.challenge", "\377yYou may not enter any other dungeon besides the Ironman Deep Dive Challenge!");
 #endif
 			return;
 		}
@@ -1109,7 +1160,7 @@ void do_cmd_go_down(int Ind) {
 	}
 
 	if (cfg.runlevel < 5 && surface) {
-		msg_print(Ind, "The dungeon is closed");
+		msg_localized(Ind, "dungeon.closed", "The dungeon is closed");
 		return;
 	}
 
@@ -1132,7 +1183,7 @@ void do_cmd_go_down(int Ind) {
 			new_players_on_depth(wpos, 1, TRUE);
 			//forget_view(Ind); //the_sandman
 
-			msg_print(Ind, "You leave the party, passing through a gate obscured by magical fog...");
+			msg_colored(Ind, "msg.world.cmd2.leave.party.obscured.magical.fog", "You leave the party, passing through a gate obscured by magical fog...");
 			set_invuln_short(Ind, STAIR_GOI_LENGTH);
 			if (!players_on_depth(&old_wpos)) {
 				if (old_wpos.wz > 0) {
@@ -1191,7 +1242,7 @@ void do_cmd_go_down(int Ind) {
 			p_ptr->auto_transport_turn = turn;
 			return;
 		}
-		msg_print(Ind, "The gate twinkles silvery for a moment but it seems broken.");
+		msg_colored(Ind, "msg.world.cmd2.gate.twinkles.but.seems.broken", "The gate twinkles silvery for a moment but it seems broken.");
 		return;
 	}
 
@@ -1219,7 +1270,7 @@ void do_cmd_go_down(int Ind) {
 		p_ptr->new_level_method = LEVEL_PROB_TRAVEL;
 		wpcopy(&old_wpos, wpos);
 		wpos->wz -= 1;
-		msg_print(Ind, "You go down stairs.");
+		msg_event(Ind, "stairs.down", "You go down stairs.");
 		new_players_on_depth(&old_wpos, -1, TRUE);
 		p_ptr->new_level_flag = TRUE;
 		new_players_on_depth(wpos, 1, TRUE);
@@ -1247,7 +1298,7 @@ void do_cmd_go_down(int Ind) {
 		p_ptr->new_level_flag = TRUE;
 		new_players_on_depth(wpos, 1, TRUE);
 
-		msg_format(Ind, "\377%cYou leave %s..", COLOUR_DUNGEON, get_dun_name(old_wpos.wx, old_wpos.wy, TRUE, wild_info[old_wpos.wy][old_wpos.wx].tower, 0, FALSE));
+		travel_notice(Ind, "msg.world.travel.leave", "\377%cYou leave %s..", get_dun_name(old_wpos.wx, old_wpos.wy, TRUE, wild_info[old_wpos.wy][old_wpos.wx].tower, 0, FALSE));
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 		if (p_ptr->party)
 		for (i = 1; i <= NumPlayers; i++) {
@@ -1256,7 +1307,7 @@ void do_cmd_go_down(int Ind) {
 			if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 			if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 			if (Players[i]->party == p_ptr->party)
-				msg_format(i, "\374\377G[\377%c%s has left %s..\377G]", COLOUR_DUNGEON, p_ptr->name, get_dun_name(old_wpos.wx, old_wpos.wy, TRUE, wild_info[old_wpos.wy][old_wpos.wx].tower, 0, FALSE));
+				party_travel_notice(i, p_ptr->name, get_dun_name(old_wpos.wx, old_wpos.wy, TRUE, wild_info[old_wpos.wy][old_wpos.wx].tower, 0, FALSE), FALSE);
 		}
 #endif
 		set_invuln_short(Ind, STAIR_GOI_LENGTH);
@@ -1274,7 +1325,7 @@ void do_cmd_go_down(int Ind) {
 		wpcopy(&twpos, wpos);
 		if (twpos.wz > 0) twpos.wz--;
 		if (!p_ptr->ghost) {
-			msg_print(Ind, "I see no down staircase here.");
+			msg_localized(Ind, "stairs.no.down", "I see no down staircase here.");
 			return;
 		}
 #if 1	// no need for this anymore - C. Blue
@@ -1286,7 +1337,7 @@ void do_cmd_go_down(int Ind) {
 #endif
 		{
 			/* anti Ghost-dive */
-			msg_print(Ind, "A mysterious force prevents you from going down.");
+			msg_localized(Ind, "stairs.deny.down", "A mysterious force prevents you from going down.");
 			return;
 		}
 #endif
@@ -1294,32 +1345,32 @@ void do_cmd_go_down(int Ind) {
 	if (surface) {
 		if (!(wild_info[wpos->wy][wpos->wx].flags & WILD_F_DOWN)) {
 			if (c_ptr->feat == FEAT_MORE || c_ptr->feat == FEAT_WAY_MORE)
-				msg_print(Ind, "\377sOnly mud-filled ruins of former catacombs remain at this place..");
-			else msg_print(Ind, "There is nothing below you.");
+				msg_colored(Ind, "msg.world.cmd2.only.mud.remain.at.place", "\377sOnly mud-filled ruins of former catacombs remain at this place..");
+			else msg_localized(Ind, "stairs.below", "There is nothing below you.");
 			return;
 		} else if ((c_ptr->feat != FEAT_MORE && c_ptr->feat != FEAT_WAY_MORE) &&
 			    ((!p_ptr->prob_travel || (wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_NO_ENTRY_PROB)) &&
 			    (!p_ptr->ghost || (wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_NO_ENTRY_FLOAT)))) {
-			msg_print(Ind, "There is nothing below you.");
+			msg_localized(Ind, "stairs.below", "There is nothing below you.");
 			if (!is_admin(p_ptr)) return;
 		}
 	}
 
 	/* Verify maximum depth */
 	if (dungeon && wild_info[wpos->wy][wpos->wx].dungeon->maxdepth == -wpos->wz) {
-		msg_print(Ind, "You are at the bottom of the dungeon.");
+		msg_localized(Ind, "dungeon.bottom", "You are at the bottom of the dungeon.");
 		return;
 	}
 
 #ifdef RPG_SERVER /* Exclude NO_DEATH dungeons from the gameplay */
 	if ((surface) && (wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_NO_DEATH)) {
-		msg_print(Ind, "\377sOnly mud-filled ruins of former catacombs remain at this place..");
+		msg_colored(Ind, "msg.world.cmd2.only.mud.remain.at.place", "\377sOnly mud-filled ruins of former catacombs remain at this place..");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
 
 	if ((p_ptr->global_event_temp & PEVF_SEPDUN_00) && (p_ptr->wpos.wz == 1)) {
-		msg_print(Ind, "\377sThe way is blocked by huge chunks of rocks!");
+		msg_colored(Ind, "passage.blocked", "\377sThe way is blocked by huge chunks of rocks!");
 		if (!is_admin(p_ptr)) return;
 	}
 
@@ -1328,7 +1379,7 @@ void do_cmd_go_down(int Ind) {
 	if (tower && ((wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_IRON) ||
 	     (wild_info[wpos->wy][wpos->wx].tower->flags1 & (DF1_FORCE_DOWN | DF1_NO_UP))) &&
 	    (c_ptr->feat == FEAT_MORE || c_ptr->feat == FEAT_WAY_MORE)) {
-		msg_print(Ind, "\377rThe stairways leading downwards are magically sealed in this tower.");
+		msg_colored(Ind, "stairs.sealed.down", "\377rThe stairways leading downwards are magically sealed in this tower.");
 		if (!is_admin(p_ptr)) return;
 	}
 #endif
@@ -1345,21 +1396,21 @@ void do_cmd_go_down(int Ind) {
 #if 0 /* done via NO_MAGIC */
 #ifdef NETHERREALM_BOTTOM_RESTRICT
 			if (!p_ptr->ghost && netherrealm_bottom(wpos)) {
-				msg_print(Ind, "\377rA magical force prevents you from travelling downwards.");
+				msg_colored(Ind, "stairs.magic.down", "\377rA magical force prevents you from travelling downwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 #endif
 #endif
 			if ((!p_ptr->ghost) && (wild_info[wpos->wy][wpos->wx].tower->flags1 & (DF1_NO_RECALL | DF1_NO_UP | DF1_FORCE_DOWN))) {
-				msg_print(Ind, "\377rA magical force prevents you from travelling downwards.");
+				msg_colored(Ind, "stairs.magic.down", "\377rA magical force prevents you from travelling downwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (wpos->wz == 1 && p_ptr->ghost && wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_NO_EXIT_FLOAT) {
-				msg_print(Ind, "\377rA magical force prevents you from floating downwards.");
+				msg_colored(Ind, "float.magic.down", "\377rA magical force prevents you from floating downwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (wpos->wz == 1 && p_ptr->prob_travel && wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_NO_EXIT_PROB) {
-				msg_print(Ind, "\377rA magical force prevents you from travelling downwards.");
+				msg_colored(Ind, "stairs.magic.down", "\377rA magical force prevents you from travelling downwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 		}
@@ -1372,14 +1423,14 @@ void do_cmd_go_down(int Ind) {
 #endif
 			/* for Nether Realm: No ghost diving! */
 			if ((wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_NO_RECALL_INTO)) {
-				msg_print(Ind, "\377rA magical force prevents you from floating downwards.");
+				msg_colored(Ind, "float.magic.down", "\377rA magical force prevents you from floating downwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 			if (!p_ptr->ghost &&
 			    ((wild_info[wpos->wy][wpos->wx].dungeon->flags1 & DF1_NO_RECALL) ||
 			    //(wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_NO_RECALL_INTO) ||  //redundant, see above
 			    (wild_info[wpos->wy][wpos->wx].dungeon->flags2 & DF2_IRON))) {
-				msg_print(Ind, "\377rA magical force prevents you from floating downwards.");
+				msg_colored(Ind, "float.magic.down", "\377rA magical force prevents you from floating downwards.");
 				if (!is_admin(p_ptr)) return;
 			}
 		}
@@ -1397,7 +1448,7 @@ void do_cmd_go_down(int Ind) {
 		//if ((!d_ptr->type && d_ptr->baselevel-p_ptr->max_dlv > 10) ||
 		if ((!d_ptr->type && d_ptr->baselevel <= (p_ptr->lev * 3) / 2 + 7) ||
 		    (d_ptr->type && d_info[d_ptr->type].min_plev > p_ptr->lev)) {
-			msg_print(Ind, "\377rAs you attempt to descend, you are gripped by an uncontrollable fear.");
+			msg_colored(Ind, "stairs.fear.down", "\377rAs you attempt to descend, you are gripped by an uncontrollable fear.");
 			if (!is_admin(p_ptr)) {
 				set_afraid(Ind, 10);//+(d_ptr->baselevel-p_ptr->max_dlv));
 				return;
@@ -1406,7 +1457,7 @@ void do_cmd_go_down(int Ind) {
  #endif
 		/* Nether Realm only for Kings/Queens*/
 		if ((d_ptr->type == DI_NETHER_REALM || d_ptr->type == DI_CLOUD_PLANES) && !p_ptr->total_winner) {
-			msg_print(Ind, "\377rAs you attempt to descend, you are gripped by an uncontrollable fear.");
+			msg_colored(Ind, "stairs.fear.down", "\377rAs you attempt to descend, you are gripped by an uncontrollable fear.");
 			if (!is_admin(p_ptr)) {
 				set_afraid(Ind, 10);//+(d_ptr->baselevel-p_ptr->max_dlv));
 				return;
@@ -1416,24 +1467,24 @@ void do_cmd_go_down(int Ind) {
 #endif
 
 	if (p_ptr->inval && p_ptr->wpos.wz <= -10) {
-		msg_print(Ind, "\377You may go no lower without a valid account.");
+		msg_colored(Ind, "msg.admin.lower", "\377You may go no lower without a valid account.");
 		return;
 	}
 
 	if (surface && iddc) {
 		if (p_ptr->mode & MODE_PVP) {
-			msg_format(Ind, "\377DPvP-mode characters are not eligible to enter the Ironman Deep Dive Challenge!");
+			msg_colored(Ind, "msg.pvp.iddc", "\377DPvP-mode characters are not eligible to enter the Ironman Deep Dive Challenge!");
 			if (!is_admin(p_ptr)) return;
 		}
 		if (p_ptr->max_plv > IRONDEEPDIVE_MAXLEV &&
 		    (IRONDEEPDIVE_MAXLEV || p_ptr->max_exp)) {
-			if (IRONDEEPDIVE_MAXLEV) msg_format(Ind, "\377DYou may not enter once you exceeded character level %d!", IRONDEEPDIVE_MAXLEV);
-			else msg_print(Ind, "\377DYou may not enter once you gained any experience!");
+			if (IRONDEEPDIVE_MAXLEV) msg_colored_int(Ind, "msg.world.cmd2.may.not.enter.once.exceeded.character.level", IRONDEEPDIVE_MAXLEV, "\377DYou may not enter once you exceeded character level {n}!");
+			else msg_colored(Ind, "msg.world.cmd2.may.not.enter.once.gained.any.experience", "\377DYou may not enter once you gained any experience!");
 			if (!is_admin(p_ptr)) return;
 		}
 #ifdef IDDC_IRON_TEAM_ONLY
 		if (p_ptr->party && !(parties[p_ptr->party].mode & PA_IRONTEAM)) {
-			msg_print(Ind, "\377yYour party must be an 'Iron Team' to enter the Ironman Deep Dive Challenge.");
+			msg_colored(Ind, "msg.world.cmd2.party.must.deep.dive.challenge", "\377yYour party must be an 'Iron Team' to enter the Ironman Deep Dive Challenge.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -1441,7 +1492,7 @@ void do_cmd_go_down(int Ind) {
 		/* Force him to re-party once he entered the IDDC.
 		   This is required for enforcing the single-char-per-party IDDC rule. */
 		if (p_ptr->party) {
-			msg_print(Ind, "\377yYou cannot enter the IDDC while already in a party.");
+			msg_colored(Ind, "msg.world.cmd2.cannot.enter.iddc.while.already.party", "\377yYou cannot enter the IDDC while already in a party.");
 			if (!is_admin(p_ptr)) return;
 		}
 #endif
@@ -1475,7 +1526,7 @@ void do_cmd_go_down(int Ind) {
 			char o_name[ONAME_LEN];
 
 			object_desc(Ind, o_name, &forge, TRUE, 3);
-			msg_format(Ind, "You have %s (%c).", o_name, index_to_label(i));
+			msg_inventory(Ind, "You have", &forge, o_name, index_to_label(i), 0);
 		}}
 #endif
 	} else un_afk_idle(Ind); /* S(he) is no longer afk */
@@ -1487,9 +1538,9 @@ void do_cmd_go_down(int Ind) {
 		if (surface) {
 			dungeon_type *d_ptr = wild_info[wpos->wy][wpos->wx].dungeon;
 
-			msg_format(Ind, "\377%cYou enter %s..", COLOUR_DUNGEON, get_dun_name(wpos->wx, wpos->wy, FALSE, d_ptr, 0, FALSE));
+			msg_place(Ind, "msg.enter", get_dun_name(wpos->wx, wpos->wy, FALSE, d_ptr, 0, FALSE));
 #ifdef DED_IDDC_AWARE
-			if (obtained) msg_print(Ind, "\377gYou obtain some item knowledge.");
+			if (obtained) msg_colored(Ind, "items.learn", "\377gYou obtain some item knowledge.");
 #endif
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 			if (p_ptr->party)
@@ -1499,13 +1550,13 @@ void do_cmd_go_down(int Ind) {
 				if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->party == p_ptr->party)
-					msg_format(i, "\374\377G[\377%c%s has entered %s..\377G]", COLOUR_DUNGEON, p_ptr->name, get_dun_name(wpos->wx, wpos->wy, FALSE, d_ptr, 0, FALSE));
+					party_travel_notice(i, p_ptr->name, get_dun_name(wpos->wx, wpos->wy, FALSE, d_ptr, 0, FALSE), TRUE);
 			}
 #endif
 #ifdef ENABLE_INSTANT_RES
  #ifdef INSTANT_RES_EXCEPTION
 			if (d_ptr->type == DI_NETHER_REALM && p_ptr->insta_res)
-				msg_print(Ind, "\374\377R*** Warning: Instant Resurrection is not possible in the Nether Realm! ***");
+				msg_colored(Ind, "msg.world.cmd2.star.warning.instant.possible.nether.realm", "\374\377R*** Warning: Instant Resurrection is not possible in the Nether Realm! ***");
  #endif
 #endif
 #ifdef GLOBAL_DUNGEON_KNOWLEDGE
@@ -1518,9 +1569,9 @@ void do_cmd_go_down(int Ind) {
 #if 0 /* Disable use of dungeon names */
  #ifdef IRONDEEPDIVE_MIXED_TYPES //Kurzel -- Hardcode (final transition floor is 2 currently, transition immediately after static towns, paranoia for last floor)
 		else if (in_irondeepdive(wpos) && (iddc[ABS(wpos->wz)].step == 2 || ABS(wpos->wz) == IDDC_TOWN1_FIXED || ABS(wpos->wz) == IDDC_TOWN2_FIXED) && ABS(wpos->wz) != 127) {
-			msg_format(Ind, "\377%cYou enter %s..", COLOUR_DUNGEON, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
+			msg_place(Ind, "msg.enter", d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
  #ifdef DED_IDDC_AWARE
-			if (obtained) msg_print(Ind, "\377gYou obtain some item knowledge.");
+			if (obtained) msg_colored(Ind, "items.learn", "\377gYou obtain some item knowledge.");
  #endif
 			if (p_ptr->party)
 			for (i = 1; i <= NumPlayers; i++) {
@@ -1529,12 +1580,12 @@ void do_cmd_go_down(int Ind) {
 				if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->party == p_ptr->party)
-					msg_format(i, "\374\377G[\377%c%s has entered %s..\377G]", COLOUR_DUNGEON, p_ptr->name, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
+					party_travel_notice(i, p_ptr->name, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name, TRUE);
 			}
 		}
 		else if (in_irondeepdive(wpos) && ABS(wpos->wz) != 127) {
 			if ((!iddc[ABS(wpos->wz)].step && iddc[ABS(wpos->wz) + 1].step) || ABS(wpos->wz) == 39 || ABS(wpos->wz) == 79 || ABS(wpos->wz) == 119)  {
-				msg_format(Ind, "\377%cYou leave %s..", COLOUR_DUNGEON, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
+				travel_notice(Ind, "msg.world.travel.leave", "\377%cYou leave %s..", d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
 				if (p_ptr->party)
 				for (i = 1; i <= NumPlayers; i++) {
 					if (Players[i]->conn == NOT_CONNECTED) continue;
@@ -1542,14 +1593,14 @@ void do_cmd_go_down(int Ind) {
 					if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 					if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 					if (Players[i]->party == p_ptr->party)
-						msg_format(i, "\374\377G[\377%c%s has left %s..\377G]", COLOUR_DUNGEON, p_ptr->name, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name);
+						party_travel_notice(i, p_ptr->name, d_name + d_info[iddc[ABS(wpos->wz) + 1].type].name, FALSE);
 				}
 			}
 		}
  #endif
 #endif
 		else if (wpos->wz == 1) {
-			msg_format(Ind, "\377%cYou leave %s..", COLOUR_DUNGEON, get_dun_name(wpos->wx, wpos->wy, TRUE, wild_info[wpos->wy][wpos->wx].tower, 0, FALSE));
+			travel_notice(Ind, "msg.world.travel.leave", "\377%cYou leave %s..", get_dun_name(wpos->wx, wpos->wy, TRUE, wild_info[wpos->wy][wpos->wx].tower, 0, FALSE));
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 			if (p_ptr->party)
 			for (i = 1; i <= NumPlayers; i++) {
@@ -1558,12 +1609,12 @@ void do_cmd_go_down(int Ind) {
 				if (p_ptr->admin_dm && cfg.secret_dungeon_master && !is_admin(Players[i])) continue;
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->party == p_ptr->party)
-					msg_format(i, "\374\377G[\377%c%s has left %s..\377G]", COLOUR_DUNGEON, p_ptr->name, get_dun_name(wpos->wx, wpos->wy, TRUE, wild_info[wpos->wy][wpos->wx].tower, 0, FALSE));
+					party_travel_notice(i, p_ptr->name, get_dun_name(wpos->wx, wpos->wy, TRUE, wild_info[wpos->wy][wpos->wx].tower, 0, FALSE), FALSE);
 			}
 #endif
 		}
 		else if (c_ptr->feat == FEAT_WAY_MORE) {
-			msg_print(Ind, "You enter the next area.");
+			msg_localized(Ind, "area.next", "You enter the next area.");
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 			if (p_ptr->party)
 			for (i = 1; i <= NumPlayers; i++) {
@@ -1573,10 +1624,7 @@ void do_cmd_go_down(int Ind) {
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->wpos.wz >= 0) continue; /* must be in same dungeon/tower */
 				if (Players[i]->party == p_ptr->party) {
-					if (Players[i]->depth_in_feet)
-						msg_format(i, "\374\377G[\377%c%s took a staircase downwards to %dft..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz - 1) * 50);
-					else
-						msg_format(i, "\374\377G[\377%c%s took a staircase downwards to lv %d..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz - 1) * 50);
+					party_stair_notice(i, p_ptr->name, (wpos->wz - 1) * 50, FALSE);
 				}
 			}
 #else
@@ -1588,15 +1636,12 @@ void do_cmd_go_down(int Ind) {
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->wpos.wz >= 0) continue; /* must be in same dungeon/tower */
 				if (Players[i]->party == p_ptr->party) {
-					if (Players[i]->depth_in_feet)
-						msg_format(i, "\374\377G[\377%c%s took a staircase downwards to %dft..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz - 1) * 50);
-					else
-						msg_format(i, "\374\377G[\377%c%s took a staircase downwards to lv %d..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz - 1) * 50);
+					party_stair_notice(i, p_ptr->name, (wpos->wz - 1) * 50, FALSE);
 				}
 			}
 #endif
 		} else {
-			msg_print(Ind, "You enter a maze of down staircases.");
+			msg_colored(Ind, "msg.world.cmd2.enter.maze.down.staircases", "You enter a maze of down staircases.");
 #ifdef RPG_SERVER /* stair scumming in non-IRON dungeons might create mad spam otherwise */
 			if (p_ptr->party)
 			for (i = 1; i <= NumPlayers; i++) {
@@ -1606,10 +1651,7 @@ void do_cmd_go_down(int Ind) {
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->wpos.wz >= 0) continue; /* must be in same dungeon/tower */
 				if (Players[i]->party == p_ptr->party) {
-					if (Players[i]->depth_in_feet)
-						msg_format(i, "\374\377G[\377%c%s took a staircase downwards to %dft..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz - 1) * 50);
-					else
-						msg_format(i, "\374\377G[\377%c%s took a staircase downwards to lv %d..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz - 1) * 50);
+					party_stair_notice(i, p_ptr->name, (wpos->wz - 1) * 50, FALSE);
 				}
 			}
 #else
@@ -1621,16 +1663,13 @@ void do_cmd_go_down(int Ind) {
 				if (Players[i]->wpos.wx != wpos->wx || Players[i]->wpos.wy != wpos->wy) continue;
 				if (Players[i]->wpos.wz >= 0) continue; /* must be in same dungeon/tower */
 				if (Players[i]->party == p_ptr->party) {
-					if (Players[i]->depth_in_feet)
-						msg_format(i, "\374\377G[\377%c%s took a staircase downwards to %dft..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz - 1) * 50);
-					else
-						msg_format(i, "\374\377G[\377%c%s took a staircase downwards to lv %d..\377G]", COLOUR_DUNGEON, p_ptr->name, (wpos->wz - 1) * 50);
+					party_stair_notice(i, p_ptr->name, (wpos->wz - 1) * 50, FALSE);
 				}
 			}
 #endif
 		}
 
-		if (on_irondeepdive(wpos) || on_hallsofmandos(wpos)) msg_print(Ind, "\374\377yHint: You may use the \377o/xo\377y command in here to obtain extermination orders.");
+		if (on_irondeepdive(wpos) || on_hallsofmandos(wpos)) msg_colored(Ind, "msg.world.cmd2.hint.may.obtain.extermination.orders", "\374\377yHint: You may use the \377o/xo\377y command in here to obtain extermination orders.");
 
 		p_ptr->new_level_method = LEVEL_DOWN;
 #ifdef USE_SOUND_2010
@@ -1638,12 +1677,12 @@ void do_cmd_go_down(int Ind) {
 #endif
 	} else {
 		if (p_ptr->safe_float_turns) {
-			msg_print(Ind, "Floating attempt blocked by client option 'safe_float' (in '=1').");
+			msg_colored(Ind, "msg.world.cmd2.floating.attempt.safe.float.1", "Floating attempt blocked by client option 'safe_float' (in '=1').");
 			return;
 		}
 
 #ifdef RPG_SERVER /* This is an iron-server... Prob trav should not work - the_sandman */
-		msg_print(Ind, "This harsh world knows not what you're trying to do.");
+		msg_colored(Ind, "msg.world.cmd2.harsh.world.knows.not.what.re.trying.do", "This harsh world knows not what you're trying to do.");
 		forget_view(Ind); //the_sandman
 		if (!is_admin(p_ptr)) return;
 #endif
@@ -1651,28 +1690,28 @@ void do_cmd_go_down(int Ind) {
 		if (surface || dungeon) {
 			if (wild_info[wpos->wy][wpos->wx].dungeon->flags2 & (DF2_IRON
 			    | (p_ptr->ghost ? DF2_NO_DEATH : 0))) { //hack: don't ghost into the training tower (might confuse newbies who return from barrow-downs)
-				msg_print(Ind, "There is a magic barrier blocking your attempt.");
+				msg_colored(Ind, "msg.world.cmd2.there.magic.barrier.blocking.attempt", "There is a magic barrier blocking your attempt.");
 				if (!is_admin(p_ptr)) return;
 			}
 		} else {
 			if (wild_info[wpos->wy][wpos->wx].tower->flags2 & DF2_IRON) {
-				msg_print(Ind, "There is a magic barrier blocking your attempt.");
+				msg_colored(Ind, "msg.world.cmd2.there.magic.barrier.blocking.attempt", "There is a magic barrier blocking your attempt.");
 				if (!is_admin(p_ptr)) return;
 			}
 		}
 
 		if (surface) {
-			msg_format(Ind, "\377%cYou float into %s..", COLOUR_DUNGEON, get_dun_name(wpos->wx, wpos->wy, FALSE, wild_info[wpos->wy][wpos->wx].dungeon, 0, FALSE));
+			travel_notice(Ind, "msg.world.travel.float.in", "\377%cYou float into %s..", get_dun_name(wpos->wx, wpos->wy, FALSE, wild_info[wpos->wy][wpos->wx].dungeon, 0, FALSE));
 #ifdef GLOBAL_DUNGEON_KNOWLEDGE
 			/* we now 'learned' the base level of this dungeon */
 			if (!is_admin(p_ptr)) wild_info[wpos->wy][wpos->wx].dungeon->known |= DKF_MINDEPTH;
 #endif
 		}
-		else if (wpos->wz == 1) msg_format(Ind, "\377%cYou float out of %s..", COLOUR_DUNGEON, get_dun_name(wpos->wx, wpos->wy, TRUE, wild_info[wpos->wy][wpos->wx].tower, 0, FALSE));
+		else if (wpos->wz == 1) travel_notice(Ind, "msg.world.travel.float.out", "\377%cYou float out of %s..", get_dun_name(wpos->wx, wpos->wy, TRUE, wild_info[wpos->wy][wpos->wx].tower, 0, FALSE));
 #ifndef PROBTRAVEL_AVOIDS_OTHERS
-		else msg_print(Ind, "You float downwards.");
+		else msg_localized(Ind, "float.down", "You float downwards.");
 #else
-		else if (p_ptr->ghost) msg_print(Ind, "You float downwards.");
+		else if (p_ptr->ghost) msg_localized(Ind, "float.down", "You float downwards.");
 #endif
 		if (p_ptr->ghost) p_ptr->new_level_method = LEVEL_GHOST;
 #ifndef PROBTRAVEL_AVOIDS_OTHERS
@@ -1725,12 +1764,12 @@ void do_cmd_go_down(int Ind) {
 
 			/* Unsuccessful probtravel */
 			if (!arrived) {
-				msg_print(Ind, "There is a magical discharge in the air as probability travel fails!");
+				msg_colored(Ind, "msg.world.cmd2.there.magical.probability.travel.fails", "There is a magical discharge in the air as probability travel fails!");
 				return;
 			}
 
 			p_ptr->new_level_method = LEVEL_PROB_TRAVEL;
-			msg_print(Ind, "You float downwards.");
+			msg_localized(Ind, "float.down", "You float downwards.");
 		}
 #endif
 	}
@@ -1798,7 +1837,7 @@ void do_cmd_search(int Ind) {
 
 #if CHATTERBOX_LEVEL > 2	/* This can be noisy */
 	if (!p_ptr->taciturn_messages)
-		msg_print(Ind, "You carefully search things around you..");
+		msg_localized(Ind, "search.near", "You carefully search things around you..");
 #endif	// CHATTERBOX_LEVEL
 
 	/* Repeat if requested */
@@ -1965,7 +2004,7 @@ static bool chest_trap(int Ind, int y, int x, int o_idx) {
 
 	/* Message */
 	//msg_print(Ind, "You found a trap!");
-	msg_print(Ind, "You triggered a trap!");
+	msg_event(Ind, "trap.trigger", "You triggered a trap!");
 
 #ifdef USE_SOUND_2010
 	sound(Ind, "trap_setoff", NULL, SFX_TYPE_MISC, FALSE);
@@ -1981,7 +2020,7 @@ static bool chest_trap(int Ind, int y, int x, int o_idx) {
 
 	if (ident && !p_ptr->trap_ident[trap]) {
 		p_ptr->trap_ident[trap] = TRUE;
-		msg_format(Ind, "You identified the trap as %s.", t_name + t_info[trap].name);
+		msg_composed(Ind, "msg.world.cmd2.identified.trap.as", (struct locale_args){.name = trap_display_ru(t_name + t_info[trap].name)}, format("You identified the trap as %s.", t_name + t_info[trap].name));
 	}
 
 	return(TRUE);
@@ -2111,7 +2150,7 @@ static bool chmod_door(int Ind, struct dna_type *dna, char *args) {
 		if (dna->creator != p_ptr->dna) {
 			/* note: the house 'master' (aka creator = first buyer/builder) is not necessarily the house owner! -- wrong!:
 			   It is always the current owner, except for guild halls, where the owner is the guild and this is the current-guild-master's dna. */
-			msg_print(Ind, "Only the house's master may change permissions.");
+			msg_colored(Ind, "msg.world.cmd2.only.house.s.master.may.change.permissions", "Only the house's master may change permissions.");
 			return(FALSE);
 		}
 		/* more security needed... */
@@ -2119,19 +2158,19 @@ static bool chmod_door(int Ind, struct dna_type *dna, char *args) {
 
 	if (args[1] & ACF_PARTY) {
 		if (!p_ptr->party) {
-			msg_print(Ind, "You are not in a party.");
+			msg_localized(Ind, "party.none", "You are not in a party.");
 			return(FALSE);
 		}
 		if (dna->owner_type != OT_PLAYER) {
-			msg_print(Ind, "Only houses owned by the party owner can be given party access.");
+			msg_colored(Ind, "msg.world.cmd2.only.houses.given.party.access", "Only houses owned by the party owner can be given party access.");
 			return(FALSE);
 		}
 		if (strcmp(parties[p_ptr->party].owner, lookup_player_name(dna->owner))) {
-			msg_print(Ind, "Only houses owned by the party owner can be given party access.");
+			msg_colored(Ind, "msg.world.cmd2.only.houses.given.party.access", "Only houses owned by the party owner can be given party access.");
 			return(FALSE);
 		}
 		if (strcmp(parties[p_ptr->party].owner, p_ptr->name)) {
-			msg_print(Ind, "You must be owner of your party to allow party access.");
+			msg_colored(Ind, "msg.world.cmd2.must.be.owner.party.allow.party.access", "You must be owner of your party to allow party access.");
 			return(FALSE);
 		}
 	}
@@ -2161,7 +2200,7 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 		h_idx = pick_house(&p_ptr->wpos, y, x);
 		/* paranoia */
 		if (h_idx == -1) {
-			msg_print(Ind, "There is no transferrable house there.");
+			msg_colored(Ind, "msg.world.cmd2.there.no.transferrable.house.there", "There is no transferrable house there.");
 			return(FALSE);
 		}
 
@@ -2177,23 +2216,24 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 
 			if (!GetAccount(&acc, p_ptr->accountname, NULL, FALSE, NULL, NULL)) { /* paranoia */
 				/* uhh.. */
-				msg_print(Ind, "Your account is corrupted, please contact an admin.");
+				msg_colored(Ind, "msg.admin.corrupt", "Your account is corrupted, please contact an admin.");
 				return(FALSE);
 			}
 
 			if (admin) {
 				ids = 0; //not using id_list checks, instead direct access to all existing characters
 				if (!(id = lookup_player_id(&args[2]))) {
-					msg_print(Ind, "(Admin access) - Character does not exist.");
+					msg_colored(Ind, "msg.admin.house.missing", "(Admin access) - Character does not exist.");
 					return(FALSE);
 				}
-				msg_format(Ind, "(Admin access) - Transferring house to %s (%s)", lookup_player_name(id), lookup_accountname(id));
+				msg_composed(Ind, "msg.admin.house.transfer", (struct locale_args){.name = lookup_player_name(id), .extra = lookup_accountname(id)},
+				    format("(Admin access) - Transferring house to %s (%s)", lookup_player_name(id), lookup_accountname(id)));
 			} else {
 				ids = player_id_list(&id_list, acc.id);
 				for (j = 0; j < ids; j++)
 					if (!strcmp(lookup_player_name(id_list[j]), &args[2])) break;
 				if (j == ids) {
-					msg_print(Ind, "Character not online, nor found in your list of characters.");
+					msg_colored(Ind, "msg.world.cmd2.character.not.found.list.characters", "Character not online, nor found in your list of characters.");
 					if (ids) C_KILL(id_list, ids, int);
 					return(FALSE);
 				}
@@ -2233,7 +2273,7 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 						C_FREE(q_ptr->inventory, INVEN_TOTAL, object_type);
 						KILL(q_ptr, player_type);
 						NumPlayers--;
-						msg_print(Ind, "House transfer failed.");
+						msg_colored(Ind, "msg.world.cmd2.house.transfer.failed", "House transfer failed.");
 						if (ids) C_KILL(id_list, ids, int);
 						return(FALSE);
 					}
@@ -2249,7 +2289,7 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 				C_FREE(q_ptr->inventory, INVEN_TOTAL, object_type);
 				KILL(q_ptr, player_type);
 				NumPlayers--;
-				msg_print(Ind, "House transfer failed.");
+				msg_colored(Ind, "msg.world.cmd2.house.transfer.failed", "House transfer failed.");
 				s_printf("HOUSE_CHOWN_SELF: FAILED. source %s, house %d, dest %s.\n", p_ptr->name, pick_house(&p_ptr->wpos, y, x), &args[2]);
 				return(FALSE);
 			}
@@ -2268,7 +2308,7 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 			return(FALSE);
 		}
 		if (Players[i]->inval) {
-			msg_print(Ind, "You cannot transfer houses to players that aren't validated!");
+			msg_colored(Ind, "msg.admin.transfer", "You cannot transfer houses to players that aren't validated!");
 			/* unhack */
 			if (loaded) {
 				C_FREE(q_ptr->inventory, INVEN_TOTAL, object_type);
@@ -2278,7 +2318,7 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 			return(FALSE);
 		}
 		if ((Players[i]->mode & MODE_PVP) && Players[i]->houses_owned >= 1) {
-			msg_print(Ind, "PvP characters may not own more than one house!");
+			msg_colored(Ind, "msg.pvp.house", "PvP characters may not own more than one house!");
 			/* unhack */
 			if (loaded) {
 				C_FREE(q_ptr->inventory, INVEN_TOTAL, object_type);
@@ -2288,7 +2328,7 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 			return(FALSE);
 		}
 		if (Players[i]->mode & MODE_DED_IDDC) {
-			msg_print(Ind, "IDDC-exclusive characters may not own houses!");
+			msg_colored(Ind, "msg.world.cmd2.iddc.exclusive.not.own.houses", "IDDC-exclusive characters may not own houses!");
 			/* unhack */
 			if (loaded) {
 				C_FREE(q_ptr->inventory, INVEN_TOTAL, object_type);
@@ -2299,9 +2339,9 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 		}
 		if (cfg.houses_per_player && (Players[i]->houses_owned >= ((Players[i]->lev > 50 ? 50 : Players[i]->lev) / cfg.houses_per_player)) && !is_admin(Players[i])) {
 			if ((int)(Players[i]->lev / cfg.houses_per_player) == 0)
-				msg_format(Ind, "That player needs to be at least level %d to own a house!", cfg.houses_per_player);
+				msg_colored_int(Ind, "msg.world.cmd2.player.needs.be.at.least.level.own.house", cfg.houses_per_player, "That player needs to be at least level {n} to own a house!");
 			else
-				msg_print(Ind, "At his current level, that player cannot own more houses!");
+				msg_colored(Ind, "msg.world.cmd2.at.his.own.more.houses", "At his current level, that player cannot own more houses!");
 			/* unhack */
 			if (loaded) {
 				C_FREE(q_ptr->inventory, INVEN_TOTAL, object_type);
@@ -2314,13 +2354,13 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 		//ACC_HOUSE_LIMIT
 		if (!loaded && /* actually not if we transfer to ourselves.. */
 		    acc_get_houses(Players[i]->accountname) >= cfg.acc_house_limit) {
-			msg_print(Ind, "That player cannot own more houses on his account!");
+			msg_colored(Ind, "msg.world.cmd2.player.cannot.own.more.houses.his.account", "That player cannot own more houses on his account!");
 			return(FALSE);
 		}
 
 		if (houses[h_idx].flags & HF_MOAT) {
 			if (cfg.castles_for_kings && !Players[i]->total_winner) {
-				msg_print(Ind, "That player is neither king nor queen, neither emperor nor empress!");
+				msg_colored(Ind, "msg.world.cmd2.player.neither.emperor.nor.empress", "That player is neither king nor queen, neither emperor nor empress!");
 				/* unhack */
 				if (loaded) {
 					C_FREE(q_ptr->inventory, INVEN_TOTAL, object_type);
@@ -2331,9 +2371,9 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 			}
 			if (cfg.castles_per_player && (Players[i]->castles_owned >= cfg.castles_per_player))  {
 				if (cfg.castles_per_player == 1)
-					msg_format(Ind, "That player already owns a castle!");
+					msg_colored(Ind, "msg.world.cmd2.castle.owned", "That player already owns a castle!");
 				else
-					msg_format(Ind, "That player already owns %d castles!", cfg.castles_per_player);
+					msg_colored_int(Ind, "msg.world.cmd2.player.already.owns.castles", cfg.castles_per_player, "That player already owns {n} castles!");
 				/* unhack */
 				if (loaded) {
 					C_FREE(q_ptr->inventory, INVEN_TOTAL, object_type);
@@ -2371,22 +2411,22 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 		h_idx = pick_house(&p_ptr->wpos, y, x);
 		/* paranoia */
 		if (h_idx == -1) {
-			msg_print(Ind, "There is no transferrable house there.");
+			msg_colored(Ind, "msg.world.cmd2.there.no.transferrable.house.there", "There is no transferrable house there.");
 			return(FALSE);
 		}
 		/* there can only be one guild hall */
 		if (guilds[p_ptr->guild].h_idx) {
-			msg_print(Ind, "The guild already has a guild hall.");
+			msg_colored(Ind, "msg.world.cmd2.guild.already.has.guild.hall", "The guild already has a guild hall.");
 			return(FALSE);
 		}
 		/* guild halls must be mang-style houses (technically too, for CAVE2_GUILD_SUS flag to work!) */
 		if ((houses[h_idx].flags & HF_TRAD)) {
-			msg_print(Ind, "\377yGuild halls must not be list-type (store-like) houses.");
+			msg_colored(Ind, "msg.world.cmd2.guild.halls.store.like.houses", "\377yGuild halls must not be list-type (store-like) houses.");
 			return(FALSE);
 		}
 		/* only the guild master can assign an OT_GUILD house */
 		if (!p_ptr->guild || p_ptr->id != guilds[p_ptr->guild].master) {
-			msg_print(Ind, "You must be the guild master to give house ownership to a guild.");
+			msg_colored(Ind, "msg.world.cmd2.must.be.house.ownership.guild", "You must be the guild master to give house ownership to a guild.");
 			if (!is_admin(p_ptr)) return(FALSE);
 		}
 
@@ -2402,7 +2442,7 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 			clockin(Ind, 8);
 		}
 		newowner = p_ptr->guild;
-		msg_format(Ind, "This house is now owned by %s.", guilds[p_ptr->guild].name);
+		msg_composed(Ind, "msg.world.cmd2.house.now.owned", (struct locale_args){.name = guilds[p_ptr->guild].name}, format("This house is now owned by %s.", guilds[p_ptr->guild].name));
 		break;
 #endif
 /*	case '3':
@@ -2421,7 +2461,7 @@ static bool chown_door(int Ind, struct dna_type *dna, char *args, int x, int y) 
 		}
 		break; */
 	default:
-		msg_print(Ind, "\377ySorry, this feature is not available");
+		msg_colored(Ind, "msg.world.cmd2.sorry.feature.not.available", "\377ySorry, this feature is not available");
 		if (!is_admin(p_ptr)) return(FALSE);
 	}
 
@@ -2570,38 +2610,38 @@ bool access_door(int Ind, struct dna_type *dna, bool note) {
 	/* Test for cumulative restrictions */
 	if (p_ptr->dna != dna->creator) {
 		if ((dna->a_flags & ACF_LEVEL) && p_ptr->max_plv < dna->min_level) {
-			if (note) msg_print(Ind, "Your level doesn't match the house restriction yet.");
+			if (note) msg_colored(Ind, "msg.world.cmd2.level.doesn.t.match.house.restriction.yet", "Your level doesn't match the house restriction yet.");
 			return(FALSE); /* defies logic a bit, but for speed */
 		}
 		if ((dna->a_flags & ACF_CLASS) && (p_ptr->pclass != (dna->creator & 0xff))) {
-			if (note) msg_print(Ind, "Your class doesn't match the house restriction.");
+			if (note) msg_colored(Ind, "msg.world.cmd2.class.doesn.t.match.house.restriction", "Your class doesn't match the house restriction.");
 			return(FALSE);
 		}
 		if ((dna->a_flags & ACF_RACE) && (p_ptr->prace != ((dna->creator >> 8) & 0xff))) {
-			if (note) msg_print(Ind, "Your race doesn't match the house restriction.");
+			if (note) msg_colored(Ind, "msg.world.cmd2.race.doesn.t.match.house.restriction", "Your race doesn't match the house restriction.");
 			return(FALSE);
 		}
 
 		/* Allow ACF_WINNER and ACF_FALLEN_WINNER to actually stack positively */
 		if ((dna->a_flags & ACF_WINNER) && (dna->a_flags & ACF_FALLENWINNER) && !p_ptr->once_winner) {
-			if (note) msg_print(Ind, "You must be (fallen) royalty to match the house restriction.");
+			if (note) msg_colored(Ind, "msg.world.cmd2.house.royalty.or.fallen", "You must be (fallen) royalty to match the house restriction.");
 			return(FALSE);
 		}
 		else if ((dna->a_flags & ACF_WINNER) && !p_ptr->total_winner) {
-			if (note) msg_print(Ind, "You must be royalty to match the house restriction.");
+			if (note) msg_colored(Ind, "msg.world.cmd2.must.be.royalty.match.house.restriction", "You must be royalty to match the house restriction.");
 			return(FALSE);
 		}
 		else if ((dna->a_flags & ACF_FALLENWINNER) && (p_ptr->total_winner || !p_ptr->once_winner)) {
-			if (note) msg_print(Ind, "You must be fallen royalty to match the house restriction.");
+			if (note) msg_colored(Ind, "msg.world.cmd2.house.fallen.royalty", "You must be fallen royalty to match the house restriction.");
 			return(FALSE);
 		}
 
 		if ((dna->a_flags & ACF_NOGHOST) && !(p_ptr->mode & MODE_NO_GHOST)) {
 			/* extra message in case ACF_WINNER is also specified, just for fanciness */
 			if (dna->a_flags & ACF_WINNER) {
-				if (note) msg_print(Ind, "You must be emperor or empress to match the house restriction.");
+				if (note) msg_colored(Ind, "msg.world.cmd2.house.emperor", "You must be emperor or empress to match the house restriction.");
 			} else {
-				if (note) msg_print(Ind, "You must be unworldly to match the house restriction.");
+				if (note) msg_colored(Ind, "msg.world.cmd2.must.be.unworldly.match.house.restriction", "You must be unworldly to match the house restriction.");
 			}
 			return(FALSE);
 		}
@@ -2834,16 +2874,16 @@ void do_cmd_open(int Ind, int dir) {
 
 		/* Allow entering player houses (own houses, pstores, other houses we have access to) no matter in which no-OPEN_DOOR-form/wraith/ghoststate we are */
 		if (c_ptr->feat != FEAT_HOME || !(cs_ptr = GetCS(c_ptr, CS_DNADOOR)) || !access_door(Ind, cs_ptr->sc.ptr, TRUE)) {
-			if (cannot_spectral) msg_print(Ind, "Without a material body you cannot open things!");
+			if (cannot_spectral) msg_localized(Ind, "open.immaterial", "Without a material body you cannot open things!");
 			else { //ie cannot_form
-				msg_print(Ind, "In your current form you cannot open things!");
+				msg_localized(Ind, "open.form", "In your current form you cannot open things!");
 				if (!p_ptr->warning_bash
 				    /* Can never bash open inaccessible player house doors */
 				    && (c_ptr->feat != FEAT_HOME || !cs_ptr)) {
 					if (p_ptr->rogue_like_commands)
-						msg_print(Ind, "\374\377yHINT: You can press '\377of\377y' to try to force (bash) a door open.");
+						msg_colored(Ind, "msg.world.cmd2.hint.can.press.f.try.force.bash.door.open", "\374\377yHINT: You can press '\377of\377y' to try to force (bash) a door open.");
 					else
-						msg_print(Ind, "\374\377yHINT: You can press '\377oB\377y' to try to bash a door open.");
+						msg_colored(Ind, "msg.world.cmd2.hint.can.press.b.try.bash.door.open", "\374\377yHINT: You can press '\377oB\377y' to try to bash a door open.");
 					s_printf("warning_bash: %s\n", p_ptr->name);
 					p_ptr->warning_bash = 1;
 				}
@@ -2865,11 +2905,11 @@ void do_cmd_open(int Ind, int dir) {
 
 		/* hack for fluff */
 		if (c_ptr->feat == FEAT_SEALED_DOOR)
-			msg_print(Ind, "That door cannot be opened.");
+			msg_localized(Ind, "door.cannot.open", "That door cannot be opened.");
 
 		else if (c_ptr->feat == FEAT_WINDOW) {
 			if (!inside_house(wpos, p_ptr->px, p_ptr->py) && !inside_inn(p_ptr, &zcave[p_ptr->py][p_ptr->px])) {
-				msg_print(Ind, "You cannot open that window from outside.");
+				msg_localized(Ind, "window.cannot.open", "You cannot open that window from outside.");
 				return;
 			}
 			cave_set_feat_live(wpos, y, x, FEAT_OPEN_WINDOW);
@@ -2890,7 +2930,7 @@ void do_cmd_open(int Ind, int dir) {
 		}
 		else if (c_ptr->feat == FEAT_WINDOW_SMALL) {
 			if (!inside_house(wpos, p_ptr->px, p_ptr->py) && !inside_inn(p_ptr, &zcave[p_ptr->py][p_ptr->px])) {
-				msg_print(Ind, "You cannot open that window from outside.");
+				msg_localized(Ind, "window.cannot.open", "You cannot open that window from outside.");
 				return;
 			}
 			cave_set_feat_live(wpos, y, x, FEAT_OPEN_WINDOW_SMALL);
@@ -2911,7 +2951,7 @@ void do_cmd_open(int Ind, int dir) {
 		}
 		else if (c_ptr->feat == FEAT_BARRED_WINDOW) {
 			if (!inside_house(wpos, p_ptr->px, p_ptr->py) && !inside_inn(p_ptr, &zcave[p_ptr->py][p_ptr->px])) {
-				msg_print(Ind, "You cannot open that window from outside.");
+				msg_localized(Ind, "window.cannot.open", "You cannot open that window from outside.");
 				return;
 			}
 			cave_set_feat_live(wpos, y, x, FEAT_WINDOW); /* Open shutters ^^ */
@@ -2932,7 +2972,7 @@ void do_cmd_open(int Ind, int dir) {
 		}
 		else if (c_ptr->feat == FEAT_BARRED_WINDOW_SMALL) {
 			if (!inside_house(wpos, p_ptr->px, p_ptr->py) && !inside_inn(p_ptr, &zcave[p_ptr->py][p_ptr->px])) {
-				msg_print(Ind, "You cannot open that window from outside.");
+				msg_localized(Ind, "window.cannot.open", "You cannot open that window from outside.");
 				return;
 			}
 			cave_set_feat_live(wpos, y, x, FEAT_WINDOW_SMALL); /* Open shutters ^^ */
@@ -2965,7 +3005,7 @@ void do_cmd_open(int Ind, int dir) {
 
 				if (q_ptr->body_monster == RI_DOOR_MIMIC && !(q_ptr->temp_misc_1 & 0x01)) {
 					q_ptr->temp_misc_1 |= 0x01; /* 'open' :-p */
-					msg_print(i, "That tickles!");
+					msg_colored(i, "msg.world.cmd2.tickles", "That tickles!");
 					note_spot(i, q_ptr->py, q_ptr->px);
 					everyone_lite_spot(&q_ptr->wpos, q_ptr->py, q_ptr->px);
 
@@ -2989,7 +3029,7 @@ void do_cmd_open(int Ind, int dir) {
 			}
 #endif
 			/* Message */
-			msg_print(Ind, "You see nothing there to open.");
+			msg_localized(Ind, "open.nothing", "You see nothing there to open.");
 		}
 
 		/* Monster in the way */
@@ -2997,7 +3037,7 @@ void do_cmd_open(int Ind, int dir) {
 			/* Take a turn */
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 			/* Message */
-			msg_print(Ind, "There is a monster in the way!");
+			msg_localized(Ind, "path.monster", "There is a monster in the way!");
 			/* Attack */
 			py_attack(Ind, y, x, TRUE);
 		}
@@ -3028,7 +3068,7 @@ void do_cmd_open(int Ind, int dir) {
 				if (j < 2) j = 2;
 				/* Success -- May still have traps */
 				if (rand_int(100) < j) {
-					msg_print(Ind, "You have picked the lock.");
+					msg_event(Ind, "lock.pick", "You have picked the lock.");
 					flag = TRUE;
 #ifdef USE_SOUND_2010
 					sound(Ind, "open_pick", NULL, SFX_TYPE_COMMAND, TRUE);
@@ -3041,7 +3081,7 @@ void do_cmd_open(int Ind, int dir) {
 				else {
 					/* We may continue repeating */
 					more = TRUE;
-					msg_print(Ind, "You failed to pick the lock.");
+					msg_event(Ind, "lock.fail", "You failed to pick the lock.");
 				}
 			}
 			/* can't open a non-closed chest */
@@ -3090,13 +3130,13 @@ void do_cmd_open(int Ind, int dir) {
 			/* Take a turn */
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 			/* Stuck */
-			msg_print(Ind, "The door appears to be stuck.");
+			msg_localized(Ind, "door.stuck", "The door appears to be stuck.");
 
 			if (!p_ptr->warning_bash) {
 				if (p_ptr->rogue_like_commands)
-					msg_print(Ind, "\374\377yHINT: You can press '\377of\377y' to try to force (bash) a door open.");
+					msg_colored(Ind, "msg.world.cmd2.hint.can.press.f.try.force.bash.door.open", "\374\377yHINT: You can press '\377of\377y' to try to force (bash) a door open.");
 				else
-					msg_print(Ind, "\374\377yHINT: You can press '\377oB\377y' to try to bash a door open.");
+					msg_colored(Ind, "msg.world.cmd2.hint.can.press.b.try.bash.door.open", "\374\377yHINT: You can press '\377oB\377y' to try to bash a door open.");
 				s_printf("warning_bash: %s\n", p_ptr->name);
 				p_ptr->warning_bash = 1;
 			}
@@ -3126,7 +3166,7 @@ void do_cmd_open(int Ind, int dir) {
 			/* Success */
 			if (rand_int(100) < j) {
 				/* Message */
-				msg_print(Ind, "You have picked the lock.");
+				msg_event(Ind, "lock.pick", "You have picked the lock.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "open_pick", NULL, SFX_TYPE_COMMAND, TRUE);
 #endif
@@ -3142,7 +3182,7 @@ void do_cmd_open(int Ind, int dir) {
 				if (!(c_ptr->info2 & CAVE2_MAGELOCK)) {
 					p_ptr->silly_door_exp++;
 					if (p_ptr->silly_door_exp >= 100) {
-						msg_print(Ind, "Botting never pays off...");
+						msg_colored(Ind, "msg.world.cmd2.botting.never.pays.off", "Botting never pays off...");
 						take_xp_hit(Ind, 1, "botting", TRUE, FALSE, TRUE, 0);
 					} else {
 						/* Experience */
@@ -3157,7 +3197,7 @@ void do_cmd_open(int Ind, int dir) {
 			/* Failure */
 			else {
 				/* Message */
-				msg_print(Ind, "You failed to pick the lock.");
+				msg_event(Ind, "lock.fail", "You failed to pick the lock.");
 
 				/* We may keep trying */
 				more = TRUE;
@@ -3183,7 +3223,7 @@ void do_cmd_open(int Ind, int dir) {
 					sound(Ind, "open_door", NULL, SFX_TYPE_COMMAND, TRUE);
  #endif
 #else	/* USE_MANG_HOUSE */
-					msg_print(Ind, "Just walk in.");
+					msg_colored(Ind, "msg.world.cmd2.just.walk", "Just walk in.");
 #endif	/* USE_MANG_HOUSE */
 					/* S(he) is no longer afk */
 					un_afk_idle(Ind);
@@ -3199,7 +3239,7 @@ void do_cmd_open(int Ind, int dir) {
 				   Make sure we ignore drawbridge and moat, since these are outside of the house yet cave-icky.
 				   Exception: The jail. */
 				} else if ((c2_ptr->info & CAVE_ICKY) && c2_ptr->feat != FEAT_DRAWBRIDGE && c2_ptr->feat != FEAT_DRAWBRIDGE_HORIZ && c2_ptr->feat != FEAT_DEEP_WATER) {
-					if ((c_ptr->info & CAVE_JAIL) && p_ptr->tim_jail) msg_format(Ind, "Abide your jail sentence, lasting %d more seconds..", p_ptr->tim_jail);
+					if ((c_ptr->info & CAVE_JAIL) && p_ptr->tim_jail) msg_composed(Ind, "msg.admin.jail.time", (struct locale_args){.number = p_ptr->tim_jail}, format("Abide your jail sentence, lasting %d more seconds..", p_ptr->tim_jail));
 					else teleport_player_force(Ind, 1);
 
 				/* We cannot access this house */
@@ -3207,7 +3247,7 @@ void do_cmd_open(int Ind, int dir) {
 					struct dna_type *dna = cs_ptr->sc.ptr;
 
 					if (!strcmp(get_house_owner(cs_ptr), "nobody.")) {
-						msg_format(Ind, "\377oThat house costs %d gold.", house_price_player(dna->price, p_ptr->stat_ind[A_CHR]));
+						msg_colored_int(Ind, "house.price", house_price_player(dna->price, p_ptr->stat_ind[A_CHR]), "\377oThat house costs {n} gold.");
 #ifdef USE_SOUND_2010
 						//sound(Ind, "open_door_stuck", NULL, SFX_TYPE_COMMAND, TRUE);
 #endif
@@ -3270,7 +3310,7 @@ void do_cmd_open(int Ind, int dir) {
 						return;
 					}
 				}
-				msg_print(Ind, "\377rYou need a key to open this door.");
+				msg_colored(Ind, "door.key", "\377rYou need a key to open this door.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "open_door_stuck", NULL, SFX_TYPE_COMMAND, TRUE);
 #endif
@@ -3302,7 +3342,7 @@ void do_cmd_open(int Ind, int dir) {
 #endif
 			} else {
 				/* Message */
-				msg_print(Ind, "You fumble..");
+				msg_colored(Ind, "msg.world.cmd2.fumble", "You fumble..");
 
 				/* We may keep trying */
 				more = TRUE;
@@ -3341,7 +3381,7 @@ void do_cmd_close(int Ind, int dir) {
 
 	/* Ghosts cannot close ; not in WRAITHFORM */
 	if ((cannot_spectral && !is_admin(p_ptr)) || cannot_form) {
-		msg_print(Ind, "You cannot close things!");
+		msg_localized(Ind, "close.form", "You cannot close things!");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 3;
 		return;
 	}
@@ -3358,17 +3398,17 @@ void do_cmd_close(int Ind, int dir) {
 		/* Broken door */
 		if (c_ptr->feat == FEAT_BROKEN) {
 			/* Message */
-			msg_print(Ind, "The door appears to be broken.");
+			msg_localized(Ind, "door.broken", "The door appears to be broken.");
 		}
 
 		/* hack for fluff */
 		else if (c_ptr->feat == FEAT_UNSEALED_DOOR)
-			msg_print(Ind, "That door cannot be closed.");
+			msg_localized(Ind, "door.cannot.close", "That door cannot be closed.");
 
 		else if (c_ptr->feat == FEAT_OPEN_WINDOW) {
 #if 1 /* xD */
 			if (!inside_house(wpos, p_ptr->px, p_ptr->py) && !inside_inn(p_ptr, &zcave[p_ptr->py][p_ptr->px])) {
-				msg_print(Ind, "You cannot close that window from outside.");
+				msg_localized(Ind, "window.cannot.close", "You cannot close that window from outside.");
 				return;
 			}
 #endif
@@ -3391,7 +3431,7 @@ void do_cmd_close(int Ind, int dir) {
 		else if (c_ptr->feat == FEAT_OPEN_WINDOW_SMALL) {
 #if 1 /* xD */
 			if (!inside_house(wpos, p_ptr->px, p_ptr->py) && !inside_inn(p_ptr, &zcave[p_ptr->py][p_ptr->px])) {
-				msg_print(Ind, "You cannot close that window from outside.");
+				msg_localized(Ind, "window.cannot.close", "You cannot close that window from outside.");
 				return;
 			}
 #endif
@@ -3415,7 +3455,7 @@ void do_cmd_close(int Ind, int dir) {
 		else if (c_ptr->feat == FEAT_WINDOW) {
 #if 1 /* xD */
 			if (!inside_house(wpos, p_ptr->px, p_ptr->py) && !inside_inn(p_ptr, &zcave[p_ptr->py][p_ptr->px])) {
-				msg_print(Ind, "You cannot close that window from outside.");
+				msg_localized(Ind, "window.cannot.close", "You cannot close that window from outside.");
 				return;
 			}
 #endif
@@ -3438,7 +3478,7 @@ void do_cmd_close(int Ind, int dir) {
 		else if (c_ptr->feat == FEAT_WINDOW_SMALL) {
 #if 1 /* xD */
 			if (!inside_house(wpos, p_ptr->px, p_ptr->py) && !inside_inn(p_ptr, &zcave[p_ptr->py][p_ptr->px])) {
-				msg_print(Ind, "You cannot close that window from outside.");
+				msg_localized(Ind, "window.cannot.close", "You cannot close that window from outside.");
 				return;
 			}
 #endif
@@ -3470,7 +3510,7 @@ void do_cmd_close(int Ind, int dir) {
 				player_type *q_ptr = Players[i];
 				if (q_ptr->body_monster == RI_DOOR_MIMIC && (q_ptr->temp_misc_1 & 0x01)) {
 					q_ptr->temp_misc_1 &= ~0x01; /* 'close' :-p */
-					msg_print(i, "That tickles!");
+					msg_colored(i, "msg.world.cmd2.tickles", "That tickles!");
 					note_spot(i, q_ptr->py, q_ptr->px);
 					everyone_lite_spot(&q_ptr->wpos, q_ptr->py, q_ptr->px);
 
@@ -3493,7 +3533,7 @@ void do_cmd_close(int Ind, int dir) {
 #endif
 
 			/* Message */
-			msg_print(Ind, "You see nothing there to close.");
+			msg_localized(Ind, "close.nothing", "You see nothing there to close.");
 		}
 
 		/* Monster in the way */
@@ -3502,7 +3542,7 @@ void do_cmd_close(int Ind, int dir) {
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 
 			/* Message */
-			msg_print(Ind, "There is a monster in the way!");
+			msg_localized(Ind, "path.monster", "There is a monster in the way!");
 
 			/* Attack */
 			py_attack(Ind, y, x, TRUE);
@@ -3514,7 +3554,7 @@ void do_cmd_close(int Ind, int dir) {
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 
 			/* Message */
-			msg_print(Ind, "There is an object blocking the doorway!");
+			msg_localized(Ind, "door.blocked", "There is an object blocking the doorway!");
 		}
 
 		/* House door, close it */
@@ -3813,7 +3853,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		if (power > rand_int(200) && twall(Ind, wpos, y, x, FEAT_FLOOR)) {
 			/* Message */
 			if (Ind && !quiet_full) {
-				msg_print(Ind, "You have removed the rubble.");
+				msg_localized(Ind, "dig.cleared", "You have removed the rubble.");
 #ifdef USE_SOUND_2010
 				if (!quiet_borer) sound(Ind, "tunnel_rubble", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -3826,12 +3866,12 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 					place_fountain(wpos, y, x);
 					note_spot_depth(wpos, y, x);
 					everyone_lite_spot(wpos, y, x);
-					if (!quiet_full) msg_print(Ind, "You have laid open a fountain!");
+					if (!quiet_full) msg_localized(Ind, "dig.fountain", "You have laid open a fountain!");
 					s_printf("DIGGING: %s found a fountain.\n", Ind ? p_ptr->name : "<noone>");
 				} else if (dug_feat != FEAT_NONE) {
 					cave_set_feat_live(wpos, y, x, dug_feat);
 					if (dug_feat == FEAT_WAY_MORE || dug_feat == FEAT_WAY_LESS) {
-						if (!quiet_full) msg_print(Ind, "You have uncovered a stairway!");
+						if (!quiet_full) msg_localized(Ind, "dig.stairs", "You have uncovered a stairway!");
 						s_printf("DIGGING: %s found a staircase.\n", Ind ? p_ptr->name : "<noone>");
 					} else {
 						//s_printf("DIGGING: %s found water/lava.\n", p_ptr->name);
@@ -3848,7 +3888,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 					forge.number = 1;
 					//forge.level = ;
 					forge.marked2 = ITEM_REMOVAL_NORMAL;
-					if (!quiet_full) msg_print(Ind, "You have found something!");
+					if (!quiet_full) msg_localized(Ind, "dig.found", "You have found something!");
 					forge.find_special = 10000 + cfeat; /* Object memory fluff */
 					drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 					if (tval == TV_CHEST)
@@ -3880,7 +3920,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 					s_printf("DIGGING: %s found a random item.\n", Ind ? p_ptr->name : "<noone>");
 					object_level = old_object_level;
 #endif
-					if (player_can_see_bold(Ind, y, x) && !quiet_full) msg_print(Ind, "You have found something!");
+					if (player_can_see_bold(Ind, y, x) && !quiet_full) msg_localized(Ind, "dig.found", "You have found something!");
 				}
 			}
 
@@ -3894,7 +3934,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		} else {
 			/* Message, keep digging */
 			if (Ind && !quiet_full) {
-				msg_print(Ind, "You dig in the rubble.");
+				msg_localized(Ind, "dig.rubble", "You dig in the rubble.");
 #ifdef USE_SOUND_2010
 				if (!quiet_borer) sound(Ind, "tunnel_rubble", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -3910,8 +3950,8 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		if (((power > wood_power ? power : wood_power) > rand_int(400)) && twall(Ind, wpos, y, x, FEAT_GRASS)) { /* 400 */
 			/* Message */
 			if (Ind && !quiet_full && !quiet_borer) {
-				msg_print(Ind, "You hack your way through the vegetation.");
-				if (p_ptr->prace == RACE_ENT) msg_print(Ind, "You have a bad feeling about it.");
+				msg_colored(Ind, "msg.world.cmd2.hack.way.through.vegetation", "You hack your way through the vegetation.");
+				if (p_ptr->prace == RACE_ENT) msg_colored(Ind, "msg.world.cmd2.bad.feeling.about", "You have a bad feeling about it.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "tunnel_tree", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -3928,7 +3968,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 				//forge.level = ;
 				forge.marked2 = ITEM_REMOVAL_NORMAL;
 				forge.find_special = 10000 + cfeat; /* Object memory fluff */
-				if (!quiet_full) msg_print(Ind, "You have found something!");
+				if (!quiet_full) msg_localized(Ind, "dig.found", "You have found something!");
 				drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 				s_printf("DIGGING: %s found a massive wood piece.\n", Ind ? p_ptr->name : "<noone>");
 			} else if (!rand_int(65 - skill_dig / 2) && Ind && !p_ptr->IDDC_logscum && !quiet_borer) {
@@ -3938,7 +3978,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 				forge.number = 1;
 				//forge.level = ;
 				forge.marked2 = ITEM_REMOVAL_NORMAL;
-				if (!quiet_full) msg_print(Ind, "You have found something!");
+				if (!quiet_full) msg_localized(Ind, "dig.found", "You have found something!");
 				forge.find_special = 10000 + cfeat; /* Object memory fluff */
 				drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 				s_printf("DIGGING: %s found a wood piece.\n", Ind ? p_ptr->name : "<noone>");
@@ -3965,9 +4005,9 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 				forge.find_special = 10000 + cfeat; /* Object memory fluff */
 				drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 				if (!p_ptr->warning_ingredients) {
-					msg_print(Ind, "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
-					msg_print(Ind, "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
-					msg_print(Ind, "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
+					msg_colored(Ind, "msg.world.cmd2.hint.sometimes.normal.loot.because", "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
+					msg_colored(Ind, "msg.world.cmd2.demolitionist.perk.via.ing.command", "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
+					msg_colored(Ind, "msg.world.cmd2.save.bag.at.alchemist.town", "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
 					s_printf("warning_ingredients: %s\n", p_ptr->name);
 					p_ptr->warning_ingredients = 1;
 				}
@@ -3981,7 +4021,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		} else {
 			/* Message, keep digging */
 			if (Ind && !quiet_full) {
-				msg_print(Ind, "You attempt to clear a path.");
+				msg_localized(Ind, "dig.path", "You attempt to clear a path.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "tunnel_tree", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -3999,8 +4039,8 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		if (((power > dual_power ? power : dual_power) > rand_int(300)) && twall(Ind, wpos, y, x, FEAT_GRASS)) { /* 400 */
 			/* Message */
 			if (Ind && !quiet_full && !quiet_borer) {
-				msg_print(Ind, "You hack your way through the vegetation.");
-				if (p_ptr->prace == RACE_ENT) msg_print(Ind, "You have a bad feeling about it.");
+				msg_colored(Ind, "msg.world.cmd2.hack.way.through.vegetation", "You hack your way through the vegetation.");
+				if (p_ptr->prace == RACE_ENT) msg_colored(Ind, "msg.world.cmd2.bad.feeling.about", "You have a bad feeling about it.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "tunnel_tree", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -4028,9 +4068,9 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 				forge.find_special = 10000 + cfeat; /* Object memory fluff */
 				drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 				if (!p_ptr->warning_ingredients) {
-					msg_print(Ind, "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
-					msg_print(Ind, "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
-					msg_print(Ind, "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
+					msg_colored(Ind, "msg.world.cmd2.hint.sometimes.normal.loot.because", "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
+					msg_colored(Ind, "msg.world.cmd2.demolitionist.perk.via.ing.command", "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
+					msg_colored(Ind, "msg.world.cmd2.save.bag.at.alchemist.town", "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
 					s_printf("warning_ingredients: %s\n", p_ptr->name);
 					p_ptr->warning_ingredients = 1;
 				}
@@ -4045,7 +4085,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		} else {
 			/* Message, keep digging */
 			if (Ind && !quiet_full) {
-				msg_print(Ind, "You attempt to clear a path.");
+				msg_localized(Ind, "dig.path", "You attempt to clear a path.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "tunnel_tree", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -4063,7 +4103,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		if (((power > fibre_power ? power : fibre_power) > rand_int(200)) && twall(Ind, wpos, y, x, FEAT_GRASS)) { /* 400 */
 			/* Message */
 			if (Ind && !quiet_full && !quiet_borer) {
-				msg_print(Ind, "You hack your way through the vegetation.");
+				msg_colored(Ind, "msg.world.cmd2.hack.way.through.vegetation", "You hack your way through the vegetation.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "tunnel_tree", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -4077,7 +4117,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		} else {
 			/* Message, keep digging */
 			if (Ind && !quiet_full) {
-				msg_print(Ind, "You attempt to clear a path.");
+				msg_localized(Ind, "dig.path", "You attempt to clear a path.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "tunnel_tree", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -4092,7 +4132,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		if (((power > wood_power ? power : wood_power) > rand_int(300)) && twall(Ind, wpos, y, x, FEAT_GRASS)) { /* 600 */
 			/* Message */
 			if (Ind && !quiet_full && !quiet_borer) {
-				msg_print(Ind, "You hack your way through the vegetation.");
+				msg_colored(Ind, "msg.world.cmd2.hack.way.through.vegetation", "You hack your way through the vegetation.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "tunnel_tree", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -4120,9 +4160,9 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 				imprint_object_fully(&forge, p_ptr); imprint_object_dun_mon(&forge, wpos);
 				drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 				if (!p_ptr->warning_ingredients) {
-					msg_print(Ind, "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
-					msg_print(Ind, "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
-					msg_print(Ind, "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
+					msg_colored(Ind, "msg.world.cmd2.hint.sometimes.normal.loot.because", "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
+					msg_colored(Ind, "msg.world.cmd2.demolitionist.perk.via.ing.command", "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
+					msg_colored(Ind, "msg.world.cmd2.save.bag.at.alchemist.town", "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
 					s_printf("warning_ingredients: %s\n", p_ptr->name);
 					p_ptr->warning_ingredients = 1;
 				}
@@ -4137,7 +4177,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		} else {
 			/* Message, keep digging */
 			if (Ind && !quiet_full) {
-				msg_print(Ind, "You attempt to clear a path.");
+				msg_localized(Ind, "dig.path", "You attempt to clear a path.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "tunnel_tree", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -4244,7 +4284,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 			if (Ind && !quiet_full && !quiet_borer) {
 				if (!p_ptr->warning_tunnel4 && o_ptr) {
 					/* Don't display hint if digging tool is already so highly enchanted that it was probably done manually -> player seems to know */
-					if (o_ptr->to_h < 8 || o_ptr->to_d < 8) msg_print(Ind, "\374\377yHINT: Further strengthen your digging tool by enchanting it to-hit and to-dam!");
+					if (o_ptr->to_h < 8 || o_ptr->to_d < 8) msg_colored(Ind, "msg.world.cmd2.hint.further.enchanting.hit.dam", "\374\377yHINT: Further strengthen your digging tool by enchanting it to-hit and to-dam!");
 					s_printf("warning_tunnel4: %s\n", p_ptr->name);
 					p_ptr->warning_tunnel4 = 1;
 				}
@@ -4292,7 +4332,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 				}
 				note_spot_depth(wpos, y, x);
 				everyone_lite_spot(wpos, y, x);
-				if (Ind && !quiet_full) msg_print(Ind, "You have found something!");
+				if (Ind && !quiet_full) msg_localized(Ind, "dig.found", "You have found something!");
 			} else if (istown(wpos)) {
 				/* nothing */
 			/* found special feature */
@@ -4301,7 +4341,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 					place_fountain(wpos, y, x);
 					note_spot_depth(wpos, y, x);
 					everyone_lite_spot(wpos, y, x);
-					if (Ind && !quiet_full) msg_print(Ind, "You have laid open a fountain!");
+					if (Ind && !quiet_full) msg_localized(Ind, "dig.fountain", "You have laid open a fountain!");
 					s_printf("DIGGING: %s found a fountain.\n", Ind ? p_ptr->name : "<noone>");
 				}
 			} else if (dug_feat != FEAT_NONE &&
@@ -4317,7 +4357,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 					forge.number = 1;
 					//forge.level = ;
 					forge.marked2 = ITEM_REMOVAL_NORMAL;
-					if (Ind && !quiet_full)  msg_print(Ind, "You have found something!");
+					if (Ind && !quiet_full)  msg_localized(Ind, "dig.found", "You have found something!");
 					forge.find_special = 10000 + cfeat; /* Object memory fluff */
 					drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 					s_printf("DIGGING: %s found a rune.\n", Ind ? p_ptr->name : "<noone>");
@@ -4344,9 +4384,9 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 				forge.find_special = 10000 + cfeat; /* Object memory fluff */
 				drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 				if (!p_ptr->warning_ingredients) {
-					msg_print(Ind, "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
-					msg_print(Ind, "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
-					msg_print(Ind, "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
+					msg_colored(Ind, "msg.world.cmd2.hint.sometimes.normal.loot.because", "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
+					msg_colored(Ind, "msg.world.cmd2.demolitionist.perk.via.ing.command", "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
+					msg_colored(Ind, "msg.world.cmd2.save.bag.at.alchemist.town", "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
 					s_printf("warning_ingredients: %s\n", p_ptr->name);
 					p_ptr->warning_ingredients = 1;
 				}
@@ -4373,9 +4413,9 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 				forge.find_special = 10000 + cfeat; /* Object memory fluff */
 				drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 				if (!p_ptr->warning_ingredients) {
-					msg_print(Ind, "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
-					msg_print(Ind, "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
-					msg_print(Ind, "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
+					msg_colored(Ind, "msg.world.cmd2.hint.sometimes.normal.loot.because", "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
+					msg_colored(Ind, "msg.world.cmd2.demolitionist.perk.via.ing.command", "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
+					msg_colored(Ind, "msg.world.cmd2.save.bag.at.alchemist.town", "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
 					s_printf("warning_ingredients: %s\n", p_ptr->name);
 					p_ptr->warning_ingredients = 1;
 				}
@@ -4401,9 +4441,9 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 				forge.find_special = 10000 + cfeat; /* Object memory fluff */
 				drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 				if (!p_ptr->warning_ingredients) {
-					msg_print(Ind, "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
-					msg_print(Ind, "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
-					msg_print(Ind, "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
+					msg_colored(Ind, "msg.world.cmd2.hint.sometimes.normal.loot.because", "\374\377yHINT: You sometimes find ingredients in addition to normal loot because of your");
+					msg_colored(Ind, "msg.world.cmd2.demolitionist.perk.via.ing.command", "\374\377y      Demolitionist perk. You can toggle these drops via the '\377o/ing\377y' command.");
+					msg_colored(Ind, "msg.world.cmd2.save.bag.at.alchemist.town", "\374\377y      To save bag space you can buy an alchemy satchel at the alchemist in town.");
 					s_printf("warning_ingredients: %s\n", p_ptr->name);
 					p_ptr->warning_ingredients = 1;
 				}
@@ -4543,7 +4583,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		if (power > rand_int(diff) + diff_plus) {
 			struct c_special *cs_ptr;
 
-			if (Ind && !quiet_full) msg_print(Ind, "You have found a secret door!");
+			if (Ind && !quiet_full) msg_localized(Ind, "dig.secret", "You have found a secret door!");
 			/* un-hide the true feat (a door!) */
 			cave_force_feat_live(wpos, y, x, FEAT_DOOR_HEAD + 0x00);
 			/* Clear mimic feature */
@@ -4575,7 +4615,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 			*door = TRUE;
 #ifdef TRAP_REVEALS_DOOR
 			/* Message */
-			if (Ind && !quiet_full) msg_print(Ind, "You have found a secret door.");
+			if (Ind && !quiet_full) msg_event(Ind, "find.door", "You have found a secret door.");
 			/* Pick a door XXX XXX XXX */
 			cave_force_feat_live(wpos, y, x, FEAT_DOOR_HEAD + 0x00);
 			/* Clear mimic feature */
@@ -4619,7 +4659,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 						place_fountain(wpos, y, x);
 						note_spot_depth(wpos, y, x);
 						everyone_lite_spot(wpos, y, x);
-						if (Ind && !quiet_full) msg_print(Ind, "You have laid open a fountain!");
+						if (Ind && !quiet_full) msg_localized(Ind, "dig.fountain", "You have laid open a fountain!");
 						s_printf("DIGGING: %s found a fountain.\n", Ind ? p_ptr->name : "<noone>");
 					}
 				} else if (dug_feat != FEAT_NONE &&
@@ -4635,7 +4675,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 					forge.number = 1;
 					//forge.level = ;
 					forge.marked2 = ITEM_REMOVAL_NORMAL;
-					if (Ind && !quiet_full) msg_print(Ind, "You have found something!");
+					if (Ind && !quiet_full) msg_localized(Ind, "dig.found", "You have found something!");
 					forge.find_special = 10000 + cfeat; /* Object memory fluff */
 					drop_near(TRUE, 0, &forge, -1, wpos, y, x);
 					s_printf("DIGGING: %s found a rune.\n", Ind ? p_ptr->name : "<noone>");
@@ -4669,8 +4709,8 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 
 		if ((((power > web_power) ? power : web_power) > rand_int(100)) && twall(Ind, wpos, y, x, FEAT_DIRT)) {
 			if (Ind && !quiet_full && !quiet_borer) {
-				if (torched) msg_print(Ind, "Using your torch you burned away the spider web.");
-				else msg_print(Ind, "You have cleared the spider web.");
+				if (torched) msg_localized(Ind, "dig.burn", "Using your torch you burned away the spider web.");
+				else msg_localized(Ind, "dig.web", "You have cleared the spider web.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "miss", NULL, SFX_TYPE_NO_OVERLAP, TRUE); //'swiping' sfx^^
 #endif
@@ -4680,7 +4720,7 @@ void do_cmd_tunnel_aux(int Ind, struct worldpos *wpos, int x, int y, int power, 
 		else {
 			/* We may continue tunelling */
 			if (Ind && !quiet_full) {
-				msg_print(Ind, "You try to clear the spider web.");
+				msg_localized(Ind, "dig.clear", "You try to clear the spider web.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "miss", NULL, SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -4845,7 +4885,7 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 	/* Ghosts have no need to tunnel ; not in WRAITHFORM */
 	if (CANNOT_OPERATE_SPECTRAL && !is_admin(p_ptr)) {
 		/* Message */
-		msg_print(Ind, "You cannot tunnel without a material body.");
+		msg_colored(Ind, "msg.world.cmd2.cannot.tunnel.without.material.body", "You cannot tunnel without a material body.");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 3;
 		return;
 	}
@@ -4889,8 +4929,8 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 	if (!o_ptr->k_idx || o_ptr->tval != TV_DIGGING) {
 		power >>= 1;
 		if (!p_ptr->warning_tunnel3) {
-			msg_print(Ind, "\374\377yHINT: You can tunnel more effectively if you equip a digging tool.");
-			msg_print(Ind, "\374\377y      The general store in town sells some basic shovels and picks.");
+			msg_colored(Ind, "msg.world.cmd2.hint.can.equip.digging.tool", "\374\377yHINT: You can tunnel more effectively if you equip a digging tool.");
+			msg_colored(Ind, "msg.world.cmd2.general.store.basic.shovels.picks", "\374\377y      The general store in town sells some basic shovels and picks.");
 			s_printf("warning_tunnel3: %s\n", p_ptr->name);
 			p_ptr->warning_tunnel3 = 1;
 		}
@@ -4972,7 +5012,7 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 		/* Hack: Allow causing earthquakes with appropriate weapons (!) or diggers or p_ptr->impact (unavailable atm) by hitting the empty floor */
 		if (dir == 5 && cfeat != FEAT_PERM_CLEAR) {
 			if (istownarea(&p_ptr->wpos, MAX_TOWNAREA)) {
-				msg_print(Ind, "The floor around the town area seems very solid.");
+				msg_colored(Ind, "msg.world.cmd2.floor.around.town.area.seems.very.solid", "The floor around the town area seems very solid.");
 				p_ptr->energy -= level_speed(&p_ptr->wpos) / 2;
 #ifdef EQUIPPABLE_DIGGERS
 				if (swapped) {
@@ -5012,21 +5052,21 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 			}
 			/* Take our best pick and calculate if we succeed.. */
 			if (impact_power) {
-				msg_print(Ind, "You strike the ground.");
+				msg_colored(Ind, "msg.world.cmd2.strike.ground", "You strike the ground.");
 #ifdef USE_SOUND_2010
 				sound(Ind, "hit", "", SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
 				if (magik(impact_power)) impact = TRUE;
 			} else if (impact_power_tool) {
 				object_desc(0, o_name, o_ptr, TRUE, 256);
-				msg_format(Ind, "You strike the ground with your %s.", o_name);
+				msg_item(Ind, "msg.world.dig.strike", o_ptr, o_name, 0, format("You strike the ground with your %s.", o_name));
 #ifdef USE_SOUND_2010
 				sound(Ind, "hit_floor", "hit_blunt", SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
 				if (magik(impact_power_tool)) impact = TRUE;
 			} else if (impact_power_weapon) {
 				object_desc(0, o_name, o23_ptr, TRUE, 256);
-				msg_format(Ind, "You strike the ground with your %s.", o_name);
+				msg_item(Ind, "msg.world.dig.strike", o23_ptr, o_name, 0, format("You strike the ground with your %s.", o_name));
 #ifdef USE_SOUND_2010
 				switch (o23_ptr->tval) {
 				case TV_SWORD: sound(Ind, "hit_sword", "hit_weapon", SFX_TYPE_NO_OVERLAP, TRUE); break;
@@ -5044,13 +5084,13 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 				   anyway, just prioritize the digging tool then in this case just for picking the appropriate sfx =_= */
 				if (o_ptr->k_idx && o_ptr->tval == TV_DIGGING) {
 					object_desc(0, o_name, o_ptr, TRUE, 256);
-					msg_format(Ind, "You strike the ground with your %s.", o_name);
+					msg_item(Ind, "msg.world.dig.strike", o_ptr, o_name, 0, format("You strike the ground with your %s.", o_name));
 #ifdef USE_SOUND_2010
 					sound(Ind, "hit_floor", "hit_blunt", SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
 				} else if (o2_ptr->k_idx) {
 					object_desc(0, o_name, o2_ptr, TRUE, 256);
-					msg_format(Ind, "You strike the ground with your %s.", o_name);
+					msg_item(Ind, "msg.world.dig.strike", o2_ptr, o_name, 0, format("You strike the ground with your %s.", o_name));
 #ifdef USE_SOUND_2010
 					switch (o2_ptr->tval) {
 					case TV_SWORD: sound(Ind, "hit_sword", "hit_weapon", SFX_TYPE_NO_OVERLAP, TRUE); break;
@@ -5064,7 +5104,7 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 #endif
 				} else if (o3_ptr->k_idx && (is_weapon(o3_ptr->tval) || o3_ptr->tval == TV_MSTAFF)) {
 					object_desc(0, o_name, o3_ptr, TRUE, 256);
-					msg_format(Ind, "You strike the ground with your %s.", o_name);
+					msg_item(Ind, "msg.world.dig.strike", o3_ptr, o_name, 0, format("You strike the ground with your %s.", o_name));
 #ifdef USE_SOUND_2010
 					switch (o3_ptr->tval) {
 					case TV_SWORD: sound(Ind, "hit_sword", "hit_weapon", SFX_TYPE_NO_OVERLAP, TRUE); break;
@@ -5077,7 +5117,7 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 					}
 #endif
 				} else {
-					msg_print(Ind, "You strike the ground.");
+					msg_colored(Ind, "msg.world.cmd2.strike.ground", "You strike the ground.");
 #ifdef USE_SOUND_2010
 					sound(Ind, "hit", "", SFX_TYPE_NO_OVERLAP, TRUE);
 #endif
@@ -5100,7 +5140,7 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 			return;
 		}
 
-		msg_print(Ind, "You see nothing there to tunnel through.");
+		msg_localized(Ind, "dig.nothing", "You see nothing there to tunnel through.");
 		disturb(Ind, 0, 0);
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 3;
 #ifdef EQUIPPABLE_DIGGERS
@@ -5161,7 +5201,7 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 
 	/* No destroying of town layouts */
 	else if (!allow_terraforming(wpos, FEAT_TREE)) {
-		msg_print(Ind, "You may not tunnel in this area.");
+		msg_localized(Ind, "dig.denied", "You may not tunnel in this area.");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 3;
 #ifdef EQUIPPABLE_DIGGERS
 		if (swapped) {
@@ -5175,7 +5215,7 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 	}
 
 	if ((f_info[c_ptr->feat].flags2 & FF2_NO_TFORM) || (c_ptr->info & CAVE_NO_TFORM)) {
-		msg_print(Ind, "This feature seems to be too solid.");
+		msg_colored(Ind, "msg.world.cmd2.feature.seems.be.too.solid", "This feature seems to be too solid.");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 3;
 #ifdef EQUIPPABLE_DIGGERS
 		if (swapped) {
@@ -5192,7 +5232,7 @@ void do_cmd_tunnel(int Ind, int dir, bool quiet_borer) {
 	if (c_ptr->m_idx > 0) {
 		/* Take a turn */
 		p_ptr->energy -= level_speed(&p_ptr->wpos);
-		msg_print(Ind, "There is a monster in the way!");
+		msg_localized(Ind, "path.monster", "There is a monster in the way!");
 		/* Attack */
 		py_attack(Ind, y, x, TRUE);
 #ifdef EQUIPPABLE_DIGGERS
@@ -5319,7 +5359,7 @@ static void do_id_trap(int Ind, int t_idx) {
 	p_ptr->trap_ident[t_idx] = TRUE;
 	/* Some traps seem unnamed atm - looks ugly */
 	if (strlen(t_name + tr_ptr->name))
-		msg_format(Ind, "You identified that trap as %s.", t_name + tr_ptr->name);
+		msg_composed(Ind, "msg.world.cmd2.identified.that.trap", (struct locale_args){.name = trap_display_ru(t_name + tr_ptr->name)}, format("You identified that trap as %s.", t_name + tr_ptr->name));
 
 	/* Fair reward; so it's double exp when disarming AND
 	   for the first time also IDing - C. Blue */
@@ -5358,7 +5398,7 @@ void do_cmd_disarm(int Ind, int dir) {
 
 	/* Ghosts cannot disarm ; not in WRAITHFORM */
 	if (CANNOT_OPERATE_SPECTRAL) {
-		msg_print(Ind, "Without a material body you cannot disarm things!");
+		msg_colored(Ind, "msg.world.cmd2.without.material.body.cannot.disarm.things", "Without a material body you cannot disarm things!");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 3;
 		if (!is_admin(p_ptr)) return;
 	} //todo maybe: Add CANNOT_OPERATE_FORM check too?
@@ -5392,7 +5432,7 @@ void do_cmd_disarm(int Ind, int dir) {
 #endif
 		    ) {
 			/* Message */
-			msg_print(Ind, "You see nothing there to disarm.");
+			msg_localized(Ind, "disarm.nothing", "You see nothing there to disarm.");
 			done = TRUE;
 		}
 
@@ -5402,7 +5442,7 @@ void do_cmd_disarm(int Ind, int dir) {
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 
 			/* Message */
-			msg_print(Ind, "There is a monster in the way!");
+			msg_localized(Ind, "path.monster", "There is a monster in the way!");
 
 			/* Attack */
 			py_attack(Ind, y, x, TRUE);
@@ -5413,13 +5453,13 @@ void do_cmd_disarm(int Ind, int dir) {
 #ifdef ENABLE_DEMOLITIONIST
 		else if (o_ptr->tval == TV_CHARGE && o_ptr->timeout) {
 			if (!magik(100 + k_info[o_ptr->k_idx].level - 80)) {
-				msg_print(Ind, "You extinguish the fuse!");
+				msg_colored(Ind, "msg.world.cmd2.extinguish.fuse", "You extinguish the fuse!");
 				o_ptr->timeout = 0;
 				everyone_lite_spot(wpos, y, x);
  #ifdef USE_SOUND_2010
 				sound_near_site(p_ptr->py, p_ptr->px, wpos, 0, "item_rune", NULL, SFX_TYPE_MISC, FALSE);
  #endif
-			} else msg_print(Ind, "\377yYou fail to extinguish the fuse!"); //TODO: Add 'more = TRUE' functionality
+			} else msg_colored(Ind, "fuse.fail", "\377yYou fail to extinguish the fuse!"); //TODO: Add 'more = TRUE' functionality
 			disturb(Ind, 0, 0);
 
 			if (o_ptr->custom_lua_usage) exec_lua(0, format("custom_object_usage(%d,%d,%d,%d,%d)", Ind, c_ptr->o_idx, 0, 8, o_ptr->custom_lua_usage));
@@ -5433,9 +5473,9 @@ void do_cmd_disarm(int Ind, int dir) {
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 
 			/* Must find the trap first. */
-			if (!object_known_p(Ind, o_ptr)) msg_print(Ind, "I don't see any traps.");
+			if (!object_known_p(Ind, o_ptr)) msg_localized(Ind, "disarm.unseen", "I don't see any traps.");
 			/* Already disarmed/unlocked */
-			else if (o_ptr->pval <= 0) msg_print(Ind, "The chest is not trapped.");
+			else if (o_ptr->pval <= 0) msg_localized(Ind, "chest.safe", "The chest is not trapped.");
 			/* Success (get a lot of experience) */
 			else {
 				t_ptr = &t_info[o_ptr->pval];
@@ -5467,13 +5507,13 @@ void do_cmd_disarm(int Ind, int dir) {
 					if (!(p_ptr->mode & MODE_PVP)) {
 #ifdef SHOW_XP_GAIN
 						gain_exp_onhold(Ind, TRAP_EXP(p_ptr, o_ptr->pval, getlevel(&p_ptr->wpos)));
-						msg_format(Ind, "You have disarmed the chest. (%d XP)", p_ptr->gain_exp);
+						msg_event_int(Ind, "chest.disarm.xp", p_ptr->gain_exp, "You have disarmed the chest. ({n} XP)");
 						apply_exp(Ind);
 #else
-						msg_print(Ind, "You have disarmed the chest.");
+						msg_event(Ind, "chest.disarm", "You have disarmed the chest.");
 						gain_exp(Ind, TRAP_EXP(p_ptr, o_ptr->pval, getlevel(&p_ptr->wpos)));
 #endif
-					} else msg_print(Ind, "You have disarmed the chest.");
+					} else msg_event(Ind, "chest.disarm", "You have disarmed the chest.");
 
 					do_id_trap(Ind, o_ptr->pval);
 
@@ -5489,7 +5529,7 @@ void do_cmd_disarm(int Ind, int dir) {
 					/* We may keep trying */
 					more = TRUE;
 					done = TRUE;
-					msg_print(Ind, "You failed to disarm the chest.");
+					msg_event(Ind, "chest.disarm.fail", "You failed to disarm the chest.");
 
 					break_shadow_running(Ind);
 					stop_precision(Ind);
@@ -5501,7 +5541,7 @@ void do_cmd_disarm(int Ind, int dir) {
 				else {
 					/* Paranoia to have a separate 'if' for this - at this point, the chest must be validly trapped */
 					if (chest_trap(Ind, y, x, c_ptr->o_idx)) {
-						msg_print(Ind, "You set off a trap!");
+						msg_localized(Ind, "disarm.trigger", "You set off a trap!");
 						if ((o_ptr->xtra3 & 0x1) || /* Erase chest whenever the trap was set off */
 						    (o_ptr->sval == SV_CHEST_RUINED && (o_ptr->xtra3 & 0x2))) /* Erase the chest if it got ruined by the trap */
 							delete_object_idx(c_ptr->o_idx, FALSE, FALSE);
@@ -5544,14 +5584,14 @@ void do_cmd_disarm(int Ind, int dir) {
 			/* We abuse montraps for this atm, need to interject here *cough* */
 			if (cs_ptr->sc.montrap.difficulty >= 100) { //100+ = hack marker for blast charge
 				if (!magik(cs_ptr->sc.montrap.difficulty - 80)) {
-					msg_print(Ind, "You extinguish the fuse!");
+					msg_colored(Ind, "msg.world.cmd2.extinguish.fuse", "You extinguish the fuse!");
  #ifdef USE_SOUND_2010
 					sound_near_site(p_ptr->py, p_ptr->px, wpos, 0, "item_rune", NULL, SFX_TYPE_MISC, FALSE);
  #endif
 					do_cmd_disarm_mon_trap_aux(Ind, wpos, y, x);
 					//if (o_ptr->custom_lua_usage) exec_lua(0, format("custom_object_usage(%d,%d,%d,%d,%d)", Ind, c_ptr->o_idx, 0, 9, o_ptr->custom_lua_usage));
 				} else {
-					msg_print(Ind, "\377yYou fail to extinguish the fuse!");
+					msg_colored(Ind, "fuse.fail", "\377yYou fail to extinguish the fuse!");
 					//TODO: Add 'more = TRUE' functionality
 					//if (o_ptr->custom_lua_usage) exec_lua(0, format("custom_object_usage(%d,%d,%d,%d,%d)", Ind, c_ptr->o_idx, 0, 8, o_ptr->custom_lua_usage));
 				}
@@ -5560,7 +5600,7 @@ void do_cmd_disarm(int Ind, int dir) {
 			}
 #endif
 
-			msg_print(Ind, "You disarm the monster trap.");
+			msg_localized(Ind, "disarm.monster", "You disarm the monster trap.");
 #ifdef USE_SOUND_2010
 			sound(Ind, "disarm", NULL, SFX_TYPE_COMMAND, FALSE);
 #endif
@@ -5570,9 +5610,9 @@ void do_cmd_disarm(int Ind, int dir) {
 
 			if (!p_ptr->warning_edmt) {
 				if (!is_newer_than(&p_ptr->version, 4, 7, 3, 0, 0, 0))
-					msg_print(Ind, "\374\377yHINT: Look into command \377o/edmt\377y for easier mass-disarming of monster traps.");
+					msg_colored(Ind, "msg.world.cmd2.hint.look.disarming.monster.traps", "\374\377yHINT: Look into command \377o/edmt\377y for easier mass-disarming of monster traps.");
 				else
-					msg_print(Ind, "\374\377yHINT: Look into command \377o/edmt\377y and option \377oeasy_disarm_montraps\377y (in '=2') for easier mass-disarming of monster traps.");
+					msg_colored(Ind, "msg.world.cmd2.hint.disarm.easy", "\374\377yHINT: Look into command \377o/edmt\377y and option \377oeasy_disarm_montraps\377y (in '=2') for easier mass-disarming of monster traps.");
 				s_printf("warning_edmt: %s\n", p_ptr->name);
 				p_ptr->warning_edmt = 1;
 			}
@@ -5638,13 +5678,13 @@ void do_cmd_disarm(int Ind, int dir) {
 				if (!(p_ptr->mode & MODE_PVP)) {
 #ifdef SHOW_XP_GAIN
 					gain_exp_onhold(Ind, (TRAP_EXP(p_ptr, t_idx, getlevel(&p_ptr->wpos)) * (MAX_CLONE_TRAPPING - cs_ptr->sc.trap.clone)) / MAX_CLONE_TRAPPING);
-					msg_format(Ind, "You have disarmed the %s. (%d XP)", name, p_ptr->gain_exp);
+					msg_composed(Ind, "msg.world.cmd2.disarmed.xp", (struct locale_args){.name = trap_display_ru(name), .number = p_ptr->gain_exp}, format("You have disarmed the %s. (%d XP)", name, p_ptr->gain_exp));
 					apply_exp(Ind);
 #else
-					msg_format(Ind, "You have disarmed the %s.", name);
+					msg_composed(Ind, "msg.world.cmd2.disarmed", (struct locale_args){.name = trap_display_ru(name)}, format("You have disarmed the %s.", name));
 					gain_exp(Ind, (TRAP_EXP(p_ptr, t_idx, getlevel(&p_ptr->wpos)) * (MAX_CLONE_TRAPPING - cs_ptr->sc.trap.clone)) / MAX_CLONE_TRAPPING);
 #endif
-				} else msg_format(Ind, "You have disarmed the %s.", name);
+				} else msg_composed(Ind, "msg.world.cmd2.disarmed", (struct locale_args){.name = trap_display_ru(name)}, format("You have disarmed the %s.", name));
 
 				/* Try to identify it */
 				do_id_trap(Ind, t_idx);
@@ -5663,12 +5703,12 @@ void do_cmd_disarm(int Ind, int dir) {
 						apply_magic(&p_ptr->wpos, yay, -2, TRUE, TRUE, TRUE, FALSE, make_resf(p_ptr));
 						yay->find_special = 11000 + t_idx; /* Object memory fluff */
 						drop_near(TRUE, 0, yay, 0, &p_ptr->wpos, p_ptr->py, p_ptr->px);
-						msg_print(Ind, "You have created a wonderful trapkit using pieces of the disarmed trap.");
+						msg_colored(Ind, "msg.world.cmd2.created.wonderful.pieces.disarmed.trap", "You have created a wonderful trapkit using pieces of the disarmed trap.");
 					} else {
 						apply_magic(&p_ptr->wpos, yay, -2, TRUE, FALSE, FALSE, FALSE, make_resf(p_ptr));
 						yay->find_special = 11000 + t_idx; /* Object memory fluff */
 						drop_near(TRUE, 0, yay, 0, &p_ptr->wpos, p_ptr->py, p_ptr->px);
-						msg_print(Ind, "You have fashioned a trapkit of a sort from the disarmed trap.");
+						msg_colored(Ind, "msg.world.cmd2.fashioned.trapkit.sort.from.disarmed.trap", "You have fashioned a trapkit of a sort from the disarmed trap.");
 					}
 				}
 
@@ -5704,7 +5744,7 @@ void do_cmd_disarm(int Ind, int dir) {
 				stop_shooting_till_kill(Ind);
 
 				/* Message */
-				msg_format(Ind, "You failed to disarm the %s.", name);
+				msg_composed(Ind, "msg.world.cmd2.failed.disarm", (struct locale_args){.name = trap_display_ru(name)}, format("You failed to disarm the %s.", name));
 
 				/* We may keep trying */
 				more = TRUE;
@@ -5713,7 +5753,7 @@ void do_cmd_disarm(int Ind, int dir) {
 			/* Failure -- Set off the trap */
 			else {
 				/* Message */
-				msg_format(Ind, "You set off the %s!", name);
+				msg_composed(Ind, "msg.world.cmd2.set.off", (struct locale_args){.name = trap_display_ru(name)}, format("You set off the %s!", name));
 
 #if 0 /* the problem is that the player might NOT be able to move onto the trap grid! (bats/forms that can't open doors) */
 				/* Move the player onto the trap */
@@ -5780,7 +5820,7 @@ void do_cmd_bash(int Ind, int dir) {
 	/* Ghosts cannot bash ; not in WRAITHFORM */
 	if (CANNOT_OPERATE_SPECTRAL) {
 		/* Message */
-		msg_print(Ind, "You cannot bash things without a material body!");
+		msg_colored(Ind, "msg.world.cmd2.cannot.bash.things.without.material.body", "You cannot bash things without a material body!");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 3;
 		if (!is_admin(p_ptr)) return;
 	}
@@ -5855,8 +5895,8 @@ void do_cmd_bash(int Ind, int dir) {
 
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 			cave_set_feat_live(&p_ptr->wpos, y, x, FEAT_SHATTERED_MIRROR);
-			msg_print(Ind, "You bash the mirror and it shatters into a thousand pieces.");
-			msg_print(Ind, " But the image of yourself that you saw in it.. is still there!");
+			msg_colored(Ind, "msg.world.cmd2.bash.mirror.shatters.into.thousand.pieces", "You bash the mirror and it shatters into a thousand pieces.");
+			msg_colored(Ind, "msg.world.cmd2.but.image.yourself.saw.still.there", " But the image of yourself that you saw in it.. is still there!");
 
 			p_ptr->suspended = turn + cfg.fps * 3; //short break to grasp the situation ^^
 			p_ptr->redraw |= PR_STATE;
@@ -5919,7 +5959,7 @@ void do_cmd_bash(int Ind, int dir) {
 				if (nothing_test(o_ptr, p_ptr, &p_ptr->wpos, x, y, 11)) return; //was 2
 
 				if (o_ptr->questor) {
-					msg_print(Ind, "\377yThe item doesn't move an inch!");
+					msg_colored(Ind, "push.fail", "\377yThe item doesn't move an inch!");
 					return;
 				}
 
@@ -5983,7 +6023,7 @@ void do_cmd_bash(int Ind, int dir) {
 					return;
 				}
 
-				if (water) msg_print(Ind, "Splash!");
+				if (water) msg_colored(Ind, "msg.world.cmd2.splash", "Splash!");
 				do_cmd_throw(Ind, dir, 0 - c_ptr->o_idx, bash_type);
 
 				/* Set off trap (Hack -- handle like door trap) */
@@ -5993,7 +6033,7 @@ void do_cmd_bash(int Ind, int dir) {
 			}
 			else
 			/* Message */
-			msg_print(Ind, "You see nothing there to bash.");
+			msg_localized(Ind, "bash.nothing", "You see nothing there to bash.");
 		}
 
 		/* Bash a closed door */
@@ -6002,7 +6042,7 @@ void do_cmd_bash(int Ind, int dir) {
 
 			if ((p_ptr->fruit_bat && !p_ptr->body_monster) ||
 			    (p_ptr->body_monster && !(r_ptr->flags2 & RF2_BASH_DOOR))) {
-				msg_print(Ind, "You cannot bash doors!");
+				msg_localized(Ind, "bash.denied", "You cannot bash doors!");
 				if (!is_admin(p_ptr)) return;
 			}
 
@@ -6011,7 +6051,7 @@ void do_cmd_bash(int Ind, int dir) {
 			/* Take a turn */
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 			/* Message */
-			msg_print(Ind, "You smash into the door!");
+			msg_localized(Ind, "bash.door", "You smash into the door!");
 
 			/* Hack -- Bash power based on strength */
 			/* (Ranges from 3 to 20 to 100 to 200, +10 on avg. from +1 STR.
@@ -6027,7 +6067,7 @@ void do_cmd_bash(int Ind, int dir) {
 			//msg_format(Ind,"b=%d,t=%d : rb=%d, rt=%d",bash,temp,rbash,rtemp); //testing
 			if (c_ptr->feat != FEAT_HOME && rbash > rtemp) {
 				/* Message */
-				msg_print(Ind, "The door crashes open!");
+				msg_localized(Ind, "bash.open", "The door crashes open!");
 #ifdef USE_SOUND_2010
 				sound(Ind, "bash_door_break", NULL, SFX_TYPE_COMMAND, TRUE);
 #endif
@@ -6056,7 +6096,7 @@ void do_cmd_bash(int Ind, int dir) {
 			/* Saving throw against stun */
 			else if (rand_int(100) < adj_dex_safe[p_ptr->stat_ind[A_DEX]] + p_ptr->lev) {
 				/* Message */
-				msg_print(Ind, "The door holds firm.");
+				msg_localized(Ind, "bash.resist", "The door holds firm.");
 
 #ifdef USE_SOUND_2010
 				sound(Ind, "bash_door_hold", NULL, SFX_TYPE_COMMAND, TRUE);
@@ -6069,7 +6109,7 @@ void do_cmd_bash(int Ind, int dir) {
 			/* High dexterity yields coolness */
 			else {
 				/* Message */
-				msg_print(Ind, "You are off-balance.");
+				msg_localized(Ind, "bash.balance", "You are off-balance.");
 
 #ifdef USE_SOUND_2010
 				sound(Ind, "bash_door_hold", NULL, SFX_TYPE_COMMAND, TRUE);
@@ -6176,7 +6216,7 @@ void do_cmd_spike(int Ind, int dir) {
 	/* Ghosts cannot spike ; not in WRAITHFORM */
 	if (CANNOT_OPERATE_SPECTRAL && !is_admin(p_ptr)) {
 		/* Message */
-		msg_print(Ind, "You cannot spike doors without a material body!");
+		msg_colored(Ind, "msg.world.cmd2.cannot.spike.doors.without.material.body", "You cannot spike doors without a material body!");
 		p_ptr->energy -= level_speed(&p_ptr->wpos) / 3;
 		return;
 	}
@@ -6194,14 +6234,14 @@ void do_cmd_spike(int Ind, int dir) {
 		if (!((c_ptr->feat >= FEAT_DOOR_HEAD) &&
 		      (c_ptr->feat <= FEAT_DOOR_TAIL))) {
 			/* Message */
-			msg_print(Ind, "You see nothing there to spike.");
+			msg_colored(Ind, "msg.world.cmd2.see.nothing.there.spike", "You see nothing there to spike.");
 		}
 
 		/* Get a spike */
 //		else if (!get_spike(Ind, &item))
 		else if (!get_something_tval(Ind, TV_SPIKE, &item)) {
 			/* Message */
-			msg_print(Ind, "You have no spikes!");
+			msg_localized(Ind, "spike.none", "You have no spikes!");
 		}
 
 		/* Is a monster in the way? */
@@ -6213,7 +6253,7 @@ void do_cmd_spike(int Ind, int dir) {
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 
 			/* Message */
-			msg_print(Ind, "There is a monster in the way!");
+			msg_localized(Ind, "path.monster", "There is a monster in the way!");
 
 			/* Attack */
 			py_attack(Ind, y, x, TRUE);
@@ -6225,7 +6265,7 @@ void do_cmd_spike(int Ind, int dir) {
 			p_ptr->energy -= level_speed(&p_ptr->wpos);
 
 			/* Successful jamming */
-			msg_print(Ind, "You jam the door with a spike.");
+			msg_localized(Ind, "spike.door", "You jam the door with a spike.");
 
 			/* Set off trap */
 			if (GetCS(c_ptr, CS_TRAPS)) player_activate_door_trap(Ind, y, x);
@@ -6297,11 +6337,11 @@ void do_cmd_walk(int Ind, int dir, int pickup) {
 		if (p_ptr->stopped && dir != 5) {
 			/* Try to break the rune */
 			if (rand_int(200) < p_ptr->lev) {
-				msg_print(Ind, "You break the rune!");
+				msg_colored(Ind, "msg.world.cmd2.break.rune", "You break the rune!");
 				set_stopped(Ind, 0);
 			} else {
 				p_ptr->energy -= level_speed(&p_ptr->wpos);
-				msg_print(Ind, "You fail to break the confinement rune!");
+				msg_colored(Ind, "msg.world.cmd2.fail.break.confinement.rune", "You fail to break the confinement rune!");
 				return;
 			}
 		}
@@ -6457,11 +6497,11 @@ int do_cmd_run(int Ind, int dir) {
 
 			/* Try to break the rune */
 			if (rand_int(200) < p_ptr->lev) {
-				msg_print(Ind, "You break the rune!");
+				msg_colored(Ind, "msg.world.cmd2.break.rune", "You break the rune!");
 				set_stopped(Ind, 0);
 			} else {
 				p_ptr->energy -= ls;
-				msg_print(Ind, "You fail to break the confinement rune!");
+				msg_colored(Ind, "msg.world.cmd2.fail.break.confinement.rune", "You fail to break the confinement rune!");
 				disturb(Ind, 0, 0);
 				return(2);
 			}
@@ -6505,7 +6545,7 @@ int do_cmd_run(int Ind, int dir) {
 			}
 
 			/* Message */
-			msg_print(Ind, "You cannot run in that direction.");
+			msg_localized(Ind, "run.invalid", "You cannot run in that direction.");
 
 			/* Disturb */
 			disturb(Ind, 0, 0);
@@ -6920,11 +6960,11 @@ void do_cmd_fire(int Ind, int dir) {
 	if (!(zcave = getcave(wpos))) return;
 
 	if (p_ptr->prace == RACE_VAMPIRE && p_ptr->body_monster == RI_VAMPIRE_BAT) {
-		msg_print(Ind, "\377yYou cannot use ranged weapons in bat form.");
+		msg_colored(Ind, "fire.bat", "\377yYou cannot use ranged weapons in bat form.");
 		return;
 	}
 	if (p_ptr->prace == RACE_VAMPIRE && p_ptr->body_monster == RI_VAMPIRIC_MIST) {
-		msg_print(Ind, "\377yYou cannot use ranged weapons in mist form.");
+		msg_colored(Ind, "fire.mist", "\377yYou cannot use ranged weapons in mist form.");
 		return;
 	}
 
@@ -6985,7 +7025,7 @@ void do_cmd_fire(int Ind, int dir) {
 
 	/* Require a launcher */
 	if (!j_ptr->tval) {
-		msg_print(Ind, "\377yYou have nothing to fire with.");
+		msg_colored(Ind, "fire.weapon", "\377yYou have nothing to fire with.");
 		return;
 	}
 
@@ -7022,24 +7062,24 @@ void do_cmd_fire(int Ind, int dir) {
 	}
 
 	if (check_guard_inscription(o_ptr->note, 'f')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	}
 
 	if (!can_use_verbose(Ind, o_ptr)) return;
 
 	if (!o_ptr->tval || !o_ptr->number) {
-		msg_print(Ind, "\377yYour quiver is empty!");
+		msg_colored(Ind, "fire.empty", "\377yYour quiver is empty!");
 		return;
 	}
 
 	if (o_ptr->tval != p_ptr->tval_ammo && !boomerang) {
 		switch (p_ptr->tval_ammo) {
-		case TV_SHOT: msg_print(Ind, "Your ranged weapon can only fire shots or pebbles!"); return;
-		case TV_ARROW: msg_print(Ind, "Your ranged weapon can only fire arrows!"); return;
-		case TV_BOLT: msg_print(Ind, "Your ranged weapon can only fire bolts!"); return;
+		case TV_SHOT: msg_localized(Ind, "missile.shot", "Your ranged weapon can only fire shots or pebbles!"); return;
+		case TV_ARROW: msg_localized(Ind, "missile.arrow", "Your ranged weapon can only fire arrows!"); return;
+		case TV_BOLT: msg_localized(Ind, "missile.bolt", "Your ranged weapon can only fire bolts!"); return;
 		}
-		msg_print(Ind, "Your ranged weapon is too heavy for you to use!"); return;
+		msg_localized(Ind, "missile.heavy", "Your ranged weapon is too heavy for you to use!"); return;
 		return;
 	}
 
@@ -7183,13 +7223,13 @@ void do_cmd_fire(int Ind, int dir) {
 
 	if (p_ptr->ranged_flare) {
 		if (boomerang) {
-			msg_print(Ind, "You cannot use shooting techniques with a boomerang!");
+			msg_localized(Ind, "fire.boomerang", "You cannot use shooting techniques with a boomerang!");
 			p_ptr->ranged_flare = FALSE;
 		} else if (p_ptr->cst < 2) {
-			msg_print(Ind, "Not enough stamina for a flare missile.");
+			msg_localized(Ind, "flare.tired", "Not enough stamina for a flare missile.");
 			p_ptr->ranged_flare = FALSE;
 		} else if (check_guard_inscription(p_ptr->inventory[INVEN_AMMO].note, 'k')) {
-			msg_print(Ind, "Your ammo's inscription (!k) prevents using it as flare missile.");
+			msg_colored(Ind, "msg.world.cmd2.ammo.s.as.flare.missile", "Your ammo's inscription (!k) prevents using it as flare missile.");
 			p_ptr->ranged_flare = FALSE;
 		} else {
 			use_stamina(p_ptr, 2);
@@ -7198,19 +7238,19 @@ void do_cmd_fire(int Ind, int dir) {
 	}
 	if (p_ptr->ranged_precision) {
 		if (boomerang) {
-			msg_print(Ind, "You cannot use shooting techniques with a boomerang!");
+			msg_localized(Ind, "fire.boomerang", "You cannot use shooting techniques with a boomerang!");
 			p_ptr->ranged_precision = FALSE;
 		} else if (p_ptr->cst < 7) {
-			msg_print(Ind, "Not enough stamina for a precision shot.");
+			msg_localized(Ind, "missile.precise", "Not enough stamina for a precision shot.");
 			p_ptr->ranged_precision = FALSE;
 		} else use_stamina(p_ptr, 7);
 	}
 	if (p_ptr->ranged_double) {
 		if (boomerang) {
-			msg_print(Ind, "You cannot use shooting techniques with a boomerang!");
+			msg_localized(Ind, "fire.boomerang", "You cannot use shooting techniques with a boomerang!");
 			p_ptr->ranged_double = FALSE;
 		} else if (o_ptr->number < 2) {
-			msg_print(Ind, "You need at least 2 projectiles for a double shot!");
+			msg_localized(Ind, "missile.double", "You need at least 2 projectiles for a double shot!");
 			p_ptr->ranged_double = FALSE;
 		}
 		else if (p_ptr->cst >= 1) { /* don't toggle off even if we reach 0 stamina */
@@ -7219,13 +7259,13 @@ void do_cmd_fire(int Ind, int dir) {
 	}
 	if (p_ptr->ranged_barrage) {
 		if (boomerang) {
-			msg_print(Ind, "You cannot use shooting techniques with a boomerang!");
+			msg_localized(Ind, "fire.boomerang", "You cannot use shooting techniques with a boomerang!");
 			p_ptr->ranged_barrage = FALSE;
 		} else if (o_ptr->number < 6) { /* && !returning) {  :-p */
-			msg_print(Ind, "You need at least 6 projectiles for a barrage!");
+			msg_localized(Ind, "missile.barrage", "You need at least 6 projectiles for a barrage!");
 			p_ptr->ranged_barrage = FALSE;
 		} else if (p_ptr->cst < 9) {
-			msg_print(Ind, "Not enough stamina for barrage.");
+			msg_localized(Ind, "missile.tired", "Not enough stamina for barrage.");
 			p_ptr->ranged_barrage = FALSE;
 		} else {
 			use_stamina(p_ptr, 9);
@@ -7280,7 +7320,7 @@ void do_cmd_fire(int Ind, int dir) {
 	}
 
 	if (!boomerang && cursed_p(o_ptr) && magik(50)) {
-		msg_print(Ind, "You somehow failed to fire!");
+		msg_localized(Ind, "missile.fail", "You somehow failed to fire!");
 		return;
 	}
 
@@ -7391,7 +7431,7 @@ void do_cmd_fire(int Ind, int dir) {
 				if (item >= 0) {
 					inven_item_increase(Ind, item, -1);
 					//inven_item_describe(Ind, item);
-					msg_format(Ind, "\377wThe %s fades away.", o_name);
+					msg_item(Ind, "msg.world.missile.fade", o_ptr, o_name, 0, format("\377wThe %s fades away.", o_name));
 					inven_item_optimize(Ind, item);
 				} else {
 					floor_item_increase(0 - item, -1);
@@ -7460,7 +7500,7 @@ void do_cmd_fire(int Ind, int dir) {
 		if (strchr(o_name, '!') && o_ptr->sval != SV_AMMO_MAGIC) p_ptr->warning_autopickup = PY_MAX_LEVEL;
 		else {
 			p_ptr->warning_autopickup = p_ptr->lev;
-			msg_print(Ind, "\374\377yHINT: Press '\377o{\377y' key and inscribe your ammunition '\377o!=\377y' to pick it up automatically!");
+			msg_composed(Ind, "msg.world.cmd2.hint.press.pick.up.automatically", (struct locale_args){.name = "{"}, "\374\377yHINT: Press '\377o{\377y' key and inscribe your ammunition '\377o!=\377y' to pick it up automatically!");
 			s_printf("warning_autopickup: %s\n", p_ptr->name);
 		}
 	}
@@ -7600,6 +7640,9 @@ void do_cmd_fire(int Ind, int dir) {
 					q_ptr = Players[0 - c_ptr->m_idx];
 					/* Get the name */
 					strcpy(p_name, q_ptr->name);
+					struct pvp_name actor = pvp_seen_by(q_ptr, Ind);
+					char missile[ITEM_DISPLAY_BYTES];
+					display_item_ru(missile, o_ptr, o_name);
 
 					p_ptr->test_attacks++;
 					/* AD hack -- "pass over" players in same party */
@@ -7635,8 +7678,10 @@ void do_cmd_fire(int Ind, int dir) {
 #endif
 
 						if (q_ptr->dispersion && q_ptr->cst) {
-							msg_format(0 - c_ptr->m_idx, "\377%cYou disperse around the projectile!", COLOUR_DODGE_GOOD);
-							if (visible) msg_format(Ind, "\377%c%s disperses around %s.", COLOUR_DODGE_NEAR, p_name, o_name);
+							msg_colored(0 - c_ptr->m_idx, "msg.pvp.missile.dispersed", format("\377%cYou disperse around the projectile!", COLOUR_DODGE_GOOD));
+							if (visible && !p_ptr->image) msg_composed(Ind, "msg.pvp.missile.disperse",
+							    (struct locale_args){.name = p_name, .extra = missile},
+							    format("\377%c%s disperses around %s.", COLOUR_DODGE_NEAR, p_name, o_name));
 							if (magik(q_ptr->dispersion)) use_stamina(q_ptr, 1);
 							continue;
 						}
@@ -7662,8 +7707,10 @@ void do_cmd_fire(int Ind, int dir) {
 
 								if ((chance > 0) && magik(chance)) {
 									//msg_print(Ind, "You dodge a magical attack!");
-									msg_format(0 - c_ptr->m_idx, "\377%cYou dodge the projectile!", COLOUR_DODGE_GOOD);
-									if (visible) msg_format(Ind, "\377%c%s dodges %s.", COLOUR_DODGE_NEAR, p_name, o_name);
+									msg_colored(0 - c_ptr->m_idx, "msg.pvp.missile.dodged", format("\377%cYou dodge the projectile!", COLOUR_DODGE_GOOD));
+									if (visible && !p_ptr->image) msg_composed(Ind, "msg.pvp.missile.dodge",
+									    (struct locale_args){.name = p_name, .extra = missile},
+									    format("\377%c%s dodges %s.", COLOUR_DODGE_NEAR, p_name, o_name));
 									dodged = TRUE;
 /* gotta remove the dodged=TRUE stuff etc, we simply continue!*/	continue;
 								}
@@ -7672,8 +7719,10 @@ void do_cmd_fire(int Ind, int dir) {
 							//if (magik(apply_dodge_chance(0 - c_ptr->m_idx, p_ptr->lev + get_skill(p_ptr, archery) / 3 + 1000))) { /* hack - more difficult to dodge ranged attacks */
 							if (magik(apply_dodge_chance(0 - c_ptr->m_idx, p_ptr->lev + get_skill(p_ptr, archery) / 3)) && (!p_ptr->ranged_barrage || magik(50))) {
 								// msg_print(Ind, "You dodge a magical attack!");
-								msg_format(0 - c_ptr->m_idx, "\377%cYou dodge the projectile!", COLOUR_DODGE_GOOD);
-								if (visible) msg_format(Ind, "\377%c%s dodges %s.", COLOUR_DODGE_NEAR, p_name, o_name);
+								msg_colored(0 - c_ptr->m_idx, "msg.pvp.missile.dodged", format("\377%cYou dodge the projectile!", COLOUR_DODGE_GOOD));
+								if (visible && !p_ptr->image) msg_composed(Ind, "msg.pvp.missile.dodge",
+								    (struct locale_args){.name = p_name, .extra = missile},
+								    format("\377%c%s dodges %s.", COLOUR_DODGE_NEAR, p_name, o_name));
 								continue;
 							}
 #endif
@@ -7685,13 +7734,19 @@ void do_cmd_fire(int Ind, int dir) {
 							if (q_ptr->shield_deflect &&
 							    (!q_ptr->inventory[INVEN_WIELD].k_idx || magik(q_ptr->combat_stance == 1 ? 75 : 50))) {
 								if (magik(apply_block_chance(q_ptr, q_ptr->shield_deflect + 15))) { /* boost for PvP! */
-									if (visible) msg_format(Ind, "\377%c%s blocks %s!", COLOUR_BLOCK_PLY, p_name, o_name);
-									switch (p_ptr->name[strlen(p_ptr->name) - 1]) {
+									if (visible && !p_ptr->image) msg_composed(Ind, "msg.pvp.missile.block",
+									    (struct locale_args){.name = p_name, .extra = missile},
+									    format("\377%c%s blocks %s!", COLOUR_BLOCK_PLY, p_name, o_name));
+									switch (actor.en[strlen(actor.en) - 1]) {
 									case 's': case 'x': case 'z':
-										msg_format(0 - c_ptr->m_idx, "\377%cYou block %s' attack!", COLOUR_BLOCK_GOOD, p_ptr->name);
+										msg_composed(0 - c_ptr->m_idx, "msg.pvp.blocked",
+										    (struct locale_args){.name = actor.ru},
+										    format("\377%cYou block %s' attack!", COLOUR_BLOCK_GOOD, actor.en));
 										break;
 									default:
-										msg_format(0 - c_ptr->m_idx, "\377%cYou block %s's attack!", COLOUR_BLOCK_GOOD, p_ptr->name);
+										msg_composed(0 - c_ptr->m_idx, "msg.pvp.blocked",
+										    (struct locale_args){.name = actor.ru},
+										    format("\377%cYou block %s's attack!", COLOUR_BLOCK_GOOD, actor.en));
 									}
  #ifdef USE_SOUND_2010
 									if (sfx == 0 && p_ptr->sfx_defense) sound(Ind, "block_shield_projectile", NULL, SFX_TYPE_ATTACK, FALSE);
@@ -7705,13 +7760,19 @@ void do_cmd_fire(int Ind, int dir) {
 							if (q_ptr->weapon_parry) {
 								// && !p_ptr->ranged_barrage etc, any prepared bow stance?
 								if (magik(apply_parry_chance(q_ptr, q_ptr->weapon_parry + 5))) { /* boost for PvP! */
-									if (visible) msg_format(Ind, "\377%c%s parries %s!", COLOUR_PARRY_PLY, p_name, o_name);
-									switch (p_ptr->name[strlen(p_ptr->name) - 1]) {
+									if (visible && !p_ptr->image) msg_composed(Ind, "msg.pvp.missile.parry",
+									    (struct locale_args){.name = p_name, .extra = missile},
+									    format("\377%c%s parries %s!", COLOUR_PARRY_PLY, p_name, o_name));
+									switch (actor.en[strlen(actor.en) - 1]) {
 									case 's': case 'x': case 'z':
-										msg_format(0 - c_ptr->m_idx, "\377%cYou parry %s' attack!", COLOUR_PARRY_GOOD, p_ptr->name);
+										msg_composed(0 - c_ptr->m_idx, "msg.pvp.parried",
+										    (struct locale_args){.name = actor.ru},
+										    format("\377%cYou parry %s' attack!", COLOUR_PARRY_GOOD, actor.en));
 										break;
 									default:
-										msg_format(0 - c_ptr->m_idx, "\377%cYou parry %s's attack!", COLOUR_PARRY_GOOD, p_ptr->name);
+										msg_composed(0 - c_ptr->m_idx, "msg.pvp.parried",
+										    (struct locale_args){.name = actor.ru},
+										    format("\377%cYou parry %s's attack!", COLOUR_PARRY_GOOD, actor.en));
 									}
   #ifdef USE_SOUND_2010
 									if (sfx == 0 && p_ptr->sfx_defense) sound(Ind, "parry_weapon", "parry", SFX_TYPE_ATTACK, FALSE);
@@ -7776,7 +7837,9 @@ void do_cmd_fire(int Ind, int dir) {
 								/* Vorpal bonus - multi-dice!
 								   (currently +31.25% more branded dice damage on total average, just for the records) */
 								if (vorpal_cut) {
-									msg_format(Ind, "Your weapon pierces deep into %s!", q_ptr->name);
+									msg_composed(Ind, "msg.pvp.pierce",
+									    (struct locale_args){.name = visible && !p_ptr->image ? p_name : locale_server_text(LANG_RU, "msg.pvp.hidden", "It")},
+									    format("Your weapon pierces deep into %s!", visible && !p_ptr->image ? p_name : "it"));
 #ifdef R_CRIT_VS_VORPAL
     xxx disabled xxx
 									k2 += (magik(25) ? 2 : 1) * (vorpal_cut + 5); /* exempts critical strike */
@@ -7811,24 +7874,8 @@ void do_cmd_fire(int Ind, int dir) {
 								/* can't attack while in WRAITHFORM (explosion still works) */
 								if (p_ptr->tim_wraith && !q_ptr->tim_wraith) tdam = 0;
 
-								/* Handle unseen player */
-								if (!visible) {
-									/* Invisible player */
-									msg_format(Ind, "The %s finds a mark.", o_name);
-									msg_format(0 - c_ptr->m_idx, "You are hit by a %s!", o_name);
-								}
-								/* Handle visible player */
-								else {
-									/* Messages */
-									msg_format(Ind, "The %s hits %s for \377y%d \377wdamage.", o_name, p_name, tdam);
-									if ((o_name[0] == 'A') || (o_name[0] == 'E') || (o_name[0] == 'I') || (o_name[0] == 'O') || (o_name[0] == 'U') ||
-									    (o_name[0] == 'a') || (o_name[0] == 'e') || (o_name[0] == 'i') || (o_name[0] == 'o') || (o_name[0] == 'u'))
-										msg_format(0 - c_ptr->m_idx, "%^s hits you with an %s for \377R%d \377wdamage.", p_ptr->name, o_name, tdam);
-									else	msg_format(0 - c_ptr->m_idx, "%^s hits you with a %s for \377R%d \377wdamage.", p_ptr->name, o_name, tdam);
-
-									/* Track this player's health */
-									health_track(Ind, c_ptr->m_idx);
-								}
+								pvp_missile_hit(Ind, -c_ptr->m_idx, visible, actor, missile, o_name, tdam, FALSE);
+								if (visible) health_track(Ind, c_ptr->m_idx);
 
 								/* If this was intentional, make target hostile */
 								if (check_hostile(Ind, 0 - c_ptr->m_idx)) {
@@ -7928,7 +7975,7 @@ void do_cmd_fire(int Ind, int dir) {
 					/* Handle reflection - it's back, though weaker */
 					/* Experimental: Boomerangs can't be deflected - C. Blue */
 					if (!boomerang && (r_ptr->flags2 & RF2_REFLECTING) && magik(50)) {
-						if (visible) msg_format(Ind, "The %s was deflected.", o_name);
+						if (visible) msg_item(Ind, "msg.world.missile.deflect", o_ptr, o_name, 0, format("The %s was deflected.", o_name));
 						if (!num_ricochet) { /* Gain ricochet (for bows and xbows, who don't have it natively) */
 							num_ricochet = 1;
 							hit_body = 1;
@@ -7973,12 +8020,12 @@ void do_cmd_fire(int Ind, int dir) {
 					/* Handle unseen monster */
 					if (!visible) {
 						/* Invisible monster */
-						msg_format(Ind, "The %s finds a mark.", o_name);
+						msg_item(Ind, "msg.world.missile.mark", o_ptr, o_name, 0, format("The %s finds a mark.", o_name));
 					}
 					/* Handle visible monster */
 					else {
 						/* Message */
-						msg_format(Ind, "The %s hits %s.", o_name, m_name);
+						monster_item_message(Ind, m_ptr, m_name, o_ptr, o_name, "msg.world.missile.hit", format("The %s hits %s.", o_name, m_name));
 
 						/* Hack -- Track this monster race */
 						if (visible) recent_track(m_ptr->r_idx);
@@ -8284,11 +8331,11 @@ void do_cmd_fire(int Ind, int dir) {
 #else
 				if (o_ptr->name2 || o_ptr->name2b || magik(90)) { /* Let egos not be destroyed but just drop */
 #endif
-					msg_format(Ind, "\377oYour %s drops to the ground.",o_name);
+					msg_item(Ind, "msg.world.missile.drop", o_ptr, o_name, 0, format("\377oYour %s drops to the ground.", o_name));
 
 					if (!p_ptr->warning_boomerang) {
-						msg_print(Ind, "\374\377yHINT: Press '\377o{\377y' key and inscribe your boomerang '\377o!=L\377y'");
-						msg_print(Ind, "\374\377y      to automatically pick it up and equip it just by moving over it.");
+						msg_composed(Ind, "msg.world.cmd2.hint.press.key.inscribe.boomerang.l", (struct locale_args){.name = "{"}, "\374\377yHINT: Press '\377o{\377y' key and inscribe your boomerang '\377o!=L\377y'");
+						msg_colored(Ind, "msg.world.cmd2.automatically.pick.just.moving.over", "\374\377y      to automatically pick it up and equip it just by moving over it.");
 						s_printf("warning_boomerang: %s\n", p_ptr->name);
 						p_ptr->warning_boomerang = 1;
 					}
@@ -8300,7 +8347,7 @@ void do_cmd_fire(int Ind, int dir) {
 					inven_drop(TRUE, Ind, INVEN_BOW, 1, TRUE);
 #endif
 				} else {
-					msg_format(Ind, "\377oYour %s breaks.", o_name);
+					msg_item(Ind, "msg.world.missile.break", o_ptr, o_name, 0, format("\377oYour %s breaks.", o_name));
 					inven_item_increase(Ind, item, -1);
 					inven_item_optimize(Ind, item);
 				}
@@ -8338,7 +8385,7 @@ void do_cmd_fire(int Ind, int dir) {
 				/* New, completely random target location */
 				random_ricochetting = !get_outward_target(Ind, &tx, &ty, tdis, avoid_dir, TRUE, FALSE, FALSE);
 
-			msg_format(Ind, "The %s ricochets!", o_name);
+			msg_item(Ind, "msg.world.missile.ricochet", o_ptr, o_name, 0, format("The %s ricochets!", o_name));
 			hit_body = FALSE;
 			num_ricochet--;
 			continue;
@@ -8539,8 +8586,8 @@ void do_cmd_fire(int Ind, int dir) {
 #endif
 
 	if (warn) {
-		msg_print(Ind, "\374\377oHINT: Create a '\377Rmacro\377o' aka hotkey to fire your ranged weapon with a single");
-		msg_print(Ind, "\374\377o      keypress: Press '\377R%\377o' and then '\377Rz\377o' to invoke the macro wizard!");
+		msg_colored(Ind, "msg.world.cmd2.hint.create.weapon.with.single", "\374\377oHINT: Create a '\377Rmacro\377o' aka hotkey to fire your ranged weapon with a single");
+		msg_colored(Ind, "msg.world.cmd2.keypress.press.then.z.invoke.macro.wizard", "\374\377o      keypress: Press '\377R%\377o' and then '\377Rz\377o' to invoke the macro wizard!");
 		p_ptr->warning_macros = 1;
 		s_printf("warning_macros (fire): %s\n", p_ptr->name);
 	}
@@ -8693,14 +8740,14 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 	if (!(zcave = getcave(wpos))) return;
 
 	if (p_ptr->prace == RACE_VAMPIRE && p_ptr->body_monster == RI_VAMPIRIC_MIST) {
-		msg_print(Ind, "You cannot throw or bash things in mist form.");
+		msg_colored(Ind, "msg.world.cmd2.cannot.throw.or.bash.things.mist.form", "You cannot throw or bash things in mist form.");
 		return;
 	}
 
 	/* New in 4.7.3a+: Throw equipment.
 	   Limit it though, cannot throw all kind of pieces - armour/jewelry needs to be taken off first. */
 	if (item > INVEN_BOW && item != INVEN_LITE && item < INVEN_AMMO) {
-		msg_print(Ind, "You must take off this item first to throw it.");
+		msg_localized(Ind, "throw.remove", "You must take off this item first to throw it.");
 		return;
 	}
 
@@ -8742,8 +8789,8 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 	}
 
 	if (o_ptr->tval == 0) {
-		if (!bashing) msg_print(Ind, "\377rYou cannot throw that.");
-		else msg_print(Ind, "\377rYou cannot bash that.");
+		if (!bashing) msg_colored(Ind, "throw.no", "\377rYou cannot throw that.");
+		else msg_colored(Ind, "bash.no", "\377rYou cannot bash that.");
 		return;
 	}
 
@@ -8755,14 +8802,14 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 		    !(o_ptr->tval == TV_PARCHMENT && (o_ptr->sval == SV_DEED_HIGHLANDER || o_ptr->sval == SV_DEED_DUNGEONKEEPER))) {
 /*			msg_format(Ind, "Please don't litter the %s.",
 			    istown(wpos) ? "town":(wpos->wz ? "dungeon" : "Nature"));*/
-			msg_format(Ind, "You need to be at least level %d to throw items.", cfg.newbies_cannot_drop);
+			msg_event_int(Ind, "throw.level", cfg.newbies_cannot_drop, "You need to be at least level {n} to throw items.");
 			return;
 		}
 #endif
 	}
 
 	if (!bashing && check_guard_inscription(o_ptr->note, 'v')) {
-		msg_print(Ind, "\377yThe item's inscription prevents it.");
+		msg_colored(Ind, "inscription.forbid", "\377yThe item's inscription prevents it.");
 		return;
 	};
 
@@ -8774,7 +8821,7 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 	/* Hack - Cannot throw away 'no drop' cursed items */
 	if (cursed_p(o_ptr) && (f4 & TR4_CURSE_NO_DROP) && item >= 0 && !bashing) {
 		/* Oops */
-		msg_print(Ind, "\377yHmmm, you seem to be unable to throw it.");
+		msg_colored(Ind, "throw.fail", "\377yHmmm, you seem to be unable to throw it.");
 
 		/* Nope */
 		return;
@@ -8782,9 +8829,9 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 
 	if (o_ptr->questor) {
 		if (p_ptr->rogue_like_commands)
-			msg_print(Ind, "\377yYou can't drop this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.cmd2.can.t.might.abandon.quest", "\377yYou can't drop this item. Use '\377oCTRL+d\377y' to destroy it. (Might abandon the quest!)");
 		else
-			msg_print(Ind, "\377yYou cannot drop this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
+			msg_colored(Ind, "msg.world.cmd2.cannot.drop.might.abandon.quest", "\377yYou cannot drop this item. Use '\377ok\377y' to destroy it. (Might abandon the quest!)");
 		return;
 	}
 
@@ -8860,7 +8907,7 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 	if (throwing_weapon) {
 		/* Check is same as for heavy_wield */
 		if (adj_str_hold[p_ptr->stat_ind[A_STR]] < o_ptr->weight / 10) {
-			msg_print(Ind, "\377oYou have trouble throwing such a heavy weapon effectively.");
+			msg_colored(Ind, "throw.heavy", "\377oYou have trouble throwing such a heavy weapon effectively.");
 			throwing_weapon = FALSE;
 		}
 
@@ -8877,7 +8924,7 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 		    || (p_ptr->pclass == CLASS_HELLKNIGHT && blessed_weapon)
 #endif
 		    )
-			msg_print(Ind, "\377oYou do not feel comfortable with that throwing weapon.");
+			msg_colored(Ind, "throw.awkward", "\377oYou do not feel comfortable with that throwing weapon.");
 	}
 
 	/* Description */
@@ -8886,7 +8933,7 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 
 	/* Handle rugby ball */
 	if (o_ptr->tval == TV_GAME && o_ptr->sval == SV_GAME_BALL && !bashing) {
-		msg_print(Ind, "\377yYou pass the ball.");
+		msg_colored(Ind, "msg.world.cmd2.pass.ball", "\377yYou pass the ball.");
 		msg_format_near(Ind, "\377y%s passes the ball.", p_ptr->name);
 	}
 
@@ -8894,7 +8941,7 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 	if (o_ptr->tval == TV_GAME && o_ptr->sval == SV_SNOWBALL) {
 		/* Bashing will destroy it */
 		if (bashing) {
-			msg_print(Ind, "The snowball is pulverized.");
+			msg_colored(Ind, "msg.world.cmd2.snowball.pulverized", "The snowball is pulverized.");
 			return;
 		}
 	}
@@ -9081,11 +9128,11 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 				q_ptr = Players[0 - c_ptr->m_idx];
 				if (rand_int(150) > 105 + 256 - adj_dex_th[p_ptr->stat_ind[A_DEX]] - adj_dex_th[q_ptr->stat_ind[A_DEX]]) {
 					msg_format_near(0 - c_ptr->m_idx, "\377y%s catches the ball", q_ptr->name);
-					msg_print(0 - c_ptr->m_idx, "\377yYou catch the ball");
+					msg_colored(0 - c_ptr->m_idx, "msg.world.cmd2.catch.ball", "\377yYou catch the ball");
 					inven_carry(0 - c_ptr->m_idx, o_ptr);
 				} else {
 					msg_format_near(0 - c_ptr->m_idx, "\377r%s misses the ball", q_ptr->name);
-					msg_print(0 - c_ptr->m_idx, "\377rYou miss the ball");
+					msg_colored(0 - c_ptr->m_idx, "msg.world.cmd2.miss.ball", "\377rYou miss the ball");
 					o_ptr->marked2 = ITEM_REMOVAL_NEVER;
 					drop_near(TRUE, 0, o_ptr, -1, wpos, y, x);
 				}
@@ -9098,7 +9145,8 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 
 				q_ptr = Players[0 - c_ptr->m_idx];
 				msg_format_near(0 - c_ptr->m_idx, "%s hits %s with a snowball!", p_ptr->name, q_ptr->name);
-				msg_format(0 - c_ptr->m_idx, "%s hits you with a snowball!", p_ptr->name);
+				struct pvp_name actor = pvp_seen_by(q_ptr, Ind);
+				msg_composed(0 - c_ptr->m_idx, "msg.pvp.snow", (struct locale_args){.name = actor.ru}, format("%s hits you with a snowball!", actor.en));
 #ifdef USE_SOUND_2010
 				sound_near_site(q_ptr->py, q_ptr->px, &q_ptr->wpos, 0, "snowball", "", SFX_TYPE_COMMAND, TRUE);
 #endif
@@ -9140,12 +9188,15 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 
 					/* Get his name */
 					strcpy(p_name, q_ptr->name);
+					struct pvp_name actor = pvp_seen_by(q_ptr, Ind);
+					char missile[ITEM_DISPLAY_BYTES];
+					display_item_ru(missile, o_ptr, o_name);
 
 // TODO: Handle USE_PARRYING (maybe)/USE_BLOCKING/dodging
 					/* Handle reflection - thrown items cannot really be deflected if they're bulky.
 					   This works well with throwing_weapon, as spears/hatchets start at 5.0, and for dagger weights it fits very nicely too! */
 					if (q_ptr->reflect && magik(50 - o_ptr->weight)) {
-						if (visible) msg_format(Ind, "The %s was deflected.", o_name);
+						if (visible) msg_composed(Ind, "msg.pvp.missile.deflect", (struct locale_args){.name = missile}, format("The %s was deflected.", o_name));
 						break;
 					}
 
@@ -9170,7 +9221,9 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 					else vorpal_cut = FALSE;
  #endif
 #endif
-					if (vorpal_cut) msg_format(Ind, "Your weapon cuts deep into %s!", q_name);
+					if (vorpal_cut) msg_composed(Ind, "msg.pvp.wound",
+					    (struct locale_args){.name = visible && !p_ptr->image ? p_name : locale_server_text(LANG_RU, "msg.pvp.hidden", "It")},
+					    format("Your weapon cuts deep into %s!", visible && !p_ptr->image ? p_name : "it"));
 
 					/* Select a chaotic effect (10% chance) */
 					if ((f5 & TR5_CHAOTIC) && !rand_int(10)) {
@@ -9292,25 +9345,8 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 					/* XXX Reduce damage by 1/3 */
 					tdam = (tdam + PVP_THROW_DAM_REDUCTION - 1) / PVP_THROW_DAM_REDUCTION;
 
-					/* Handle unseen player */
-					if (!visible) {
-						/* Messages */
-						msg_format(Ind, "The %s finds a mark!", o_name);
-						msg_format(0 - c_ptr->m_idx, "You are hit by a %s!", o_name);
-					}
-
-					/* Handle visible player */
-					else {
-						/* Messages */
-						msg_format(Ind, "The %s hits %s for \377y%d \377wdamage.", o_name, p_name, tdam);
-						if ((o_name[0] == 'A') || (o_name[0] == 'E') || (o_name[0] == 'I') || (o_name[0] == 'O') || (o_name[0] == 'U') ||
-						    (o_name[0] == 'a') || (o_name[0] == 'e') || (o_name[0] == 'i') || (o_name[0] == 'o') || (o_name[0] == 'u'))
-							msg_format(0 - c_ptr->m_idx, "%^s hits you with an %s for \377R%d \377wdamage.", p_ptr->name, o_name, tdam);
-						else	msg_format(0 - c_ptr->m_idx, "%^s hits you with a %s for \377R%d \377wdamage.", p_ptr->name, o_name, tdam);
-
-						/* Track player's health */
-						health_track(Ind, c_ptr->m_idx);
-					}
+					pvp_missile_hit(Ind, -c_ptr->m_idx, visible, actor, missile, o_name, tdam, TRUE);
+					if (visible) health_track(Ind, c_ptr->m_idx);
 
 					/* Take damage */
 					take_hit(0 - c_ptr->m_idx, tdam, p_ptr->name, Ind);
@@ -9363,7 +9399,7 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 				/* Handle reflection - thrown items cannot really be deflected if they're bulky.
 				   This works well with throwing_weapon, as spears/hatchets start at 5.0, and for dagger weights it fits very nicely too! */
 				if ((r_ptr->flags2 & RF2_REFLECTING) && magik(50 - o_ptr->weight)) {
-					if (visible) msg_format(Ind, "The %s was deflected.", o_name);
+					if (visible) msg_item(Ind, "msg.world.missile.deflect", o_ptr, o_name, 0, format("The %s was deflected.", o_name));
 					break;
 				}
 
@@ -9400,13 +9436,13 @@ void do_cmd_throw(int Ind, int dir, int item, char bashing) {
 				/* Handle unseen monster */
 				if (!visible) {
 					/* Invisible monster */
-					msg_format(Ind, "The %s finds a mark.", o_name);
+					msg_item(Ind, "msg.world.missile.mark", o_ptr, o_name, 0, format("The %s finds a mark.", o_name));
 				}
 
 				/* Handle visible monster */
 				else {
 					/* Message */
-					msg_format(Ind, "The %s hits %s.", o_name, m_name);
+					monster_item_message(Ind, m_ptr, m_name, o_ptr, o_name, "msg.world.missile.hit", format("The %s hits %s.", o_name, m_name));
 
 					/* Hack -- Track this monster race */
 					if (visible) recent_track(m_ptr->r_idx);
@@ -9859,14 +9895,14 @@ static void destroy_house(int Ind, struct dna_type *dna) {
 	char owner[MAX_CHARS], owner_type[20];
 
 	if (!is_admin(p_ptr)) {
-		msg_print(Ind, "\377rYour attempts to destroy the house fail.");
+		msg_colored(Ind, "msg.world.cmd2.attempts.destroy.house.fail", "\377rYour attempts to destroy the house fail.");
 		return;
 	}
 	for (i = 0; i < num_houses; i++) {
 		h_ptr = &houses[i];
 		if (h_ptr->dna == dna) {
 			if (h_ptr->flags & HF_STOCK) {
-				msg_print(Ind, "\377oThat house may not be destroyed. (HF_STOCK)");
+				msg_colored(Ind, "msg.world.cmd2.house.may.not.be.destroyed.hf.stock", "\377oThat house may not be destroyed. (HF_STOCK)");
 				//return;
 			}
 			switch (h_ptr->dna->owner_type) {
@@ -9927,7 +9963,7 @@ void house_admin(int Ind, int dir, char *args) {
 				case 'S': /* enter a player store */
 					disturb(Ind, 1, 0);
 					if (!do_cmd_player_store(Ind, x, y))
-						msg_print(Ind, "There is no player store there.");
+						msg_colored(Ind, "msg.world.cmd2.there.no.player.store.there", "There is no player store there.");
 					return;
 				case 'H':
 					knock_house(Ind, x, y);
@@ -9957,12 +9993,12 @@ void house_admin(int Ind, int dir, char *args) {
 					}
 
 					if (success) {
-						msg_print(Ind, "\377gChange successful.");
+						msg_colored(Ind, "change.ok", "\377gChange successful.");
 						/* take note of door colour change */
 						everyone_lite_spot(wpos, y, x);
-					} else msg_print(Ind, "\377oChange failed.");
-				} else msg_print(Ind, "\377oAccess not permitted.");
-			} else msg_print(Ind, "\377yNot a door of a private house.");
+					} else msg_colored(Ind, "change.fail", "\377oChange failed.");
+				} else msg_colored(Ind, "change.deny", "\377oAccess not permitted.");
+			} else msg_colored(Ind, "msg.world.cmd2.not.door.private.house", "\377yNot a door of a private house.");
 			break;
 		case FEAT_WINDOW:		//feat_is_window()
 		case FEAT_WINDOW_SMALL:
@@ -9977,7 +10013,7 @@ void house_admin(int Ind, int dir, char *args) {
 			}
 			//fall through
 		default:
-			msg_print(Ind, "\377sThere is no house door there.");
+			msg_colored(Ind, "msg.world.cmd2.there.no.house.door.there", "\377sThere is no house door there.");
 		}
 	}
 	return;
@@ -10008,13 +10044,13 @@ void do_cmd_purchase_house(int Ind, int dir) {
 	/* Ghosts cannot buy houses */
 	if ((p_ptr->ghost) && !is_admin(p_ptr)) {
 		/* Message */
-		msg_print(Ind, "You cannot buy a house.");
+		msg_colored(Ind, "msg.world.cmd2.cannot.buy.house", "You cannot buy a house.");
 
 		return;
 	}
 
 	if (p_ptr->inval) {
-		msg_print(Ind, "\377yYou may not buy/sell a house, wait for an admin to validate your account.");
+		msg_colored(Ind, "msg.admin.housing", "\377yYou may not buy/sell a house, wait for an admin to validate your account.");
 		return;
 	}
 
@@ -10037,7 +10073,7 @@ void do_cmd_purchase_house(int Ind, int dir) {
 		if (!(c_ptr && (c_ptr->feat == FEAT_HOME || c_ptr->feat == FEAT_HOME_OPEN)
 		    && (cs_ptr = GetCS(c_ptr, CS_DNADOOR)))) {
 			/* No house, message */
-			msg_print(Ind, "You see nothing to buy/sell there.");
+			msg_colored(Ind, "msg.world.cmd2.see.nothing.buy.sell.there", "You see nothing to buy/sell there.");
 			return;
 		}
 
@@ -10046,7 +10082,7 @@ void do_cmd_purchase_house(int Ind, int dir) {
 		h_idx = pick_house(&p_ptr->wpos, y, x);
 		/* paranoia */
 		if (h_idx == -1) {
-			msg_print(Ind, "That's not a house to buy/sell!");
+			msg_colored(Ind, "msg.world.cmd2.s.not.house.buy.sell", "That's not a house to buy/sell!");
 			return;
 		}
 
@@ -10061,7 +10097,7 @@ void do_cmd_purchase_house(int Ind, int dir) {
 #endif
 
 					/* sell house */
-					msg_format(Ind, "You sell your house for %d gold.", price / 2);
+					msg_event_int(Ind, "house.sell", price / 2, "You sell your house for {n} gold.");
 					s_printf("SELL_HOUSE: %s sells %d (%d,%d) [%d,%d] for %d\n", p_ptr->name, h_idx, wpos->wx, wpos->wy, houses[h_idx].dx, houses[h_idx].dy, price / 2);
 					if (dna->owner_type != OT_GUILD) {
 						p_ptr->houses_owned--;
@@ -10078,9 +10114,9 @@ void do_cmd_purchase_house(int Ind, int dir) {
 						teleport_player_force(Ind, 1);
 				} else {
 					if (!is_admin(p_ptr)) {
-						msg_print(Ind, "Only the rightful owner can sell a house");
+						msg_colored(Ind, "msg.world.cmd2.only.rightful.owner.can.sell.house", "Only the rightful owner can sell a house");
 						return;
-					} else msg_print(Ind, "The house is reset");
+					} else msg_colored(Ind, "msg.world.cmd2.house.reset", "The house is reset");
 				}
 				if (dna->owner_type == OT_GUILD) {
 					guilds[dna->owner].h_idx = 0;
@@ -10104,58 +10140,58 @@ void do_cmd_purchase_house(int Ind, int dir) {
 				cave_force_feat_live(wpos, y, x, FEAT_HOME); /* make sure door is closed, in case it was open when we sold it */
 				return;
 			}
-			msg_print(Ind, "That house does not belong to you!");
+			msg_colored(Ind, "msg.world.cmd2.house.does.not.belong", "That house does not belong to you!");
 			return;
 		}
 
 		/* we are buying */
 		price = house_price_player(dna->price, p_ptr->stat_ind[A_CHR]);
 		if (price > p_ptr->au) {
-			msg_print(Ind, "You do not have enough gold!");
+			msg_localized(Ind, "house.gold", "You do not have enough gold!");
 			return;
 		}
 
 		if (cfg.acc_house_limit) { //ACC_HOUSE_LIMIT
 			if (acc_houses >= cfg.acc_house_limit) {
 				//msg_format(Ind, "The number of houses is limited to %d across all characters of an account.", cfg.acc_house_limit);
-				msg_format(Ind, "You already own the sum of %d houses across all of your characters,", cfg.acc_house_limit);
-				msg_print(Ind, " which is the total house limit per account.");
+				msg_colored_int(Ind, "msg.world.cmd2.already.own.across.all.characters", cfg.acc_house_limit, "You already own the sum of {n} houses across all of your characters,");
+				msg_colored(Ind, "msg.world.cmd2.which.total.house.limit.per.account", " which is the total house limit per account.");
 				return;
 			}
 		}
 
 		if ((p_ptr->mode & MODE_PVP) && p_ptr->houses_owned >= 1) {
-			msg_print(Ind, "PvP characters may not own more than one house!");
+			msg_colored(Ind, "msg.pvp.house", "PvP characters may not own more than one house!");
 			return;
 		}
 		if (p_ptr->mode & MODE_DED_IDDC) {
-			msg_print(Ind, "IDDC-exclusive characters may not own houses!");
+			msg_colored(Ind, "msg.world.cmd2.iddc.exclusive.not.own.houses", "IDDC-exclusive characters may not own houses!");
 			return;
 		}
 
 		if (cfg.houses_per_player && (p_ptr->houses_owned >= ((p_ptr->lev > 50 ? 50 : p_ptr->lev) / cfg.houses_per_player)) && !is_admin(p_ptr)) {
 			if ((int)(p_ptr->lev / cfg.houses_per_player) == 0)
-				msg_format(Ind, "You need to be at least level %d to buy a house!", cfg.houses_per_player);
+				msg_event_int(Ind, "house.level", cfg.houses_per_player, "You need to be at least level {n} to buy a house!");
 			else if ((int)(p_ptr->lev / cfg.houses_per_player) == 1)
-				msg_print(Ind, "At your level, you cannot own more than 1 house!");
+				msg_colored(Ind, "msg.world.cmd2.at.level.cannot.own.more.than.1.house", "At your level, you cannot own more than 1 house!");
 			else
-				msg_format(Ind, "At your level, you cannot own more than %d houses!", (int)((p_ptr->lev > 50 ? 50 : p_ptr->lev) / cfg.houses_per_player));
+				msg_colored_int(Ind, "msg.world.cmd2.at.level.cannot.own.more.than.houses", (int)((p_ptr->lev > 50 ? 50 : p_ptr->lev) / cfg.houses_per_player), "At your level, you cannot own more than {n} houses!");
 			return;
 		}
 		if (houses[h_idx].flags & HF_MOAT) {
 			if (cfg.castles_for_kings && !p_ptr->total_winner) {
-				msg_print(Ind, "You must be king or queen, emperor or empress, to buy a castle!");
+				msg_colored(Ind, "msg.world.cmd2.must.be.empress.buy.castle", "You must be king or queen, emperor or empress, to buy a castle!");
 				return;
 			}
 			if (cfg.castles_per_player && (p_ptr->castles_owned >= cfg.castles_per_player))  {
 				if (cfg.castles_per_player == 1)
-					msg_format(Ind, "You cannot own more than 1 castle!");
+					msg_colored(Ind, "msg.world.cmd2.castle.limit", "You cannot own more than 1 castle!");
 				else
-					msg_format(Ind, "You cannot own more than %d castles!", cfg.castles_per_player);
+					msg_colored_int(Ind, "msg.world.cmd2.cannot.own.more.than.castles", cfg.castles_per_player, "You cannot own more than {n} castles!");
 				return;
 			}
 		}
-		msg_format(Ind, "You buy the house for %d gold.", price);
+		msg_event_int(Ind, "house.buy", price, "You buy the house for {n} gold.");
 		p_ptr->au -= price;
 #ifdef USE_SOUND_2010
 		sound(Ind, "drop_gold", NULL, SFX_TYPE_COMMAND, FALSE);
@@ -10200,21 +10236,21 @@ void do_cmd_own(int Ind) {
 	}
 
 	if (!p_ptr->own1.wx && !p_ptr->own2.wx && !p_ptr->own1.wy && !p_ptr->own2.wy && !p_ptr->own1.wz && !p_ptr->own2.wz) {
-		msg_print(Ind, "You can't own more than 2 terrains.");
+		msg_colored(Ind, "msg.world.cmd2.can.t.own.more.than.2.terrains", "You can't own more than 2 terrains.");
 		return;
 	}
 
 	if (wild_info[p_ptr->wpos.wy][p_ptr->wpos.wx].own) {
-		msg_print(Ind, "Sorry this land is owned by someone else.");
+		msg_colored(Ind, "msg.world.cmd2.sorry.land.owned.someone.else", "Sorry this land is owned by someone else.");
 		return;
 	}
 	if (p_ptr->wpos.wz) {
-		msg_print(Ind, "Sorry you can't own the dungeon");
+		msg_colored(Ind, "msg.world.cmd2.sorry.can.t.own.dungeon", "Sorry you can't own the dungeon");
 		return;
 	}
 
 	if (istownarea(&p_ptr->wpos, MAX_TOWNAREA)) {
-		msg_print(Ind, "Sorry this land is owned by the town.");
+		msg_colored(Ind, "msg.world.cmd2.sorry.land.owned.town", "Sorry this land is owned by the town.");
 		return;
 	}
 
@@ -10244,7 +10280,7 @@ void do_cmd_fusion(int Ind) {
 	int x, y, dir, i;
 
 	if (p_ptr->esp_link) {
-		msg_print(Ind, "\377yYou are already in a mind fusion.");
+		msg_colored(Ind, "msg.world.cmd2.already.mind.fusion", "\377yYou are already in a mind fusion.");
 		return;
 	}
 
@@ -10287,13 +10323,13 @@ void do_cmd_fusion(int Ind) {
 		q_ptr->redraw |= PR_MAP;
 
 		/* notify and done */
-		msg_format(Ind, "\377BMind fusion with %s was successful!", q_ptr->name);
-		msg_format(i, "\377BMind fusion with %s was successful!", p_ptr->name);
+		msg_composed(Ind, "msg.world.cmd2.mind.fusion.with.was.successful", (struct locale_args){.name = q_ptr->name}, format("\377BMind fusion with %s was successful!", q_ptr->name));
+		msg_composed(i, "msg.world.cmd2.mind.fusion.with.was.successful", (struct locale_args){.name = p_ptr->name}, format("\377BMind fusion with %s was successful!", p_ptr->name));
 		return;
 	}
 
 	/* failure */
-	msg_print(Ind, "\377yNo eligible target found nearby.");
+	msg_colored(Ind, "target.none", "\377yNo eligible target found nearby.");
 #endif
 }
 
@@ -10325,58 +10361,58 @@ return;
 	if (p_ptr->store_num != -1) return;
 
 	if (p_ptr->pclass != CLASS_ROGUE) {
-		msg_format(Ind, "\377yOnly rogues can use cloaking.");
+		msg_colored(Ind, "cloak.class", "\377yOnly rogues can use cloaking.");
 		return;
 	}
 
     if (!p_ptr->cloaked) {
 	if (p_ptr->lev < LEARN_CLOAKING_LEVEL) {
-		msg_format(Ind, "\377yYou need to be level %d to learn how to cloak yourself effectively.", LEARN_CLOAKING_LEVEL);
+		msg_colored_int(Ind, "msg.world.cmd2.need.be.cloak.yourself.effectively", LEARN_CLOAKING_LEVEL, "\377yYou need to be level {n} to learn how to cloak yourself effectively.");
 		return;
 	}
 	if (p_ptr->body_monster) { /* in case of vampire bat, for vampire rogue! */
-		msg_print(Ind, "\377yYou cannot cloak yourself while you are transformed.");
+		msg_colored(Ind, "cloak.form", "\377yYou cannot cloak yourself while you are transformed.");
 		return;
 	}
 	if (p_ptr->rogue_heavyarmor) {
-		msg_print(Ind, "\377yYour armour is too heavy to cloak yourself effectively.");
+		msg_colored(Ind, "cloak.armour", "\377yYour armour is too heavy to cloak yourself effectively.");
 		return;
 	}
 	if (p_ptr->inventory[INVEN_WIELD].k_idx && (k_info[p_ptr->inventory[INVEN_WIELD].k_idx].flags4 & (TR4_MUST2H | TR4_SHOULD2H))
 	    && !p_ptr->instakills) {
-		msg_print(Ind, "\377yYour weapon is too large to cloak yourself effectively.");
+		msg_colored(Ind, "cloak.weapon", "\377yYour weapon is too large to cloak yourself effectively.");
 		return;
 	}
 	if (p_ptr->inventory[INVEN_ARM].k_idx && p_ptr->inventory[INVEN_ARM].tval == TV_SHIELD) {
-		msg_print(Ind, "\377yYou cannot cloak yourself effectively while carrying a shield.");
+		msg_colored(Ind, "cloak.shield", "\377yYou cannot cloak yourself effectively while carrying a shield.");
 		return;
 	}
 	if (p_ptr->stormbringer) {
-		msg_print(Ind, "\377yYou cannot cloak yourself while wielding the Stormbringer!");
+		msg_colored(Ind, "msg.world.cmd2.cannot.cloak.while.wielding.stormbringer", "\377yYou cannot cloak yourself while wielding the Stormbringer!");
 		return;
 	}
 	if (p_ptr->aggravate) {
-		msg_print(Ind, "\377yYou cannot cloak yourself while using aggravating items!");
+		msg_colored(Ind, "msg.world.cmd2.cannot.cloak.using.aggravating.items", "\377yYou cannot cloak yourself while using aggravating items!");
 		return;
 	}
 	if (p_ptr->ghost) {
-		msg_print(Ind, "\377yYou cannot cloak yourself while you are dead!");
+		msg_colored(Ind, "cloak.dead", "\377yYou cannot cloak yourself while you are dead!");
 		if (!is_admin(p_ptr)) return;
 	}
 	if (p_ptr->blind) {
-		msg_print(Ind, "\377yYou cannot cloak yourself while blind.");
+		msg_colored(Ind, "cloak.blind", "\377yYou cannot cloak yourself while blind.");
 		return;
 	}
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377yYou cannot cloak yourself while confused.");
+		msg_colored(Ind, "cloak.confused", "\377yYou cannot cloak yourself while confused.");
 		return;
 	}
 	if (p_ptr->stun > 50) {
-		msg_print(Ind, "\377yYou cannot cloak yourself while heavily stunned.");
+		msg_colored(Ind, "cloak.stun", "\377yYou cannot cloak yourself while heavily stunned.");
 		return;
 	}
 	if (p_ptr->paralyzed) { /* just paranoia, no energy anyway */
-		msg_print(Ind, "\377yYou cannot cloak yourself while paralyzed.");
+		msg_colored(Ind, "cloak.paralysis", "\377yYou cannot cloak yourself while paralyzed.");
 		if (!is_admin(p_ptr)) return;
 	}
     }
@@ -10395,7 +10431,7 @@ return;
 	if (p_ptr->cloaked > 1) {
 		stop_cloaking(Ind);
 	} else if (p_ptr->cloaked == 1) {
-		msg_print(Ind, "\377WYou uncloak yourself.");
+		msg_colored(Ind, "cloak.stop", "\377WYou uncloak yourself.");
 		p_ptr->cloaked = 0;
 	} else {
 		break_shadow_running(Ind);
@@ -10404,7 +10440,7 @@ return;
 		/* stop other actions like running.. */
 		disturb(Ind, 1, 0);
 		/* prepare to cloak.. */
-		msg_print(Ind, "\377sYou begin to cloak your appearance...");
+		msg_colored(Ind, "cloak.prepare", "\377sYou begin to cloak your appearance...");
 		msg_format_near(Ind, "\377w%s begins to cloak %s appearance...", p_ptr->name, p_ptr->male ? "his" : "her");
 		p_ptr->cloaked = 10; /* take this number of seconds-1 to complete */
 	}
@@ -10419,7 +10455,7 @@ return;
 void break_cloaking(int Ind, int discovered) {
 	if (!discovered) {
 		if (Players[Ind]->cloaked) {
-			msg_print(Ind, "\377oYour camouflage drops!");
+			msg_colored(Ind, "cloak.lost", "\377oYour camouflage drops!");
 			if (Players[Ind]->cloaked == 1) msg_format_near(Ind, "%s appears before your eyes.", Players[Ind]->name);
 			Players[Ind]->cloaked = 0;
 			Players[Ind]->update |= (PU_BONUS | PU_LITE | PU_VIEW);
@@ -10435,7 +10471,7 @@ void break_cloaking(int Ind, int discovered) {
 /* stop cloaking preparations */
 void stop_cloaking(int Ind) {
 	if (Players[Ind]->cloaked > 1) {
-		msg_print(Ind, "\377yYou stop cloaking preparations.");
+		msg_colored(Ind, "cloak.cancel", "\377yYou stop cloaking preparations.");
 		Players[Ind]->cloaked = 0;
 		Players[Ind]->update |= (PU_BONUS | PU_LITE | PU_VIEW | PU_MONSTERS);
 		Players[Ind]->redraw |= (PR_STATE | PR_SPEED);
@@ -10447,7 +10483,7 @@ void stop_cloaking(int Ind) {
 void stop_precision(int Ind) {
 	if (Players[Ind]->ranged_precision) {
 		Players[Ind]->ranged_precision = FALSE;
-		msg_print(Ind, "\377yYou stop aiming.");
+		msg_colored(Ind, "aim.stop", "\377yYou stop aiming.");
 	}
 
 	/* abuse for tunnelling for sling ammo creation,
@@ -10484,7 +10520,7 @@ void bandage_fails(int Ind) {
 
 	if (!p_ptr->cut_bandaged) return;
 
-	msg_print(Ind, "\376Your bandage comes off and your wound reopens!");
+	msg_colored(Ind, "msg.world.cmd2.bandage.comes.off.wound.reopens", "\376Your bandage comes off and your wound reopens!");
 	if (p_ptr->disturb_state) disturb(Ind, 0, 0);
 
 	/* clear cut_intrinsic_nocut properly */
@@ -10501,7 +10537,7 @@ void shadow_run(int Ind) {
 
 	if (p_ptr->shadow_running) {
 		p_ptr->shadow_running = FALSE;
-		msg_print(Ind, "Your silhouette stabilizes and your movements return to normal.");
+		msg_colored(Ind, "msg.world.cmd2.silhouette.stabilizes.movements.return.normal", "Your silhouette stabilizes and your movements return to normal.");
 		msg_format_near(Ind, "%s silhouette stabilizes and %s movements return to normal.", p_ptr->name, p_ptr->male ? "his" : "her");
 		p_ptr->update |= (PU_BONUS | PU_VIEW);
 		p_ptr->redraw |= (PR_STATE | PR_SPEED);
@@ -10511,48 +10547,48 @@ void shadow_run(int Ind) {
 	}
 
 	if (p_ptr->body_monster) { /* in case of vampire bat, for vampire rogue! */
-		msg_print(Ind, "\377yYou cannot shadow run while you are transformed.");
+		msg_colored(Ind, "msg.world.cmd2.cannot.shadow.run.while.transformed", "\377yYou cannot shadow run while you are transformed.");
 		return;
 	}
 	if (p_ptr->rogue_heavyarmor) {
-		msg_print(Ind, "\377yYour armour is too heavy for effective shadow running.");
+		msg_colored(Ind, "msg.world.cmd2.armour.too.heavy.effective.shadow.running", "\377yYour armour is too heavy for effective shadow running.");
 		return;
 	}
 	if (p_ptr->inventory[INVEN_WIELD].k_idx && (k_info[p_ptr->inventory[INVEN_WIELD].k_idx].flags4 & (TR4_MUST2H | TR4_SHOULD2H))
 	    && !p_ptr->instakills) {
-		msg_print(Ind, "\377yYour weapon is too large for effective shadow running.");
+		msg_colored(Ind, "msg.world.cmd2.weapon.too.large.effective.shadow.running", "\377yYour weapon is too large for effective shadow running.");
 		return;
 	}
 	if (p_ptr->inventory[INVEN_ARM].k_idx && p_ptr->inventory[INVEN_ARM].tval == TV_SHIELD) {
-		msg_print(Ind, "\377yYou cannot shadow run effectively while carrying a shield.");
+		msg_colored(Ind, "msg.world.cmd2.cannot.shadow.while.carrying.shield", "\377yYou cannot shadow run effectively while carrying a shield.");
 		return;
 	}
 	if (p_ptr->stormbringer) {
-		msg_print(Ind, "\377yYou cannot shadow run while wielding the Stormbringer!");
+		msg_colored(Ind, "msg.world.cmd2.cannot.shadow.while.wielding.stormbringer", "\377yYou cannot shadow run while wielding the Stormbringer!");
 		return;
 	}
 	if (p_ptr->ghost) {
-		msg_print(Ind, "\377yYou cannot shadow run while you are dead!");
+		msg_colored(Ind, "msg.world.cmd2.cannot.shadow.run.while.dead", "\377yYou cannot shadow run while you are dead!");
 		if (!is_admin(p_ptr)) return;
 	}
 	if (p_ptr->blind) {
-		msg_print(Ind, "\377yYou cannot shadow run while blind.");
+		msg_colored(Ind, "msg.world.cmd2.cannot.shadow.run.while.blind", "\377yYou cannot shadow run while blind.");
 		return;
 	}
 	if (p_ptr->confused) {
-		msg_print(Ind, "\377yYou cannot shadow run while confused.");
+		msg_colored(Ind, "msg.world.cmd2.cannot.shadow.run.while.confused", "\377yYou cannot shadow run while confused.");
 		return;
 	}
 	if (p_ptr->stun) {
-		msg_print(Ind, "\377yYou cannot start shadow running while stunned.");
+		msg_colored(Ind, "msg.world.cmd2.cannot.start.shadow.running.while.stunned", "\377yYou cannot start shadow running while stunned.");
 		return;
 	}
 	if (p_ptr->paralyzed) { /* just paranoia, no energy anyway */
-		msg_print(Ind, "\377yYou cannot start shadow running while paralyzed.");
+		msg_colored(Ind, "msg.world.cmd2.cannot.start.shadow.running.while.paralyzed", "\377yYou cannot start shadow running while paralyzed.");
 		if (!is_admin(p_ptr)) return;
 	}
 
-	if (p_ptr->cst < 10) { msg_print(Ind, "Not enough stamina!"); return; }
+	if (p_ptr->cst < 10) { msg_event(Ind, "stamina.low", "Not enough stamina!"); return; }
 
 	use_stamina(p_ptr, 10);
 	un_afk_idle(Ind);
@@ -10562,7 +10598,7 @@ void shadow_run(int Ind) {
 	stop_precision(Ind);
 	stop_shooting_till_kill(Ind);
 	p_ptr->shadow_running = TRUE;
-	msg_print(Ind, "Your silhouette turns shadowy and your movements become lightning-fast!");
+	msg_colored(Ind, "msg.world.cmd2.silhouette.turns.become.lightning.fast", "Your silhouette turns shadowy and your movements become lightning-fast!");
 	switch (p_ptr->name[strlen(p_ptr->name) - 1]) {
 	case 's': case 'x': case 'z':
 		msg_format_near(Ind, "%s' silhouette turns shadowy and %s movements become lightning-fast!", p_ptr->name, p_ptr->male ? "his" : "her");
@@ -10579,7 +10615,7 @@ void shadow_run(int Ind) {
 /* break shadow running */
 void break_shadow_running(int Ind) {
 	if (Players[Ind]->shadow_running) {
-		msg_print(Ind, "Your silhouette stabilizes and your movements return to normal.");
+		msg_colored(Ind, "msg.world.cmd2.silhouette.stabilizes.movements.return.normal", "Your silhouette stabilizes and your movements return to normal.");
 		msg_format_near(Ind, "%s silhouette stabilizes and %s movements return to normal.", Players[Ind]->name, Players[Ind]->male ? "his" : "her");
 		Players[Ind]->shadow_running = FALSE;
 		Players[Ind]->update |= (PU_BONUS | PU_VIEW);

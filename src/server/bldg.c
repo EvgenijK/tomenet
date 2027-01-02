@@ -20,6 +20,7 @@
    it IS a server file, isn't it? */
 #define SERVER
 #include "angband.h"
+#include "../common/item-locale.h"
 
 #if 0
 /* hack as in leave_store in store.c */
@@ -703,7 +704,7 @@ static bool gamble_comm(int Ind, int cmd, int gold) {
 	/* Since more than just the Go challenge now use the Send_store_special_xxx() functions,
 	   it's mandatory now: */
 	if (!is_newer_than(&p_ptr->version, 4, 4, 6, 1, 0, 0)) {
-		msg_print(Ind, "\377yYou need at least game client version 4.4.6b to use the casino.");
+		msg_colored(Ind, "msg.world.bldg.need.at.6b.use.casino", "\377yYou need at least game client version 4.4.6b to use the casino.");
 		return(FALSE);
 	}
 
@@ -737,16 +738,16 @@ static bool gamble_comm(int Ind, int cmd, int gold) {
 	wager = gold;
 
 	if (wager > maxbet && maxbet <= p_ptr->au) {
-		msg_format(Ind, "I'll take %d Au of that. Keep the rest.", maxbet);
+		msg_colored_int(Ind, "msg.world.bldg.i.ll.take.au.keep.rest", maxbet, "I'll take {n} Au of that. Keep the rest.");
 		wager = maxbet;
 	} else if (wager > p_ptr->au || !p_ptr->au) {
-		msg_print(Ind, "Hey! You don't have the gold - get out of here!");
+		msg_colored(Ind, "msg.world.bldg.hey.don.t.gold.get.out.here", "Hey! You don't have the gold - get out of here!");
 		store_kick(Ind, FALSE);
 		return(FALSE);
 	} else if (wager < 1) {
-		msg_print(Ind, "Ok, we'll start with 1 Au.");
+		msg_colored(Ind, "msg.world.bldg.ok.we.ll.start.with.1.au", "Ok, we'll start with 1 Au.");
 		wager = 1;
-	} else msg_format(Ind, "You bet %d Au...", wager);
+	} else msg_colored_int(Ind, "msg.world.bldg.bet.au", wager, "You bet {n} Au...");
 
 	switch (cmd) {
 	case BACT_IN_BETWEEN: /* Game of In-Between */
@@ -921,7 +922,7 @@ static bool gamble_comm(int Ind, int cmd, int gold) {
 			p_ptr->casino_progress = 0;
 			p_ptr->casino_odds_deci = odds_deci;
 			p_ptr->casino_wager = wager;
-			Send_request_key(Ind, RID_CRAPS, "- hit any key to roll again (ESC to forfeit) -");
+			Send_request_key(Ind, RID_CRAPS, request_prompt(Ind, "msg.prompt.craps", (struct locale_args){0}, "- hit any key to roll again (ESC to forfeit) -"));
 			return(TRUE);
 		}
 
@@ -955,9 +956,9 @@ static bool gamble_comm(int Ind, int cmd, int gold) {
 		p_ptr->casino_wager = wager;
 
 		if (is_atleast(&p_ptr->version, 4, 9, 2, 1, 0, 1))
-			Send_request_num(Ind, RID_SPIN_WHEEL, "Pick a number (1-9, or 0 for random): ", p_ptr->casino_choice, 0, 9);
+			Send_request_num(Ind, RID_SPIN_WHEEL, request_prompt(Ind, "msg.prompt.spin", (struct locale_args){0}, "Pick a number (1-9, or 0 for random): "), p_ptr->casino_choice, 0, 9);
 		else
-			Send_request_amt(Ind, RID_SPIN_WHEEL, "Pick a number (1-9, or 0 for random): ", -1);
+			Send_request_amt(Ind, RID_SPIN_WHEEL, request_prompt(Ind, "msg.prompt.spin", (struct locale_args){0}, "Pick a number (1-9, or 0 for random): "), -1);
 		return(TRUE);
 
 	case BACT_DICE_SLOTS: /* The Dice Slots */
@@ -1041,7 +1042,7 @@ static bool gamble_comm(int Ind, int cmd, int gold) {
 		bool pBJ = FALSE, bBJ = FALSE;
 
 		if (is_older_than(&p_ptr->version, 4, 9, 3, 0, 0, 3)) {
-			msg_print(Ind, "\377yYou need at least game client version 4.9.3.0.0.3 to play Blackjack.");
+			msg_colored(Ind, "msg.world.bldg.need.at.3.play.blackjack", "\377yYou need at least game client version 4.9.3.0.0.3 to play Blackjack.");
 			return(FALSE);
 		}
 
@@ -1150,19 +1151,19 @@ static bool gamble_comm(int Ind, int cmd, int gold) {
 		p_ptr->casino_odds_deci = odds_deci;
 		p_ptr->casino_choice = 2; /* count cards we took so far, for visual placement */
 
-		if (p_ptr->au < wager) msg_print(Ind, "\377s(You cannot split or double down as you don't have enough money left.)");
+		if (p_ptr->au < wager) msg_colored(Ind, "msg.world.bldg.cannot.split.enough.money.left", "\377s(You cannot split or double down as you don't have enough money left.)");
 		else {
 			/* Allow to split nand double down? */
 			if (choice == roll3) {
-				Send_request_key(Ind, RID_BLACKJACK1, "Split cards (s), double down (d), hit (SPACE) or stand (ESC)?");
+				Send_request_key(Ind, RID_BLACKJACK1, request_prompt(Ind, "msg.prompt.split", (struct locale_args){0}, "Split cards (s), double down (d), hit (SPACE) or stand (ESC)?"));
 				return(TRUE);
 			}
 			/* Allow to double down */
-			Send_request_key(Ind, RID_BLACKJACK2, "Double down (d), hit (SPACE) or stand (ESC)?");
+			Send_request_key(Ind, RID_BLACKJACK2, request_prompt(Ind, "msg.prompt.double", (struct locale_args){0}, "Double down (d), hit (SPACE) or stand (ESC)?"));
 			return(TRUE);
 		}
 		/* Just ask for more cards */
-		Send_request_key(Ind, RID_BLACKJACK3, "Hit (SPACE) or stand (ESC)?");
+		Send_request_key(Ind, RID_BLACKJACK3, request_prompt(Ind, "msg.prompt.hit", (struct locale_args){0}, "Hit (SPACE) or stand (ESC)?"));
 		return(TRUE);
 
 		}
@@ -1182,7 +1183,7 @@ void casino_result(int Ind, bool win, bool tie, bool deduct_loss) {
 
 	/* Prevent a very far-fetched IDDC/Highlander exploit ^^ */
 	if (!p_ptr->max_exp) {
-		msg_print(Ind, "You gain a tiny bit of experience from gambling.");
+		msg_colored(Ind, "msg.world.bldg.gain.tiny.bit.experience.from.gambling", "You gain a tiny bit of experience from gambling.");
 		gain_exp(Ind, 1);
 	}
 
@@ -1198,26 +1199,29 @@ void casino_result(int Ind, bool win, bool tie, bool deduct_loss) {
 				Send_gold(Ind, p_ptr->au, p_ptr->balance);
 			}
 		}
-		msg_format(Ind, "\377wYou get a tie and keep your wager of %d Au.", p_ptr->casino_wager);
+		msg_colored_int(Ind, "msg.world.bldg.get.tie.keep.wager.au", p_ptr->casino_wager, "\377wYou get a tie and keep your wager of {n} Au.");
 	} else if (win) {
 #ifdef USE_SOUND_2010
 		sound(Ind, "casino_win", NULL, SFX_TYPE_MISC, FALSE);
 #endif
 		/* hack: prevent s32b overflow */
 		if (PY_MAX_GOLD - (p_ptr->casino_odds_deci * p_ptr->casino_wager) / 10 < p_ptr->au) {
-			msg_format(Ind, "\377oYou won! But you cannot carry more than %d gold!", PY_MAX_GOLD);
+			msg_colored_int(Ind, "msg.world.bldg.won.but.cannot.carry.more.than.gold", PY_MAX_GOLD, "\377oYou won! But you cannot carry more than {n} gold!");
 		} else {
 			p_ptr->au = p_ptr->au + (p_ptr->casino_odds_deci * p_ptr->casino_wager) / 10;
 #ifdef USE_SOUND_2010
 			sound(Ind, "pickup_gold", NULL, SFX_TYPE_COMMAND, FALSE);
 #endif
 			if (p_ptr->casino_odds_deci) {
-				if (p_ptr->casino_odds_deci % 10 == 0)
-					msg_format(Ind, "\377GYou won %d Au! (Payoff: %d)", (p_ptr->casino_odds_deci * p_ptr->casino_wager) / 10, p_ptr->casino_odds_deci / 10);
-				else
-					msg_format(Ind, "\377GYou won %d Au! (Payoff: %d.%d)", (p_ptr->casino_odds_deci * p_ptr->casino_wager) / 10, p_ptr->casino_odds_deci / 10, p_ptr->casino_odds_deci % 10);
-			} else if (deduct_loss) msg_format(Ind, "\377GYou won and got your wager of %d Au back.", p_ptr->casino_wager);
-			else msg_format(Ind, "\377GYou won but there is no reward."); /* paranoia, deduct_loss should always be TRUE if casino_odds_deci are 0. */
+				char odds[32];
+				int deci = p_ptr->casino_odds_deci;
+				int reward = deci * p_ptr->casino_wager / 10;
+				if (deci % 10 == 0) snprintf(odds, sizeof(odds), "%d", deci / 10);
+				else snprintf(odds, sizeof(odds), "%d.%d", deci / 10, deci % 10);
+				msg_composed(Ind, "msg.world.casino.reward", (struct locale_args){.name = odds, .number = reward},
+				    format("\377GYou won %d Au! (Payoff: %s)", reward, odds));
+			} else if (deduct_loss) msg_colored_int(Ind, "msg.world.bldg.won.got.wager.au.back", p_ptr->casino_wager, "\377GYou won and got your wager of {n} Au back.");
+			else msg_colored(Ind, "msg.world.bldg.casino.no.reward", "\377GYou won but there is no reward."); /* paranoia, deduct_loss should always be TRUE if casino_odds_deci are 0. */
 		}
 		Send_gold(Ind, p_ptr->au, p_ptr->balance);
 	} else {
@@ -1225,7 +1229,7 @@ void casino_result(int Ind, bool win, bool tie, bool deduct_loss) {
 			p_ptr->au -= p_ptr->casino_wager;
 			Send_gold(Ind, p_ptr->au, p_ptr->balance);
 		}
-		msg_format(Ind, "\377sYou lost your wager of %d Au.", p_ptr->casino_wager);
+		msg_colored_int(Ind, "msg.world.bldg.lost.wager.au", p_ptr->casino_wager, "\377sYou lost your wager of {n} Au.");
 #ifdef USE_SOUND_2010
 		sound(Ind, "casino_lose", NULL, SFX_TYPE_MISC, FALSE);
 #endif
@@ -1252,15 +1256,15 @@ static bool inn_comm(int Ind, int cmd) {
 	case BACT_FOOD: /* Buy food & drink */
 	{
 		if (!vampire) {
-			if (p_ptr->prace == RACE_ENT) msg_print(Ind, "The barkeep gives you a bowl of water.");
-			else msg_print(Ind, "The barkeep gives you some gruel and a beer.");
+			if (p_ptr->prace == RACE_ENT) msg_colored(Ind, "msg.world.bldg.barkeep.gives.bowl.water", "The barkeep gives you a bowl of water.");
+			else msg_colored(Ind, "msg.world.bldg.barkeep.gives.some.gruel.beer", "The barkeep gives you some gruel and a beer.");
 			// msg_print(Ind, NULL);
 			(void)set_food(Ind, PY_FOOD_MAX - 1);
 #ifdef USE_SOUND_2010
 			sound(Ind, "store_food_and_drink", NULL, SFX_TYPE_MISC, FALSE);
 #endif
 		} else {
-			msg_print(Ind, "You're a vampire and I don't have any food for you!");
+			msg_colored(Ind, "msg.world.bldg.re.vampire.i.don.t.any.food", "You're a vampire and I don't have any food for you!");
 			return(FALSE);
 		}
 
@@ -1294,9 +1298,9 @@ static bool inn_comm(int Ind, int cmd) {
 
 		/* Must cure HP draining status first */
 		if (p_ptr->poisoned || p_ptr->diseased || p_ptr->cut) {
-			msg_print(Ind, "You need a healer, not a room.");
+			msg_colored(Ind, "msg.world.bldg.need.healer.not.room", "You need a healer, not a room.");
 			// msg_print(Ind, NULL);
-			msg_print(Ind, "Sorry, but don't want anyone dying in here.");
+			msg_colored(Ind, "msg.world.bldg.sorry.but.don.t.want.anyone.dying.here", "Sorry, but don't want anyone dying in here.");
 			return(FALSE);
 		}
 
@@ -1327,8 +1331,8 @@ static bool inn_comm(int Ind, int cmd) {
 #ifdef USE_SOUND_2010
 		sound(Ind, "store_rest", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-		if (vampire) msg_print(Ind, "You awake refreshed for the new night.");
-		else msg_print(Ind, "You awake refreshed for the new day.");
+		if (vampire) msg_colored(Ind, "msg.world.bldg.awake.refreshed.new.night", "You awake refreshed for the new night.");
+		else msg_colored(Ind, "msg.world.bldg.awake.refreshed.new.day", "You awake refreshed for the new day.");
 
 #if 0
 		/* Dungeon stuff */
@@ -1763,7 +1767,7 @@ static bool fix_item(int Ind, int istart, int iend, int ispecific, bool iac, int
 			if (o_ptr->to_a >= maxenchant_eff) continue;
 			o_ptr->to_a = maxenchant_eff;
 			if (o_ptr->level < maxenchant_eff) o_ptr->level = maxenchant_eff;
-			msg_format(Ind, "Your %s has been enchanted to [+%d].", tmp_str, maxenchant_eff);
+			msg_item(Ind, "msg.world.bldg.has.been.enchanted", o_ptr, tmp_str, maxenchant_eff, format("Your %s has been enchanted to [+%d].", tmp_str, maxenchant_eff));
 			break;
 		} else {
 			if (!is_weapon(o_ptr->tval) && !is_ammo(o_ptr->tval)) continue;
@@ -1771,14 +1775,18 @@ static bool fix_item(int Ind, int istart, int iend, int ispecific, bool iac, int
 			if (o_ptr->to_h < maxenchant_eff) o_ptr->to_h = maxenchant_eff;
 			if (o_ptr->to_d < maxenchant_eff) o_ptr->to_d = maxenchant_eff;
 			if (o_ptr->level < maxenchant_eff) o_ptr->level = maxenchant_eff;
-			msg_format(Ind, "Your %s %s been enchanted to (+%d,+%d).",
-			    tmp_str, o_ptr->number == 1 ? "has" : "have", o_ptr->to_h, o_ptr->to_d);
+			char item_name[ITEM_DISPLAY_BYTES];
+			display_item_ru(item_name, o_ptr, tmp_str);
+			msg_composed(Ind, "msg.world.bldg.enchant.weapon",
+			    (struct locale_args){.name = item_name, .number = o_ptr->to_h, .amount = o_ptr->to_d},
+			    format("Your %s %s been enchanted to (+%d,+%d).", tmp_str,
+			    o_ptr->number == 1 ? "has" : "have", o_ptr->to_h, o_ptr->to_d));
 			break;
 		}
 	}
 
 	if (i > iend) {
-		msg_print(Ind, "You don't have anything appropriate.");
+		msg_colored(Ind, "msg.world.bldg.don.t.anything.appropriate", "You don't have anything appropriate.");
 		return(FALSE);
 	}
 	s_printf("BACT_ENCHANT: %s enchanted %s\n", p_ptr->name, tmp_str);
@@ -1823,20 +1831,20 @@ static bool repair_item(int Ind, int i, bool iac, u32b flags) {
 	/* eligible item in this equipment slot? */
 	if (iac) {
 		if (!is_armour(o_ptr->tval)) {
-			if (is_weapon(o_ptr->tval)) msg_print(Ind, "'I only repair armour. For weapons go see the weaponsmith, next door.'");
-			else msg_print(Ind, "'That is not a piece of armour.'");
+			if (is_weapon(o_ptr->tval)) msg_colored(Ind, "msg.world.bldg.i.only.weaponsmith.next.door", "'I only repair armour. For weapons go see the weaponsmith, next door.'");
+			else msg_colored(Ind, "msg.world.bldg.not.piece.armour", "'That is not a piece of armour.'");
 			return(FALSE);
 		}
 
 		if (flags & BACT_F_TOGGLE_CLOAKS) {
 			/* Armour _except for_ cloaks */
 			if ((flags & BACT_F_ARMOUR) && o_ptr->tval == TV_CLOAK) {
-				msg_print(Ind, "'I repair armour but not cloaks, sorry. You should ask at the general store.'");
+				msg_colored(Ind, "msg.world.bldg.i.repair.at.general.store", "'I repair armour but not cloaks, sorry. You should ask at the general store.'");
 				return(FALSE);
 			}
 			/* _Only_ cloaks */
 			else if (!(flags & BACT_F_ARMOUR) && o_ptr->tval != TV_CLOAK) {
-				msg_print(Ind, "'I only repair cloaks, sorry. For armour repairs please ask at the armoury.'");
+				msg_colored(Ind, "msg.world.bldg.i.only.ask.at.armoury", "'I only repair cloaks, sorry. For armour repairs please ask at the armoury.'");
 				return(FALSE);
 			}
 		}
@@ -1844,7 +1852,7 @@ static bool repair_item(int Ind, int i, bool iac, u32b flags) {
 		if (o_ptr->tval == TV_SHIELD)
 #ifdef NEW_SHIELDS_NO_AC
 		{
-			msg_print(Ind, "'That item isn't damaged.'");
+			msg_colored(Ind, "msg.world.bldg.item.isn.t.damaged", "'That item isn't damaged.'");
 			return(FALSE);
 		}
 #else
@@ -1863,18 +1871,18 @@ static bool repair_item(int Ind, int i, bool iac, u32b flags) {
 		if (minenchant > -3) minenchant = -3;
 
 		if (o_ptr->to_a >= 0) {
-			msg_print(Ind, "'That looks pretty fine already.'");
+			msg_colored(Ind, "msg.world.bldg.looks.pretty.fine.already", "'That looks pretty fine already.'");
 			return(FALSE);
 		}
 		if (o_ptr->to_a < minenchant) {
-			msg_print(Ind, "'Sorry, but that piece of armour is beyond repair.'");
+			msg_colored(Ind, "msg.world.bldg.sorry.but.piece.armour.beyond.repair", "'Sorry, but that piece of armour is beyond repair.'");
 			return(FALSE);
 		}
 		cost = repair_cost(o_ptr->k_idx, o_ptr->to_a);
 	} else {
 		if (!is_weapon(o_ptr->tval)) {
-			if (is_armour(o_ptr->tval)) msg_print(Ind, "'I only repair weapons. For armour go to the armoury, next door.'");
-			else msg_print(Ind, "'That is not a weapon.'");
+			if (is_armour(o_ptr->tval)) msg_colored(Ind, "msg.world.bldg.i.only.armoury.next.door", "'I only repair weapons. For armour go to the armoury, next door.'");
+			else msg_colored(Ind, "msg.world.bldg.not.weapon", "'That is not a weapon.'");
 			return(FALSE);
 		}
 
@@ -1887,25 +1895,25 @@ static bool repair_item(int Ind, int i, bool iac, u32b flags) {
 
 			t = gettown(Ind);
 			if (t != 1 && t != 3) {
-				msg_print(Ind, "\374'Hmm, this broken sword seems special..");
-				msg_print(Ind, "\374 I have to admit it is beyond my abilities to repair this item!");
-				msg_print(Ind, "\374 You might try to seek out a famed elven smith in one of their cities.'");
+				msg_colored(Ind, "msg.world.bldg.hmm.broken.sword.seems.special", "\374'Hmm, this broken sword seems special..");
+				msg_colored(Ind, "msg.world.bldg.i.admit.beyond.my.abilities.repair.item", "\374 I have to admit it is beyond my abilities to repair this item!");
+				msg_colored(Ind, "msg.world.bldg.might.try.one.their.cities", "\374 You might try to seek out a famed elven smith in one of their cities.'");
 				return(FALSE);
 			}
 
 			st_ptr = &town[t].townstore[p_ptr->store_num];
 			ot_ptr = &ow_info[st_ptr->owner];
 			if (!strstr(ow_name + ot_ptr->name, "Elf)")) {
-				msg_print(Ind, "\374'Hmm, I must admit it is beyond my ability to repair this sword.");
-				msg_print(Ind, "\374 But fret not, you have come to the right place!");
-				msg_print(Ind, "\374 Just wait for an elven smith I share shifts with, to look at this.'");
+				msg_colored(Ind, "msg.world.bldg.hmm.i.ability.repair.sword", "\374'Hmm, I must admit it is beyond my ability to repair this sword.");
+				msg_colored(Ind, "msg.world.bldg.but.fret.not.come.right.place", "\374 But fret not, you have come to the right place!");
+				msg_colored(Ind, "msg.world.bldg.just.wait.with.look.at", "\374 Just wait for an elven smith I share shifts with, to look at this.'");
 				return(FALSE);
 			}
 
-			msg_print(Ind, "'That is a quite special broken sword you have there!'");
+			msg_colored(Ind, "msg.world.bldg.quite.special.broken.sword.there", "'That is a quite special broken sword you have there!'");
 
 			/* Cost should be the a_info.txt cost diff between those two! [70000] */
-			Send_request_cfr(Ind, RID_REPAIR_WEAPON, format("'That'll cost %d Au to repair, accept?'", a_info[ART_ANDURIL].cost - a_info[ART_NARSIL].cost), 0);
+			Send_request_cfr(Ind, RID_REPAIR_WEAPON, request_prompt(Ind, "msg.prompt.repair", (struct locale_args){.number = a_info[ART_ANDURIL].cost - a_info[ART_NARSIL].cost}, format("'That'll cost %d Au to repair, accept?'", a_info[ART_ANDURIL].cost - a_info[ART_NARSIL].cost)), 0);
 			p_ptr->request_extra = i + 1;
 			return(TRUE);
 		}
@@ -1916,24 +1924,24 @@ static bool repair_item(int Ind, int i, bool iac, u32b flags) {
 		if (minenchant < REPAIR_ITEM_EXPLOIT_LIMIT) minenchant = REPAIR_ITEM_EXPLOIT_LIMIT;
 
 		if (o_ptr->to_d >= 0) {
-			msg_print(Ind, "'That looks pretty fine already.'");
+			msg_colored(Ind, "msg.world.bldg.looks.pretty.fine.already", "'That looks pretty fine already.'");
 			return(FALSE);
 		}
 		if (o_ptr->to_d < minenchant) {
-			msg_print(Ind, "'Sorry, but that weapon is beyond repair.'");
+			msg_colored(Ind, "msg.world.bldg.sorry.but.weapon.beyond.repair", "'Sorry, but that weapon is beyond repair.'");
 			return(FALSE);
 		}
 		cost = repair_cost(o_ptr->k_idx, o_ptr->to_d);
 	}
 
 	if (!is_enchantable_kind(o_ptr)) {
-		msg_print(Ind, "'Sorry, but that item cannot be repaired.'");
+		msg_colored(Ind, "msg.world.bldg.sorry.but.item.cannot.be.repaired", "'Sorry, but that item cannot be repaired.'");
 		return(FALSE);
 	}
 
 	/* Artifacts cannot be repaired. */
 	if (artifact_p(o_ptr)) {
-		msg_print(Ind, "'Sorry, but artifacts cannot be repaired.'");
+		msg_colored(Ind, "msg.world.bldg.sorry.but.artifacts.cannot.be.repaired", "'Sorry, but artifacts cannot be repaired.'");
 		return(FALSE);
 	}
 
@@ -1942,20 +1950,20 @@ static bool repair_item(int Ind, int i, bool iac, u32b flags) {
 
 	/* Unenchantable items always fail */
 	if (f5 & TR5_NO_ENCHANT) {
-		msg_print(Ind, "'Sorry, but that item cannot be repaired.'");
+		msg_colored(Ind, "msg.world.bldg.sorry.but.item.cannot.be.repaired", "'Sorry, but that item cannot be repaired.'");
 		return(FALSE);
 	}
 
 	/* No easy fix for nothingness/morgul items */
 	if (cursed_p(o_ptr)) {
-		msg_print(Ind, "'Cursed items cannot be repaired!'");
+		msg_colored(Ind, "msg.world.bldg.cursed.items.cannot.be.repaired", "'Cursed items cannot be repaired!'");
 		return(FALSE);
 	}
 
 	object_desc(Ind, tmp_str, o_ptr, FALSE, 1);
 
-	if (iac) Send_request_cfr(Ind, RID_REPAIR_ARMOUR, format("'That'll cost %d Au to repair, accept?'", cost), 0);
-	else Send_request_cfr(Ind, RID_REPAIR_WEAPON, format("'That'll cost %d Au to repair, accept?'", cost), 0);
+	if (iac) Send_request_cfr(Ind, RID_REPAIR_ARMOUR, request_prompt(Ind, "msg.prompt.repair", (struct locale_args){.number = cost}, format("'That'll cost %d Au to repair, accept?'", cost)), 0);
+	else Send_request_cfr(Ind, RID_REPAIR_WEAPON, request_prompt(Ind, "msg.prompt.repair", (struct locale_args){.number = cost}, format("'That'll cost %d Au to repair, accept?'", cost)), 0);
 	p_ptr->request_extra = i + 1;
 	return(TRUE);
 }
@@ -1976,14 +1984,14 @@ bool repair_item_aux(int Ind, int i, bool iac) {
 	/* eligible item in this equipment slot? */
 	if (iac) {
 		if (!is_armour(o_ptr->tval)) {
-			msg_print(Ind, "'That is not a piece of armour.'");
+			msg_colored(Ind, "msg.world.bldg.not.piece.armour", "'That is not a piece of armour.'");
 			return(FALSE);
 		}
 
 		if (o_ptr->tval == TV_SHIELD)
 #ifdef NEW_SHIELDS_NO_AC
 		{
-			msg_print(Ind, "'That item isn't damaged.'");
+			msg_colored(Ind, "msg.world.bldg.item.isn.t.damaged", "'That item isn't damaged.'");
 			return(FALSE);
 		}
 #else
@@ -2001,17 +2009,17 @@ bool repair_item_aux(int Ind, int i, bool iac) {
 		if (minenchant < REPAIR_ITEM_EXPLOIT_LIMIT) minenchant = REPAIR_ITEM_EXPLOIT_LIMIT;
 
 		if (o_ptr->to_a >= 0) {
-			msg_print(Ind, "A-'That looks pretty fine already.'");
+			msg_colored(Ind, "msg.world.bldg.armour.good", "A-'That looks pretty fine already.'");
 			return(FALSE);
 		}
 		if (o_ptr->to_a < minenchant) {
-			msg_print(Ind, "'Sorry, but that piece of armour is beyond repair.'");
+			msg_colored(Ind, "msg.world.bldg.sorry.but.piece.armour.beyond.repair", "'Sorry, but that piece of armour is beyond repair.'");
 			return(FALSE);
 		}
 		cost = repair_cost(o_ptr->k_idx, o_ptr->to_a);
 	} else {
 		if (!is_weapon(o_ptr->tval)) {
-			msg_print(Ind, "W-'That is not a weapon.'");
+			msg_colored(Ind, "msg.world.bldg.weapon.wrong", "W-'That is not a weapon.'");
 			return(FALSE);
 		}
 
@@ -2022,7 +2030,7 @@ bool repair_item_aux(int Ind, int i, bool iac) {
 
 			object_desc(Ind, tmp_str, o_ptr, FALSE, 1);
 			if (p_ptr->au < cost) {
-				msg_print(Ind, "You do not have enough money!");
+				msg_colored(Ind, "msg.world.bldg.do.not.enough.money", "You do not have enough money!");
 				return(FALSE);
 			}
 			p_ptr->au -= cost;
@@ -2032,7 +2040,7 @@ bool repair_item_aux(int Ind, int i, bool iac) {
 #ifdef USE_SOUND_2010
 			sound(Ind, "store_repair", NULL, SFX_TYPE_MISC, FALSE);
 #endif
-			msg_format(Ind, "Your sword looks as good as new again!");
+			msg_colored(Ind, "msg.world.bldg.sword.repair", "Your sword looks as good as new again!");
 
 			s_printf("BACT_REPAIR: %s reforged Narsil into Anduril\n", p_ptr->name);
 
@@ -2066,24 +2074,24 @@ bool repair_item_aux(int Ind, int i, bool iac) {
 		if (minenchant < REPAIR_ITEM_EXPLOIT_LIMIT) minenchant = REPAIR_ITEM_EXPLOIT_LIMIT;
 
 		if (o_ptr->to_d >= 0) {
-			msg_print(Ind, "'That looks pretty fine already.'");
+			msg_colored(Ind, "msg.world.bldg.looks.pretty.fine.already", "'That looks pretty fine already.'");
 			return(FALSE);
 		}
 		if (o_ptr->to_d < minenchant) {
-			msg_print(Ind, "'Sorry, but that weapon is beyond repair.'");
+			msg_colored(Ind, "msg.world.bldg.sorry.but.weapon.beyond.repair", "'Sorry, but that weapon is beyond repair.'");
 			return(FALSE);
 		}
 		cost = repair_cost(o_ptr->k_idx, o_ptr->to_d);
 	}
 
 	if (!is_enchantable_kind(o_ptr)) {
-		msg_print(Ind, "'Sorry, but that item cannot be repaired.'");
+		msg_colored(Ind, "msg.world.bldg.sorry.but.item.cannot.be.repaired", "'Sorry, but that item cannot be repaired.'");
 		return(FALSE);
 	}
 
 	/* Artifacts cannot be repaired. */
 	if (artifact_p(o_ptr)) {
-		msg_print(Ind, "'Sorry, but artifacts cannot be repaired.'");
+		msg_colored(Ind, "msg.world.bldg.sorry.but.artifacts.cannot.be.repaired", "'Sorry, but artifacts cannot be repaired.'");
 		return(FALSE);
 	}
 
@@ -2092,20 +2100,20 @@ bool repair_item_aux(int Ind, int i, bool iac) {
 
 	/* Unenchantable items always fail */
 	if (f5 & TR5_NO_ENCHANT) {
-		msg_print(Ind, "'Sorry, but that item cannot be repaired.'");
+		msg_colored(Ind, "msg.world.bldg.sorry.but.item.cannot.be.repaired", "'Sorry, but that item cannot be repaired.'");
 		return(FALSE);
 	}
 
 	/* No easy fix for nothingness/morgul items */
 	if (cursed_p(o_ptr)) {
-		msg_print(Ind, "'Cursed items cannot be repaired!'");
+		msg_colored(Ind, "msg.world.bldg.cursed.items.cannot.be.repaired", "'Cursed items cannot be repaired!'");
 		return(FALSE);
 	}
 
 	object_desc(Ind, tmp_str, o_ptr, FALSE, 1);
 
 	if (p_ptr->au < cost) {
-		msg_print(Ind, "You do not have enough money!");
+		msg_colored(Ind, "msg.world.bldg.do.not.enough.money", "You do not have enough money!");
 		return(FALSE);
 	}
 	p_ptr->au -= cost;
@@ -2114,7 +2122,7 @@ bool repair_item_aux(int Ind, int i, bool iac) {
 
 	if (iac) o_ptr->to_a = 0;
 	else o_ptr->to_d = 0;
-	msg_format(Ind, "Your %s looks as good as new again!", tmp_str);
+	msg_item(Ind, "msg.world.bldg.looks.as.good.as.new.again", o_ptr, tmp_str, 0, format("Your %s looks as good as new again!", tmp_str));
 
 	s_printf("BACT_REPAIR: %s enchanted %s\n", p_ptr->name, tmp_str);
 #ifdef USE_SOUND_2010
@@ -2484,7 +2492,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 	if ((ba_ptr->flags & BACT_F_ADMIN) && !is_admin(p_ptr)) return(FALSE);
 
 	if (p_ptr->store_action) {
-		msg_print(Ind, "You are currently busy.");
+		msg_colored(Ind, "msg.world.bldg.currently.busy", "You are currently busy.");
 		return(FALSE);
 	}
 
@@ -2499,7 +2507,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 	    !is_state(Ind, st_ptr, STORE_NORMAL))) ||
 	    ((ba_ptr->action_restr == 2) && (!is_state(Ind, st_ptr, STORE_LIKED))))
 	{
-		msg_print(Ind, "You have no right to choose that!");
+		msg_colored(Ind, "msg.world.bldg.no.right.choose", "You have no right to choose that!");
 		//msg_print(NULL);
 		return(FALSE);
 	}
@@ -2529,14 +2537,14 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 		    (bact != BACT_EXAMINE) && (bact != BACT_STEAL) &&
 		    (bact != BACT_PAY_BACK_LOAN) && (bact != BACT_BUY))
 		{
-			msg_print(Ind, "The owner refuses it.");
+			msg_colored(Ind, "msg.world.bldg.owner.refuses", "The owner refuses it.");
 			return(FALSE);
 		}
 	}
 
 	/* check gold */
 	if (bcost > p_ptr->au) {
-		msg_print(Ind, "You do not have the gold!");
+		msg_colored(Ind, "msg.world.bldg.do.not.gold", "You do not have the gold!");
 //		msg_print(NULL);
 		return(FALSE);
 	}
@@ -2688,7 +2696,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 		o_ptr = &p_ptr->inventory[item];
 
 		if (!item_tester_hook(o_ptr)) {
-			msg_print(Ind, "\377yYou cannot recharge that item.");
+			msg_colored(Ind, "msg.world.bldg.cannot.recharge.item", "\377yYou cannot recharge that item.");
 			//get_item(Ind);
 		} else {
 			//if (recharge(Ind, 80, -1)) paid = TRUE;
@@ -2706,7 +2714,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 		sound(Ind, "store_id", NULL, SFX_TYPE_MISC, FALSE);
 #endif
 		identify_pack(Ind);
-		msg_print(Ind, "Your posessions have been identified.");
+		msg_colored(Ind, "msg.world.bldg.posessions.been.identified", "Your posessions have been identified.");
 		//msg_print(Ind, NULL);
 		paid = TRUE;
 		break;
@@ -2729,7 +2737,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 		set_cut(Ind, -10000, 0, FALSE);
 		set_stun(Ind, 0);
 		if (p_ptr->black_breath == 1) {
-			msg_print(Ind, "The hold of the Black Breath on you is broken!");
+			msg_colored(Ind, "msg.world.bldg.hold.black.breath.broken", "The hold of the Black Breath on you is broken!");
 			p_ptr->black_breath = FALSE;
 		}
 		paid = TRUE;
@@ -2888,7 +2896,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 			/* Window stuff */
 			p_ptr->window |= (PW_INVEN | PW_EQUIP | PW_PLAYER);
 		}
-		if (paid) msg_print(Ind, "You are polymorphed back to normal form!");
+		if (paid) msg_colored(Ind, "msg.world.bldg.polymorphed.back.normal.form", "You are polymorphed back to normal form!");
 		break;
 #if 1
 	case BACT_VIEW_BOUNTIES:
@@ -3021,7 +3029,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 
 		/* hack: prevent s32b overflow */
 		if (PY_MAX_GOLD - gold < p_ptr->balance) {
-			msg_format(Ind, "\377yYou cannot deposit more than %d gold!", PY_MAX_GOLD);
+			msg_colored_int(Ind, "msg.world.bldg.cannot.deposit.more.than.gold", PY_MAX_GOLD, "\377yYou cannot deposit more than {n} gold!");
 			break;
 		}
 
@@ -3031,7 +3039,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 		sound(Ind, "drop_gold", NULL, SFX_TYPE_COMMAND, FALSE);
 #endif
 
-		msg_format(Ind, "You deposit %i gold pieces.", gold);
+		msg_colored_int(Ind, "msg.world.bldg.deposit.gold.pieces", gold, "You deposit {n} gold pieces.");
 		s_printf("Deposit: %s - %d Au.\n", p_ptr->name, gold);
 
 		paid = TRUE;
@@ -3042,7 +3050,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 
 		/* hack: prevent s32b overflow */
 		if (PY_MAX_GOLD - gold < p_ptr->au) {
-			msg_format(Ind, "\377yYou cannot carry more than %d gold!", PY_MAX_GOLD);
+			msg_colored_int(Ind, "msg.world.bldg.cannot.carry.more.than.gold", PY_MAX_GOLD, "\377yYou cannot carry more than {n} gold!");
 			break;
 		}
 
@@ -3052,7 +3060,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 		sound(Ind, "pickup_gold", NULL, SFX_TYPE_COMMAND, FALSE);
 #endif
 
-		msg_format(Ind, "You withdraw %i gold pieces.", gold);
+		msg_colored_int(Ind, "msg.world.bldg.withdraw.gold.pieces", gold, "You withdraw {n} gold pieces.");
 		s_printf("Withdraw: %s - %d Au.\n", p_ptr->name, gold);
 
 		paid = TRUE;
@@ -3080,26 +3088,26 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 			Send_store_special_str(Ind, 7, 3, TERM_ORANGE, "Unfortunately I cannot say yet when a replacement will arrive.");
 #endif
 		} else
-			msg_print(Ind, "\377oThis feature requires at least client 4.4.6b");
+			msg_colored(Ind, "msg.world.bldg.feature.requires.at.least.client.4.4.6b", "\377oThis feature requires at least client 4.4.6b");
 		break;
 	case BACT_INSTANT_RES:
 #ifdef ENABLE_INSTANT_RES
 		if (p_ptr->mode & MODE_EVERLASTING) {
 			if (p_ptr->insta_res) {
 				p_ptr->insta_res = FALSE;
-				msg_print(Ind, "\377rYou decide that you do not require the Instant Resurrection service!");
+				msg_colored(Ind, "msg.world.bldg.decide.do.instant.resurrection.service", "\377rYou decide that you do not require the Instant Resurrection service!");
 			} else {
 				//int instant_res_cost = p_ptr->lev * p_ptr->lev * 10 + 10;
 
 				p_ptr->insta_res = TRUE;
-				msg_print(Ind, "\377GYou engage the Instant Resurrection service.");
+				msg_colored(Ind, "msg.world.bldg.engage.instant.resurrection.service", "\377GYou engage the Instant Resurrection service.");
 				//msg_format(Ind, "(At depth %d it would cost \377%c%d\377- Au.)", p_ptr->lev, (instant_res_cost > p_ptr->au + p_ptr->balance) ? 'R' : 'w', instant_res_cost);
 			}
 		} else {
-			msg_print(Ind, "\377oInstant Resurrection is only available to everlasting characters.");
+			msg_colored(Ind, "msg.world.bldg.instant.everlasting.characters", "\377oInstant Resurrection is only available to everlasting characters.");
 		}
 #else
-		msg_print(Ind, "\377oInstant Resurrection has not been enabled on this server.");
+		msg_colored(Ind, "msg.world.bldg.instant.resurrection.been.enabled.server", "\377oInstant Resurrection has not been enabled on this server.");
 #endif
 		break;
 	case BACT_EXPLORATIONS:
@@ -3112,10 +3120,10 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 #endif
 	case BACT_RENAME_GUILD:
 		if (is_older_than(&p_ptr->version, 4, 4, 6, 2, 0, 0)) {
-			msg_print(Ind, "You need an up-to-date client to rename a guild.");
+			msg_colored(Ind, "msg.world.bldg.need.up.date.client.rename.guild", "You need an up-to-date client to rename a guild.");
 			break;
 		}
-		Send_request_cfr(Ind, RID_GUILD_RENAME, format("Renaming your guild costs %d Au. Are you sure?", GUILD_PRICE), 2);
+		Send_request_cfr(Ind, RID_GUILD_RENAME, request_prompt(Ind, "msg.prompt.rename", (struct locale_args){.number = GUILD_PRICE}, format("Renaming your guild costs %d Au. Are you sure?", GUILD_PRICE)), 2);
 		break;
 
 	case BACT_STATIC: {
@@ -3245,22 +3253,22 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 #ifdef SOLO_REKING
 	case BACT_SR_DONATE:
 		if (is_older_than(&p_ptr->version, 4, 4, 6, 2, 0, 0)) {
-			msg_print(Ind, "You need an up-to-date client to donate.");
+			msg_colored(Ind, "msg.world.bldg.need.up.date.client.donate", "You need an up-to-date client to donate.");
 			break;
 		}
-		Send_request_amt(Ind, RID_SR_DONATE, "Donate how much gold to the temple? ", p_ptr->au);
+		Send_request_amt(Ind, RID_SR_DONATE, request_prompt(Ind, "msg.prompt.donate", (struct locale_args){0}, "Donate how much gold to the temple? "), p_ptr->au);
 		break;
 #endif
 #ifdef ENABLE_ITEM_ORDER
 	case BACT_ITEM_ORDER:
 		if (is_older_than(&p_ptr->version, 4, 4, 6, 2, 0, 0)) {
-			msg_print(Ind, "You need an up-to-date client to order an item.");
+			msg_colored(Ind, "msg.world.bldg.need.up.date.client.order.item", "You need an up-to-date client to order an item.");
 			break;
 		}
 		if (is_bookstore(p_ptr->store_num))
-			Send_request_str(Ind, RID_ITEM_ORDER, "Which item or spell would you like to order? (Or \"cancel\") ", "");
+			Send_request_str(Ind, RID_ITEM_ORDER, request_prompt(Ind, "msg.prompt.order", (struct locale_args){0}, "Which item or spell would you like to order? (Or \"cancel\") "), "");
 		else
-			Send_request_str(Ind, RID_ITEM_ORDER, "Which item would you like to order? (Or \"cancel\") ", "");
+			Send_request_str(Ind, RID_ITEM_ORDER, request_prompt(Ind, "msg.prompt.order.item", (struct locale_args){0}, "Which item would you like to order? (Or \"cancel\") "), "");
 		break;
 #endif
 #ifdef ENABLE_MERCHANT_MAIL
@@ -3271,16 +3279,16 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 		u32b fee;
 
 		if (!o_ptr->k_idx) {
-			msg_print(Ind, "Invalid item.");
+			msg_colored(Ind, "msg.world.bldg.invalid.item", "Invalid item.");
 			break;
 		}
 
 		if (is_older_than(&p_ptr->version, 4, 4, 6, 2, 0, 0)) {
-			msg_print(Ind, "\377oYou need an up-to-date client to send an item.");
+			msg_colored(Ind, "msg.world.bldg.need.up.date.client.send.item", "\377oYou need an up-to-date client to send an item.");
 			break;
 		}
 		if (!object_known_p(Ind, o_ptr)) {
-			msg_print(Ind, "\377yItems must be identified before you can send them.");
+			msg_colored(Ind, "msg.world.bldg.items.must.can.send.them", "\377yItems must be identified before you can send them.");
 			break;
 		}
 		if (o_ptr->tval == TV_SPECIAL && o_ptr->sval >= SV_GIFT_WRAPPING_START && o_ptr->sval <= SV_GIFT_WRAPPING_END) {
@@ -3288,7 +3296,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 
 			peek_gift(o_ptr, &g_ptr);
 			if (g_ptr->tval != TV_GOLD && g_ptr->number && !object_known_p(Ind, g_ptr)) {
-				msg_print(Ind, "\377yItems must be identified before you can send them.");
+				msg_colored(Ind, "msg.world.bldg.items.must.can.send.them", "\377yItems must be identified before you can send them.");
 				break;
 			}
 		}
@@ -3298,12 +3306,12 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 
 			if (admin_p(Ind)) continue;
 			if (!strcmp(mail_sender[i], p_ptr->name)) {
-				msg_print(Ind, "\377yYou can only have one active shipment at a time.");
+				msg_colored(Ind, "msg.world.bldg.can.only.one.active.shipment.at.time", "\377yYou can only have one active shipment at a time.");
 				return(FALSE);
 			}
 		}
 		if (i == MAX_MERCHANT_MAILS) {
-			msg_print(Ind, "\377yWe're very sorry, our service is currently overloaded! Please try again later.");
+			msg_colored(Ind, "msg.world.bldg.we.re.try.again.later", "\377yWe're very sorry, our service is currently overloaded! Please try again later.");
 			break;
 		}
 
@@ -3316,14 +3324,14 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 		p_ptr->mail_fee = fee;
 		p_ptr->mail_xfee = 0;
 		Send_request_cfr(Ind, bact == BACT_SEND_ITEM ? RID_SEND_ITEM : RID_SEND_ITEM_PAY,
-		    format("The fee for sending this item is %d Au, accept?", fee), 1);
+		    request_prompt(Ind, "msg.prompt.send", (struct locale_args){.number = fee}, format("The fee for sending this item is %d Au, accept?", fee)), 1);
 		break; }
 	case BACT_SEND_GOLD: {
 		int i;
 		u32b fee;
 
 		if (is_older_than(&p_ptr->version, 4, 4, 6, 2, 0, 0)) {
-			msg_print(Ind, "\377oYou need an up-to-date client to send gold.");
+			msg_colored(Ind, "msg.world.bldg.need.up.date.client.send.gold", "\377oYou need an up-to-date client to send gold.");
 			break;
 		}
 
@@ -3332,12 +3340,12 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 
 			if (admin_p(Ind)) continue;
 			if (!strcmp(mail_sender[i], p_ptr->name)) {
-				msg_print(Ind, "\377yYou can only have one active shipment at a time.");
+				msg_colored(Ind, "msg.world.bldg.can.only.one.active.shipment.at.time", "\377yYou can only have one active shipment at a time.");
 				return(FALSE);
 			}
 		}
 		if (i == MAX_MERCHANT_MAILS) {
-			msg_print(Ind, "\377yWe're very sorry, our service is currently overloaded! Please try again later.");
+			msg_colored(Ind, "msg.world.bldg.we.re.try.again.later", "\377yWe're very sorry, our service is currently overloaded! Please try again later.");
 			break;
 		}
 
@@ -3349,7 +3357,7 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 		p_ptr->mail_gold = gold;
 		p_ptr->mail_fee = fee;
 		p_ptr->mail_xfee = 0;
-		Send_request_cfr(Ind, RID_SEND_GOLD, format("The fee for sending %d Au is %d Au, accept?", gold, fee), 1);
+		Send_request_cfr(Ind, RID_SEND_GOLD, request_prompt(Ind, "msg.prompt.gold", (struct locale_args){.number = gold, .amount = fee}, format("The fee for sending %d Au is %d Au, accept?", gold, fee)), 1);
 		break; }
 #endif
 	case BACT_REPAIR_WEAPON:
@@ -3365,39 +3373,39 @@ bool bldg_process_command(int Ind, store_type *st_ptr, int action, int item, int
 	case BACT_LOSE_MEMORIES_I:
 	case BACT_LOSE_MEMORIES_II:
 		if (is_older_than(&p_ptr->version, 4, 4, 6, 2, 0, 0)) {
-			msg_print(Ind, "\377yYou need an up-to-date client to do this.");
+			msg_colored(Ind, "msg.world.bldg.need.up.date.client.do", "\377yYou need an up-to-date client to do this.");
 			break;
 		}
 		if (p_ptr->mode & MODE_PVP) {
-			msg_print(Ind, "\377yThis spell does not work on PVP-mode characters.");
+			msg_colored(Ind, "msg.pvp.immune", "\377yThis spell does not work on PVP-mode characters.");
 			break;
 		}
 		if (p_ptr->reskill_possible & RESKILL_F_RESET) {
-			msg_print(Ind, "\377yThis spell will never work twice on the same brain.");
+			msg_colored(Ind, "msg.world.bldg.spell.will.never.work.twice.same.brain", "\377yThis spell will never work twice on the same brain.");
 			break;
 		}
 		if (p_ptr->max_plv != RESET_SKILL) {
-			msg_format(Ind, "\377yThis spell only works on minds that have freshly attained level %d.", RESET_SKILL);
+			msg_colored_int(Ind, "msg.world.bldg.spell.only.freshly.attained.level", RESET_SKILL, "\377yThis spell only works on minds that have freshly attained level {n}.");
 			break;
 		}
 		if (bact == BACT_LOSE_MEMORIES_I)
-			Send_request_str(Ind, RID_LOSE_MEMORIES_I_SKILL, "Which skill do you wish to reset? ", "");
+			Send_request_str(Ind, RID_LOSE_MEMORIES_I_SKILL, request_prompt(Ind, "msg.prompt.reset", (struct locale_args){0}, "Which skill do you wish to reset? "), "");
 		else {
 			if (p_ptr->au < RESET_SKILL_FEE) {
-				msg_format(Ind, "\377yYou need to carry %d Au to donate it for this advanced spell!", RESET_SKILL_FEE);
+				msg_colored_int(Ind, "msg.world.bldg.need.carry.au.donate.advanced.spell", RESET_SKILL_FEE, "\377yYou need to carry {n} Au to donate it for this advanced spell!");
 				break;
 			}
-			Send_request_str(Ind, RID_LOSE_MEMORIES_II_SKILL, "Which skill do you wish to reset? ", "");
+			Send_request_str(Ind, RID_LOSE_MEMORIES_II_SKILL, request_prompt(Ind, "msg.prompt.reset", (struct locale_args){0}, "Which skill do you wish to reset? "), "");
 		}
 		break;
 #endif
 #ifdef PLAYER_STORES
 	case BACT_CONTACT_OWNER:
 		if (is_older_than(&p_ptr->version, 4, 4, 6, 2, 0, 0)) {
-			msg_print(Ind, "\377yYou need an up-to-date client to do this.");
+			msg_colored(Ind, "msg.world.bldg.need.up.date.client.do", "\377yYou need an up-to-date client to do this.");
 			break;
 		}
-		Send_request_str(Ind, RID_CONTACT_OWNER, "Your note: ", "");
+		Send_request_str(Ind, RID_CONTACT_OWNER, request_prompt(Ind, "msg.prompt.note", (struct locale_args){0}, "Your note: "), "");
 		break;
 #endif
 	case BACT_LIST_GUILDS: {

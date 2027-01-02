@@ -136,6 +136,7 @@ typedef enum {
 
 struct infofnt {
 	void			*font;
+	TTF_Font		*unicode_font;
 	cptr			name;
 	FontType	type;
 
@@ -818,6 +819,7 @@ static void Infofnt_destroy(infofnt *fnt) {
 		if (fnt->type == FONT_TYPE_TTF) TTF_CloseFont((TTF_Font*)fnt->font);
 		if (fnt->type == FONT_TYPE_PCF) PCF_CloseFont((PCF_Font*)fnt->font);
 	}
+	if (fnt->unicode_font) TTF_CloseFont(fnt->unicode_font);
 	if (fnt->name) string_free(fnt->name);
 	FREE(fnt, infofnt);
 }
@@ -870,6 +872,37 @@ static errr Infofnt_text_std(int x, int y, cptr str, int len) {
 	/* Success */
 	return(0);
 }
+
+/* UTF-8 runs use a monospaced fallback independent of the selected PCF
+ * font. Keep the saved font preference, cell dimensions and map intact. */
+static errr Infofnt_text_utf8(int x, int y, cptr str, int cells) {
+	TTF_Font *font = Infofnt->type == FONT_TYPE_TTF ? Infofnt->font : NULL;
+	if (!font || !TTF_FontHasGlyph(font, 0x0410) || !TTF_FontHasGlyph(font, 0x0451)) {
+		if (!Infofnt->unicode_font) {
+			char path[1024];
+			path_build(path, sizeof(path), ANGBAND_DIR_XTRA_FONT, "LiberationMono-Regular.ttf");
+			Infofnt->unicode_font = TTF_OpenFont(path, Infofnt->hgt);
+		}
+		font = Infofnt->unicode_font;
+	}
+	if (!font) {
+		char missing[cells + 1];
+		memset(missing, '?', cells);
+		missing[cells] = 0;
+		return Infofnt_text_std(x, y, missing, cells);
+	}
+
+	Pixel fg = {Pixel_quadruplet(Infoclr->fg)};
+	Pixel bg = {Pixel_quadruplet(Infoclr->bg)};
+	SDL_Surface *surface = TTF_RenderText_LCD(font, str, 0, fg, bg);
+	if (!surface) return 1;
+	SDL_Rect dst = {Infowin->bw + x * Infofnt->wid, Infowin->bh + y * Infofnt->hgt,
+		cells * Infofnt->wid, Infofnt->hgt};
+	bool ok = SDL_BlitSurfaceScaled(surface, NULL, Infowin->surface, &dst, SDL_SCALEMODE_LINEAR);
+	SDL_DestroySurface(surface);
+	return ok ? 0 : 1;
+}
+
 /*
  * Painting where text would be
  */
@@ -1275,6 +1308,20 @@ static void react_keypress(SDL_Event *event) {
 
 	keycode = SDL_GetKeyFromScancode(scancode, mod, false);
 
+	/* Chat receives printable text via SDL_EVENT_TEXT_INPUT, including
+	 * space and non-Latin layouts. Keep controls and game macros on keydown. */
+	if (term_chat_input && !mc && !ma && keycode >= 32 && keycode != SDLK_DELETE && keycode <= 0x10ffff) {
+		if (SDL_TextInputActive(SDL_GetWindowFromID(event->key.windowID))) return;
+		if (keycode >= 128) {
+			Term_chat_key(keycode);
+			return;
+		}
+	}
+	/* Keep Ctrl+letter shortcuts usable on non-Latin layouts. */
+	if (term_chat_input && mc && !ma && keycode >= 128 &&
+	    scancode >= SDL_SCANCODE_A && scancode <= SDL_SCANCODE_Z)
+		keycode = 'a' + scancode - SDL_SCANCODE_A;
+
 	if (keycode == SDLK_UNKNOWN) {
 #ifdef ALLOW_NAVI_KEYS_IN_PROMPT
 		/* Unknown keycode but known scancode: send a special key sequence. */
@@ -1453,6 +1500,14 @@ static int CheckEvent(bool wait) {
 
 			break;
 
+		case SDL_EVENT_TEXT_INPUT:
+			Term_activate(&old_td->t);
+			if (term_chat_input) {
+				const char *p = event.text.text;
+				while (p && *p) Term_chat_key(utf8_next(&p));
+			}
+			break;
+
 		case SDL_EVENT_WINDOW_RESIZED:
 			{
 				/* Handle window resize. */
@@ -1609,12 +1664,8 @@ static errr term_data_nuke(term_data *td) {
 	/* Free font. */
 	if (td->fnt && td->fnt->nuke) {
 		if (Infofnt == td->fnt) Infofnt_set(NULL);
-		if (td->fnt->font) {
-			if (td->fnt->type == FONT_TYPE_TTF) TTF_CloseFont((TTF_Font*)td->fnt->font);
-			if (td->fnt->type == FONT_TYPE_PCF) PCF_CloseFont((PCF_Font*)td->fnt->font);
-		}
-		if (td->fnt->name) string_free(td->fnt->name);
-		FREE(td->fnt, infofnt);
+		Infofnt_destroy(td->fnt);
+		td->fnt = NULL;
 	}
 
 	return(0);
@@ -1739,7 +1790,10 @@ static int Term_win_update(int flush, int sync, int discard) {
 static errr Term_xtra_sdl3(int n, int v) {
 	/* Handle a subset of the legal requests */
 	switch (n) {
-		/* Make a noise */
+		case TERM_XTRA_CHAT:
+			if (v) return SDL_StartTextInput(term_main.win->window) ? 0 : 1;
+			return SDL_StopTextInput(term_main.win->window) ? 0 : 1;
+
 		case TERM_XTRA_NOISE:
 			/* This is called after failing making a sound using a sdl library or sdl sound is not built in. */
 			/* Fallback to a simple ASCII bell */
@@ -1871,7 +1925,9 @@ static errr Term_text_sdl3(int x, int y, int n, byte a, cptr s) {
 
 	/* Draw the text */
 	if (n < 0) n = strlen(s);
-	if (n > 0) {
+	/* UTF-8 runs have more bytes than cells. Do not cut them at byte n. */
+	if (n > 0 && s[n]) Infofnt_text_utf8(x, y, s, n);
+	else if (n > 0) {
 		const unsigned char solid_ch = (unsigned char)FONT_MAP_SOLID_X11;
 		const unsigned char *us = (const unsigned char *)s;
 		const unsigned char *first = memchr(us, solid_ch, (size_t)n);
@@ -3900,6 +3956,7 @@ static errr term_data_init(int index, term_data *td, bool fixed, cptr name, cptr
 	t->curs_hook = Term_curs_sdl3;
 	t->wipe_hook = Term_wipe_sdl3;
 	t->text_hook = Term_text_sdl3;
+	t->utf8_hook = Term_text_sdl3;
 	t->nuke_hook = Term_nuke_sdl3;
 
 	/* Save the data */
@@ -4778,12 +4835,7 @@ static void term_force_font(int term_idx, cptr fnt_name) {
 	}
 
 	/* New font was successfully initialized, free the old one and use the new one. */
-	if (td->fnt->name) string_free(td->fnt->name);
-	if (td->fnt->font) {
-		if (td->fnt->type == FONT_TYPE_TTF) TTF_CloseFont((TTF_Font*)td->fnt->font);
-		if (td->fnt->type == FONT_TYPE_PCF) PCF_CloseFont((PCF_Font*)td->fnt->font);
-	}
-	FREE(td->fnt, infofnt);
+	Infofnt_destroy(td->fnt);
 	td->fnt = new_font;
 
 	/* Resize the windows if any "change" is needed */
